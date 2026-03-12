@@ -8,6 +8,7 @@ import Dashboard from "@/pages/dashboard";
 import EditEntry from "@/pages/edit-entry";
 import AdminCenterPage from "@/pages/admin-center";
 import MyQueuePage from "@/pages/my-queue";
+import LoginPage from "./pages/login";
 
 function Router() {
   return (
@@ -16,6 +17,7 @@ function Router() {
       <Route path="/edit/:id" component={EditEntry} />
       <Route path="/my-queue" component={MyQueuePage} />
       <Route path="/admin" component={AdminCenterPage} />
+      <Route path="/login" component={LoginPage} />
       <Route component={NotFound} />
     </Switch>
   );

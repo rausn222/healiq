@@ -210,7 +210,7 @@ export default function EditEntry() {
                     <h3 className="text-sm font-semibold text-[#0d8ecf] dark:text-[#4db8e8]">Dates & Timeline</h3>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <ReadOnlyField label="CBU Created Date" value={form.cbuCreatedDate} testId="input-cbu-created-date" />
+                    <ReadOnlyField label="CBU Created Date" value={formatDateDisplay(form.cbuCreatedDate)} testId="input-cbu-created-date" />
                     <ReadOnlyField label="Year (auto-calculated)" value={computedYear != null ? String(computedYear) : null} testId="input-year" />
                     <ReadOnlyField label="Network Status (calculated)" value={form.networkStatus} testId="input-network-status" />
                     <FormField label="Assigned Person">
@@ -656,15 +656,14 @@ export default function EditEntry() {
                   const allCh = Array.from(new Set(geo.flatMap(g => (mapping[g] || []).filter(c => c !== "MT"))));
                   return geo.length > 0 && dep.length > 0 && allCh.length > 0 ? (
                     <div className="overflow-x-auto max-h-40">
-                      <table className="w-full text-xs">
+                      <table className="min-w-max w-full text-xs">
                         <thead>
                           <tr className="border-b">
                             <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Cluster</th>
                             <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Depot</th>
-                            {allCh.slice(0, 5).map(c => (
+                            {allCh.map(c => (
                               <th key={c} className="text-center py-1 px-1 text-muted-foreground font-medium">{c}</th>
                             ))}
-                            {allCh.length > 5 && <th className="text-center py-1 px-1 text-muted-foreground">+{allCh.length - 5}</th>}
                           </tr>
                         </thead>
                         <tbody>
@@ -674,7 +673,7 @@ export default function EditEntry() {
                               <tr key={g} className="border-b border-border/50">
                                 <td className="py-1 pr-2 font-medium">{g.length > 16 ? g.substring(0, 14) + "..." : g}</td>
                                 <td className="py-1 pr-2 font-mono text-muted-foreground">{dep[i % dep.length]}</td>
-                                {allCh.slice(0, 5).map(c => (
+                                {allCh.map(c => (
                                   <td key={c} className="text-center py-1 px-1">
                                     {geoCh.includes(c) ? (
                                       <Check className="h-3 w-3 text-primary mx-auto" />
@@ -683,7 +682,6 @@ export default function EditEntry() {
                                     )}
                                   </td>
                                 ))}
-                                {allCh.length > 5 && <td className="text-center py-1 px-1 text-muted-foreground">...</td>}
                               </tr>
                             );
                           })}
