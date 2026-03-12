@@ -115,7 +115,7 @@ export function NetworkTable({ entries, onView, onEdit, lifecycleMap = {} }: Net
               <TableHead className="font-semibold text-xs">Assigned Person</TableHead>
               <TableHead className="font-semibold text-xs">CBU Created Date</TableHead>
               <TableHead className="font-semibold text-xs">Status</TableHead>
-              <TableHead className="font-semibold text-xs">Trigger</TableHead>
+              {/* <TableHead className="font-semibold text-xs">Trigger</TableHead> */}
               <TableHead className="text-right font-semibold text-xs w-[100px]">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -164,13 +164,13 @@ export function NetworkTable({ entries, onView, onEdit, lifecycleMap = {} }: Net
                         {entry.networkStatus || "Draft"}
                       </Badge>
                     </TableCell>
-                    <TableCell data-testid={`cell-trigger-${entry.id}`}>
+                    {/* <TableCell data-testid={`cell-trigger-${entry.id}`}>
                       {lifecycle?.colorFlag ? (
                         <LifecycleFlag lifecycle={lifecycle} />
                       ) : (
                         <span className="text-xs text-muted-foreground">—</span>
                       )}
-                    </TableCell>
+                    </TableCell> */}
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1">
                         <Button
