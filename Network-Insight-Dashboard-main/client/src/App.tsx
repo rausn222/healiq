@@ -13,11 +13,12 @@ import LoginPage from "./pages/login";
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={Dashboard} />
+      <Route path="/" component={LoginPage} />
       <Route path="/edit/:id" component={EditEntry} />
       <Route path="/my-queue" component={MyQueuePage} />
       <Route path="/admin" component={AdminCenterPage} />
       <Route path="/login" component={LoginPage} />
+      <Route path="/dashboard" component={Dashboard} />
       <Route component={NotFound} />
     </Switch>
   );
