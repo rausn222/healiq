@@ -9,7 +9,7 @@ export function UnileverHeader() {
   const [location, navigate] = useLocation();
 
   const navItems: { label: string; path: string }[] = [
-    { label: "Dashboard", path: "/" },
+    { label: "Dashboard", path: "/dashboard" },
     { label: "My Queue", path: "/my-queue" },
     { label: "Reports", path: "/reports" },
     { label: "Admin Center", path: "/admin" },
