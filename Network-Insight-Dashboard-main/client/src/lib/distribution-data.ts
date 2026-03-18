@@ -9,6 +9,7 @@ export const TOP_CHANNELS: ChannelDef[] = [
   { code: "RD", type: "Core" },
    { code: "KA", type: "Modern Trade" },
   { code: "CSD", type: "Traditional" },
+  { code: "KA", type: "Traditional" },
 ];
 
 export const MT_SUB_CHANNELS: ChannelDef[] = [
