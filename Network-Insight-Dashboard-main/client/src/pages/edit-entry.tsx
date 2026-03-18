@@ -15,7 +15,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { ArrowLeft, Loader2, Save, Package, MapPin, Ruler, Info, Lock, Check, Globe, Building2, Radio, AlertTriangle } from "lucide-react";
+import { ArrowLeft, Loader2, Save, Package, MapPin, Ruler, Info, Lock, Check, Globe, Building2, Radio, AlertTriangle, IndianRupee } from "lucide-react";
 import { useEffect } from "react";
 
 function getStatusVariant(status: string | null): "default" | "secondary" | "destructive" | "outline" {
@@ -190,6 +190,9 @@ export default function EditEntry() {
               <TabsTrigger value="distribution" className="gap-2" data-testid="tab-distribution">
                 <MapPin className="h-4 w-4" /> Distribution
               </TabsTrigger>
+              <TabsTrigger value="price" className="gap-2" data-testid="tab-distribution">
+                <IndianRupee className="h-4 w-4" /> Pricing
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="basic" className="mt-0">
@@ -295,6 +298,29 @@ export default function EditEntry() {
                 </CardHeader>
                 <CardContent>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <ReadOnlyField label="Case Config" value={form.caseConfig} testId="input-case-config" />
+                    <ReadOnlyField label="EAN" value={form.ean} testId="input-ean" />
+                    <ReadOnlyField label="ITF" value={form.itf} testId="input-itf" />
+                    <ReadOnlyField label="Net Weight (g)" value={form.netWeight != null ? String(form.netWeight) : null} testId="input-net-weight" />
+                    <ReadOnlyField label="Gross Weight (g)" value={form.grossWeight != null ? String(form.grossWeight) : null} testId="input-gross-weight" />
+                    <ReadOnlyField label="Length (mm)" value={form.length != null ? String(form.length) : null} testId="input-length" />
+                    <ReadOnlyField label="Width (mm)" value={form.width != null ? String(form.width) : null} testId="input-width" />
+                    <ReadOnlyField label="Height (mm)" value={form.height != null ? String(form.height) : null} testId="input-height" />
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="price" className="mt-0">
+              <Card>
+                <CardHeader className="pb-4">
+                  <h3 className="text-sm font-semibold text-[#0d8ecf] dark:text-[#4db8e8]">Pricing</h3>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <FormField label="Cost">
+                      <Input value={form.ftrImagesLink || ""} onChange={e => updateField("ftrImagesLink", e.target.value)} placeholder="Enter FTR images link" data-testid="input-ftr-link" />
+                    </FormField>
                     <ReadOnlyField label="Case Config" value={form.caseConfig} testId="input-case-config" />
                     <ReadOnlyField label="EAN" value={form.ean} testId="input-ean" />
                     <ReadOnlyField label="ITF" value={form.itf} testId="input-itf" />
@@ -438,18 +464,6 @@ export default function EditEntry() {
                           <h3 className="text-sm font-semibold">Channels by Geography</h3>
                           <Badge variant="secondary" className="text-[10px]">{selectedLeafCount} channel(s)</Badge>
                         </div>
-                        {selectedGeo.length > 1 && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="h-7 text-xs px-3"
-                            onClick={() => toggleAllColumnsAllGeos()}
-                            data-testid="btn-apply-all-channels-all-geo"
-                          >
-                            Select all for all geographies
-                          </Button>
-                        )}
                       </div>
                       {selectedGeo.length === 0 && (
                         <p className="text-xs text-muted-foreground mt-1">Select geographies in the "Geo → Depot" tab first to configure channels.</p>
