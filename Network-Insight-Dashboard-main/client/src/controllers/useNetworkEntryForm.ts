@@ -271,6 +271,14 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     });
   };
 
+  const setChannelMapping = (mapping: Record<string, string[]>) => {
+    setForm((prev) => {
+      if (!prev) return prev;
+      return {...prev, channelMapping: mapping, channel: deriveChannelFromMapping(mapping)}
+    })
+  }
+
+
   const toggleAllClusters = () => {
     setForm(prev => {
       if (!prev) return prev;
@@ -406,6 +414,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     toggleColumnChannel,
     toggleAllColumnsAllGeos,
     applyChannelsToAllGeos,
+    setChannelMapping,
     toggleAllClusters,
     toggleAllDepots,
     handleSubmit,

@@ -62,9 +62,19 @@ export default function EditEntry() {
   const GEOGRAPHY_DEPOT_MAP = Object.keys(apiGeographyDepotMap).length > 0 ? apiGeographyDepotMap : STATIC_GEOGRAPHY_DEPOT_MAP;
   
   // Use API channel data if available, fallback to static
-  const TOP_CHANNELS: ChannelDef[] = apiTopChannels.length > 0 ? apiTopChannels : STATIC_TOP_CHANNELS;
-  const MT_SUB_CHANNELS: ChannelDef[] = apiMtSubChannels.length > 0 ? apiMtSubChannels : STATIC_MT_SUB_CHANNELS;
-  const LEAF_CHANNELS: ChannelDef[] = apiLeafChannels.length > 0 ? apiLeafChannels : [...STATIC_TOP_CHANNELS, ...STATIC_MT_SUB_CHANNELS];
+  const rawTopChannels: ChannelDef[]= apiTopChannels.length>0 ? apiTopChannels : STATIC_TOP_CHANNELS;
+const rawMtSubChannels: ChannelDef[] = apiMtSubChannels.length>0 ? apiMtSubChannels : STATIC_MT_SUB_CHANNELS;
+
+// Ensure "KA" is a top level channel (placed beside "RD"), not an MT sub-channel
+const kaFromMt = rawMtSubChannels.find(c => c.code === "KA");
+const MT_SUB_CHANNELS: ChannelDef[] = rawMtSubChannels.filter(c => c.code !=="KA");
+const kaTopDef: ChannelDef = kaFromMt ? {code: kaFromMt.code, type: kaFromMt.type} : {code: "KA", type: "Modern Trade"};
+const hasKaTopAlredy = rawTopChannels.some(c => c.code === "KA");
+const topWithoutKa = rawTopChannels.filter(c => c.code !== "KA");
+const rdIdx = topWithoutKa.findIndex(c => c.code === "RD");
+const insertIdx = rdIdx >=0 ? rdIdx+1 : topWithoutKa.length;
+const TOP_CHANNELS: ChannelDef[] = hasKaTopAlredy ? topWithoutKa : [...topWithoutKa.slice(0, insertIdx), kaTopDef, ...topWithoutKa.slice(insertIdx) ];
+const LEAF_CHANNELS: ChannelDef[] =  apiLeafChannels.length > 0 ? apiLeafChannels : [...TOP_CHANNELS, ...MT_SUB_CHANNELS];
 
   // Helper to get available depots using the current map
   const getAvailableDepots = (selectedGeographies: string[]): string[] => {
@@ -82,6 +92,7 @@ export default function EditEntry() {
     showConfirmDialog, setShowConfirmDialog,
     updateField, toggleArrayItem,
     toggleGeoChannel, toggleAllGeoChannels, toggleColumnChannel, toggleAllColumnsAllGeos, applyChannelsToAllGeos,
+    setChannelMapping,
     toggleAllClusters, toggleAllDepots,
     handleSubmit, handleConfirmSubmit, isPending, navigate,
     selectedGeo, selectedDepots, selectedChannels, channelMapping,
