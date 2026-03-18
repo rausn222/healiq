@@ -164,6 +164,7 @@ class NetworkChangeTypeMasterModel(Base):
     created_at = Column(DateTime, nullable=True, default=lambda: datetime.now(timezone.utc))
 
 
+
 def create_tables():
     Base.metadata.create_all(bind=engine)
 

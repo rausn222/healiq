@@ -81,7 +81,7 @@ export default function EditEntry() {
     entry, form, isLoading, activeTab, setActiveTab,
     showConfirmDialog, setShowConfirmDialog,
     updateField, toggleArrayItem,
-    toggleGeoChannel, toggleAllGeoChannels, applyChannelsToAllGeos,
+    toggleGeoChannel, toggleAllGeoChannels, toggleColumnChannel, toggleAllColumnsAllGeos, applyChannelsToAllGeos,
     toggleAllClusters, toggleAllDepots,
     handleSubmit, handleConfirmSubmit, isPending, navigate,
     selectedGeo, selectedDepots, selectedChannels, channelMapping,
@@ -97,6 +97,7 @@ export default function EditEntry() {
 
   const { lifecycleMap } = useLifecycleData();
   const lifecycle = entry ? lifecycleMap[entry.id] : undefined;
+
 
   if (isLoading) {
     return (
@@ -210,7 +211,7 @@ export default function EditEntry() {
                     <h3 className="text-sm font-semibold text-[#0d8ecf] dark:text-[#4db8e8]">Dates & Timeline</h3>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <ReadOnlyField label="CBU Created Date" value={formatDateDisplay(form.cbuCreatedDate)} testId="input-cbu-created-date" />
+                    <ReadOnlyField label="CBU Created Date" value={form.cbuCreatedDate} testId="input-cbu-created-date" />
                     <ReadOnlyField label="Year (auto-calculated)" value={computedYear != null ? String(computedYear) : null} testId="input-year" />
                     <ReadOnlyField label="Network Status (calculated)" value={form.networkStatus} testId="input-network-status" />
                     <FormField label="Assigned Person">
@@ -443,15 +444,7 @@ export default function EditEntry() {
                             variant="outline"
                             size="sm"
                             className="h-7 text-xs px-3"
-                            onClick={() => {
-                              // Apply all channels to all geographies
-                              const allLeafCodes = LEAF_CHANNELS.map(c => c.code);
-                              const newMapping: Record<string, string[]> = {};
-                              selectedGeo.forEach(geo => {
-                                newMapping[geo] = [...allLeafCodes];
-                              });
-                              setChannelMapping(newMapping);
-                            }}
+                            onClick={() => toggleAllColumnsAllGeos()}
                             data-testid="btn-apply-all-channels-all-geo"
                           >
                             Select all for all geographies
@@ -463,78 +456,169 @@ export default function EditEntry() {
                       )}
                     </CardHeader>
                     {selectedGeo.length > 0 && (
-                      <CardContent className="space-y-3" data-testid="checkboxes-channel">
-                        {selectedGeo.map((geo, geoIdx) => {
-                          const geoChannels = channelMapping[geo] || [];
-                          const geoLeafCount = LEAF_CHANNELS.filter(c => geoChannels.includes(c.code)).length;
-                          const allGeoSelected = LEAF_CHANNELS.every(c => geoChannels.includes(c.code));
-                          const mtSubCodes = MT_SUB_CHANNELS.map(c => c.code);
-                          const geoMtAllSelected = mtSubCodes.every(c => geoChannels.includes(c));
-                          const geoMtSomeSelected = mtSubCodes.some(c => geoChannels.includes(c));
-                          return (
-                            <div key={geo} className="rounded-lg border p-3" data-testid={`geo-channel-${geo.toLowerCase().replace(/[\s-]+/g, "-")}`}>
-                              <div className="flex items-center justify-between mb-2">
-                                <div className="flex items-center gap-2">
-                                  <MapPin className="h-3.5 w-3.5 text-primary" />
-                                  <span className="text-xs font-semibold">{geo}</span>
-                                  <Badge variant="secondary" className="text-[9px]">{geoLeafCount}/{LEAF_CHANNELS.length}</Badge>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <label className="flex items-center gap-1.5 cursor-pointer" data-testid={`toggle-all-channels-${geo.toLowerCase().replace(/[\s-]+/g, "-")}`}>
-                                    <Checkbox
-                                      checked={allGeoSelected}
-                                      onCheckedChange={() => toggleAllGeoChannels(geo)}
-                                    />
-                                    <span className="text-[10px] font-medium">All</span>
-                                  </label>
-                                </div>
-                              </div>
-                              <div className="flex flex-wrap gap-x-4 gap-y-1 mb-2">
-                                {TOP_CHANNELS.map(ch => {
-                                  const isChecked = geoChannels.includes(ch.code);
-                                  return (
-                                    <label key={ch.code} className={`flex items-center gap-1.5 py-1 px-2 rounded cursor-pointer transition-colors ${isChecked ? "bg-primary/5" : "hover:bg-muted/50"}`}>
-                                      <Checkbox
-                                        checked={isChecked}
-                                        onCheckedChange={() => toggleGeoChannel(geo, ch.code)}
-                                        data-testid={`checkbox-channel-${geo.toLowerCase().replace(/[\s-]+/g, "-")}-${ch.code.toLowerCase()}`}
-                                      />
-                                      <span className="text-[11px]">{ch.code}</span>
-                                    </label>
-                                  );
-                                })}
-                              </div>
-                              <div className="rounded border p-2 bg-muted/10">
-                                <label className="flex items-center gap-1.5 cursor-pointer mb-1.5">
-                                  <Checkbox
-                                    checked={geoMtAllSelected}
-                                    onCheckedChange={() => toggleGeoChannel(geo, "MT")}
-                                    data-testid={`checkbox-channel-${geo.toLowerCase().replace(/[\s-]+/g, "-")}-mt`}
-                                  />
-                                  <span className="text-[11px] font-semibold">MT</span>
-                                  {geoMtSomeSelected && !geoMtAllSelected && (
-                                    <Badge variant="outline" className="text-[8px] px-1 py-0">partial</Badge>
-                                  )}
-                                </label>
-                                <div className="ml-5 flex flex-wrap gap-x-3 gap-y-0.5 border-l-2 border-primary/20 pl-2">
-                                  {MT_SUB_CHANNELS.map(ch => {
-                                    const isChecked = geoChannels.includes(ch.code);
-                                    return (
-                                      <label key={ch.code} className={`flex items-center gap-1.5 py-0.5 px-1.5 rounded cursor-pointer transition-colors ${isChecked ? "bg-primary/5" : "hover:bg-muted/50"}`}>
+                      <CardContent className="pt-0 px-0" data-testid="checkboxes-channel">
+                        <div className="overflow-auto max-h-72">
+                          <table className="w-full text-xs border-separate border-spacing-0">
+                            <thead className="sticky top-0 z-10">
+                              {(() => {
+                                const allMtSubCodes = MT_SUB_CHANNELS.map(c => c.code);
+                                const colState = (code: string) => {
+                                  const codes = code === "MT" ? allMtSubCodes : [code];
+                                  const all = selectedGeo.every(g => codes.every(c => (channelMapping[g] || []).includes(c)));
+                                  const some = selectedGeo.some(g => codes.some(c => (channelMapping[g] || []).includes(c)));
+                                  return all ? true : some ? ("indeterminate" as const) : false;
+                                };
+                                const allColState = (() => {
+                                  const leafCodes = LEAF_CHANNELS.map(c => c.code);
+                                  const all = selectedGeo.every(g => leafCodes.every(c => (channelMapping[g] || []).includes(c)));
+                                  const some = selectedGeo.some(g => leafCodes.some(c => (channelMapping[g] || []).includes(c)));
+                                  return all ? true : some ? ("indeterminate" as const) : false;
+                                })();
+                                // Pill component for column header toggles
+                                const ColPill = ({ label, state }: { label: string; state: boolean | "indeterminate" }) => (
+                                  <div className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium whitespace-nowrap transition-all ${
+                                    state === true
+                                      ? "bg-[#00b0d7] border-[#00b0d7] text-white"
+                                      : state === "indeterminate"
+                                        ? "bg-[#00b0d7]/10 border-[#00b0d7]/30 text-[#00b0d7]"
+                                        : "bg-white border-border text-muted-foreground hover:border-[#00b0d7]/40"
+                                  }`}>
+                                    {label}
+                                  </div>
+                                );
+
+                                return (
+                                  <>
+                                    {/* Row 1: Cluster label + top-level channel pills + MT group label + All pill */}
+                                    <tr>
+                                      <th className="text-left py-3 pl-6 pr-4 text-muted-foreground font-medium w-40 bg-white border-b border-border/60">
+                                        Cluster
+                                      </th>
+                                      {TOP_CHANNELS.map(ch => (
+                                        <th
+                                          key={ch.code}
+                                          onClick={() => toggleColumnChannel(ch.code)}
+                                          data-testid={`toggle-col-${ch.code.toLowerCase()}`}
+                                          className="text-center py-3 px-3 bg-white border-b border-border/60 cursor-pointer select-none"
+                                        >
+                                          <ColPill label={ch.code} state={colState(ch.code)} />
+                                        </th>
+                                      ))}
+                                      {/* MT group header — label only, not a toggle */}
+                                      <th
+                                        colSpan={MT_SUB_CHANNELS.length + 1}
+                                        className="text-center py-3 px-4 font-semibold text-[#00b0d7] bg-[#e6f7fb] border-b-2 border-[#00b0d7]/40"
+                                      >
+                                        MT
+                                      </th>
+                                      {/* All — toggles every channel for every geo */}
+                                      <th
+                                        onClick={() => toggleAllColumnsAllGeos()}
+                                        data-testid="toggle-col-all"
+                                        className="text-center py-3 px-3 bg-white border-b border-border/60 cursor-pointer select-none"
+                                      >
+                                        <ColPill label="All" state={allColState} />
+                                      </th>
+                                    </tr>
+                                    {/* Row 2: MT sub-channel pills */}
+                                    <tr>
+                                      <th className="py-2 pl-6 bg-white border-b border-border/50" />
+                                      {TOP_CHANNELS.map(ch => <th key={ch.code} className="py-2 px-3 bg-white border-b border-border/50" />)}
+                                      {/* MT All pill */}
+                                      <th
+                                        onClick={() => toggleColumnChannel("MT")}
+                                        data-testid="toggle-col-mt"
+                                        className="text-center py-2 px-3 bg-[#e6f7fb] border-b border-border/50 cursor-pointer select-none"
+                                      >
+                                        <ColPill label="All" state={colState("MT")} />
+                                      </th>
+                                      {/* MT sub-channel pills */}
+                                      {MT_SUB_CHANNELS.map(ch => (
+                                        <th
+                                          key={ch.code}
+                                          onClick={() => toggleColumnChannel(ch.code)}
+                                          data-testid={`toggle-col-${ch.code.toLowerCase().replace(/\s/g, "-")}`}
+                                          className="text-center py-2 px-3 bg-[#e6f7fb] border-b border-border/50 cursor-pointer select-none"
+                                        >
+                                          <ColPill label={ch.code} state={colState(ch.code)} />
+                                        </th>
+                                      ))}
+                                      <th className="py-2 px-3 bg-white border-b border-border/50" />
+                                    </tr>
+                                  </>
+                                );
+                              })()}
+                            </thead>
+                            <tbody>
+                              {selectedGeo.map((geo, idx) => {
+                                const geoChannels = channelMapping[geo] || [];
+                                const allGeoSelected = LEAF_CHANNELS.every(c => geoChannels.includes(c.code));
+                                const mtSubCodes = MT_SUB_CHANNELS.map(c => c.code);
+                                const geoMtAllSelected = mtSubCodes.every(c => geoChannels.includes(c));
+                                const geoMtSomeSelected = mtSubCodes.some(c => geoChannels.includes(c));
+                                const geoKey = geo.toLowerCase().replace(/[\s-]+/g, "-");
+                                return (
+                                  <tr
+                                    key={geo}
+                                    className={`border-b border-border/30 transition-colors hover:bg-muted/20 ${idx % 2 === 0 ? "" : "bg-muted/10"}`}
+                                    data-testid={`geo-channel-${geoKey}`}
+                                  >
+                                    {/* Cluster name */}
+                                    <td className="py-3 pl-6 pr-4">
+                                      <div className="flex items-center gap-1.5">
+                                        <MapPin className="h-3 w-3 text-[#0d8ecf] shrink-0" />
+                                        <span className="text-[13px] font-medium text-[#00b0d7] capitalize leading-tight">
+                                          {geo.toLowerCase()}
+                                        </span>
+                                      </div>
+                                    </td>
+                                    {/* Top-level channels */}
+                                    {TOP_CHANNELS.map(ch => (
+                                      <td key={ch.code} className="text-center py-3 px-4">
                                         <Checkbox
-                                          checked={isChecked}
+                                          checked={geoChannels.includes(ch.code)}
                                           onCheckedChange={() => toggleGeoChannel(geo, ch.code)}
-                                          data-testid={`checkbox-channel-${geo.toLowerCase().replace(/[\s-]+/g, "-")}-${ch.code.toLowerCase().replace(/\s/g, "-")}`}
+                                          data-testid={`checkbox-channel-${geoKey}-${ch.code.toLowerCase()}`}
+                                          className="mx-auto"
                                         />
-                                        <span className="text-[10px]">{ch.code}</span>
-                                      </label>
-                                    );
-                                  })}
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })}
+                                      </td>
+                                    ))}
+                                    {/* MT All — selects/deselects all MT sub-channels for this geo */}
+                                    <td className="text-center py-3 px-4 bg-[#f0fafd]">
+                                      <Checkbox
+                                        checked={geoMtAllSelected}
+                                        data-state={geoMtSomeSelected && !geoMtAllSelected ? "indeterminate" : undefined}
+                                        onCheckedChange={() => toggleGeoChannel(geo, "MT")}
+                                        data-testid={`checkbox-channel-${geoKey}-mt`}
+                                        className="mx-auto"
+                                      />
+                                    </td>
+                                    {/* MT sub-channels */}
+                                    {MT_SUB_CHANNELS.map(ch => (
+                                      <td key={ch.code} className="text-center py-3 px-4 bg-[#f0fafd]">
+                                        <Checkbox
+                                          checked={geoChannels.includes(ch.code)}
+                                          onCheckedChange={() => toggleGeoChannel(geo, ch.code)}
+                                          data-testid={`checkbox-channel-${geoKey}-${ch.code.toLowerCase().replace(/\s/g, "-")}`}
+                                          className="mx-auto"
+                                        />
+                                      </td>
+                                    ))}
+                                    {/* All channels */}
+                                    <td className="text-center py-3 px-4">
+                                      <Checkbox
+                                        checked={allGeoSelected}
+                                        onCheckedChange={() => toggleAllGeoChannels(geo)}
+                                        data-testid={`toggle-all-channels-${geoKey}`}
+                                        className="mx-auto"
+                                      />
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
                       </CardContent>
                     )}
                   </Card>
@@ -656,14 +740,15 @@ export default function EditEntry() {
                   const allCh = Array.from(new Set(geo.flatMap(g => (mapping[g] || []).filter(c => c !== "MT"))));
                   return geo.length > 0 && dep.length > 0 && allCh.length > 0 ? (
                     <div className="overflow-x-auto max-h-40">
-                      <table className="min-w-max w-full text-xs">
+                      <table className="w-full text-xs">
                         <thead>
                           <tr className="border-b">
                             <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Cluster</th>
                             <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Depot</th>
-                            {allCh.map(c => (
+                            {allCh.slice(0, 5).map(c => (
                               <th key={c} className="text-center py-1 px-1 text-muted-foreground font-medium">{c}</th>
                             ))}
+                            {allCh.length > 5 && <th className="text-center py-1 px-1 text-muted-foreground">+{allCh.length - 5}</th>}
                           </tr>
                         </thead>
                         <tbody>
@@ -673,7 +758,7 @@ export default function EditEntry() {
                               <tr key={g} className="border-b border-border/50">
                                 <td className="py-1 pr-2 font-medium">{g.length > 16 ? g.substring(0, 14) + "..." : g}</td>
                                 <td className="py-1 pr-2 font-mono text-muted-foreground">{dep[i % dep.length]}</td>
-                                {allCh.map(c => (
+                                {allCh.slice(0, 5).map(c => (
                                   <td key={c} className="text-center py-1 px-1">
                                     {geoCh.includes(c) ? (
                                       <Check className="h-3 w-3 text-primary mx-auto" />
@@ -682,6 +767,7 @@ export default function EditEntry() {
                                     )}
                                   </td>
                                 ))}
+                                {allCh.length > 5 && <td className="text-center py-1 px-1 text-muted-foreground">...</td>}
                               </tr>
                             );
                           })}
