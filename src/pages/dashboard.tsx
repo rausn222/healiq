@@ -53,7 +53,7 @@ export default function Dashboard() {
               <BarChart3 className="h-5 w-5 text-white" />
             </div>
             <div>
-              <h2 className="text-xl font-bold" data-testid="text-page-title">Network Visibility dsverg</h2>
+              <h2 className="text-xl font-bold" data-testid="text-page-title">Network Visibility</h2>
               <p className="text-sm text-muted-foreground mt-0.5">
                 Central portal for managing network visibility across all categories
               </p>
