@@ -36,17 +36,12 @@ export function ReferenceDataContent() {
     depots,
     networkChangeTypes,
     isLoading,
-    fetchViaSaga,
-    isSagaPending,
-    sagaStatus,
-    sagaSteps,
+    // fetchViaSaga,
+    // isSagaPending,
+    // sagaStatus,
+    // sagaSteps,
   } = useReferenceData();
 
-  // Auto-fetch via saga on mount
-  useEffect(() => {
-    fetchViaSaga();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const [activeTab, setActiveTab] = useState("channels");
 
@@ -65,7 +60,7 @@ export function ReferenceDataContent() {
             </p>
           </div>
         </div>
-        <Button
+        {/* <Button
             variant="outline"
             size="sm"
             onClick={() => fetchViaSaga()}
@@ -77,7 +72,7 @@ export function ReferenceDataContent() {
               <RefreshCw className="h-4 w-4 mr-1.5" />
             )}
             Refresh
-          </Button>
+          </Button> */}
         </div>
 
         {/* Summary cards */}

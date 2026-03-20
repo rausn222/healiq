@@ -400,20 +400,20 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
 
   const transitionMutation = useMutation({
     mutationFn: async (data: { form: InsertNetworkEntry; entryId: string }) => {
-      await apiRequest("PATCH", `/api/list-master/${data.entryId}`, data.form);
-      await apiRequest("POST", `/api/saga/transition/${data.entryId}`, {
-        toStatus: "Active",
-        triggeredBy: data.form.assignedPerson || "System",
-        metadata: {
-          networkChangeDate: data.form.networkChangeDate,
-          startDate: data.form.startDate,
-          endDate: data.form.endDate,
-        },
-      });
+      await apiRequest("PATCH", `/api/v1/cbu-listings/${data.entryId}`, data.form);
+      // await apiRequest("POST", `/api/saga/transition/${data.entryId}`, {
+      //   toStatus: "Active",
+      //   triggeredBy: data.form.assignedPerson || "System",
+      //   metadata: {
+      //     networkChangeDate: data.form.networkChangeDate,
+      //     startDate: data.form.startDate,
+      //     endDate: data.form.endDate,
+      //   },
+      // });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/v1/cbu-listings"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/lifecycle"] });
+      // queryClient.invalidateQueries({ queryKey: ["/api/v1/cbu-listings"] });
+      // queryClient.invalidateQueries({ queryKey: ["/api/lifecycle"] });
       toast({ title: "Entry activated successfully" });
       navigate("/");
     },

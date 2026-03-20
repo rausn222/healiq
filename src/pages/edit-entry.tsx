@@ -136,7 +136,7 @@ const LEAF_CHANNELS: ChannelDef[] =  apiLeafChannels.length > 0 ? apiLeafChannel
       <main className="max-w-[1200px] mx-auto px-6 py-6">
         <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
           <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" onClick={() => navigate("/")} data-testid="button-back">
+            <Button variant="ghost" size="icon" onClick={() => navigate("/dashboard")} data-testid="button-back">
               <ArrowLeft className="h-5 w-5" />
             </Button>
             <div>
