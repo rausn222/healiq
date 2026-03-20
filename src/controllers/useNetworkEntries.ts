@@ -1,17 +1,85 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { queryClient, apiRequest, API_BASE } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 import type { NetworkEntry, InsertNetworkEntry } from "@shared/schema";
 
+export interface CbuListingResponse {
+  success: boolean;
+  data: NetworkEntry[];
+  meta: {
+    total: number;
+    page: number;
+    size: number;
+    pages: number;
+  };
+  error: any;
+};
+
+interface statusInterface {
+  status: string;
+  count: number;
+};
+
+export interface StatsResponse {
+  success: boolean;
+  data: {
+    total_entries: number,
+    by_status: statusInterface[];
+  };
+  error: any;
+}
+
 export function useNetworkEntries() {
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
+  const [cbuId, setCbuId] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [showFilters, setShowFilters] = useState(false);
 
-  const { data: entries = [], isLoading } = useQuery<NetworkEntry[]>({
-    queryKey: ["/api/network-entries"],
+  const { data, isLoading } = useQuery<CbuListingResponse>({
+    queryKey: ["/api/v1/cbu-listings?page=1&page_size=10"],
+    queryFn: async () => {
+      const res = await fetch("http://localhost:8002/api/v1/cbu-listings?page=1&page_size=10");
+      const json = await res.json();
+      return {
+        ...json,
+        data: json.data.map((item: any) => ({
+          ...item,
+          cbuCode: item.cbu_code,
+          assignedPerson: item.assigned_person,
+          bg: item.business_group,
+          cbuCreatedDate: item.cbu_created_date,
+          id: item.cbu_id,
+          materialDescription: item.material_description,
+          typeOfNetwork: item.network_type_code,
+          networkStatus: item.status,
+        }))
+      }
+    }
+  });
+
+  const entries = data?.data ?? [];
+
+  const { data: statsData, isLoading: statsLoading } = useQuery<StatsResponse>({
+    queryKey: ["http://localhost:8002/api/v1/dashboard/stats"],
+    queryFn: async () => {
+      const res = await fetch("http://localhost:8002/api/v1/dashboard/stats");
+      return await res.json();
+    }
+  });
+
+
+  const { data: cbuIdData, isLoading: isCbuIdDataLoading } = useQuery<any>({
+    queryKey: [`http://localhost:8002/api/v1/cbu-listings/${cbuId}`],
+    queryFn: async () => {
+      const res = await fetch(`http://localhost:8002/api/v1/cbu-listings/${cbuId}`);
+      const json = await res.json();
+      return {
+        ...json,
+      }
+    },
+    enabled: !!cbuId,
   });
 
   const updateMutation = useMutation({
@@ -37,10 +105,10 @@ export function useNetworkEntries() {
   });
 
   const stats = {
-    total: entries.length,
-    active: entries.filter(e => e.networkStatus === "Active").length,
-    draft: entries.filter(e => e.networkStatus === "Draft").length,
-    productionStarted: entries.filter(e => e.networkStatus === "Production Started").length,
+    total: statsData?.data.total_entries ?? 0,
+    active: statsData?.data.by_status.find(e => e.status === "Active")?.count ?? 0,
+    draft: statsData?.data.by_status.find(e => e.status === "Draft")?.count ?? 0,
+    productionStarted: statsData?.data.by_status.find(e => e.status === "Production Started")?.count ?? 0,
   };
 
   return {
@@ -57,5 +125,9 @@ export function useNetworkEntries() {
     updateEntry: (id: string, data: InsertNetworkEntry) => updateMutation.mutate({ id, data }),
     isUpdating: updateMutation.isPending,
     getEntryById: (id: string) => entries.find(e => e.id === id) || null,
+    cbuId,
+    setCbuId,
+    cbuIdData,
+    isCbuIdDataLoading,
   };
 }

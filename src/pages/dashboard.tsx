@@ -27,6 +27,10 @@ export default function Dashboard() {
     setStatusFilter,
     showFilters,
     setShowFilters,
+    cbuId,
+    setCbuId,
+    cbuIdData,
+    isCbuIdDataLoading,
   } = useNetworkEntries();
 
   const { lifecycleMap } = useLifecycleData();
@@ -38,7 +42,41 @@ export default function Dashboard() {
   };
 
   const handleView = (entry: NetworkEntry) => {
-    setViewEntry(entry);
+    setCbuId(entry.id);
+    console.log(cbuIdData.data);
+    setViewEntry({
+      ...entry,
+      cbuCode: cbuIdData.data.cbu_code,
+      annexureNumber: cbuIdData.data.annexure_number,
+      networkChangeDate: cbuIdData.data.updated_at,
+      startDate: cbuIdData.data.created_at,
+      endDate: cbuIdData.data.deleted_at,
+      copyCbu: cbuIdData.data.copy_from_resource_code,
+      basepack: cbuIdData.data.basepack,
+      basepackDescription: cbuIdData.data.basepack_description,
+      profitCentre: cbuIdData.data.profit_centre,
+      salesCategory: cbuIdData.data.sales_category,
+      smallC: cbuIdData.data.small_c,
+      format: cbuIdData.data.format,
+      predecessorCode: cbuIdData.data.predecessor_code,
+      successorCode: cbuIdData.data.successor_code,
+      headerCode: cbuIdData.data.header_code,
+      csdIndexNo: cbuIdData.data.csd_index_no,
+      pcAtChannelState: cbuIdData.data.pc_At_Channel,
+      ftrImagesLink: cbuIdData.data.ftr_Image,
+      caseConfig: cbuIdData.data.case_config,
+      ean: cbuIdData.data.ean,
+      itf: cbuIdData.data.itf,
+      netWeight: cbuIdData.data.net_weight_g,
+      grossWeight: cbuIdData.data.gross_weight_g,
+      length: cbuIdData.data.length_mm,
+      width: cbuIdData.data.width_mm,
+      height: cbuIdData.data.height_mm,
+      geography: cbuIdData.data.geography,
+      depot: cbuIdData.data.depot,
+      channel: cbuIdData.data.channel,
+      networkStatus: cbuIdData.data.status,
+    });
     setDetailOpen(true);
   };
 
