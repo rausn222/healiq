@@ -16,7 +16,6 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { ArrowLeft, Loader2, Save, Package, MapPin, Ruler, Info, Lock, Check, Globe, Building2, Radio, AlertTriangle, IndianRupee } from "lucide-react";
-import { useEffect } from "react";
 
 function getStatusVariant(status: string | null): "default" | "secondary" | "destructive" | "outline" {
   switch (status) {
@@ -32,22 +31,14 @@ function getStatusVariant(status: string | null): "default" | "secondary" | "des
 }
 
 export default function EditEntry() {
-  // Fetch reference data from API
   const {
     clusters: apiClusters,
     geographyDepotMap: apiGeographyDepotMap,
     topChannels: apiTopChannels,
     mtSubChannels: apiMtSubChannels,
     leafChannels: apiLeafChannels,
-    fetchViaSaga,
     isLoading: refDataLoading
   } = useReferenceData();
-
-  // Fetch reference data on mount
-  useEffect(() => {
-    fetchViaSaga();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   // Use API data if available, fallback to static
   const hasApiData = apiClusters.length > 0;

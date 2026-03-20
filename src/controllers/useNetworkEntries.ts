@@ -84,9 +84,9 @@ export function useNetworkEntries() {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: InsertNetworkEntry }) =>
-      apiRequest("PATCH", `/api/network-entries/${id}`, data),
+      apiRequest("PATCH", `/api/v1/cbu-listings/${id}`, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/network-entries"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/v1/cbu-listings"] });
       toast({ title: "Entry updated successfully" });
     },
     onError: (err: Error) => {

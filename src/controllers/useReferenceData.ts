@@ -70,19 +70,20 @@ export function useReferenceData() {
         name: c.channel_name,
         type: c.channel_type,
       }));
-    }
+    },
+    staleTime: Infinity,
   });
   
   // -----------------------
   // CLUSTERS
   // -----------------------
-  const clustersQuery = useQuery<ClusterMaster[]>({
-    queryKey: ["/api/v1/master-data/clusters"],
-    queryFn: async () => {
-      const res = await apiRequest("GET", "/api/v1/master-data/clusters");
 
-      return (res.data || res).map((c: any) => ({
-        ...c,
+  const { data: clustersQuery, isLoading: clustersQueryLoading } = useQuery<any>({
+    queryKey: ["http://localhost:8002/api/v1/master-data/clusters"],
+    queryFn: async () => {
+      const res = await fetch("http://localhost:8002/api/v1/master-data/clusters");
+      const json = await res.json();
+      return (json.data).map((c: any) => ({
         depotCount: c.depot_count,
         stateIds: c.state_ids,
         pinX: c.pin_x,
@@ -97,13 +98,13 @@ export function useReferenceData() {
   // -----------------------
   // DEPOTS
   // -----------------------
-  const depotsQuery = useQuery<DepotMaster[]>({
-    queryKey: ["/api/v1/master-data/depots"],
-    queryFn: async () => {
-      const res = await apiRequest("GET", "/api/v1/master-data/depots");
 
-      return (res.data || res).map((d: any) => ({
-        ...d,
+  const { data: depotsQuery, isLoading: depotsQueryLoading } = useQuery<any>({
+    queryKey: ["http://localhost:8002/api/v1/master-data/depots"],
+    queryFn: async () => {
+      const res = await fetch("http://localhost:8002/api/v1/master-data/depots");
+      const json = await res.json();
+      return (json.data).map((d: any) => ({
         clusterId: d.cluster_id,
         isActive: d.is_active,
         createdAt: d.created_at,
@@ -115,15 +116,16 @@ export function useReferenceData() {
   // -----------------------
   // NETWORK TYPES
   // -----------------------
-  const networkChangeTypesQuery = useQuery<NetworkChangeTypeMaster[]>({
-    queryKey: ["/api/v1/master-data/network-types"],
-    queryFn: async () => {
-      const res = await apiRequest("GET", "/api/v1/master-data/network-types");
 
-      return (res.data || res).map((n: any) => ({
-        ...n,
-        isActive: n.is_active,
-        createdAt: n.created_at,
+  const { data: networkChangeTypesQuery, isLoading: networkChangeTypesQueryLoading } = useQuery<any>({
+    queryKey: ["http://localhost:8002/api/v1/master-data/network-types"],
+    queryFn: async () => {
+      const res = await fetch("http://localhost:8002/api/v1/master-data/network-types");
+      const json = await res.json();
+      return (json.data).map((d: any) => ({
+        ...d,
+        isActive: d.is_active,
+        createdAt: d.created_at,
       }));
     },
     staleTime: Infinity,
@@ -132,11 +134,15 @@ export function useReferenceData() {
   // -----------------------
   // REGIONS (optional usage)
   // -----------------------
-  const regionsQuery = useQuery({
-    queryKey: ["/api/v1/master-data/regions"],
+
+  const { data: regionsQuery, isLoading: regionsQueryLoading } = useQuery<any>({
+    queryKey: ["http://localhost:8002/api/v1/master-data/regions"],
     queryFn: async () => {
-      const res = await apiRequest("GET", "/api/v1/master-data/regions");
-      return res.data || res;
+      const res = await fetch("http://localhost:8002/api/v1/master-data/regions");
+      const json = await res.json();
+      return (json.data).map((d: any) => ({
+        ...d,
+      }));
     },
     staleTime: Infinity,
   });
@@ -145,14 +151,14 @@ export function useReferenceData() {
   // DATA
   // -----------------------
   const channels = channelsQuery?.data ?? [];
-  const clusters = clustersQuery.data ?? [];
-  const depots = depotsQuery.data ?? [];
-  const networkChangeTypes = networkChangeTypesQuery.data ?? [];
+  const clusters = clustersQuery?.data ?? [];
+  const depots = depotsQuery?.data ?? [];
+  const networkChangeTypes = networkChangeTypesQuery?.data ?? [];
 
   // -----------------------
   // DERIVED: geographyDepotMap
   // -----------------------
-  const geographyDepotMap: GeographyDepotMap = depots.reduce((acc, depot) => {
+  const geographyDepotMap: GeographyDepotMap = depots.reduce((acc:any, depot:any) => {
     if (!depot.clusterId) return acc;
 
     if (!acc[depot.clusterId]) {
@@ -167,15 +173,15 @@ export function useReferenceData() {
   // DERIVED CHANNEL STRUCTURES
   // -----------------------
   const topChannels: ChannelDef[] = channels
-    .filter(c => c.isActive && !c.parentCode && c.code !== "MT")
-    .map(c => ({
+    .filter((c: any) => c.isActive && !c.parentCode && c.code !== "MT")
+    .map((c: any) => ({
       code: c.code,
       type: c.type as "Core" | "Traditional" | "Modern Trade",
     }));
 
   const mtSubChannels: ChannelDef[] = channels
-    .filter(c => c.isActive && c.parentCode === "MT")
-    .map(c => ({
+    .filter((c: any) => c.isActive && c.parentCode === "MT")
+    .map((c: any) => ({
       code: c.code,
       type: c.type as "Core" | "Traditional" | "Modern Trade",
       parent: c.parentCode || undefined,
@@ -188,10 +194,10 @@ export function useReferenceData() {
   // -----------------------
   const isLoading =
     channelsQueryLoading ||
-    clustersQuery.isLoading ||
-    depotsQuery.isLoading ||
-    networkChangeTypesQuery.isLoading ||
-    regionsQuery.isLoading;
+    clustersQueryLoading ||
+    depotsQueryLoading ||
+    networkChangeTypesQueryLoading ||
+    regionsQueryLoading;
 
   return {
     channels,
