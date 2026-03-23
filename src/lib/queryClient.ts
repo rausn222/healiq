@@ -18,7 +18,6 @@ export async function apiRequest(
     method,
     headers: data ? { "Content-Type": "application/json" } : {},
     body: data ? JSON.stringify(data) : undefined,
-    credentials: "include",
   });
   await throwIfResNotOk(res);
   const text = await res.text();
@@ -33,7 +32,6 @@ export const getQueryFn: <T>(options: {
   ({ on401: unauthorizedBehavior }) =>
     async ({ queryKey }) => {
       const res = await fetch(`${API_BASE}${queryKey.join("/")}`, {
-        credentials: "include",
       });
 
       if (unauthorizedBehavior === "returnNull" && res.status === 401) {

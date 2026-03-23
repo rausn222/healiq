@@ -73,8 +73,6 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     enabled: !!id,
   });
 
-  console.log(entry);
-
   const [form, setForm] = useState<InsertNetworkEntry | null>(null);
   const [activeTab, setActiveTab] = useState("basic");
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
@@ -400,22 +398,15 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
 
   const transitionMutation = useMutation({
     mutationFn: async (data: { form: InsertNetworkEntry; entryId: string }) => {
-      await apiRequest("PATCH", `/api/v1/cbu-listings/${data.entryId}`, data.form);
-      // await apiRequest("POST", `/api/saga/transition/${data.entryId}`, {
-      //   toStatus: "Active",
-      //   triggeredBy: data.form.assignedPerson || "System",
-      //   metadata: {
-      //     networkChangeDate: data.form.networkChangeDate,
-      //     startDate: data.form.startDate,
-      //     endDate: data.form.endDate,
-      //   },
-      // });
+      const res = await apiRequest("PATCH", `/api/v1/cbu-listings/${data.entryId}`, data.form);
+      if (!res.success) {
+        throw new Error("Failed to update entry");
+      }
+      return res;
     },
     onSuccess: () => {
-      // queryClient.invalidateQueries({ queryKey: ["/api/v1/cbu-listings"] });
-      // queryClient.invalidateQueries({ queryKey: ["/api/lifecycle"] });
       toast({ title: "Entry activated successfully" });
-      navigate("/");
+      navigate("/dashboard");
     },
     onError: (err: Error) => {
       toast({ title: "Activation Failed", description: err.message, variant: "destructive" });
