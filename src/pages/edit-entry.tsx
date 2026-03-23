@@ -771,21 +771,20 @@ const LEAF_CHANNELS: ChannelDef[] =  apiLeafChannels.length > 0 ? apiLeafChannel
                                 <tr className="border-b">
                                   <th className="text-left py-2 pr-3 text-muted-foreground font-medium">Geography</th>
                                   <th className="text-left py-2 pr-3 text-muted-foreground font-medium">Depot</th>
-                                  {allMatrixChannels.slice(0, 6).map(ch => (
+                                  {allMatrixChannels.map(ch => (
                                     <th key={ch} className="text-center py-2 px-2 text-muted-foreground font-medium">{ch}</th>
                                   ))}
-                                  {allMatrixChannels.length > 6 && <th className="text-center py-2 px-2 text-muted-foreground font-medium">+{allMatrixChannels.length - 6}</th>}
                                 </tr>
                               </thead>
                               <tbody>
-                                {selectedGeo.slice(0, 8).map((geo, geoIdx) => {
+                                {selectedGeo.map((geo, geoIdx) => {
                                   const depotCode = selectedDepots[geoIdx % selectedDepots.length];
                                   const geoChannels = (channelMapping[geo] || []).filter(c => c !== "MT");
                                   return (
                                     <tr key={geo} className="border-b border-border/50">
                                       <td className="py-2 pr-3 font-medium">{geo.length > 22 ? geo.substring(0, 20) + "..." : geo}</td>
                                       <td className="py-2 pr-3 font-mono text-muted-foreground">{depotCode}</td>
-                                      {allMatrixChannels.slice(0, 6).map(ch => (
+                                      {allMatrixChannels.map(ch => (
                                         <td key={ch} className="text-center py-2 px-2">
                                           {geoChannels.includes(ch) ? (
                                             <div className="w-5 h-5 mx-auto rounded-full bg-primary/10 flex items-center justify-center">
@@ -798,17 +797,11 @@ const LEAF_CHANNELS: ChannelDef[] =  apiLeafChannels.length > 0 ? apiLeafChannel
                                           )}
                                         </td>
                                       ))}
-                                      {allMatrixChannels.length > 6 && (
-                                        <td className="text-center py-2 px-2 text-muted-foreground">...</td>
-                                      )}
                                     </tr>
                                   );
                                 })}
                               </tbody>
                             </table>
-                            {selectedGeo.length > 8 && (
-                              <p className="text-[10px] text-muted-foreground mt-2 text-center">+ {selectedGeo.length - 8} more clusters</p>
-                            )}
                           </div>
                         ) : (
                           <p className="text-xs text-muted-foreground text-center py-6">Select geography, depots, and channels to see the distribution matrix.</p>
@@ -872,20 +865,19 @@ const LEAF_CHANNELS: ChannelDef[] =  apiLeafChannels.length > 0 ? apiLeafChannel
                           <tr className="border-b">
                             <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Cluster</th>
                             <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Depot</th>
-                            {allCh.slice(0, 5).map(c => (
+                            {allCh.map(c => (
                               <th key={c} className="text-center py-1 px-1 text-muted-foreground font-medium">{c}</th>
                             ))}
-                            {allCh.length > 5 && <th className="text-center py-1 px-1 text-muted-foreground">+{allCh.length - 5}</th>}
                           </tr>
                         </thead>
                         <tbody>
-                          {geo.slice(0, 5).map((g, i) => {
+                          {geo.map((g, i) => {
                             const geoCh = (mapping[g] || []).filter(c => c !== "MT");
                             return (
                               <tr key={g} className="border-b border-border/50">
                                 <td className="py-1 pr-2 font-medium">{g.length > 16 ? g.substring(0, 14) + "..." : g}</td>
                                 <td className="py-1 pr-2 font-mono text-muted-foreground">{dep[i % dep.length]}</td>
-                                {allCh.slice(0, 5).map(c => (
+                                {allCh.map(c => (
                                   <td key={c} className="text-center py-1 px-1">
                                     {geoCh.includes(c) ? (
                                       <Check className="h-3 w-3 text-primary mx-auto" />
@@ -894,15 +886,11 @@ const LEAF_CHANNELS: ChannelDef[] =  apiLeafChannels.length > 0 ? apiLeafChannel
                                     )}
                                   </td>
                                 ))}
-                                {allCh.length > 5 && <td className="text-center py-1 px-1 text-muted-foreground">...</td>}
                               </tr>
                             );
                           })}
                         </tbody>
                       </table>
-                      {geo.length > 5 && (
-                        <p className="text-[10px] text-muted-foreground mt-1 text-center">+ {geo.length - 5} more clusters</p>
-                      )}
                     </div>
                   ) : (
                     <p className="text-xs text-muted-foreground">No distribution data selected.</p>
