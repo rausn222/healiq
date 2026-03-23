@@ -33,7 +33,7 @@ export default function Dashboard() {
     isCbuIdDataLoading,
   } = useNetworkEntries();
 
-  const { lifecycleMap } = useLifecycleData();
+  // const { lifecycleMap } = useLifecycleData();
   const [detailOpen, setDetailOpen] = useState(false);
   const [viewEntry, setViewEntry] = useState<NetworkEntry | null>(null);
 
@@ -198,7 +198,7 @@ export default function Dashboard() {
                 entries={filteredEntries}
                 onView={handleView}
                 onEdit={handleEdit}
-                lifecycleMap={lifecycleMap}
+                lifecycleMap={{}}
               />
             )}
           </CardContent>
