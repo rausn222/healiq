@@ -1,3 +1,4 @@
+import AzureLoginButton from "@/components/ui/AzureLoginButton";
 import { useState } from "react";
 import { useLocation } from "wouter";
 
@@ -9,7 +10,7 @@ export default function LoginPage() {
  const [error, setError] = useState("");
 
 
- const handleLogin = async (e) => {
+ const handleLogin = async (e:any) => {
    e.preventDefault();
    try {
      setLocation("/dashboard");
@@ -53,38 +54,7 @@ export default function LoginPage() {
              {error}
            </div>
          )}
-         <div className="mb-4">
-           <label className="text-sm text-gray-600">
-             Username
-           </label>
-           <input
-             type="text"
-             placeholder="Enter Username"
-             value={username}
-             onChange={(e) => setUsername(e.target.value)}
-             className="w-full mt-1 p-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-600"
-             required
-           />
-         </div>
-         <div className="mb-6">
-           <label className="text-sm text-gray-600">
-             Password
-           </label>
-           <input
-             type="password"
-             placeholder="Enter Password"
-             value={password}
-             onChange={(e) => setPassword(e.target.value)}
-             className="w-full mt-1 p-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-600"
-             required
-           />
-         </div>
-         <button
-           type="submit"
-           className="w-full bg-blue-700 hover:bg-blue-800 text-white p-3 rounded-md font-medium transition"
-         >
-           Sign In
-         </button>
+         <AzureLoginButton/>
          <p className="text-xs text-gray-400 text-center mt-6">
            © {new Date().getFullYear()} Unilever. Internal Use Only.
          </p>
