@@ -1,5 +1,5 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { queryClient, apiRequest, API_BASE } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation, useParams } from "wouter";
 import { useState, useEffect } from "react";
@@ -32,9 +32,9 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const id = params.id;
 
   const { data: entry, isLoading: isCbuIdDataLoading } = useQuery<NetworkEntry>({
-    queryKey: [`http://localhost:8002/api/v1/cbu-listings/${id}`],
+    queryKey: [`${API_BASE}/api/v1/cbu-listings/${id}`],
     queryFn: async () => {
-      const res = await fetch(`http://localhost:8002/api/v1/cbu-listings/${id}`);
+      const res = await fetch(`${API_BASE}/api/v1/cbu-listings/${id}`);
       const cbuIdData = await res.json();
       return {
         ...cbuIdData.data,

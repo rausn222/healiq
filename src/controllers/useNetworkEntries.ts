@@ -40,7 +40,7 @@ export function useNetworkEntries() {
   const { data, isLoading } = useQuery<CbuListingResponse>({
     queryKey: ["/api/v1/cbu-listings?page=1&page_size=10"],
     queryFn: async () => {
-      const res = await fetch("http://localhost:8002/api/v1/cbu-listings?page=1&page_size=10");
+      const res = await fetch(`${API_BASE}/api/v1/cbu-listings?page=1&page_size=10`);
       const json = await res.json();
       return {
         ...json,
@@ -62,18 +62,18 @@ export function useNetworkEntries() {
   const entries = data?.data ?? [];
 
   const { data: statsData, isLoading: statsLoading } = useQuery<StatsResponse>({
-    queryKey: ["http://localhost:8002/api/v1/dashboard/stats"],
+    queryKey: [`${API_BASE}/api/v1/dashboard/stats`],
     queryFn: async () => {
-      const res = await fetch("http://localhost:8002/api/v1/dashboard/stats");
+      const res = await fetch(`${API_BASE}/api/v1/dashboard/stats`);
       return await res.json();
     }
   });
 
 
   const { data: cbuIdData, isLoading: isCbuIdDataLoading } = useQuery<any>({
-    queryKey: [`http://localhost:8002/api/v1/cbu-listings/${cbuId}`],
+    queryKey: [`${API_BASE}/api/v1/cbu-listings/${cbuId}`],
     queryFn: async () => {
-      const res = await fetch(`http://localhost:8002/api/v1/cbu-listings/${cbuId}`);
+      const res = await fetch(`${API_BASE}/api/v1/cbu-listings/${cbuId}`);
       const json = await res.json();
       return {
         ...json,

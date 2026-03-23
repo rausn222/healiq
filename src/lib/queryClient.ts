@@ -7,7 +7,7 @@ async function throwIfResNotOk(res: Response) {
   }
 }
 
-export const API_BASE = import.meta.env.VITE_API_BASE_URL || "localhost:8002";
+export const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
 export async function apiRequest(
   method: string,

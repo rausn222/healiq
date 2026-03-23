@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { API_BASE, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
 export interface ChannelMaster {
@@ -57,9 +57,9 @@ export function useReferenceData() {
   // CHANNELS
   // -----------------------
   const { data: channelsQuery, isLoading: channelsQueryLoading } = useQuery<any>({
-    queryKey: ["http://localhost:8002/api/v1/master-data/channels"],
+    queryKey: [`${API_BASE}/api/v1/master-data/channels`],
     queryFn: async () => {
-      const res = await fetch("http://localhost:8002/api/v1/master-data/channels");
+      const res = await fetch(`${API_BASE}/api/v1/master-data/channels`);
       const json = await res.json();
       return (json.data).map((c: any) => ({
         parentCode: c.parent_id,
@@ -79,9 +79,9 @@ export function useReferenceData() {
   // -----------------------
 
   const { data: clustersQuery, isLoading: clustersQueryLoading } = useQuery<any>({
-    queryKey: ["http://localhost:8002/api/v1/master-data/clusters"],
+    queryKey: [`${API_BASE}/api/v1/master-data/clusters`],
     queryFn: async () => {
-      const res = await fetch("http://localhost:8002/api/v1/master-data/clusters");
+      const res = await fetch(`${API_BASE}/api/v1/master-data/clusters`);
       const json = await res.json();
       return (json.data).map((c: any) => ({
         depotCount: c.depot_count,
@@ -100,9 +100,9 @@ export function useReferenceData() {
   // -----------------------
 
   const { data: depotsQuery, isLoading: depotsQueryLoading } = useQuery<any>({
-    queryKey: ["http://localhost:8002/api/v1/master-data/depots"],
+    queryKey: [`${API_BASE}/api/v1/master-data/depots`],
     queryFn: async () => {
-      const res = await fetch("http://localhost:8002/api/v1/master-data/depots");
+      const res = await fetch(`${API_BASE}/api/v1/master-data/depots`);
       const json = await res.json();
       return (json.data).map((d: any) => ({
         clusterId: d.cluster_id,
@@ -118,9 +118,9 @@ export function useReferenceData() {
   // -----------------------
 
   const { data: networkChangeTypesQuery, isLoading: networkChangeTypesQueryLoading } = useQuery<any>({
-    queryKey: ["http://localhost:8002/api/v1/master-data/network-types"],
+    queryKey: [`${API_BASE}/api/v1/master-data/network-types`],
     queryFn: async () => {
-      const res = await fetch("http://localhost:8002/api/v1/master-data/network-types");
+      const res = await fetch(`${API_BASE}/api/v1/master-data/network-types`);
       const json = await res.json();
       return (json.data).map((d: any) => ({
         ...d,
@@ -136,9 +136,9 @@ export function useReferenceData() {
   // -----------------------
 
   const { data: regionsQuery, isLoading: regionsQueryLoading } = useQuery<any>({
-    queryKey: ["http://localhost:8002/api/v1/master-data/regions"],
+    queryKey: [`${API_BASE}/api/v1/master-data/regions`],
     queryFn: async () => {
-      const res = await fetch("http://localhost:8002/api/v1/master-data/regions");
+      const res = await fetch(`${API_BASE}/api/v1/master-data/regions`);
       const json = await res.json();
       return (json.data).map((d: any) => ({
         ...d,
