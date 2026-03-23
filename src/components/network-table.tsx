@@ -198,7 +198,7 @@ export function NetworkTable({ entries, onView, onEdit, lifecycleMap = {} }: Net
           </TableBody>
         </Table>
       </div>
-      {entries.length > PAGE_SIZE && (
+      {entries.length >= PAGE_SIZE && (
         <div className="flex items-center justify-between gap-2 mt-4 px-1">
           <p className="text-sm text-muted-foreground" data-testid="text-pagination-info">
             Showing {page * PAGE_SIZE + 1}-{Math.min((page + 1) * PAGE_SIZE, entries.length)} of {entries.length}
