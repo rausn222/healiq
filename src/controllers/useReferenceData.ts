@@ -150,10 +150,10 @@ export function useReferenceData() {
   // -----------------------
   // DATA
   // -----------------------
-  const channels = channelsQuery?.data ?? [];
-  const clusters = clustersQuery?.data ?? [];
-  const depots = depotsQuery?.data ?? [];
-  const networkChangeTypes = networkChangeTypesQuery?.data ?? [];
+  const channels = channelsQuery ?? [];
+  const clusters = clustersQuery ?? [];
+  const depots = depotsQuery ?? [];
+  const networkChangeTypes = networkChangeTypesQuery ?? [];
 
   // -----------------------
   // DERIVED: geographyDepotMap

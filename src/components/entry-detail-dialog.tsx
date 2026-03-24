@@ -56,15 +56,6 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDial
             <Badge variant={getStatusVariant(entry.networkStatus)} data-testid="badge-detail-status">
               {entry.networkStatus || "Draft"}
             </Badge>
-            {/* {lifecycle?.colorFlag && (
-              <div className="flex items-center gap-1.5">
-                <span className={`inline-block w-2.5 h-2.5 rounded-full ${getLifecycleFlagClasses(lifecycle.colorFlag)}`} data-testid="flag-detail" />
-                <span className="text-xs text-muted-foreground">{lifecycle.flagLabel}</span>
-                {lifecycle.doh !== null && (
-                  <span className="text-xs text-muted-foreground">(DOH: {lifecycle.doh}d)</span>
-                )}
-              </div>
-            )} */}
           </div>
         </DialogHeader>
 

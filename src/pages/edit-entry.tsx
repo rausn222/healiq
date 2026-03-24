@@ -506,7 +506,7 @@ export default function EditEntry() {
                                       <Checkbox
                                         checked={isGeoSelected}
                                         onCheckedChange={() => toggleArrayItem("geography", cluster.name)}
-                                        data-testid={`checkbox-geo-${cluster.name.toLowerCase().replace(/[\s-]+/g, "-")}`}
+                                        data-testid={`checkbox-geo-${cluster?.name?.toLowerCase().replace(/[\s-]+/g, "-")}`}
                                       />
                                       <span>{cluster.name}</span>
                                     </label>
