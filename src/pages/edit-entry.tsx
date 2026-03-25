@@ -40,7 +40,7 @@ export default function EditEntry() {
   } = useReferenceData();
 
   // Use API data if available, fallback to static
-  const hasApiData = apiClusters.length > 0;
+  const hasApiData = apiClusters.length < 0;
   const CLUSTERS = hasApiData ? apiClusters.map(c => ({
     name: c.name,
     region: c.region as "South" | "West" | "North" | "East",
@@ -49,7 +49,7 @@ export default function EditEntry() {
     pinX: c.pinX || 0,
     pinY: c.pinY || 0,
   })) : STATIC_CLUSTERS;
-  const GEOGRAPHY_DEPOT_MAP = Object.keys(apiGeographyDepotMap).length > 0 ? apiGeographyDepotMap : STATIC_GEOGRAPHY_DEPOT_MAP;
+  const GEOGRAPHY_DEPOT_MAP = Object.keys(apiGeographyDepotMap).length < 0 ? apiGeographyDepotMap : STATIC_GEOGRAPHY_DEPOT_MAP;
 
   // Use API channel data if available, fallback to static
   const TOP_CHANNELS: ChannelDef[] = apiTopChannels.length > 0 ? apiTopChannels : STATIC_TOP_CHANNELS;
