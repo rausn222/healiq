@@ -42,6 +42,8 @@ export function ReferenceDataContent() {
     // sagaSteps,
   } = useReferenceData();
 
+  console.log(networkChangeTypes);
+
 
   const [activeTab, setActiveTab] = useState("channels");
 
@@ -292,14 +294,14 @@ function ClustersTable({ data }: { data: ClusterMaster[] }) {
       </TableHeader>
       <TableBody>
         {data.map((cl) => (
-          <TableRow key={cl.id}>
-            <TableCell className="font-medium">{cl.name}</TableCell>
+          <TableRow key={cl.cluster_id}>
+            <TableCell className="font-medium">{cl.cluster_name}</TableCell>
             <TableCell>
               <span className={`px-2 py-0.5 rounded text-xs font-medium ${regionColor[cl.region] ?? ""}`}>
                 {cl.region}
               </span>
             </TableCell>
-            <TableCell>{cl.depotCount ?? "—"}</TableCell>
+            <TableCell>{cl.depot_count ?? "—"}</TableCell>
             <TableCell>
               <div className="flex flex-wrap gap-1">
                 {(cl.stateIds ?? []).map((s) => (
@@ -307,7 +309,7 @@ function ClustersTable({ data }: { data: ClusterMaster[] }) {
                 ))}
               </div>
             </TableCell>
-            <TableCell><ActiveBadge active={cl.isActive} /></TableCell>
+            <TableCell><ActiveBadge active={cl.is_active} /></TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -332,11 +334,11 @@ function DepotsTable({ data }: { data: DepotMaster[] }) {
       </TableHeader>
       <TableBody>
         {data.map((dp) => (
-          <TableRow key={dp.id}>
-            <TableCell className="font-mono font-medium">{dp.code}</TableCell>
-            <TableCell>{dp.name ?? "—"}</TableCell>
-            <TableCell>{dp.clusterId ?? "—"}</TableCell>
-            <TableCell><ActiveBadge active={dp.isActive} /></TableCell>
+          <TableRow key={dp.depot_id}>
+            <TableCell className="font-mono font-medium">{dp.depot_code}</TableCell>
+            <TableCell>{dp.depot_name ?? "—"}</TableCell>
+            <TableCell>{dp.cluster_id ?? "—"}</TableCell>
+            <TableCell><ActiveBadge active={dp.is_active} /></TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -368,15 +370,15 @@ function NetworkChangeTypesTable({ data }: { data: NetworkChangeTypeMaster[] }) 
       </TableHeader>
       <TableBody>
         {data.map((nct) => (
-          <TableRow key={nct.id}>
-            <TableCell className="font-mono font-medium">{nct.code}</TableCell>
-            <TableCell>{nct.name}</TableCell>
+          <TableRow key={nct.network_type_id}>
+            <TableCell className="font-mono font-medium">{nct.network_type_code}</TableCell>
+            <TableCell>{nct.network_type_name}</TableCell>
             <TableCell>
               <span className={`px-2 py-0.5 rounded text-xs font-medium ${categoryColor[nct.category ?? ""] ?? categoryColor.Other}`}>
                 {nct.category ?? "—"}
               </span>
             </TableCell>
-            <TableCell><ActiveBadge active={nct.isActive} /></TableCell>
+            <TableCell><ActiveBadge active={nct.is_active} /></TableCell>
           </TableRow>
         ))}
       </TableBody>

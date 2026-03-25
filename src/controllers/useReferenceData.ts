@@ -13,32 +13,32 @@ export interface ChannelMaster {
 }
 
 export interface ClusterMaster {
-  id: string;
-  name: string;
+  cluster_id: string;
+  cluster_name: string;
   region: string;
-  depotCount: number | null;
+  depot_count: number | null;
   stateIds: string[];
-  pinX: number | null;
-  pinY: number | null;
-  isActive: boolean;
+  is_active: boolean;
   createdAt: string | null;
+  region_id: number | null;
 }
 
 export interface DepotMaster {
-  id: string;
-  code: string;
-  name: string | null;
-  clusterId: string | null;
-  isActive: boolean;
+  depot_id: string;
+  depot_code: string;
+  depot_name: string | null;
+  cluster_id: string | null;
+  is_active: boolean;
   createdAt: string | null;
+  state_code: string | null;
 }
 
 export interface NetworkChangeTypeMaster {
-  id: string;
-  code: string;
-  name: string;
+  network_type_id: string;
+  network_type_code: string;
+  network_type_name: string;
   category: string | null;
-  isActive: boolean;
+  is_active: boolean;
   createdAt: string | null;
 }
 
@@ -83,14 +83,7 @@ export function useReferenceData() {
     queryFn: async () => {
       const res = await fetch(`${API_BASE}/api/v1/master-data/clusters`);
       const json = await res.json();
-      return (json.data).map((c: any) => ({
-        depotCount: c.depot_count,
-        stateIds: c.state_ids,
-        pinX: c.pin_x,
-        pinY: c.pin_y,
-        isActive: c.is_active,
-        createdAt: c.created_at,
-      }));
+      return json.data;
     },
     staleTime: Infinity,
   });
@@ -104,11 +97,7 @@ export function useReferenceData() {
     queryFn: async () => {
       const res = await fetch(`${API_BASE}/api/v1/master-data/depots`);
       const json = await res.json();
-      return (json.data).map((d: any) => ({
-        clusterId: d.cluster_id,
-        isActive: d.is_active,
-        createdAt: d.created_at,
-      }));
+      return json.data;
     },
     staleTime: Infinity,
   });
@@ -122,11 +111,7 @@ export function useReferenceData() {
     queryFn: async () => {
       const res = await fetch(`${API_BASE}/api/v1/master-data/network-types`);
       const json = await res.json();
-      return (json.data).map((d: any) => ({
-        ...d,
-        isActive: d.is_active,
-        createdAt: d.created_at,
-      }));
+      return json.data;
     },
     staleTime: Infinity,
   });
@@ -159,15 +144,17 @@ export function useReferenceData() {
   // DERIVED: geographyDepotMap
   // -----------------------
   const geographyDepotMap: GeographyDepotMap = depots.reduce((acc:any, depot:any) => {
-    if (!depot.clusterId) return acc;
+    if (!depot.cluster_id) return acc;
 
-    if (!acc[depot.clusterId]) {
-      acc[depot.clusterId] = [];
+    if (!acc[depot.cluster_id]) {
+      acc[depot.cluster_id] = [];
     }
 
-    acc[depot.clusterId].push(depot.id);
+    acc[depot.cluster_id].push(depot.depot_id);
     return acc;
   }, {} as GeographyDepotMap);
+
+  console.log(depots);
 
   // -----------------------
   // DERIVED CHANNEL STRUCTURES

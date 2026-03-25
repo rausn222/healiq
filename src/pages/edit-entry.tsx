@@ -51,6 +51,7 @@ export default function EditEntry() {
     pinX: c.pinX || 0,
     pinY: c.pinY || 0,
   })) : STATIC_CLUSTERS;
+  console.log(apiGeographyDepotMap);
   const GEOGRAPHY_DEPOT_MAP = Object.keys(apiGeographyDepotMap).length > 0 ? apiGeographyDepotMap : STATIC_GEOGRAPHY_DEPOT_MAP;
 
   // Use API channel data if available, fallback to static
