@@ -80,7 +80,6 @@ export default function Dashboard() {
     setDetailOpen(true);
   };
 
-  console.log(bgFilter)
 
   return (
     <div className="min-h-screen bg-background">

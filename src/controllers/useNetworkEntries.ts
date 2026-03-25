@@ -102,17 +102,8 @@ export function useNetworkEntries() {
       (entry.materialDescription?.toLowerCase().includes(q)) ||
       (entry.brand?.toLowerCase().includes(q));
     const matchesStatus = statusFilter === "all" || entry.networkStatus === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
-
-  const filteredBgEntries = entries.filter(entry => {
-    const p = searchQuery.toLowerCase();
-    const matchesSearch = !searchQuery ||
-      (entry.bg?.toLowerCase().includes(p)) ||
-      (entry.materialDescription?.toLowerCase().includes(p)) ||
-      (entry.brand?.toLowerCase().includes(p));
     const matchesBg = bgFilter === "all" || entry.bg === bgFilter;
-    return matchesBg;
+    return matchesSearch && matchesStatus && matchesBg;
   });
 
   const stats = {
