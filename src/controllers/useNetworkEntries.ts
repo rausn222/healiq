@@ -35,6 +35,7 @@ export function useNetworkEntries() {
   const [searchQuery, setSearchQuery] = useState("");
   const [cbuId, setCbuId] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [bgFilter, setBgFilter] = useState<string>("all");
   const [showFilters, setShowFilters] = useState(false);
 
   const { data, isLoading } = useQuery<CbuListingResponse>({
@@ -104,6 +105,16 @@ export function useNetworkEntries() {
     return matchesSearch && matchesStatus;
   });
 
+  const filteredBgEntries = entries.filter(entry => {
+    const p = searchQuery.toLowerCase();
+    const matchesSearch = !searchQuery ||
+      (entry.bg?.toLowerCase().includes(p)) ||
+      (entry.materialDescription?.toLowerCase().includes(p)) ||
+      (entry.brand?.toLowerCase().includes(p));
+    const matchesBg = bgFilter === "all" || entry.bg === bgFilter;
+    return matchesBg;
+  });
+
   const stats = {
     total: statsData?.data.total_entries ?? 0,
     active: statsData?.data.by_status.find(e => e.status === "Active")?.count ?? 0,
@@ -120,6 +131,8 @@ export function useNetworkEntries() {
     setSearchQuery,
     statusFilter,
     setStatusFilter,
+    bgFilter,
+    setBgFilter,
     showFilters,
     setShowFilters,
     updateEntry: (id: string, data: InsertNetworkEntry) => updateMutation.mutate({ id, data }),

@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Download, Filter, Search, X, BarChart3 } from "lucide-react";
-import { STATUS_FLOW, type NetworkEntry } from "@shared/schema";
+import { STATUS_FLOW, BG_FLOW,  type NetworkEntry } from "@shared/schema";
 
 export default function Dashboard() {
   const [, navigate] = useLocation();
@@ -24,6 +24,8 @@ export default function Dashboard() {
     setSearchQuery,
     statusFilter,
     setStatusFilter,
+    bgFilter,
+    setBgFilter,
     showFilters,
     setShowFilters,
     cbuId,
@@ -77,6 +79,8 @@ export default function Dashboard() {
     });
     setDetailOpen(true);
   };
+
+  console.log(bgFilter)
 
   return (
     <div className="min-h-screen bg-background">
@@ -157,31 +161,50 @@ export default function Dashboard() {
 
             {showFilters && (
               <div className="flex items-center gap-3 mb-4 pb-4 border-b border-border flex-wrap" data-testid="filters-panel">
-                <div className="space-y-1">
+                <div className="flex gap-4">
+                  <div className="space-y-1">
                   <label className="text-xs text-muted-foreground">Status</label>
                   <Select value={statusFilter} onValueChange={setStatusFilter}>
                     <SelectTrigger className="w-[160px]" data-testid="select-status-filter">
-                      <SelectValue />
+                    <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">All Statuses</SelectItem>
-                      {STATUS_FLOW.map(s => (
-                        <SelectItem key={s} value={s}>{s}</SelectItem>
-                      ))}
+                    <SelectItem value="all">All Statuses</SelectItem>
+                    {STATUS_FLOW.map(s => (
+                      <SelectItem key={s} value={s}>{s}</SelectItem>
+                    ))}
                     </SelectContent>
                   </Select>
+                  </div>
+                  <div className="space-y-1">
+                  <label className="text-xs text-muted-foreground">BG</label>
+                  <Select value={bgFilter} onValueChange={setBgFilter}>
+                    <SelectTrigger className="w-[160px]" data-testid="select-bg-filter">
+                    <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                    <SelectItem value="all">All BGs</SelectItem>
+                    {BG_FLOW.map(s => (
+                      <SelectItem key={s} value={s}>{s}</SelectItem>
+                    ))}
+                    </SelectContent>
+                  </Select>
+                  </div>
                 </div>
-                {statusFilter !== "all" && (
+                {statusFilter !== "all"  || bgFilter !== "all" ? (
                   <Button
                     variant="ghost"
                     size="sm"
                     className="mt-5"
-                    onClick={() => setStatusFilter("all")}
+                    onClick={() => {
+                      setStatusFilter("all");
+                      setBgFilter("all");
+                    }}
                     data-testid="button-clear-filters"
                   >
                     Clear filters
                   </Button>
-                )}
+                ): null}
               </div>
             )}
 
