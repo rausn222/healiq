@@ -28,6 +28,12 @@ interface NetworkTableProps {
   lifecycleMap?: Record<string, LifecycleEntry>;
 }
 
+const getDays = (cbuCreationDate: string | null | undefined): number => {
+  if (!cbuCreationDate) return 0;
+  const [year, month, day] = cbuCreationDate.split("-").map(Number);
+  return Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(year, month - 1, day).setHours(0, 0, 0, 0)) / 86400000);
+};
+
 const PAGE_SIZE = 10;
 
 function getStatusVariant(status: string | null): "default" | "secondary" | "destructive" | "outline" {
@@ -75,9 +81,9 @@ function LifecycleFlag({ lifecycle }: { lifecycle?: LifecycleEntry }) {
 
 function NetworkChangeTypeCell({ code }: { code: string | null | undefined }) {
   if (!code) return <span className="text-muted-foreground">-</span>;
-  
+
   const name = getNetworkChangeTypeName(code);
-  
+
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -102,141 +108,150 @@ export function NetworkTable({ entries, onView, onEdit, lifecycleMap = {} }: Net
 
   return (
     <TooltipProvider>
-    <div data-testid="network-table-container">
-      <div className="rounded-md border border-border">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-gradient-to-r from-[#1f36c7]/5 via-[#0d8ecf]/5 to-[#00b0d7]/5">
-              <TableHead className="w-[120px] font-semibold text-xs">CBU Code</TableHead>
-              <TableHead className="font-semibold text-xs">Material Description</TableHead>
-              <TableHead className="font-semibold text-xs">Brand</TableHead>
-              <TableHead className="font-semibold text-xs">BG</TableHead>
-              <TableHead className="font-semibold text-xs">Type of Network</TableHead>
-              <TableHead className="font-semibold text-xs">Assigned Person</TableHead>
-              <TableHead className="font-semibold text-xs">CBU Created Date</TableHead>
-              <TableHead className="font-semibold text-xs">Status</TableHead>
-              {/* <TableHead className="font-semibold text-xs">Trigger</TableHead> */}
-              <TableHead className="text-right font-semibold text-xs w-[100px]">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {paged.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={10} className="h-32 text-center text-muted-foreground">
-                  No network entries found matching your criteria.
-                </TableCell>
+      <div data-testid="network-table-container">
+        <div className="rounded-md border border-border">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-gradient-to-r from-[#1f36c7]/5 via-[#0d8ecf]/5 to-[#00b0d7]/5">
+                <TableHead className="w-[120px] font-semibold text-xs">CBU Code</TableHead>
+                <TableHead className="font-semibold text-xs">Material Description</TableHead>
+                <TableHead className="font-semibold text-xs">Brand</TableHead>
+                <TableHead className="font-semibold text-xs">BG</TableHead>
+                <TableHead className="font-semibold text-xs">Type of Network</TableHead>
+                <TableHead className="font-semibold text-xs">Assigned Person</TableHead>
+                <TableHead className="font-semibold text-xs">CBU Created Date</TableHead>
+                <TableHead className="font-semibold text-xs">Status</TableHead>
+                {/* <TableHead className="font-semibold text-xs">Trigger</TableHead> */}
+                <TableHead className="font-semibold text-xs">CBU Ageing</TableHead>
+
+                <TableHead className="text-right font-semibold text-xs w-[100px]">Actions</TableHead>
               </TableRow>
-            ) : (
-              paged.map((entry, idx) => {
-                const lifecycle = lifecycleMap[entry.id];
-                return (
-                  <TableRow
-                    key={entry.id}
-                    className={`group transition-colors ${idx % 2 === 0 ? "" : "bg-muted/20"}`}
-                    data-testid={`row-entry-${entry.id}`}
-                  >
-                    <TableCell className="font-mono text-sm font-medium" data-testid={`text-cbu-${entry.id}`}>
-                      {entry.cbuCode || "-"}
-                    </TableCell>
-                    <TableCell className="max-w-[220px] truncate text-sm" data-testid={`text-desc-${entry.id}`}>
-                      {entry.materialDescription || "-"}
-                    </TableCell>
-                    <TableCell className="text-sm font-medium">{entry.brand || "-"}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{entry.bg || "-"}</TableCell>
-                    <TableCell data-testid={`text-network-type-${entry.id}`}>
-                      <NetworkChangeTypeCell code={entry.typeOfNetwork} />
-                    </TableCell>
-                    <TableCell className="text-sm" data-testid={`text-assigned-${entry.id}`}>
-                      {entry.assignedPerson ? (
-                        <div className="flex items-center gap-1.5">
-                          <div className="w-6 h-6 rounded-full bg-gradient-to-br from-[#1f36c7] to-[#0d8ecf] flex items-center justify-center text-white text-[10px] font-bold shrink-0">
-                            {entry.assignedPerson.split(" ").map(n => n[0]).join("").slice(0, 2)}
+            </TableHeader>
+            <TableBody>
+              {paged.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={10} className="h-32 text-center text-muted-foreground">
+                    No network entries found matching your criteria.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                paged.map((entry, idx) => {
+                  const lifecycle = lifecycleMap[entry.id];
+                  return (
+                    <TableRow
+                      key={entry.id}
+                      className={`group transition-colors ${idx % 2 === 0 ? "" : "bg-muted/20"}`}
+                      data-testid={`row-entry-${entry.id}`}
+                    >
+                      <TableCell className="font-mono text-sm font-medium" data-testid={`text-cbu-${entry.id}`}>
+                        {entry.cbuCode || "-"}
+                      </TableCell>
+                      <TableCell className="max-w-[220px] truncate text-sm" data-testid={`text-desc-${entry.id}`}>
+                        {entry.materialDescription || "-"}
+                      </TableCell>
+                      <TableCell className="text-sm font-medium">{entry.brand || "-"}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{entry.bg || "-"}</TableCell>
+                      <TableCell data-testid={`text-network-type-${entry.id}`}>
+                        <NetworkChangeTypeCell code={entry.typeOfNetwork} />
+                      </TableCell>
+                      <TableCell className="text-sm" data-testid={`text-assigned-${entry.id}`}>
+                        {entry.assignedPerson ? (
+                          <div className="flex items-center gap-1.5">
+                            <div className="w-6 h-6 rounded-full bg-gradient-to-br from-[#1f36c7] to-[#0d8ecf] flex items-center justify-center text-white text-[10px] font-bold shrink-0">
+                              {entry.assignedPerson.split(" ").map(n => n[0]).join("").slice(0, 2)}
+                            </div>
+                            <span className="truncate max-w-[100px]">{entry.assignedPerson}</span>
                           </div>
-                          <span className="truncate max-w-[100px]">{entry.assignedPerson}</span>
-                        </div>
-                      ) : "-"}
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground" data-testid={`text-date-${entry.id}`}>
-                      {formatDate(entry.cbuCreatedDate)}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={getStatusVariant(entry.networkStatus)} data-testid={`badge-status-${entry.id}`}>
-                        {entry.networkStatus || "Draft"}
-                      </Badge>
-                    </TableCell>
-                    {/* <TableCell data-testid={`cell-trigger-${entry.id}`}>
+                        ) : "-"}
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground" data-testid={`text-date-${entry.id}`}>
+                        {formatDate(entry.cbuCreatedDate)}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={getStatusVariant(entry.networkStatus)} data-testid={`badge-status-${entry.id}`}>
+                          {entry.networkStatus || "Draft"}
+                        </Badge>
+                      </TableCell>
+                      {/* <TableCell data-testid={`cell-trigger-${entry.id}`}>
                       {lifecycle?.colorFlag ? (
                         <LifecycleFlag lifecycle={lifecycle} />
                       ) : (
                         <span className="text-xs text-muted-foreground">—</span>
                       )}
                     </TableCell> */}
-                    <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => onView(entry)}
-                          data-testid={`button-view-${entry.id}`}
-                        >
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => onEdit(entry)}
-                          data-testid={`button-edit-${entry.id}`}
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
-      {entries.length >= PAGE_SIZE && (
-        <div className="flex items-center justify-between gap-2 mt-4 px-1">
-          <p className="text-sm text-muted-foreground" data-testid="text-pagination-info">
-            Showing {page * PAGE_SIZE + 1}-{Math.min((page + 1) * PAGE_SIZE, entries.length)} of {entries.length}
-          </p>
-          <div className="flex items-center gap-1">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page === 0}
-              onClick={() => setPage(p => p - 1)}
-              data-testid="button-prev-page"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            {Array.from({ length: totalPages }, (_, i) => (
-              <Button
-                key={i}
-                size="sm"
-                variant={page === i ? "default" : "outline"}
-                onClick={() => setPage(i)}
-                data-testid={`button-page-${i}`}
-              >
-                {i + 1}
-              </Button>
-            ))}
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page >= totalPages - 1}
-              onClick={() => setPage(p => p + 1)}
-              data-testid="button-next-page"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
+                      <TableCell className="text-sm text-muted-foreground" data-testid={`text-date-${entry.id}`}>
+                      {entry.networkStatus === "Draft" ? (
+                        <span>{getDays(entry.cbuCreatedDate)} {getDays(entry.cbuCreatedDate) !== 1 ? "days" : "day"}</span>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      )}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => onView(entry)}
+                            data-testid={`button-view-${entry.id}`}
+                          >
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => onEdit(entry)}
+                            data-testid={`button-edit-${entry.id}`}
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
         </div>
-      )}
-    </div>
+        {entries.length >= PAGE_SIZE && (
+          <div className="flex items-center justify-between gap-2 mt-4 px-1">
+            <p className="text-sm text-muted-foreground" data-testid="text-pagination-info">
+              Showing {page * PAGE_SIZE + 1}-{Math.min((page + 1) * PAGE_SIZE, entries.length)} of {entries.length}
+            </p>
+            <div className="flex items-center gap-1">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={page === 0}
+                onClick={() => setPage(p => p - 1)}
+                data-testid="button-prev-page"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              {Array.from({ length: totalPages }, (_, i) => (
+                <Button
+                  key={i}
+                  size="sm"
+                  variant={page === i ? "default" : "outline"}
+                  onClick={() => setPage(i)}
+                  data-testid={`button-page-${i}`}
+                >
+                  {i + 1}
+                </Button>
+              ))}
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={page >= totalPages - 1}
+                onClick={() => setPage(p => p + 1)}
+                data-testid="button-next-page"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
     </TooltipProvider>
   );
 }

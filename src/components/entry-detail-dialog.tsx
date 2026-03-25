@@ -4,7 +4,7 @@ import { Separator } from "@/components/ui/separator";
 import { StatusFlow } from "@/components/status-flow";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { NetworkEntry } from "@shared/schema";
-import { useLifecycleData, getLifecycleFlagClasses } from "@/controllers/useLifecycleData";
+import { getLifecycleFlagClasses } from "@/controllers/useLifecycleData";
 import { useReferenceData } from "@/controllers/useReferenceData";
 
 interface EntryDetailDialogProps {
@@ -34,7 +34,6 @@ function getStatusVariant(status: string | null): "default" | "secondary" | "des
 }
 
 export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDialogProps) {
-  const { lifecycleMap } = useLifecycleData();
   const { networkChangeTypes } = useReferenceData();
 
   if (!entry) return null;
@@ -43,7 +42,6 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDial
   const networkChangeTypeName = networkChangeTypes.find(nct => nct.code === entry.typeOfNetwork)?.name || entry.typeOfNetwork;
 
   const computedYear = entry.cbuCreatedDate ? new Date(entry.cbuCreatedDate).getFullYear() : "-";
-  const lifecycle = lifecycleMap[entry.id];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -59,7 +57,7 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDial
           </div>
         </DialogHeader>
 
-        <StatusFlow currentStatus={entry.networkStatus} colorFlag={lifecycle?.colorFlag} />
+        <StatusFlow currentStatus={entry.networkStatus} />
 
         <div className="space-y-6 mt-2">
           <Section title="Basic Information">
@@ -139,7 +137,7 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDial
                 if (mapping && Object.keys(mapping).length > 0) {
                   return (
                     <div data-testid="detail-channel-mapping">
-                      <p className="text-xs text-muted-foreground mb-2">Channels by Geography</p>
+                      <p className="text-xs text-muted-foreground mb-2">Channels by Geography</p>                      
                       <div className="space-y-1.5">
                         {Object.entries(mapping).map(([geo, channels]) => (
                           <div key={geo} className="flex items-start gap-2">
