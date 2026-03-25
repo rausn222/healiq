@@ -1,8 +1,7 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useReferenceData, type ChannelMaster, type ClusterMaster, type DepotMaster, type NetworkChangeTypeMaster } from "@/controllers/useReferenceData";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -21,7 +20,6 @@ import {
   Warehouse,
   CheckCircle2,
   XCircle,
-  Loader2,
   GitBranch,
 } from "lucide-react";
 
@@ -36,14 +34,7 @@ export function ReferenceDataContent() {
     depots,
     networkChangeTypes,
     isLoading,
-    // fetchViaSaga,
-    // isSagaPending,
-    // sagaStatus,
-    // sagaSteps,
   } = useReferenceData();
-
-  console.log(networkChangeTypes);
-
 
   const [activeTab, setActiveTab] = useState("channels");
 
@@ -62,19 +53,6 @@ export function ReferenceDataContent() {
             </p>
           </div>
         </div>
-        {/* <Button
-            variant="outline"
-            size="sm"
-            onClick={() => fetchViaSaga()}
-            disabled={isSagaPending}
-          >
-            {isSagaPending ? (
-              <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
-            ) : (
-              <RefreshCw className="h-4 w-4 mr-1.5" />
-            )}
-            Refresh
-          </Button> */}
         </div>
 
         {/* Summary cards */}

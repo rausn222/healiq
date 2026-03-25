@@ -42,7 +42,6 @@ export default function Dashboard() {
 
   const handleView = (entry: NetworkEntry) => {
     setCbuId(entry.id);
-    console.log(cbuIdData.data);
     setViewEntry({
       ...entry,
       cbuCode: cbuIdData.data.cbu_code,

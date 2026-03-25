@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { API_BASE, apiRequest } from "@/lib/queryClient";
+import { API_BASE } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
 export interface ChannelMaster {
@@ -153,8 +153,6 @@ export function useReferenceData() {
     acc[depot.cluster_id].push(depot.depot_id);
     return acc;
   }, {} as GeographyDepotMap);
-
-  console.log(depots);
 
   // -----------------------
   // DERIVED CHANNEL STRUCTURES
