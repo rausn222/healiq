@@ -39,8 +39,13 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       return {
         ...cbuIdData.data,
         cbuCode: cbuIdData.data.cbu_code,
+        cbuCreatedDate: cbuIdData.data.cbu_created_date,
+        materialDescription: cbuIdData.data.material_description,
+        brand: cbuIdData.data.brand,
+        bg: cbuIdData.data.bg,
+        typeOfNetwork: cbuIdData.data.type_of_network,
         annexureNumber: cbuIdData.data.annexure_number,
-        networkChangeDate: cbuIdData.data.updated_at,
+        networkChangeDate: cbuIdData.data.network_change_date,
         startDate: cbuIdData.data.created_at,
         endDate: cbuIdData.data.deleted_at,
         copyCbu: cbuIdData.data.copy_from_resource_code,
@@ -76,7 +81,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const [form, setForm] = useState<InsertNetworkEntry | null>(null);
   const [activeTab, setActiveTab] = useState("basic");
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
-
+  
   useEffect(() => {
     if (entry && !form) {
       const autoChangeDate = (!entry.networkChangeDate && entry.cbuCreatedDate)
