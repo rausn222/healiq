@@ -43,19 +43,17 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
-import {useUserManagementEntries} from "@/controllers/useUserManagementEntries";
+import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
 
 /* ── Department definitions ────────────────────────────────────── */
 
 const DEPARTMENTS: { label: string; allowedRoles: string[] | "all" }[] = [
   { label: "Supply Chain", allowedRoles: "all" },
-  { label: "Finance",      allowedRoles: ["Viewer"] },
-  { label: "NCSM",         allowedRoles: ["Viewer", "Approver"] },
+  { label: "Finance", allowedRoles: ["Viewer"] },
+  { label: "NCSM", allowedRoles: ["Viewer", "Approver"] },
 ];
 
-const {userDataFinal, isUserDataLoading} = useUserManagementEntries();
 
-console.log(userDataFinal)
 
 function deptAllowed(dept: string, role: string): boolean {
   if (!role) return true;
@@ -214,16 +212,16 @@ type AppUser = {
 };
 
 const INITIAL_USERS: AppUser[] = [
-  { id: "1",  name: "Rajesh Sharma",   email: "rajesh.sharma@unilever.com",   role: "Admin",            department: "Supply Chain", isActive: true,  createdAt: "2025-01-10" },
-  { id: "2",  name: "Priya Patel",     email: "priya.patel@unilever.com",     role: "Network Planner",  department: "Supply Chain", isActive: true,  createdAt: "2025-02-14" },
-  { id: "3",  name: "Ankit Verma",     email: "ankit.verma@unilever.com",     role: "Network Planner",  department: "Supply Chain", isActive: true,  createdAt: "2025-02-20" },
-  { id: "4",  name: "Sneha Gupta",     email: "sneha.gupta@unilever.com",     role: "Paid Bible Owner", department: "Supply Chain", isActive: true,  createdAt: "2025-03-01" },
-  { id: "5",  name: "Vikram Singh",    email: "vikram.singh@unilever.com",    role: "Approver",         department: "NCSM",         isActive: true,  createdAt: "2025-03-15" },
-  { id: "6",  name: "Meera Nair",      email: "meera.nair@unilever.com",      role: "Approver",         department: "NCSM",         isActive: true,  createdAt: "2025-04-02" },
-  { id: "7",  name: "Arun Mehta",      email: "arun.mehta@unilever.com",      role: "Viewer",           department: "Finance",      isActive: false, createdAt: "2025-04-10" },
-  { id: "8",  name: "Deepa Krishnan",  email: "deepa.krishnan@unilever.com",  role: "Paid Bible Owner", department: "Supply Chain", isActive: true,  createdAt: "2025-05-05" },
-  { id: "9",  name: "Suresh Rao",      email: "suresh.rao@unilever.com",      role: "Viewer",           department: "NCSM",         isActive: true,  createdAt: "2025-05-20" },
-  { id: "10", name: "Kavitha Reddy",   email: "kavitha.reddy@unilever.com",   role: "Network Planner",  department: "Supply Chain", isActive: false, createdAt: "2025-06-01" },
+  { id: "1", name: "Rajesh Sharma", email: "rajesh.sharma@unilever.com", role: "Admin", department: "Supply Chain", isActive: true, createdAt: "2025-01-10" },
+  { id: "2", name: "Priya Patel", email: "priya.patel@unilever.com", role: "Network Planner", department: "Supply Chain", isActive: true, createdAt: "2025-02-14" },
+  { id: "3", name: "Ankit Verma", email: "ankit.verma@unilever.com", role: "Network Planner", department: "Supply Chain", isActive: true, createdAt: "2025-02-20" },
+  { id: "4", name: "Sneha Gupta", email: "sneha.gupta@unilever.com", role: "Paid Bible Owner", department: "Supply Chain", isActive: true, createdAt: "2025-03-01" },
+  { id: "5", name: "Vikram Singh", email: "vikram.singh@unilever.com", role: "Approver", department: "NCSM", isActive: true, createdAt: "2025-03-15" },
+  { id: "6", name: "Meera Nair", email: "meera.nair@unilever.com", role: "Approver", department: "NCSM", isActive: true, createdAt: "2025-04-02" },
+  { id: "7", name: "Arun Mehta", email: "arun.mehta@unilever.com", role: "Viewer", department: "Finance", isActive: false, createdAt: "2025-04-10" },
+  { id: "8", name: "Deepa Krishnan", email: "deepa.krishnan@unilever.com", role: "Paid Bible Owner", department: "Supply Chain", isActive: true, createdAt: "2025-05-05" },
+  { id: "9", name: "Suresh Rao", email: "suresh.rao@unilever.com", role: "Viewer", department: "NCSM", isActive: true, createdAt: "2025-05-20" },
+  { id: "10", name: "Kavitha Reddy", email: "kavitha.reddy@unilever.com", role: "Network Planner", department: "Supply Chain", isActive: false, createdAt: "2025-06-01" },
 ];
 
 /* ── Helper components ─────────────────────────────────────────── */
@@ -554,6 +552,12 @@ export function UserManagementContent() {
     setShowDialog("edit");
   };
 
+  const { userDataFinal, isUserDataLoading } = useUserManagementEntries();
+  console.log(userDataFinal);
+  const uniqueRoleCount = new Set(
+    userDataFinal.flatMap(user => user.roles.map(role => role.role_name))
+  ).size;
+
   return (
     <div className="space-y-5">
       {/* Header */}
@@ -581,15 +585,15 @@ export function UserManagementContent() {
 
       {/* Stats Row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <StatCard label="Total Users" value={stats.total} color="from-[#1f36c7] to-[#0d8ecf]" testId="stat-total-users" />
-        <StatCard label="Active" value={stats.active} color="from-emerald-500 to-emerald-600" testId="stat-active-users" />
-        <StatCard label="Inactive" value={stats.inactive} color="from-slate-400 to-slate-500" testId="stat-inactive-users" />
-        <StatCard label="Roles" value={ROLES.length} color="from-purple-500 to-purple-600" testId="stat-roles-count" />
+        <StatCard label="Total Users" value={userDataFinal.length} color="from-[#1f36c7] to-[#0d8ecf]" testId="stat-total-users" />
+        <StatCard label="Active" value={userDataFinal.filter((u) => u.is_active).length} color="from-emerald-500 to-emerald-600" testId="stat-active-users" />
+        <StatCard label="Inactive" value={userDataFinal.filter((u) => !u.is_active).length} color="from-slate-400 to-slate-500" testId="stat-inactive-users" />
+        <StatCard label="Roles" value={uniqueRoleCount} color="from-purple-500 to-purple-600" testId="stat-roles-count" />
       </div>
 
       {/* Sub-tab strip */}
       <div className="flex items-center gap-1 border-b">
-        {([ 
+        {([
           { id: "users" as SubTab, label: "Users", icon: Users },
           { id: "roles" as SubTab, label: "Roles & Permissions", icon: ShieldCheck },
         ]).map(({ id, label, icon: Icon }) => (
