@@ -20,12 +20,14 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { getNetworkChangeTypeName } from "@/lib/constants";
+import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 
 interface NetworkTableProps {
   entries: NetworkEntry[];
   onView: (entry: NetworkEntry) => void;
   onEdit: (entry: NetworkEntry) => void;
   lifecycleMap?: Record<string, LifecycleEntry>;
+  stats: any;
 }
 
 const getDays = (cbuCreationDate: string | null | undefined): number => {
@@ -96,15 +98,16 @@ function NetworkChangeTypeCell({ code }: { code: string | null | undefined }) {
   );
 }
 
-export function NetworkTable({ entries, onView, onEdit, lifecycleMap = {} }: NetworkTableProps) {
-  const [page, setPage] = useState(0);
+export function NetworkTable({onView, onEdit, lifecycleMap = {}, stats }: NetworkTableProps) {
 
-  useEffect(() => {
-    setPage(0);
-  }, [entries.length]);
+  const {
+    page,
+    setPage,
+    filteredEntries,
+  } = useNetworkEntries();
 
-  const totalPages = Math.max(1, Math.ceil(entries.length / PAGE_SIZE));
-  const paged = entries.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const totalPages = Math.max(1, Math.ceil(stats.total / PAGE_SIZE));
+  const paged = filteredEntries;
 
   return (
     <TooltipProvider>
@@ -180,11 +183,11 @@ export function NetworkTable({ entries, onView, onEdit, lifecycleMap = {} }: Net
                       )}
                     </TableCell> */}
                       <TableCell className="text-sm text-muted-foreground" data-testid={`text-date-${entry.id}`}>
-                      {entry.networkStatus === "Draft" ? (
-                        <span>{getDays(entry.cbuCreatedDate)} {getDays(entry.cbuCreatedDate) !== 1 ? "days" : "day"}</span>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">—</span>
-                      )}
+                        {entry.networkStatus === "Draft" ? (
+                          <span>{getDays(entry.cbuCreatedDate)} {getDays(entry.cbuCreatedDate) !== 1 ? "days" : "day"}</span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        )}
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
@@ -213,17 +216,17 @@ export function NetworkTable({ entries, onView, onEdit, lifecycleMap = {} }: Net
             </TableBody>
           </Table>
         </div>
-        {entries.length >= PAGE_SIZE && (
+        {(
           <div className="flex items-center justify-between gap-2 mt-4 px-1">
             <p className="text-sm text-muted-foreground" data-testid="text-pagination-info">
-              Showing {page * PAGE_SIZE + 1}-{Math.min((page + 1) * PAGE_SIZE, entries.length)} of {entries.length}
+              Showing {page * PAGE_SIZE + 1}-{Math.min((page + 1) * PAGE_SIZE, stats.total)} of {stats.total}
             </p>
             <div className="flex items-center gap-1">
               <Button
                 size="sm"
                 variant="outline"
                 disabled={page === 0}
-                onClick={() => setPage(p => p - 1)}
+                onClick={() => setPage((p: number) => p - 1)}
                 data-testid="button-prev-page"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -243,7 +246,7 @@ export function NetworkTable({ entries, onView, onEdit, lifecycleMap = {} }: Net
                 size="sm"
                 variant="outline"
                 disabled={page >= totalPages - 1}
-                onClick={() => setPage(p => p + 1)}
+                onClick={() => setPage((p: number) => p + 1)}
                 data-testid="button-next-page"
               >
                 <ChevronRight className="h-4 w-4" />

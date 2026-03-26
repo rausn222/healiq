@@ -37,11 +37,13 @@ export function useNetworkEntries() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [bgFilter, setBgFilter] = useState<string>("all");
   const [showFilters, setShowFilters] = useState(false);
+  const [page, setPage] = useState(0);
+  const pageSize = 10;
 
   const { data, isLoading } = useQuery<CbuListingResponse>({
-    queryKey: ["/api/v1/cbu-listings?page=1&page_size=10"],
+    queryKey: ["/api/v1/cbu-listings", page, pageSize],
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/api/v1/cbu-listings?page=1&page_size=10`);
+      const res = await fetch(`${API_BASE}/api/v1/cbu-listings?page=${page+1}&page_size=${pageSize}`);
       const json = await res.json();
       return {
         ...json,
@@ -57,7 +59,7 @@ export function useNetworkEntries() {
           networkStatus: item.status,
         }))
       }
-    }
+    },
   });
 
   const entries = data?.data ?? [];
@@ -114,6 +116,8 @@ export function useNetworkEntries() {
   };
 
   return {
+    page,
+    setPage,
     entries,
     filteredEntries,
     isLoading,

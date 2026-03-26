@@ -16,7 +16,6 @@ import { STATUS_FLOW, BG_FLOW,  type NetworkEntry } from "@shared/schema";
 export default function Dashboard() {
   const [, navigate] = useLocation();
   const {
-    entries,
     filteredEntries,
     isLoading,
     stats,
@@ -218,6 +217,7 @@ export default function Dashboard() {
                 entries={filteredEntries}
                 onView={handleView}
                 onEdit={handleEdit}
+                stats={stats}
               />
             )}
           </CardContent>
