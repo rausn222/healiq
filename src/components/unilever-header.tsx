@@ -73,21 +73,21 @@ export function UnileverHeader() {
               <span className="absolute top-1 right-1 h-2 w-2 bg-orange-400 rounded-full" />
             </Button>
             <Button
-              size="icon"
               variant="ghost"
-              className="text-white no-default-hover-elevate no-default-active-elevate"
+              className="text-white flex items-center gap-2 px-2 no-default-hover-elevate no-default-active-elevate"
               data-testid="button-user-menu"
             >
-              <div className="flex flex-col overflow-hidden">
-              <span className="text-xs text-white" data-testid="text-username">
-                Demo User
-              </span>
-              <span className="text-xs text-white" data-testid="text-useremail">
-                demouser@unilever.com
-              </span>
+              <div className="flex flex-col text-left leading-tight">
+                <span className="text-xs font-medium text-white" data-testid="text-username">
+                  Raushan Kumar
+                </span>
+                <span className="text-[10px] text-white/80" data-testid="text-useremail">
+                  raushan.kumar2@unilever.com
+                </span>
               </div>
-              <User className="h-4 w-4" />
+              <User className="h-4 w-4 shrink-0" />
             </Button>
+
           </div>
         </div>
       </div>
@@ -111,8 +111,8 @@ function NavItem({ label, active = false, onClick }: { label: string; active?: b
     <button
       onClick={onClick}
       className={`px-5 py-2 rounded-full text-sm font-semibold transition-all duration-150 ${active
-          ? "bg-white text-[#0d8ecf] shadow-sm"
-          : "text-white hover:text-white hover:bg-white/15"
+        ? "bg-white text-[#0d8ecf] shadow-sm"
+        : "text-white hover:text-white hover:bg-white/15"
         }`}
       data-testid={`nav-${label.toLowerCase().replace(/\s/g, "-")}`}
     >
