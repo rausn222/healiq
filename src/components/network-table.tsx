@@ -20,7 +20,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { getNetworkChangeTypeName } from "@/lib/constants";
-import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 
 interface NetworkTableProps {
   page: any;

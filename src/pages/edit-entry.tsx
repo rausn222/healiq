@@ -12,11 +12,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { LoaderCircle } from "lucide-react";
+import { Boxes, LoaderCircle, Tag } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { ArrowLeft, Loader2, Save, Package, MapPin, Ruler, Info, Lock, Check, Globe, Building2, Radio, AlertTriangle, IndianRupee } from "lucide-react";
 import GeographyDepot from "@/components/ui/geography_depot";
 import PricingData from "@/components/ui/pricing_tab";
+import { useState } from "react";
+import SourcingMatrix from "@/components/ui/sourcing_matrix";
 
 function getStatusVariant(status: string | null): "default" | "secondary" | "destructive" | "outline" {
   switch (status) {
@@ -86,6 +88,36 @@ export default function EditEntry() {
     clusters: CLUSTERS,
   });
 
+  const [sourcingMode, setSourcingMode] = useState<"decentralized" | "centralized">("decentralized");
+  const [centralizedGeo, setCentralizedGeo] = useState<string[]>([]);
+  const [centralizedDepots, setCentralizedDepots] = useState<string[]>([]);
+  const [showSourcingAllDialog, setShowSourcingAllDialog] = useState(false);
+
+  const toggleCentralizedGeo = (geoName: string) => {
+    setCentralizedGeo(prev => {
+      const next = prev.includes(geoName) ? prev.filter(g => g !== geoName) : [...prev, geoName];
+      // remove depots belonging to this geo if geo was deselected
+      if (prev.includes(geoName)) {
+        const geoDepots = GEOGRAPHY_DEPOT_MAP[geoName] || [];
+        setCentralizedDepots(d => d.filter(dep => !geoDepots.includes(dep)));
+      }
+      return next;
+    });
+  };
+
+  const toggleCentralizedDepot = (depot: string) => {
+    setCentralizedDepots(prev =>
+      prev.includes(depot) ? prev.filter(d => d !== depot) : [...prev, depot]
+    );
+  };
+
+  const handleSourcingModeChange = (mode: "decentralized" | "centralized") => {
+    setSourcingMode(mode);
+    if (mode === "centralized") {
+      setCentralizedGeo([]);
+      setCentralizedDepots([]);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -173,9 +205,12 @@ export default function EditEntry() {
               <TabsTrigger value="distribution" className="gap-2" data-testid="tab-distribution">
                 <MapPin className="h-4 w-4" /> Distribution
               </TabsTrigger>
-              {/* <TabsTrigger value="price" className="gap-2" data-testid="tab-distribution">
-                <IndianRupee className="h-4 w-4" /> Pricing
-              </TabsTrigger> */}
+              <TabsTrigger value="sourcing" className="gap-2" data-testid="tab-sourcing">
+                <Boxes className="h-4 w-4" /> Sourcing Matrix
+              </TabsTrigger>
+              <TabsTrigger value="price" className="gap-2" data-testid="tab-distribution">
+                <Tag className="h-4 w-4" /> Pricing
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="basic" className="mt-0">
@@ -301,20 +336,33 @@ export default function EditEntry() {
 
             <TabsContent value="price" className="mt-0">
               <Card>
-                <CardHeader className="pb-3 border-b">
+                <CardHeader className="pb-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <IndianRupee className="h-4 w-4 text-[#0d8ecf]" />
-                      <h3 className="text-sm font-semibold text-[#0d8ecf] dark:text-[#4db8e8]">Pricing</h3>
+                      <IndianRupee className="h-4 w-4 text-[#00b0d7]" />
+                      <p className="text-sm font-semibold">Price Lots</p>
+                      <Badge variant="secondary" className="text-[10px] px-2">4 lots</Badge>
                     </div>
+                    <p className="text-[10px] text-muted-foreground">Click a row to see applicability details</p>
                   </div>
                 </CardHeader>
                 <CardContent className="pt-4">
-                  <PricingData pricingData={{ price: "10", startDate: "26/05/2026", endDate: "26/06/2026" }} selectedGeo={selectedGeo} selectedDepots={selectedDepots} toggleArrayItem={toggleArrayItem} />
-                  <PricingData pricingData={{ price: "20", startDate: "25/05/2026", endDate: "02/06/2026" }} selectedGeo={selectedGeo} selectedDepots={selectedDepots} toggleArrayItem={toggleArrayItem} />
-                  <PricingData pricingData={{ price: "30", startDate: "29/05/2026", endDate: "26/06/2026" }} selectedGeo={selectedGeo} selectedDepots={selectedDepots} toggleArrayItem={toggleArrayItem} />
+                  <PricingData form={form} />
                 </CardContent>
               </Card>
+            </TabsContent>
+
+            <TabsContent value="sourcing" className="mt-0">
+              <SourcingMatrix
+                sourcingMode={sourcingMode}
+                selectedGeo={selectedGeo}
+                centralizedGeo={centralizedGeo}
+                selectedDepots={selectedDepots}
+                centralizedDepots={centralizedDepots}
+                handleSourcingModeChange={handleSourcingModeChange}
+                toggleCentralizedDepot={toggleCentralizedDepot}
+                toggleCentralizedGeo={toggleCentralizedGeo}
+              />
             </TabsContent>
 
             <TabsContent value="distribution" className="mt-0">
