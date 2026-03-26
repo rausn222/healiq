@@ -553,7 +553,6 @@ export function UserManagementContent() {
   };
 
   const { userDataFinal, isUserDataLoading } = useUserManagementEntries();
-  console.log(userDataFinal);
   const uniqueRoleCount = new Set(
     userDataFinal.flatMap(user => user.roles.map(role => role.role_name))
   ).size;
