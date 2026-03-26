@@ -3,16 +3,24 @@ import { Input } from "@/components/ui/input";
 import { ChevronDown, Search, X, UserCircle } from "lucide-react";
 
 const TEAM_MEMBERS = [
-  { name: "Rajesh Sharma", role: "Supply Chain Lead", department: "BPC" },
+  { name: "Rajesh Sharma", role: "Network Planner", department: "BPC" },
   { name: "Priya Patel", role: "Network Planner", department: "Home Care" },
-  { name: "Ankit Verma", role: "Category Manager", department: "Foods & Refreshment" },
-  { name: "Sneha Gupta", role: "Brand Manager", department: "BPC" },
-  { name: "Vikram Singh", role: "Distribution Head", department: "Foods & Refreshment" },
-  { name: "Meera Nair", role: "Trade Marketing", department: "Home Care" },
-  { name: "Arjun Reddy", role: "Regional Manager", department: "BPC" },
-  { name: "Kavita Joshi", role: "Operations Lead", department: "Home Care" },
-  { name: "Suresh Kumar", role: "Logistics Manager", department: "Foods & Refreshment" },
-  { name: "Deepa Menon", role: "Planning Analyst", department: "BPC" },
+  { name: "Ankit Verma", role: "Network Planner", department: "Foods & Refreshment" },
+  { name: "Sneha Gupta", role: "Network Planner", department: "BPC" },
+  { name: "Vikram Singh", role: "Network Planner", department: "Foods & Refreshment" },
+  { name: "Meera Nair", role: "Network Planner", department: "Home Care" },
+  { name: "Arjun Reddy", role: "Network Planner", department: "BPC" },
+  { name: "Kavita Joshi", role: "Network Planner", department: "Home Care" },
+  { name: "Suresh Kumar", role: "Network Planner", department: "Foods & Refreshment" },
+  { name: "Deepa Menon", role: "Network Planner", department: "BPC" },
+  {name: "Shalini Menon", role: "Network Planner", department: "BPC" },
+  {name: "Tanvi Joshi", role: "Network Planner", department: "Home Care" },
+  {name: "Pooja Iyer", role: "Network Planner", department: "Foods & Refreshment" },
+  {name: "Ravi Shankar", role: "Network Planner", department: "Foods & Refreshment" },
+  {name: "Amit Deshmukh", role: "Network Planner", department: "Home Care" },
+  {name: "Rohit Bhardwaj", role: "Network Planner", department: "BPC" },
+  {name: "Neha Kapoor", role: "Network Planner", department: "BPC" },
+  {name: "Kavita Reddy", role: "Network Planner", department: "BPC" }
 ];
 
 function getInitials(name: string): string {
