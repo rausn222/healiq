@@ -132,8 +132,6 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     }
   }, [entry]);
 
-  console.log(entry)
-
   const updateMutation = useMutation({
     mutationFn: (data: any) =>
       apiRequest("GET", `/api/v1/cbu-listings/${id}`, data),

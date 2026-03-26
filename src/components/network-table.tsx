@@ -23,7 +23,9 @@ import { getNetworkChangeTypeName } from "@/lib/constants";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 
 interface NetworkTableProps {
-  entries: NetworkEntry[];
+  page: any;
+  setPage: any;
+  filteredEntries: any;
   onView: (entry: NetworkEntry) => void;
   onEdit: (entry: NetworkEntry) => void;
   lifecycleMap?: Record<string, LifecycleEntry>;
@@ -98,14 +100,8 @@ function NetworkChangeTypeCell({ code }: { code: string | null | undefined }) {
   );
 }
 
-export function NetworkTable({onView, onEdit, lifecycleMap = {}, stats }: NetworkTableProps) {
-
-  const {
-    page,
-    setPage,
-    filteredEntries,
-  } = useNetworkEntries();
-
+export function NetworkTable({ page, setPage, filteredEntries, onView, onEdit, lifecycleMap = {}, stats }: NetworkTableProps) {
+  
   const totalPages = Math.max(1, Math.ceil(stats.total / PAGE_SIZE));
   const paged = filteredEntries;
 

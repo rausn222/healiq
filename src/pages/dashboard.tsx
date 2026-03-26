@@ -11,11 +11,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Download, Filter, Search, X, BarChart3 } from "lucide-react";
-import { STATUS_FLOW, BG_FLOW,  type NetworkEntry } from "@shared/schema";
+import { STATUS_FLOW, BG_FLOW, type NetworkEntry } from "@shared/schema";
 
 export default function Dashboard() {
   const [, navigate] = useLocation();
   const {
+    page,
+    setPage,
     filteredEntries,
     isLoading,
     stats,
@@ -161,35 +163,35 @@ export default function Dashboard() {
               <div className="flex items-center gap-3 mb-4 pb-4 border-b border-border flex-wrap" data-testid="filters-panel">
                 <div className="flex gap-4">
                   <div className="space-y-1">
-                  <label className="text-xs text-muted-foreground">Status</label>
-                  <Select value={statusFilter} onValueChange={setStatusFilter}>
-                    <SelectTrigger className="w-[160px]" data-testid="select-status-filter">
-                    <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                    <SelectItem value="all">All Statuses</SelectItem>
-                    {STATUS_FLOW.map(s => (
-                      <SelectItem key={s} value={s}>{s}</SelectItem>
-                    ))}
-                    </SelectContent>
-                  </Select>
+                    <label className="text-xs text-muted-foreground">Status</label>
+                    <Select value={statusFilter} onValueChange={setStatusFilter}>
+                      <SelectTrigger className="w-[160px]" data-testid="select-status-filter">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Statuses</SelectItem>
+                        {STATUS_FLOW.map(s => (
+                          <SelectItem key={s} value={s}>{s}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                   <div className="space-y-1">
-                  <label className="text-xs text-muted-foreground">BG</label>
-                  <Select value={bgFilter} onValueChange={setBgFilter}>
-                    <SelectTrigger className="w-[160px]" data-testid="select-bg-filter">
-                    <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                    <SelectItem value="all">All BGs</SelectItem>
-                    {BG_FLOW.map(s => (
-                      <SelectItem key={s} value={s}>{s}</SelectItem>
-                    ))}
-                    </SelectContent>
-                  </Select>
+                    <label className="text-xs text-muted-foreground">BG</label>
+                    <Select value={bgFilter} onValueChange={setBgFilter}>
+                      <SelectTrigger className="w-[160px]" data-testid="select-bg-filter">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All BGs</SelectItem>
+                        {BG_FLOW.map(s => (
+                          <SelectItem key={s} value={s}>{s}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
-                {statusFilter !== "all"  || bgFilter !== "all" ? (
+                {statusFilter !== "all" || bgFilter !== "all" ? (
                   <Button
                     variant="ghost"
                     size="sm"
@@ -202,7 +204,7 @@ export default function Dashboard() {
                   >
                     Clear filters
                   </Button>
-                ): null}
+                ) : null}
               </div>
             )}
 
@@ -214,7 +216,9 @@ export default function Dashboard() {
               </div>
             ) : (
               <NetworkTable
-                entries={filteredEntries}
+                page={page}
+                setPage={setPage}
+                filteredEntries={filteredEntries}
                 onView={handleView}
                 onEdit={handleEdit}
                 stats={stats}

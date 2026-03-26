@@ -173,9 +173,9 @@ export default function EditEntry() {
               <TabsTrigger value="distribution" className="gap-2" data-testid="tab-distribution">
                 <MapPin className="h-4 w-4" /> Distribution
               </TabsTrigger>
-              <TabsTrigger value="price" className="gap-2" data-testid="tab-distribution">
+              {/* <TabsTrigger value="price" className="gap-2" data-testid="tab-distribution">
                 <IndianRupee className="h-4 w-4" /> Pricing
-              </TabsTrigger>
+              </TabsTrigger> */}
             </TabsList>
 
             <TabsContent value="basic" className="mt-0">
