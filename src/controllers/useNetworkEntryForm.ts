@@ -44,6 +44,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         brand: cbuIdData.data.brand,
         bg: cbuIdData.data.bg,
         typeOfNetwork: cbuIdData.data.type_of_network,
+        assignedPerson: cbuIdData.data.assigned_person,
         annexureNumber: cbuIdData.data.annexure_number,
         networkChangeDate: cbuIdData.data.network_change_date,
         startDate: cbuIdData.data.created_at,
@@ -130,6 +131,8 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       });
     }
   }, [entry]);
+
+  console.log(entry)
 
   const updateMutation = useMutation({
     mutationFn: (data: any) =>
