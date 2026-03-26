@@ -15,6 +15,8 @@ import { Badge } from "@/components/ui/badge";
 import { LoaderCircle } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { ArrowLeft, Loader2, Save, Package, MapPin, Ruler, Info, Lock, Check, Globe, Building2, Radio, AlertTriangle, IndianRupee } from "lucide-react";
+import GeographyDepot from "@/components/ui/geography_depot";
+import PricingData from "@/components/ui/pricing_tab";
 
 function getStatusVariant(status: string | null): "default" | "secondary" | "destructive" | "outline" {
   switch (status) {
@@ -41,13 +43,12 @@ export default function EditEntry() {
 
   // Use API data if available, fallback to static
   const hasApiData = apiClusters.length < 0;
-  const CLUSTERS = hasApiData ? apiClusters.map(c => ({
-    name: c.name,
+  console.log(apiClusters, apiGeographyDepotMap, STATIC_CLUSTERS, STATIC_GEOGRAPHY_DEPOT_MAP);
+  const CLUSTERS = hasApiData ? apiClusters.map((c:any) => ({
+    name: c.cluster_name,
     region: c.region as "South" | "West" | "North" | "East",
-    depotCount: c.depotCount || 0,
+    depotCount: c.depot_count || 0,
     stateIds: c.stateIds || [],
-    pinX: c.pinX || 0,
-    pinY: c.pinY || 0,
   })) : STATIC_CLUSTERS;
   const GEOGRAPHY_DEPOT_MAP = Object.keys(apiGeographyDepotMap).length < 0 ? apiGeographyDepotMap : STATIC_GEOGRAPHY_DEPOT_MAP;
 
@@ -307,127 +308,15 @@ export default function EditEntry() {
                       <IndianRupee className="h-4 w-4 text-[#0d8ecf]" />
                       <h3 className="text-sm font-semibold text-[#0d8ecf] dark:text-[#4db8e8]">Pricing</h3>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Badge className="text-[10px] bg-[#0d8ecf]/10 text-[#0d8ecf] border-[#0d8ecf]/20 hover:bg-[#0d8ecf]/10">
-                        {selectedGeo.length} geographies
-                      </Badge>
-                      <Badge variant="outline" className="text-[10px]">
-                        {selectedGeo.reduce((acc, g) => acc + (channelMapping[g]?.filter(c => c !== "MT") || []).length, 0)} channel rows
-                      </Badge>
-                    </div>
                   </div>
                 </CardHeader>
                 <CardContent className="pt-4">
-                  {selectedGeo.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-14 text-muted-foreground gap-3">
-                      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-muted/50">
-                        <IndianRupee className="h-6 w-6 opacity-40" />
-                      </div>
-                      <div className="text-center">
-                        <p className="text-sm font-medium">No geographies selected</p>
-                        <p className="text-xs mt-0.5 text-muted-foreground/70">Select geographies and channels in the Distribution tab to configure pricing.</p>
-                      </div>
-                    </div>
-                  ) : (
-                    <div data-testid="pricing-rows">
-                      {/* Header */}
-                      <div className="grid grid-cols-[minmax(140px,1.5fr)_90px_1fr_1.2fr] gap-x-4 items-center px-4 py-2 mb-1 rounded-md bg-muted/40">
-                        <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Geography</span>
-                        <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Channel</span>
-                        <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider text-center">Price Updated</span>
-                        <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Price (₹)</span>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        {selectedGeo.map((geo) => {
-                          const geoChannels = (channelMapping[geo] || []).filter(c => c !== "MT");
-                          if (geoChannels.length === 0) return null;
-                          return geoChannels.map((channel) => {
-                            const rowKey = `${geo}-${channel}`;
-                            const priceKey = `pricing.${geo}.${channel}`;
-                            const existingPrice = (form as Record<string, unknown>)[priceKey] as string | undefined;
-                            const isPriceUpdated = !!(existingPrice && existingPrice.trim() !== "");
-                            const channelColor: Record<string, string> = {
-                              GT: "bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-900/20 dark:text-violet-300",
-                              MT: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-300",
-                              SR: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/20 dark:text-amber-300",
-                            };
-                            const chColor = channelColor[channel] ?? "bg-muted text-muted-foreground border-border";
-                            return (
-                              <div
-                                key={rowKey}
-                                className="grid grid-cols-[minmax(140px,1.5fr)_90px_1fr_1.2fr] gap-x-4 items-center px-4 py-3 rounded-lg border border-border/60 bg-card hover:border-[#0d8ecf]/30 hover:bg-[#0d8ecf]/[0.02] transition-all group"
-                                data-testid={`pricing-row-${geo.toLowerCase().replace(/\s+/g, "-")}-${channel.toLowerCase()}`}
-                              >
-                                {/* Geo */}
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <span className="h-1.5 w-1.5 rounded-full bg-[#0d8ecf]/50 flex-shrink-0" />
-                                  <span className="text-sm font-medium truncate">{geo}</span>
-                                </div>
-
-                                {/* Channel pill */}
-                                <div>
-                                  <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold tracking-wide ${chColor}`}>
-                                    {channel}
-                                  </span>
-                                </div>
-
-                                {/* Price Updated indicator */}
-                                <div className="flex justify-center">
-                                  {isPriceUpdated ? (
-                                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/40 ring-1 ring-emerald-200 dark:ring-emerald-700">
-                                        <Check className="h-3 w-3" />
-                                      </span>
-                                      Updated
-                                    </span>
-                                  ) : (
-                                    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-muted ring-1 ring-border">
-                                        <span className="text-[9px] font-bold leading-none">—</span>
-                                      </span>
-                                      Pending
-                                    </span>
-                                  )}
-                                </div>
-
-                                {/* Price */}
-                                {isPriceUpdated ? (
-                                  <div className="flex items-center gap-2">
-                                    <span className="flex items-center gap-1 px-3 py-1.5 rounded-md bg-muted/60 border border-border/60 text-sm font-mono font-semibold text-foreground">
-                                      <IndianRupee className="h-3 w-3 text-muted-foreground" />
-                                      {existingPrice}
-                                    </span>
-                                    <Lock className="h-3.5 w-3.5 text-muted-foreground/40 flex-shrink-0" />
-                                  </div>
-                                ) : (
-                                  <div className="relative max-w-[160px]">
-                                    <IndianRupee className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-muted-foreground pointer-events-none" />
-                                    <Input
-                                      type="number"
-                                      min={0}
-                                      step={0.01}
-                                      placeholder="0.00"
-                                      value={((form as Record<string, unknown>)[priceKey] as string) || ""}
-                                      onChange={e => updateField(priceKey as keyof typeof form, e.target.value)}
-                                      className="pl-7 h-8 text-sm font-mono border-[#0d8ecf]/30 focus:border-[#0d8ecf] focus:ring-[#0d8ecf]/20"
-                                      data-testid={`input-price-${geo.toLowerCase().replace(/\s+/g, "-")}-${channel.toLowerCase()}`}
-                                    />
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          });
-                        })}
-                      </div>
-                    </div>
-                  )}
+                  <PricingData pricingData= {{price: "10", startDate: "26/05/2026", endDate: "26/06/2026"}} selectedGeo={selectedGeo} selectedDepots={selectedDepots} toggleArrayItem={toggleArrayItem}/>
+                  <PricingData pricingData= {{price: "20", startDate: "25/05/2026", endDate: "02/06/2026"}} selectedGeo={selectedGeo} selectedDepots={selectedDepots} toggleArrayItem={toggleArrayItem}/>
+                  <PricingData pricingData= {{price: "30", startDate: "29/05/2026", endDate: "26/06/2026"}} selectedGeo={selectedGeo} selectedDepots={selectedDepots} toggleArrayItem={toggleArrayItem}/>
                 </CardContent>
               </Card>
             </TabsContent>
-
-
-
 
             <TabsContent value="distribution" className="mt-0">
               <Tabs defaultValue="geo-depot" className="w-full">
@@ -475,78 +364,7 @@ export default function EditEntry() {
                         </div>
                       </div>
                     </CardHeader>
-                    <CardContent>
-                      <div className="border rounded-lg overflow-hidden" data-testid="checkboxes-geography-depot">
-                        <table className="w-full text-sm">
-                          <thead>
-                            <tr className="bg-muted/50 border-b">
-                              <th className="text-left py-2 px-3 font-medium text-xs w-[200px]">Geography</th>
-                              <th className="text-left py-2 px-3 font-medium text-xs">Available Depots</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {CLUSTERS.map((cluster, idx) => {
-                              const isGeoSelected = selectedGeo.includes(cluster.name);
-                              const geoDepots = GEOGRAPHY_DEPOT_MAP[cluster.name] || [];
-                              const allGeoDepotsSelected = geoDepots.length > 0 && geoDepots.every(d => selectedDepots.includes(d));
-                              const someGeoDepotsSelected = geoDepots.some(d => selectedDepots.includes(d));
-                              return (
-                                <tr key={cluster.name} className={idx % 2 === 0 ? "bg-background" : "bg-muted/20"}>
-                                  <td className="py-2 px-3 border-r font-medium text-xs whitespace-nowrap align-middle">
-                                    <label className={`flex items-center gap-2 cursor-pointer rounded px-1 py-0.5 ${isGeoSelected ? "bg-primary/10" : "hover:bg-muted/50"}`}>
-                                      <Checkbox
-                                        checked={isGeoSelected}
-                                        onCheckedChange={() => toggleArrayItem("geography", cluster.name)}
-                                        data-testid={`checkbox-geo-${cluster?.name?.toLowerCase().replace(/[\s-]+/g, "-")}`}
-                                      />
-                                      <span>{cluster.name}</span>
-                                    </label>
-                                  </td>
-                                  <td className="py-2 px-3">
-                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                                      {geoDepots.length > 1 && (
-                                        <label className={`flex items-center gap-1.5 py-1 px-2 rounded transition-colors border ${!isGeoSelected ? "opacity-50 cursor-not-allowed" : "cursor-pointer"} ${allGeoDepotsSelected ? "bg-primary/10 border-primary/30" : someGeoDepotsSelected ? "bg-muted/50 border-muted" : "hover:bg-muted/50 border-transparent"}`}>
-                                          <Checkbox
-                                            checked={allGeoDepotsSelected}
-                                            disabled={!isGeoSelected}
-                                            onCheckedChange={() => {
-                                              geoDepots.forEach(depot => {
-                                                const isCurrentlySelected = selectedDepots.includes(depot);
-                                                if (allGeoDepotsSelected && isCurrentlySelected) {
-                                                  toggleArrayItem("depot", depot);
-                                                } else if (!allGeoDepotsSelected && !isCurrentlySelected) {
-                                                  toggleArrayItem("depot", depot);
-                                                }
-                                              });
-                                            }}
-                                            data-testid={`checkbox-geo-depots-${cluster.name.toLowerCase().replace(/[\s-]+/g, "-")}`}
-                                          />
-                                          <span className="text-[10px] font-medium text-muted-foreground">All</span>
-                                        </label>
-                                      )}
-                                      {geoDepots.map(depot => {
-                                        const isChecked = selectedDepots.includes(depot);
-                                        return (
-                                          <label key={depot} className={`flex items-center gap-1.5 py-1 px-2 rounded transition-colors ${!isGeoSelected ? "opacity-50 cursor-not-allowed" : "cursor-pointer"} ${isChecked ? "bg-primary/10" : "hover:bg-muted/50"}`}>
-                                            <Checkbox
-                                              checked={isChecked}
-                                              disabled={!isGeoSelected}
-                                              onCheckedChange={() => toggleArrayItem("depot", depot)}
-                                              data-testid={`checkbox-depot-${depot.toLowerCase()}`}
-                                            />
-                                            <span className="text-xs font-mono">{depot}</span>
-                                          </label>
-                                        );
-                                      })}
-                                    </div>
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-                    </CardContent>
+                    <GeographyDepot selectedGeo={selectedGeo} selectedDepots={selectedDepots} toggleArrayItem={toggleArrayItem} />
                   </Card>
                 </TabsContent>
 

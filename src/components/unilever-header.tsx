@@ -18,8 +18,8 @@ export function UnileverHeader() {
   return (
     <header className="sticky top-0 z-50" data-testid="header">
       <div className="bg-gradient-to-r from-[#1f36c7] via-[#0d8ecf] to-[#00b0d7] text-white">
-        <div className="flex items-center justify-between px-6 py-3">
-          <div className="flex items-center gap-8">
+        <div className="flex items-center justify-between px-6 py-3 min-w-0">
+          <div className="flex items-center gap-8 min-w-0 flex-1">
             <h1
               className="text-2xl font-bold italic tracking-wide"
               style={{ fontFamily: "'Playfair Display', serif" }}
@@ -40,7 +40,7 @@ export function UnileverHeader() {
               </div>
             </nav>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             {searchOpen ? (
               <div className="flex items-center gap-2">
                 <Input
@@ -78,6 +78,14 @@ export function UnileverHeader() {
               className="text-white no-default-hover-elevate no-default-active-elevate"
               data-testid="button-user-menu"
             >
+              <div className="flex flex-col overflow-hidden">
+              <span className="text-xs text-white" data-testid="text-username">
+                Demo User
+              </span>
+              <span className="text-xs text-white" data-testid="text-useremail">
+                demouser@unilever.com
+              </span>
+              </div>
               <User className="h-4 w-4" />
             </Button>
           </div>
@@ -102,11 +110,10 @@ function NavItem({ label, active = false, onClick }: { label: string; active?: b
   return (
     <button
       onClick={onClick}
-      className={`px-5 py-2 rounded-full text-sm font-semibold transition-all duration-150 ${
-        active
+      className={`px-5 py-2 rounded-full text-sm font-semibold transition-all duration-150 ${active
           ? "bg-white text-[#0d8ecf] shadow-sm"
           : "text-white hover:text-white hover:bg-white/15"
-      }`}
+        }`}
       data-testid={`nav-${label.toLowerCase().replace(/\s/g, "-")}`}
     >
       {label}
