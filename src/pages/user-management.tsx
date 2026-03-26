@@ -43,6 +43,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import {useUserManagementEntries} from "@/controllers/useUserManagementEntries";
 
 /* ── Department definitions ────────────────────────────────────── */
 
@@ -51,6 +52,10 @@ const DEPARTMENTS: { label: string; allowedRoles: string[] | "all" }[] = [
   { label: "Finance",      allowedRoles: ["Viewer"] },
   { label: "NCSM",         allowedRoles: ["Viewer", "Approver"] },
 ];
+
+const {userDataFinal, isUserDataLoading} = useUserManagementEntries();
+
+console.log(userDataFinal)
 
 function deptAllowed(dept: string, role: string): boolean {
   if (!role) return true;

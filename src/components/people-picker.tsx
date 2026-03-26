@@ -20,7 +20,9 @@ const TEAM_MEMBERS = [
   {name: "Amit Deshmukh", role: "Network Planner", department: "Home Care" },
   {name: "Rohit Bhardwaj", role: "Network Planner", department: "BPC" },
   {name: "Neha Kapoor", role: "Network Planner", department: "BPC" },
-  {name: "Kavita Reddy", role: "Network Planner", department: "BPC" }
+  {name: "Kavita Reddy", role: "Network Planner", department: "BPC" },
+  {name: "Arun Mehta", role: "Network Planner", department: "Foods & Refreshment" },
+  {name: "Deepa Krishnan", role: "Network Planner", department: "BPC"}
 ];
 
 function getInitials(name: string): string {
