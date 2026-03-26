@@ -43,8 +43,7 @@ export default function EditEntry() {
 
   // Use API data if available, fallback to static
   const hasApiData = apiClusters.length < 0;
-  console.log(apiClusters, apiGeographyDepotMap, STATIC_CLUSTERS, STATIC_GEOGRAPHY_DEPOT_MAP);
-  const CLUSTERS = hasApiData ? apiClusters.map((c:any) => ({
+  const CLUSTERS = hasApiData ? apiClusters.map((c: any) => ({
     name: c.cluster_name,
     region: c.region as "South" | "West" | "North" | "East",
     depotCount: c.depot_count || 0,
@@ -93,9 +92,9 @@ export default function EditEntry() {
       <div className="min-h-screen bg-background">
         <UnileverHeader />
         <main className="max-w-[1200px] mx-auto px-6 py-8">
-                  <div className="flex items-center justify-center h-screen">
-                    <LoaderCircle className="animate-spin w-10 h-10 text-blue-500" />
-                  </div>
+          <div className="flex items-center justify-center h-screen">
+            <LoaderCircle className="animate-spin w-10 h-10 text-blue-500" />
+          </div>
         </main>
       </div>
     );
@@ -311,9 +310,9 @@ export default function EditEntry() {
                   </div>
                 </CardHeader>
                 <CardContent className="pt-4">
-                  <PricingData pricingData= {{price: "10", startDate: "26/05/2026", endDate: "26/06/2026"}} selectedGeo={selectedGeo} selectedDepots={selectedDepots} toggleArrayItem={toggleArrayItem}/>
-                  <PricingData pricingData= {{price: "20", startDate: "25/05/2026", endDate: "02/06/2026"}} selectedGeo={selectedGeo} selectedDepots={selectedDepots} toggleArrayItem={toggleArrayItem}/>
-                  <PricingData pricingData= {{price: "30", startDate: "29/05/2026", endDate: "26/06/2026"}} selectedGeo={selectedGeo} selectedDepots={selectedDepots} toggleArrayItem={toggleArrayItem}/>
+                  <PricingData pricingData={{ price: "10", startDate: "26/05/2026", endDate: "26/06/2026" }} selectedGeo={selectedGeo} selectedDepots={selectedDepots} toggleArrayItem={toggleArrayItem} />
+                  <PricingData pricingData={{ price: "20", startDate: "25/05/2026", endDate: "02/06/2026" }} selectedGeo={selectedGeo} selectedDepots={selectedDepots} toggleArrayItem={toggleArrayItem} />
+                  <PricingData pricingData={{ price: "30", startDate: "29/05/2026", endDate: "26/06/2026" }} selectedGeo={selectedGeo} selectedDepots={selectedDepots} toggleArrayItem={toggleArrayItem} />
                 </CardContent>
               </Card>
             </TabsContent>
@@ -577,12 +576,19 @@ export default function EditEntry() {
                               </thead>
                               <tbody>
                                 {selectedGeo.map((geo, geoIdx) => {
-                                  const depotCode = selectedDepots[geoIdx % selectedDepots.length];
+                                  const allowedDepots = GEOGRAPHY_DEPOT_MAP[geo] || [];
+                                  const matchedDepots = allowedDepots.filter(depot =>
+                                    selectedDepots.includes(depot)
+                                  );
                                   const geoChannels = (channelMapping[geo] || []).filter(c => c !== "MT");
                                   return (
                                     <tr key={geo} className="border-b border-border/50">
                                       <td className="py-2 pr-3 font-medium">{geo.length > 22 ? geo.substring(0, 20) + "..." : geo}</td>
-                                      <td className="py-2 pr-3 font-mono text-muted-foreground">{depotCode}</td>
+                                      <td className="py-2 pr-3 font-mono text-muted-foreground">
+                                        {matchedDepots.length > 0 ? (
+                                          matchedDepots.join(", ")
+                                        ) : ("-")}
+                                      </td>
                                       {allMatrixChannels.map(ch => (
                                         <td key={ch} className="text-center py-2 px-2">
                                           {geoChannels.includes(ch) ? (
