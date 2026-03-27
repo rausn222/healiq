@@ -13,6 +13,12 @@ export const STATUS_FLOW = [
   "Network transition complete",
 ] as const;
 
+export const BG_FLOW = [
+  "Home Care",
+  "Beauty & Personal Care",
+  "Foods & Refreshment", 
+] as const;
+
 export const networkEntries = pgTable("network_entries", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   cbuCreatedDate: date("cbu_created_date"),

@@ -1,5 +1,5 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { queryClient, apiRequest, API_BASE } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation, useParams } from "wouter";
 import { useState, useEffect } from "react";
@@ -16,29 +16,73 @@ interface UseNetworkEntryFormOptions {
 }
 
 export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
-  const { 
+  const {
     geographyDepotMap = STATIC_GEOGRAPHY_DEPOT_MAP,
     topChannels = STATIC_TOP_CHANNELS,
     mtSubChannels = STATIC_MT_SUB_CHANNELS,
     clusters = STATIC_CLUSTERS,
   } = options;
-  
+
   // Derive leafChannels from the provided channel arrays
   const leafChannels = [...topChannels, ...mtSubChannels];
-  
+
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const params = useParams<{ id: string }>();
   const id = params.id;
 
-  const { data: entry, isLoading } = useQuery<NetworkEntry>({
-    queryKey: ["/api/network-entries", id],
+  const { data: entry, isLoading: isCbuIdDataLoading } = useQuery<NetworkEntry>({
+    queryKey: [`${API_BASE}/api/v1/cbu-listings/${id}`],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/api/v1/cbu-listings/${id}`);
+      const cbuIdData = await res.json();
+      return {
+        ...cbuIdData.data,
+        cbuCode: cbuIdData.data.cbu_code,
+        cbuCreatedDate: cbuIdData.data.cbu_created_date,
+        materialDescription: cbuIdData.data.material_description,
+        brand: cbuIdData.data.brand,
+        bg: cbuIdData.data.business_group,
+        typeOfNetwork: cbuIdData.data.network_type_code,
+        assignedPerson: cbuIdData.data.assigned_person,
+        annexureNumber: cbuIdData.data.annexure_number,
+        networkChangeDate: cbuIdData.data.network_change_date,
+        startDate: cbuIdData.data.created_at,
+        endDate: cbuIdData.data.deleted_at,
+        copyCbu: cbuIdData.data.copy_from_resource_code,
+        basepack: cbuIdData.data.basepack,
+        basepackDescription: cbuIdData.data.basepack_description,
+        profitCentre: cbuIdData.data.profit_centre,
+        salesCategory: cbuIdData.data.sales_category,
+        smallC: cbuIdData.data.small_c,
+        format: cbuIdData.data.format,
+        predecessorCode: cbuIdData.data.predecessor_code,
+        successorCode: cbuIdData.data.cbu_code,
+        headerCode: cbuIdData.data.header_code,
+        csdIndexNo: cbuIdData.data.csd_index_no,
+        pcAtChannelState: cbuIdData.data.pc_At_Channel,
+        ftrImagesLink: cbuIdData.data.ftr_Image,
+        caseConfig: cbuIdData.data.case_config,
+        ean: cbuIdData.data.ean,
+        itf: cbuIdData.data.itf,
+        netWeight: cbuIdData.data.net_weight_g,
+        grossWeight: cbuIdData.data.gross_weight_g,
+        length: cbuIdData.data.length_mm,
+        width: cbuIdData.data.width_mm,
+        height: cbuIdData.data.height_mm,
+        geography: cbuIdData.data.geography,
+        depot: cbuIdData.data.depot,
+        channel: cbuIdData.data.channel,
+        networkStatus: cbuIdData.data.status,
+      };
+    },
+    enabled: !!id,
   });
 
   const [form, setForm] = useState<InsertNetworkEntry | null>(null);
   const [activeTab, setActiveTab] = useState("basic");
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
-
+  
   useEffect(() => {
     if (entry && !form) {
       const autoChangeDate = (!entry.networkChangeDate && entry.cbuCreatedDate)
@@ -89,10 +133,10 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   }, [entry]);
 
   const updateMutation = useMutation({
-    mutationFn: (data: InsertNetworkEntry) =>
-      apiRequest("PATCH", `/api/network-entries/${id}`, data),
+    mutationFn: (data: any) =>
+      apiRequest("GET", `/api/v1/cbu-listings/${id}`, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/network-entries"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/v1/cbu-listings"] });
       toast({ title: "Entry updated successfully" });
       navigate("/");
     },
@@ -144,7 +188,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         const availableDepots = getAvailableDepotsFromMap(updated);
         const currentDepots = (prev.depot as string[]) || [];
         let cleanedDepots = currentDepots.filter(d => availableDepots.includes(d));
-        
+
         // Auto-select depot if geography has only 1 depot
         if (isAdding) {
           const geoDepots = geographyDepotMap[value] || [];
@@ -152,7 +196,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
             cleanedDepots = [...cleanedDepots, geoDepots[0]];
           }
         }
-        
+
         return { ...prev, [field]: updated, depot: cleanedDepots, channelMapping: mapping, channel: deriveChannelFromMapping(mapping) };
       }
       return { ...prev, [field]: updated };
@@ -274,7 +318,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const setChannelMapping = (mapping: Record<string, string[]>) => {
     setForm((prev) => {
       if (!prev) return prev;
-      return {...prev, channelMapping: mapping, channel: deriveChannelFromMapping(mapping)}
+      return { ...prev, channelMapping: mapping, channel: deriveChannelFromMapping(mapping) }
     })
   }
 
@@ -360,22 +404,15 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
 
   const transitionMutation = useMutation({
     mutationFn: async (data: { form: InsertNetworkEntry; entryId: string }) => {
-      await apiRequest("PATCH", `/api/list-master/${data.entryId}`, data.form);
-      await apiRequest("POST", `/api/saga/transition/${data.entryId}`, {
-        toStatus: "Active",
-        triggeredBy: data.form.assignedPerson || "System",
-        metadata: {
-          networkChangeDate: data.form.networkChangeDate,
-          startDate: data.form.startDate,
-          endDate: data.form.endDate,
-        },
-      });
+      const res = await apiRequest("PATCH", `/api/v1/cbu-listings/${data.entryId}`, data.form);
+      if (!res.success) {
+        throw new Error("Failed to update entry");
+      }
+      return res;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/network-entries"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/lifecycle"] });
       toast({ title: "Entry activated successfully" });
-      navigate("/");
+      navigate("/dashboard");
     },
     onError: (err: Error) => {
       toast({ title: "Activation Failed", description: err.message, variant: "destructive" });
@@ -402,7 +439,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   return {
     entry,
     form,
-    isLoading,
+    isLoading: isCbuIdDataLoading,
     activeTab,
     setActiveTab,
     showConfirmDialog,

@@ -14,20 +14,6 @@ interface LifecycleResponse {
   data: Record<string, LifecycleEntry>;
 }
 
-export function useLifecycleData() {
-  const query = useQuery<LifecycleResponse>({
-    queryKey: ["/api/lifecycle"],
-    staleTime: 30000,
-  });
-
-  const lifecycleMap: Record<string, LifecycleEntry> = query.data?.data ?? {};
-
-  return {
-    lifecycleMap,
-    isLoading: query.isLoading,
-  };
-}
-
 export function getLifecycleFlagClasses(flag: string | null | undefined): string {
   switch (flag) {
     case "amber":

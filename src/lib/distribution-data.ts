@@ -7,9 +7,8 @@ export interface ChannelDef {
 export const TOP_CHANNELS: ChannelDef[] = [
   { code: "GT", type: "Core" },
   { code: "RD", type: "Core" },
-   { code: "KA", type: "Modern Trade" },
-  { code: "CSD", type: "Traditional" },
   { code: "KA", type: "Traditional" },
+  { code: "CSD", type: "Traditional" },
 ];
 
 export const MT_SUB_CHANNELS: ChannelDef[] = [

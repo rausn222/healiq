@@ -5,7 +5,6 @@ import { PeoplePicker } from "@/components/people-picker";
 import { useNetworkEntryForm } from "@/controllers/useNetworkEntryForm";
 import { useReferenceData, type ChannelDef } from "@/controllers/useReferenceData";
 import { addDays, formatDateDisplay } from "@/lib/date-utils";
-import { useLifecycleData, getLifecycleFlagClasses } from "@/controllers/useLifecycleData";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,10 +12,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Boxes, LoaderCircle, Tag } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { ArrowLeft, Loader2, Save, Package, MapPin, Ruler, Info, Lock, Check, Globe, Building2, Radio, AlertTriangle, IndianRupee } from "lucide-react";
-import { useEffect } from "react";
+import GeographyDepot from "@/components/ui/geography_depot";
+import PricingData from "@/components/ui/pricing_tab";
+import { useState } from "react";
+import SourcingMatrix from "@/components/ui/sourcing_matrix";
 
 function getStatusVariant(status: string | null): "default" | "secondary" | "destructive" | "outline" {
   switch (status) {
@@ -32,49 +34,29 @@ function getStatusVariant(status: string | null): "default" | "secondary" | "des
 }
 
 export default function EditEntry() {
-  // Fetch reference data from API
   const {
     clusters: apiClusters,
     geographyDepotMap: apiGeographyDepotMap,
     topChannels: apiTopChannels,
     mtSubChannels: apiMtSubChannels,
     leafChannels: apiLeafChannels,
-    fetchViaSaga,
     isLoading: refDataLoading
   } = useReferenceData();
 
-  // Fetch reference data on mount
-  useEffect(() => {
-    fetchViaSaga();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   // Use API data if available, fallback to static
-  const hasApiData = apiClusters.length > 0;
-  const CLUSTERS = hasApiData ? apiClusters.map(c => ({
-    name: c.name,
+  const hasApiData = apiClusters.length < 0;
+  const CLUSTERS = hasApiData ? apiClusters.map((c: any) => ({
+    name: c.cluster_name,
     region: c.region as "South" | "West" | "North" | "East",
-    depotCount: c.depotCount || 0,
+    depotCount: c.depot_count || 0,
     stateIds: c.stateIds || [],
-    pinX: c.pinX || 0,
-    pinY: c.pinY || 0,
   })) : STATIC_CLUSTERS;
-  const GEOGRAPHY_DEPOT_MAP = Object.keys(apiGeographyDepotMap).length > 0 ? apiGeographyDepotMap : STATIC_GEOGRAPHY_DEPOT_MAP;
+  const GEOGRAPHY_DEPOT_MAP = Object.keys(apiGeographyDepotMap).length < 0 ? apiGeographyDepotMap : STATIC_GEOGRAPHY_DEPOT_MAP;
 
   // Use API channel data if available, fallback to static
-  const rawTopChannels: ChannelDef[]= apiTopChannels.length>0 ? apiTopChannels : STATIC_TOP_CHANNELS;
-const rawMtSubChannels: ChannelDef[] = apiMtSubChannels.length>0 ? apiMtSubChannels : STATIC_MT_SUB_CHANNELS;
-
-// Ensure "KA" is a top level channel (placed beside "RD"), not an MT sub-channel
-const kaFromMt = rawMtSubChannels.find(c => c.code === "KA");
-const MT_SUB_CHANNELS: ChannelDef[] = rawMtSubChannels.filter(c => c.code !=="KA");
-const kaTopDef: ChannelDef = kaFromMt ? {code: kaFromMt.code, type: kaFromMt.type} : {code: "KA", type: "Modern Trade"};
-const hasKaTopAlredy = rawTopChannels.some(c => c.code === "KA");
-const topWithoutKa = rawTopChannels.filter(c => c.code !== "KA");
-const rdIdx = topWithoutKa.findIndex(c => c.code === "RD");
-const insertIdx = rdIdx >=0 ? rdIdx+1 : topWithoutKa.length;
-const TOP_CHANNELS: ChannelDef[] = hasKaTopAlredy ? topWithoutKa : [...topWithoutKa.slice(0, insertIdx), kaTopDef, ...topWithoutKa.slice(insertIdx) ];
-const LEAF_CHANNELS: ChannelDef[] =  apiLeafChannels.length > 0 ? apiLeafChannels : [...TOP_CHANNELS, ...MT_SUB_CHANNELS];
+  const TOP_CHANNELS: ChannelDef[] = apiTopChannels.length > 0 ? apiTopChannels : STATIC_TOP_CHANNELS;
+  const MT_SUB_CHANNELS: ChannelDef[] = apiMtSubChannels.length > 0 ? apiMtSubChannels : STATIC_MT_SUB_CHANNELS;
+  const LEAF_CHANNELS: ChannelDef[] = apiLeafChannels.length > 0 ? apiLeafChannels : [...TOP_CHANNELS, ...MT_SUB_CHANNELS];
 
   // Helper to get available depots using the current map
   const getAvailableDepots = (selectedGeographies: string[]): string[] => {
@@ -106,17 +88,45 @@ const LEAF_CHANNELS: ChannelDef[] =  apiLeafChannels.length > 0 ? apiLeafChannel
     clusters: CLUSTERS,
   });
 
-  const { lifecycleMap } = useLifecycleData();
-  const lifecycle = entry ? lifecycleMap[entry.id] : undefined;
+  const [sourcingMode, setSourcingMode] = useState<"decentralized" | "centralized">("decentralized");
+  const [centralizedGeo, setCentralizedGeo] = useState<string[]>([]);
+  const [centralizedDepots, setCentralizedDepots] = useState<string[]>([]);
+  const [showSourcingAllDialog, setShowSourcingAllDialog] = useState(false);
 
+  const toggleCentralizedGeo = (geoName: string) => {
+    setCentralizedGeo(prev => {
+      const next = prev.includes(geoName) ? prev.filter(g => g !== geoName) : [...prev, geoName];
+      // remove depots belonging to this geo if geo was deselected
+      if (prev.includes(geoName)) {
+        const geoDepots = GEOGRAPHY_DEPOT_MAP[geoName] || [];
+        setCentralizedDepots(d => d.filter(dep => !geoDepots.includes(dep)));
+      }
+      return next;
+    });
+  };
+
+  const toggleCentralizedDepot = (depot: string) => {
+    setCentralizedDepots(prev =>
+      prev.includes(depot) ? prev.filter(d => d !== depot) : [...prev, depot]
+    );
+  };
+
+  const handleSourcingModeChange = (mode: "decentralized" | "centralized") => {
+    setSourcingMode(mode);
+    if (mode === "centralized") {
+      setCentralizedGeo([]);
+      setCentralizedDepots([]);
+    }
+  };
 
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background">
         <UnileverHeader />
         <main className="max-w-[1200px] mx-auto px-6 py-8">
-          <Skeleton className="h-8 w-48 mb-6" />
-          <Skeleton className="h-[600px] w-full" />
+          <div className="flex items-center justify-center h-screen">
+            <LoaderCircle className="animate-spin w-10 h-10 text-blue-500" />
+          </div>
         </main>
       </div>
     );
@@ -145,7 +155,7 @@ const LEAF_CHANNELS: ChannelDef[] =  apiLeafChannels.length > 0 ? apiLeafChannel
       <main className="max-w-[1200px] mx-auto px-6 py-6">
         <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
           <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" onClick={() => navigate("/")} data-testid="button-back">
+            <Button variant="ghost" size="icon" onClick={() => navigate("/dashboard")} data-testid="button-back">
               <ArrowLeft className="h-5 w-5" />
             </Button>
             <div>
@@ -156,12 +166,6 @@ const LEAF_CHANNELS: ChannelDef[] =  apiLeafChannels.length > 0 ? apiLeafChannel
                 <Badge variant={getStatusVariant(entry.networkStatus)} data-testid="badge-edit-status">
                   {entry.networkStatus || "Draft"}
                 </Badge>
-                {lifecycle?.colorFlag && (
-                  <div className="flex items-center gap-1.5">
-                    <span className={`inline-block w-2.5 h-2.5 rounded-full ${getLifecycleFlagClasses(lifecycle.colorFlag)}`} data-testid="flag-edit" />
-                    <span className="text-xs text-muted-foreground">{lifecycle.flagLabel}</span>
-                  </div>
-                )}
               </div>
               <p className="text-sm text-muted-foreground mt-0.5">
                 CBU Code: <span className="font-mono">{entry.cbuCode}</span>
@@ -177,7 +181,7 @@ const LEAF_CHANNELS: ChannelDef[] =  apiLeafChannels.length > 0 ? apiLeafChannel
           </Button>
         </div>
 
-        <StatusFlow currentStatus={entry.networkStatus} colorFlag={lifecycle?.colorFlag} />
+        <StatusFlow currentStatus={entry.networkStatus} />
 
         <div className="flex items-center gap-2 mb-5 px-1">
           <Lock className="h-3.5 w-3.5 text-muted-foreground" />
@@ -201,8 +205,11 @@ const LEAF_CHANNELS: ChannelDef[] =  apiLeafChannels.length > 0 ? apiLeafChannel
               <TabsTrigger value="distribution" className="gap-2" data-testid="tab-distribution">
                 <MapPin className="h-4 w-4" /> Distribution
               </TabsTrigger>
+              <TabsTrigger value="sourcing" className="gap-2" data-testid="tab-sourcing">
+                <Boxes className="h-4 w-4" /> Sourcing Matrix
+              </TabsTrigger>
               <TabsTrigger value="price" className="gap-2" data-testid="tab-distribution">
-                <IndianRupee className="h-4 w-4" /> Pricing
+                <Tag className="h-4 w-4" /> Pricing
               </TabsTrigger>
             </TabsList>
 
@@ -329,133 +336,34 @@ const LEAF_CHANNELS: ChannelDef[] =  apiLeafChannels.length > 0 ? apiLeafChannel
 
             <TabsContent value="price" className="mt-0">
               <Card>
-                <CardHeader className="pb-3 border-b">
+                <CardHeader className="pb-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <IndianRupee className="h-4 w-4 text-[#0d8ecf]" />
-                      <h3 className="text-sm font-semibold text-[#0d8ecf] dark:text-[#4db8e8]">Pricing</h3>
+                      <IndianRupee className="h-4 w-4 text-[#00b0d7]" />
+                      <p className="text-sm font-semibold">Price Lots</p>
+                      <Badge variant="secondary" className="text-[10px] px-2">4 lots</Badge>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Badge className="text-[10px] bg-[#0d8ecf]/10 text-[#0d8ecf] border-[#0d8ecf]/20 hover:bg-[#0d8ecf]/10">
-                        {selectedGeo.length} geographies
-                      </Badge>
-                      <Badge variant="outline" className="text-[10px]">
-                        {selectedGeo.reduce((acc, g) => acc + (channelMapping[g]?.filter(c => c !== "MT") || []).length, 0)} channel rows
-                      </Badge>
-                    </div>
+                    <p className="text-[10px] text-muted-foreground">Click a row to see applicability details</p>
                   </div>
                 </CardHeader>
                 <CardContent className="pt-4">
-                  {selectedGeo.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-14 text-muted-foreground gap-3">
-                      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-muted/50">
-                        <IndianRupee className="h-6 w-6 opacity-40" />
-                      </div>
-                      <div className="text-center">
-                        <p className="text-sm font-medium">No geographies selected</p>
-                        <p className="text-xs mt-0.5 text-muted-foreground/70">Select geographies and channels in the Distribution tab to configure pricing.</p>
-                      </div>
-                    </div>
-                  ) : (
-                    <div data-testid="pricing-rows">
-                      {/* Header */}
-                      <div className="grid grid-cols-[minmax(140px,1.5fr)_90px_1fr_1.2fr] gap-x-4 items-center px-4 py-2 mb-1 rounded-md bg-muted/40">
-                        <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Geography</span>
-                        <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Channel</span>
-                        <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider text-center">Price Updated</span>
-                        <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Price (₹)</span>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        {selectedGeo.map((geo) => {
-                          const geoChannels = (channelMapping[geo] || []).filter(c => c !== "MT");
-                          if (geoChannels.length === 0) return null;
-                          return geoChannels.map((channel) => {
-                            const rowKey = `${geo}-${channel}`;
-                            const priceKey = `pricing.${geo}.${channel}`;
-                            const existingPrice = (form as Record<string, unknown>)[priceKey] as string | undefined;
-                            const isPriceUpdated = !!(existingPrice && existingPrice.trim() !== "");
-                            const channelColor: Record<string, string> = {
-                              GT: "bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-900/20 dark:text-violet-300",
-                              MT: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-300",
-                              SR: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/20 dark:text-amber-300",
-                            };
-                            const chColor = channelColor[channel] ?? "bg-muted text-muted-foreground border-border";
-                            return (
-                              <div
-                                key={rowKey}
-                                className="grid grid-cols-[minmax(140px,1.5fr)_90px_1fr_1.2fr] gap-x-4 items-center px-4 py-3 rounded-lg border border-border/60 bg-card hover:border-[#0d8ecf]/30 hover:bg-[#0d8ecf]/[0.02] transition-all group"
-                                data-testid={`pricing-row-${geo.toLowerCase().replace(/\s+/g, "-")}-${channel.toLowerCase()}`}
-                              >
-                                {/* Geo */}
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <span className="h-1.5 w-1.5 rounded-full bg-[#0d8ecf]/50 flex-shrink-0" />
-                                  <span className="text-sm font-medium truncate">{geo}</span>
-                                </div>
-
-                                {/* Channel pill */}
-                                <div>
-                                  <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold tracking-wide ${chColor}`}>
-                                    {channel}
-                                  </span>
-                                </div>
-
-                                {/* Price Updated indicator */}
-                                <div className="flex justify-center">
-                                  {isPriceUpdated ? (
-                                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/40 ring-1 ring-emerald-200 dark:ring-emerald-700">
-                                        <Check className="h-3 w-3" />
-                                      </span>
-                                      Updated
-                                    </span>
-                                  ) : (
-                                    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-muted ring-1 ring-border">
-                                        <span className="text-[9px] font-bold leading-none">—</span>
-                                      </span>
-                                      Pending
-                                    </span>
-                                  )}
-                                </div>
-
-                                {/* Price */}
-                                {isPriceUpdated ? (
-                                  <div className="flex items-center gap-2">
-                                    <span className="flex items-center gap-1 px-3 py-1.5 rounded-md bg-muted/60 border border-border/60 text-sm font-mono font-semibold text-foreground">
-                                      <IndianRupee className="h-3 w-3 text-muted-foreground" />
-                                      {existingPrice}
-                                    </span>
-                                    <Lock className="h-3.5 w-3.5 text-muted-foreground/40 flex-shrink-0" />
-                                  </div>
-                                ) : (
-                                  <div className="relative max-w-[160px]">
-                                    <IndianRupee className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-muted-foreground pointer-events-none" />
-                                    <Input
-                                      type="number"
-                                      min={0}
-                                      step={0.01}
-                                      placeholder="0.00"
-                                      value={((form as Record<string, unknown>)[priceKey] as string) || ""}
-                                      onChange={e => updateField(priceKey as keyof typeof form, e.target.value)}
-                                      className="pl-7 h-8 text-sm font-mono border-[#0d8ecf]/30 focus:border-[#0d8ecf] focus:ring-[#0d8ecf]/20"
-                                      data-testid={`input-price-${geo.toLowerCase().replace(/\s+/g, "-")}-${channel.toLowerCase()}`}
-                                    />
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          });
-                        })}
-                      </div>
-                    </div>
-                  )}
+                  <PricingData form={form} />
                 </CardContent>
               </Card>
             </TabsContent>
 
-
-
+            <TabsContent value="sourcing" className="mt-0">
+              <SourcingMatrix
+                sourcingMode={sourcingMode}
+                selectedGeo={selectedGeo}
+                centralizedGeo={centralizedGeo}
+                selectedDepots={selectedDepots}
+                centralizedDepots={centralizedDepots}
+                handleSourcingModeChange={handleSourcingModeChange}
+                toggleCentralizedDepot={toggleCentralizedDepot}
+                toggleCentralizedGeo={toggleCentralizedGeo}
+              />
+            </TabsContent>
 
             <TabsContent value="distribution" className="mt-0">
               <Tabs defaultValue="geo-depot" className="w-full">
@@ -503,78 +411,7 @@ const LEAF_CHANNELS: ChannelDef[] =  apiLeafChannels.length > 0 ? apiLeafChannel
                         </div>
                       </div>
                     </CardHeader>
-                    <CardContent>
-                      <div className="border rounded-lg overflow-hidden" data-testid="checkboxes-geography-depot">
-                        <table className="w-full text-sm">
-                          <thead>
-                            <tr className="bg-muted/50 border-b">
-                              <th className="text-left py-2 px-3 font-medium text-xs w-[200px]">Geography</th>
-                              <th className="text-left py-2 px-3 font-medium text-xs">Available Depots</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {CLUSTERS.map((cluster, idx) => {
-                              const isGeoSelected = selectedGeo.includes(cluster.name);
-                              const geoDepots = GEOGRAPHY_DEPOT_MAP[cluster.name] || [];
-                              const allGeoDepotsSelected = geoDepots.length > 0 && geoDepots.every(d => selectedDepots.includes(d));
-                              const someGeoDepotsSelected = geoDepots.some(d => selectedDepots.includes(d));
-                              return (
-                                <tr key={cluster.name} className={idx % 2 === 0 ? "bg-background" : "bg-muted/20"}>
-                                  <td className="py-2 px-3 border-r font-medium text-xs whitespace-nowrap align-middle">
-                                    <label className={`flex items-center gap-2 cursor-pointer rounded px-1 py-0.5 ${isGeoSelected ? "bg-primary/10" : "hover:bg-muted/50"}`}>
-                                      <Checkbox
-                                        checked={isGeoSelected}
-                                        onCheckedChange={() => toggleArrayItem("geography", cluster.name)}
-                                        data-testid={`checkbox-geo-${cluster.name.toLowerCase().replace(/[\s-]+/g, "-")}`}
-                                      />
-                                      <span>{cluster.name}</span>
-                                    </label>
-                                  </td>
-                                  <td className="py-2 px-3">
-                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                                      {geoDepots.length > 1 && (
-                                        <label className={`flex items-center gap-1.5 py-1 px-2 rounded transition-colors border ${!isGeoSelected ? "opacity-50 cursor-not-allowed" : "cursor-pointer"} ${allGeoDepotsSelected ? "bg-primary/10 border-primary/30" : someGeoDepotsSelected ? "bg-muted/50 border-muted" : "hover:bg-muted/50 border-transparent"}`}>
-                                          <Checkbox
-                                            checked={allGeoDepotsSelected}
-                                            disabled={!isGeoSelected}
-                                            onCheckedChange={() => {
-                                              geoDepots.forEach(depot => {
-                                                const isCurrentlySelected = selectedDepots.includes(depot);
-                                                if (allGeoDepotsSelected && isCurrentlySelected) {
-                                                  toggleArrayItem("depot", depot);
-                                                } else if (!allGeoDepotsSelected && !isCurrentlySelected) {
-                                                  toggleArrayItem("depot", depot);
-                                                }
-                                              });
-                                            }}
-                                            data-testid={`checkbox-geo-depots-${cluster.name.toLowerCase().replace(/[\s-]+/g, "-")}`}
-                                          />
-                                          <span className="text-[10px] font-medium text-muted-foreground">All</span>
-                                        </label>
-                                      )}
-                                      {geoDepots.map(depot => {
-                                        const isChecked = selectedDepots.includes(depot);
-                                        return (
-                                          <label key={depot} className={`flex items-center gap-1.5 py-1 px-2 rounded transition-colors ${!isGeoSelected ? "opacity-50 cursor-not-allowed" : "cursor-pointer"} ${isChecked ? "bg-primary/10" : "hover:bg-muted/50"}`}>
-                                            <Checkbox
-                                              checked={isChecked}
-                                              disabled={!isGeoSelected}
-                                              onCheckedChange={() => toggleArrayItem("depot", depot)}
-                                              data-testid={`checkbox-depot-${depot.toLowerCase()}`}
-                                            />
-                                            <span className="text-xs font-mono">{depot}</span>
-                                          </label>
-                                        );
-                                      })}
-                                    </div>
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-                    </CardContent>
+                    <GeographyDepot selectedGeo={selectedGeo} selectedDepots={selectedDepots} toggleArrayItem={toggleArrayItem} />
                   </Card>
                 </TabsContent>
 
@@ -780,21 +617,27 @@ const LEAF_CHANNELS: ChannelDef[] =  apiLeafChannels.length > 0 ? apiLeafChannel
                                 <tr className="border-b">
                                   <th className="text-left py-2 pr-3 text-muted-foreground font-medium">Geography</th>
                                   <th className="text-left py-2 pr-3 text-muted-foreground font-medium">Depot</th>
-                                  {allMatrixChannels.slice(0, 6).map(ch => (
+                                  {allMatrixChannels.map(ch => (
                                     <th key={ch} className="text-center py-2 px-2 text-muted-foreground font-medium">{ch}</th>
                                   ))}
-                                  {allMatrixChannels.length > 6 && <th className="text-center py-2 px-2 text-muted-foreground font-medium">+{allMatrixChannels.length - 6}</th>}
                                 </tr>
                               </thead>
                               <tbody>
-                                {selectedGeo.slice(0, 8).map((geo, geoIdx) => {
-                                  const depotCode = selectedDepots[geoIdx % selectedDepots.length];
+                                {selectedGeo.map((geo, geoIdx) => {
+                                  const allowedDepots = GEOGRAPHY_DEPOT_MAP[geo] || [];
+                                  const matchedDepots = allowedDepots.filter(depot =>
+                                    selectedDepots.includes(depot)
+                                  );
                                   const geoChannels = (channelMapping[geo] || []).filter(c => c !== "MT");
                                   return (
                                     <tr key={geo} className="border-b border-border/50">
                                       <td className="py-2 pr-3 font-medium">{geo.length > 22 ? geo.substring(0, 20) + "..." : geo}</td>
-                                      <td className="py-2 pr-3 font-mono text-muted-foreground">{depotCode}</td>
-                                      {allMatrixChannels.slice(0, 6).map(ch => (
+                                      <td className="py-2 pr-3 font-mono text-muted-foreground">
+                                        {matchedDepots.length > 0 ? (
+                                          matchedDepots.join(", ")
+                                        ) : ("-")}
+                                      </td>
+                                      {allMatrixChannels.map(ch => (
                                         <td key={ch} className="text-center py-2 px-2">
                                           {geoChannels.includes(ch) ? (
                                             <div className="w-5 h-5 mx-auto rounded-full bg-primary/10 flex items-center justify-center">
@@ -807,17 +650,11 @@ const LEAF_CHANNELS: ChannelDef[] =  apiLeafChannels.length > 0 ? apiLeafChannel
                                           )}
                                         </td>
                                       ))}
-                                      {allMatrixChannels.length > 6 && (
-                                        <td className="text-center py-2 px-2 text-muted-foreground">...</td>
-                                      )}
                                     </tr>
                                   );
                                 })}
                               </tbody>
                             </table>
-                            {selectedGeo.length > 8 && (
-                              <p className="text-[10px] text-muted-foreground mt-2 text-center">+ {selectedGeo.length - 8} more clusters</p>
-                            )}
                           </div>
                         ) : (
                           <p className="text-xs text-muted-foreground text-center py-6">Select geography, depots, and channels to see the distribution matrix.</p>
@@ -881,20 +718,19 @@ const LEAF_CHANNELS: ChannelDef[] =  apiLeafChannels.length > 0 ? apiLeafChannel
                           <tr className="border-b">
                             <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Cluster</th>
                             <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Depot</th>
-                            {allCh.slice(0, 5).map(c => (
+                            {allCh.map(c => (
                               <th key={c} className="text-center py-1 px-1 text-muted-foreground font-medium">{c}</th>
                             ))}
-                            {allCh.length > 5 && <th className="text-center py-1 px-1 text-muted-foreground">+{allCh.length - 5}</th>}
                           </tr>
                         </thead>
                         <tbody>
-                          {geo.slice(0, 5).map((g, i) => {
+                          {geo.map((g, i) => {
                             const geoCh = (mapping[g] || []).filter(c => c !== "MT");
                             return (
                               <tr key={g} className="border-b border-border/50">
                                 <td className="py-1 pr-2 font-medium">{g.length > 16 ? g.substring(0, 14) + "..." : g}</td>
                                 <td className="py-1 pr-2 font-mono text-muted-foreground">{dep[i % dep.length]}</td>
-                                {allCh.slice(0, 5).map(c => (
+                                {allCh.map(c => (
                                   <td key={c} className="text-center py-1 px-1">
                                     {geoCh.includes(c) ? (
                                       <Check className="h-3 w-3 text-primary mx-auto" />
@@ -903,15 +739,11 @@ const LEAF_CHANNELS: ChannelDef[] =  apiLeafChannels.length > 0 ? apiLeafChannel
                                     )}
                                   </td>
                                 ))}
-                                {allCh.length > 5 && <td className="text-center py-1 px-1 text-muted-foreground">...</td>}
                               </tr>
                             );
                           })}
                         </tbody>
                       </table>
-                      {geo.length > 5 && (
-                        <p className="text-[10px] text-muted-foreground mt-1 text-center">+ {geo.length - 5} more clusters</p>
-                      )}
                     </div>
                   ) : (
                     <p className="text-xs text-muted-foreground">No distribution data selected.</p>

@@ -1,5 +1,5 @@
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { API_BASE } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
 export interface ChannelMaster {
@@ -12,154 +12,191 @@ export interface ChannelMaster {
   createdAt: string | null;
 }
 
+export interface CluserRegion {
+  is_active: boolean;
+  region_code: string;
+  region_id: number;
+  region_name: string;
+}
+
+export interface ClusterStates {
+  cluster_state_id: number;
+  is_active: boolean;
+  state_code: string;
+  state_name: string;
+}
+
 export interface ClusterMaster {
-  id: string;
-  name: string;
-  region: string;
-  depotCount: number | null;
-  stateIds: string[];
-  pinX: number | null;
-  pinY: number | null;
-  isActive: boolean;
+  cluster_id: string;
+  cluster_name: string;
+  region: CluserRegion;
+  depot_count: number | null;
+  states: ClusterStates[];
+  is_active: boolean;
   createdAt: string | null;
+  region_id: number | null;
 }
 
 export interface DepotMaster {
-  id: string;
-  code: string;
-  name: string | null;
-  clusterId: string | null;
-  isActive: boolean;
+  depot_id: string;
+  depot_code: string;
+  depot_name: string | null;
+  cluster_id: string | null;
+  is_active: boolean;
   createdAt: string | null;
+  state_code: string | null;
 }
 
 export interface NetworkChangeTypeMaster {
-  id: string;
-  code: string;
-  name: string;
+  network_type_id: string;
+  network_type_code: string;
+  network_type_name: string;
   category: string | null;
-  isActive: boolean;
+  is_active: boolean;
   createdAt: string | null;
 }
 
 export type GeographyDepotMap = Record<string, string[]>;
 
-// Channel definition interface matching the static data structure
 export interface ChannelDef {
   code: string;
   type: "Core" | "Traditional" | "Modern Trade";
   parent?: string;
 }
 
-export interface ReferenceData {
-  channels: ChannelMaster[];
-  clusters: ClusterMaster[];
-  depots: DepotMaster[];
-  networkChangeTypes: NetworkChangeTypeMaster[];
-  geographyDepotMap: GeographyDepotMap;
-}
-
-interface SagaReferenceDataResponse {
-  sagaId: string;
-  status: string;
-  data: ReferenceData;
-  steps: Array<{
-    name: string;
-    status: string;
-    result: unknown;
-    error: string | null;
-    compensated: boolean;
-  }>;
-}
-
-/**
- * Controller hook that fetches reference data via the saga endpoint.
- * Saga orchestrator coordinates fetching channels → clusters → depots
- * with automatic compensation on failure.
- */
 export function useReferenceData() {
   const { toast } = useToast();
 
-  // Trigger saga via POST to load all reference data
-  const sagaMutation = useMutation<SagaReferenceDataResponse, Error, void>({
-    mutationFn: async () => {
-      const res = await apiRequest("POST", "/api/saga/reference-data");
-      return res.json();
+  // -----------------------
+  // CHANNELS
+  // -----------------------
+  const { data: channelsQuery, isLoading: channelsQueryLoading } = useQuery<any>({
+    queryKey: [`${API_BASE}/api/v1/master-data/channels`],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/api/v1/master-data/channels`);
+      const json = await res.json();
+      return (json.data).map((c: any) => ({
+        parentCode: c.parent_id,
+        isActive: c.is_active,
+        createdAt: c.created_at,
+        code: c.channel_code,
+        id: c.channel_id,
+        name: c.channel_name,
+        type: c.channel_type,
+      }));
     },
-    onSuccess: (data) => {
-      // Cache the individual lists so they can be consumed independently
-      queryClient.setQueryData(["/api/reference-data/channels"], data.data.channels);
-      queryClient.setQueryData(["/api/reference-data/clusters"], data.data.clusters);
-      queryClient.setQueryData(["/api/reference-data/depots"], data.data.depots);
-      queryClient.setQueryData(["/api/reference-data/network-change-types"], data.data.networkChangeTypes);
-      queryClient.setQueryData(["/api/reference-data/geography-depot-map"], data.data.geographyDepotMap);
-      queryClient.setQueryData(["/api/reference-data"], data.data);
+    staleTime: Infinity,
+  });
+  
+  // -----------------------
+  // CLUSTERS
+  // -----------------------
+
+  const { data: clustersQuery, isLoading: clustersQueryLoading } = useQuery<any>({
+    queryKey: [`${API_BASE}/api/v1/master-data/clusters`],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/api/v1/master-data/clusters`);
+      const json = await res.json();
+      return json.data;
     },
-    onError: (err: Error) => {
-      toast({ title: "Reference Data Error", description: err.message, variant: "destructive" });
+    staleTime: Infinity,
+  });
+
+  // -----------------------
+  // DEPOTS
+  // -----------------------
+
+  const { data: depotsQuery, isLoading: depotsQueryLoading } = useQuery<any>({
+    queryKey: [`${API_BASE}/api/v1/master-data/depots`],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/api/v1/master-data/depots`);
+      const json = await res.json();
+      return json.data;
     },
-  });
-
-  // Direct REST queries (used as cache readers after saga populates)
-  const channelsQuery = useQuery<ChannelMaster[]>({
-    queryKey: ["/api/reference-data/channels"],
     staleTime: Infinity,
   });
 
-  const clustersQuery = useQuery<ClusterMaster[]>({
-    queryKey: ["/api/reference-data/clusters"],
+  // -----------------------
+  // NETWORK TYPES
+  // -----------------------
+
+  const { data: networkChangeTypesQuery, isLoading: networkChangeTypesQueryLoading } = useQuery<any>({
+    queryKey: [`${API_BASE}/api/v1/master-data/network-types`],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/api/v1/master-data/network-types`);
+      const json = await res.json();
+      return json.data;
+    },
     staleTime: Infinity,
   });
 
-  const depotsQuery = useQuery<DepotMaster[]>({
-    queryKey: ["/api/reference-data/depots"],
+  // -----------------------
+  // REGIONS (optional usage)
+  // -----------------------
+
+  const { data: regionsQuery, isLoading: regionsQueryLoading } = useQuery<any>({
+    queryKey: [`${API_BASE}/api/v1/master-data/regions`],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/api/v1/master-data/regions`);
+      const json = await res.json();
+      return (json.data).map((d: any) => ({
+        ...d,
+      }));
+    },
     staleTime: Infinity,
   });
 
-  const networkChangeTypesQuery = useQuery<NetworkChangeTypeMaster[]>({
-    queryKey: ["/api/reference-data/network-change-types"],
-    staleTime: Infinity,
-  });
+  // -----------------------
+  // DATA
+  // -----------------------
+  const channels = channelsQuery ?? [];
+  const clusters = clustersQuery ?? [];
+  const depots = depotsQuery ?? [];
+  const networkChangeTypes = networkChangeTypesQuery ?? [];
 
-  const geographyDepotMapQuery = useQuery<GeographyDepotMap>({
-    queryKey: ["/api/reference-data/geography-depot-map"],
-    staleTime: Infinity,
-  });
+  // -----------------------
+  // DERIVED: geographyDepotMap
+  // -----------------------
+  const geographyDepotMap: GeographyDepotMap = depots.reduce((acc:any, depot:any) => {
+    if (!depot.cluster_id) return acc;
 
-  const channels = channelsQuery.data ?? [];
-  const clusters = clustersQuery.data ?? [];
-  const depots = depotsQuery.data ?? [];
-  const networkChangeTypes = networkChangeTypesQuery.data ?? [];
-  const geographyDepotMap = geographyDepotMapQuery.data ?? {};
+    if (!acc[depot.cluster_id]) {
+      acc[depot.cluster_id] = [];
+    }
 
-  // Derive channel structures from API data
-  // TOP_CHANNELS: Core and Traditional channels (not MT parent)
+    acc[depot.cluster_id].push(depot.depot_id);
+    return acc;
+  }, {} as GeographyDepotMap);
+
+  // -----------------------
+  // DERIVED CHANNEL STRUCTURES
+  // -----------------------
   const topChannels: ChannelDef[] = channels
-    .filter(c => c.isActive && !c.parentCode && c.code !== "MT")
-    .map(c => ({
+    .filter((c: any) => c.isActive && !c.parentCode && c.code !== "MT")
+    .map((c: any) => ({
       code: c.code,
       type: c.type as "Core" | "Traditional" | "Modern Trade",
     }));
 
-  // MT_SUB_CHANNELS: Channels with MT as parent
   const mtSubChannels: ChannelDef[] = channels
-    .filter(c => c.isActive && c.parentCode === "MT")
-    .map(c => ({
+    .filter((c: any) => c.isActive && c.parentCode === "MT")
+    .map((c: any) => ({
       code: c.code,
       type: c.type as "Core" | "Traditional" | "Modern Trade",
       parent: c.parentCode || undefined,
     }));
 
-  // LEAF_CHANNELS: All selectable channels (topChannels + mtSubChannels)
   const leafChannels: ChannelDef[] = [...topChannels, ...mtSubChannels];
 
+  // -----------------------
+  // LOADING STATE
+  // -----------------------
   const isLoading =
-    sagaMutation.isPending ||
-    channelsQuery.isLoading ||
-    clustersQuery.isLoading ||
-    depotsQuery.isLoading ||
-    networkChangeTypesQuery.isLoading ||
-    geographyDepotMapQuery.isLoading;
+    channelsQueryLoading ||
+    clustersQueryLoading ||
+    depotsQueryLoading ||
+    networkChangeTypesQueryLoading ||
+    regionsQueryLoading;
 
   return {
     channels,
@@ -167,14 +204,10 @@ export function useReferenceData() {
     depots,
     networkChangeTypes,
     geographyDepotMap,
-    // Derived channel structures for UI components
     topChannels,
     mtSubChannels,
     leafChannels,
     isLoading,
-    sagaStatus: sagaMutation.data?.status ?? null,
-    sagaSteps: sagaMutation.data?.steps ?? [],
-    fetchViaSaga: () => sagaMutation.mutate(),
-    isSagaPending: sagaMutation.isPending,
   };
 }
+
