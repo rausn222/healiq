@@ -12,12 +12,26 @@ export interface ChannelMaster {
   createdAt: string | null;
 }
 
+export interface CluserRegion {
+  is_active: boolean;
+  region_code: string;
+  region_id: number;
+  region_name: string;
+}
+
+export interface ClusterStates {
+  cluster_state_id: number;
+  is_active: boolean;
+  state_code: string;
+  state_name: string;
+}
+
 export interface ClusterMaster {
   cluster_id: string;
   cluster_name: string;
-  region: string;
+  region: CluserRegion;
   depot_count: number | null;
-  stateIds: string[];
+  states: ClusterStates[];
   is_active: boolean;
   createdAt: string | null;
   region_id: number | null;

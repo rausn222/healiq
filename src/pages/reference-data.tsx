@@ -275,15 +275,15 @@ function ClustersTable({ data }: { data: ClusterMaster[] }) {
           <TableRow key={cl.cluster_id}>
             <TableCell className="font-medium">{cl.cluster_name}</TableCell>
             <TableCell>
-              <span className={`px-2 py-0.5 rounded text-xs font-medium ${regionColor[cl.region] ?? ""}`}>
-                {cl.region}
+              <span className={`px-2 py-0.5 rounded text-xs font-medium ${regionColor[cl.region.region_code] ?? ""}`}>
+                {cl.region.region_code}
               </span>
             </TableCell>
             <TableCell>{cl.depot_count ?? "—"}</TableCell>
             <TableCell>
               <div className="flex flex-wrap gap-1">
-                {(cl.stateIds ?? []).map((s) => (
-                  <Badge key={s} variant="outline" className="text-xs">{s}</Badge>
+                {(cl.states ?? []).map((s) => (
+                  <Badge key={s.state_name} variant="outline" className="text-xs">{s.state_name}</Badge>
                 ))}
               </div>
             </TableCell>
