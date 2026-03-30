@@ -481,7 +481,7 @@ export function UserManagementContent() {
   const [showDialog, setShowDialog] = useState<"add" | "edit" | null>(null);
   const [editTarget, setEditTarget] = useState<AppUser | null>(null);
 
-  const { userDataFinal, isUserDataLoading, roleDataFinal, isRoleDataLoading } = useUserManagementEntries();
+  const { userDataFinal, isUserDataLoading, roleDataFinal, isRoleDataLoading, editUserMutation } = useUserManagementEntries();
   const uniqueRoleCount = new Set(
     userDataFinal.flatMap(user => user.roles.map(role => role.role_name))
   ).size;
@@ -555,24 +555,33 @@ export function UserManagementContent() {
 
   const handleEdit = (form: UserFormState) => {
     if (!editTarget) return;
-    setUsers((prev) =>
-      prev.map((u) =>
-        u.id === editTarget.id
-          ? { ...u, name: form.name, email: form.email, role: form.role as Role, department: form.department }
-          : u
-      )
+    editUserMutation.mutate(
+      {
+        userId: editTarget.id,
+        data: {
+          full_name: form.name,
+          email: form.email,
+          role: form.role,
+          bg: form.department,
+        },
+      },
+      {
+        onSuccess: () => {
+          toast({ title: "User updated", description: `${form.name}'s details have been updated.` });
+          setEditTarget(null);
+          setShowDialog(null);
+        },
+        onError: (error) => {
+          toast({ title: "Error", description: error.message, variant: "destructive" });
+        },
+      }
     );
-    toast({ title: "User updated", description: `${form.name}'s details have been updated.` });
-    setEditTarget(null);
   };
 
   const openEdit = (user: AppUser) => {
     setEditTarget(user);
     setShowDialog("edit");
   };
-
-  console.log("filteredUsers", filtered);
-  console.log("Final users:", finalUsers)
 
   return (
     <div className="space-y-5">
