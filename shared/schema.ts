@@ -16,7 +16,10 @@ export const STATUS_FLOW = [
 export const BG_FLOW = [
   "Home Care",
   "Beauty & Personal Care",
-  "Foods & Refreshment", 
+  "B&W",
+  "ICD",
+  "Foods & Refreshment",
+  "Others",
 ] as const;
 
 export const networkEntries = pgTable("network_entries", {
