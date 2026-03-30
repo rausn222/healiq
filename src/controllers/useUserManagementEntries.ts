@@ -27,6 +27,14 @@ export const useUserManagementEntries = () => {
         },
     });
 
+    const addUserMutation = useMutation({
+        mutationFn: ({ data }: { data: any }) =>
+            apiRequest("POST", `/api/v1/users`, data),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/users`] });
+        },
+    });
+
     const userDataFinal = userData?.data || [];
     const roleDataFinal = roleData?.data || [];
 
@@ -35,6 +43,7 @@ export const useUserManagementEntries = () => {
         isUserDataLoading,
         roleDataFinal,
         isRoleDataLoading,
-        editUserMutation
+        editUserMutation,
+        addUserMutation
     }
 };

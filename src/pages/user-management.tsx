@@ -44,6 +44,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
+import { BG_FLOW } from "@shared/schema";
 
 /* ── Department definitions ────────────────────────────────────── */
 
@@ -364,7 +365,7 @@ function UserDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="um-dept">Department</Label>
+            <Label htmlFor="um-dept">BG</Label>
             <Select
               value={form.department}
               onValueChange={(v) => setForm((p) => ({ ...p, department: v }))}
@@ -373,18 +374,11 @@ function UserDialog({
                 <SelectValue placeholder="Select department" />
               </SelectTrigger>
               <SelectContent>
-                {availableDepts(form.role).map((d) => (
-                  <SelectItem key={d} value={d} data-testid={`option-dept-${d}`}>
-                    {d}
-                  </SelectItem>
+                {BG_FLOW.map(s => (
+                  <SelectItem key={s} value={s}>{s}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            {form.role && availableDepts(form.role).length < DEPARTMENTS.length && (
-              <p className="text-xs text-muted-foreground">
-                Only departments available to the selected role are shown.
-              </p>
-            )}
           </div>
         </div>
 
@@ -481,7 +475,7 @@ export function UserManagementContent() {
   const [showDialog, setShowDialog] = useState<"add" | "edit" | null>(null);
   const [editTarget, setEditTarget] = useState<AppUser | null>(null);
 
-  const { userDataFinal, isUserDataLoading, roleDataFinal, isRoleDataLoading, editUserMutation } = useUserManagementEntries();
+  const { userDataFinal, isUserDataLoading, roleDataFinal, isRoleDataLoading, editUserMutation, addUserMutation } = useUserManagementEntries();
   const uniqueRoleCount = new Set(
     userDataFinal.flatMap(user => user.roles.map(role => role.role_name))
   ).size;
@@ -540,6 +534,32 @@ export function UserManagementContent() {
   };
 
   const handleAdd = (form: UserFormState) => {
+
+
+    addUserMutation.mutate(
+      {
+        data: {
+          full_name: form.name,
+          email: form.email,
+          role_name: form.role,
+          bg: form.department,
+          azure_oid: "13213",
+        },
+      },
+      {
+        onSuccess: () => {
+          toast({ title: "User created", description: `${form.name}'s details have been added.` });
+          setEditTarget(null);
+          setShowDialog(null);
+        },
+        onError: (error) => {
+          toast({ title: "Error", description: error.message, variant: "destructive" });
+        },
+      }
+    );
+
+
+
     const newUser: AppUser = {
       id: String(Date.now()),
       name: form.name.trim(),

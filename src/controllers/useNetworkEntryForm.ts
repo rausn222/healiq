@@ -134,11 +134,11 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
 
   const updateMutation = useMutation({
     mutationFn: (data: any) =>
-      apiRequest("GET", `/api/v1/cbu-listings/${id}`, data),
+      apiRequest("PATCH", `/api/v1/cbu-listings/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/v1/cbu-listings"] });
       toast({ title: "Entry updated successfully" });
-      navigate("/");
+      navigate("/dashboard");
     },
     onError: (err: Error) => {
       toast({ title: "Error", description: err.message, variant: "destructive" });

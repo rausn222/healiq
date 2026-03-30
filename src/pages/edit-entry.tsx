@@ -17,7 +17,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { ArrowLeft, Loader2, Save, Package, MapPin, Ruler, Info, Lock, Check, Globe, Building2, Radio, AlertTriangle, IndianRupee } from "lucide-react";
 import GeographyDepot from "@/components/ui/geography_depot";
 import PricingData from "@/components/ui/pricing_tab";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import SourcingMatrix from "@/components/ui/sourcing_matrix";
 
 function getStatusVariant(status: string | null): "default" | "secondary" | "destructive" | "outline" {
@@ -92,6 +92,13 @@ export default function EditEntry() {
   const [centralizedGeo, setCentralizedGeo] = useState<string[]>([]);
   const [centralizedDepots, setCentralizedDepots] = useState<string[]>([]);
   const [showSourcingAllDialog, setShowSourcingAllDialog] = useState(false);
+
+    useEffect(() => {
+    if (sourcingMode !== "centralized" || selectedGeo.length === 0) return;
+    const allGeosSelected = selectedGeo.every(g => centralizedGeo.includes(g));
+    const allDepotsSelected = selectedDepots.length > 0 && selectedDepots.every(d => centralizedDepots.includes(d));
+    if (allGeosSelected && allDepotsSelected) setShowSourcingAllDialog(true);
+  }, [centralizedGeo, centralizedDepots, sourcingMode, selectedGeo, selectedDepots]);
 
   const toggleCentralizedGeo = (geoName: string) => {
     setCentralizedGeo(prev => {
@@ -667,6 +674,43 @@ export default function EditEntry() {
             </TabsContent>
           </Tabs>
         </form>
+
+        
+        {/* Sourcing Matrix — "all selected" dialog */}
+        <Dialog open={showSourcingAllDialog} onOpenChange={setShowSourcingAllDialog}>
+          <DialogContent className="max-w-md" data-testid="dialog-sourcing-all">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5 text-amber-500" />
+                Switch to Decentralized?
+              </DialogTitle>
+              <DialogDescription>
+                You've selected all geographies and depots in Centralized mode — this is equivalent to Decentralized sourcing. Would you like to switch the toggle to Decentralized instead?
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter className="gap-2 sm:gap-0">
+              <Button
+                variant="outline"
+                data-testid="sourcing-all-keep-centralized"
+                onClick={() => {
+                  setShowSourcingAllDialog(false);
+                  setActiveTab("sourcing");
+                }}
+              >
+                No, keep selecting
+              </Button>
+              <Button
+                data-testid="sourcing-all-switch-decentralized"
+                onClick={() => {
+                  handleSourcingModeChange("decentralized");
+                  setShowSourcingAllDialog(false);
+                }}
+              >
+                Yes, switch to Decentralized
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
           <DialogContent className="max-w-lg" data-testid="dialog-confirm-submit">
