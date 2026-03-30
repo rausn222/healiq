@@ -481,9 +481,28 @@ export function UserManagementContent() {
   const [showDialog, setShowDialog] = useState<"add" | "edit" | null>(null);
   const [editTarget, setEditTarget] = useState<AppUser | null>(null);
 
+  const { userDataFinal, isUserDataLoading, roleDataFinal, isRoleDataLoading } = useUserManagementEntries();
+  const uniqueRoleCount = new Set(
+    userDataFinal.flatMap(user => user.roles.map(role => role.role_name))
+  ).size;
+
+
+  const finalUsers = useMemo(() => {
+    return userDataFinal.map((u) => ({
+      id: String(u.user_id),
+      name: u.full_name || u.azure_oid || "Unknown User",
+      email: u.email ?? "—",
+      role: u.effective_role || u.roles?.[0]?.role_name || "Viewer",
+      department: u.bg ?? "—",
+      isActive: Boolean(u.is_active),
+      createdAt: u.created_at,
+    }));
+  }, [userDataFinal]);
+
+
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
-    return users.filter((u) => {
+    return finalUsers.filter((u) => {
       const matchSearch =
         !q ||
         u.name.toLowerCase().includes(q) ||
@@ -552,10 +571,8 @@ export function UserManagementContent() {
     setShowDialog("edit");
   };
 
-  const { userDataFinal, isUserDataLoading } = useUserManagementEntries();
-  const uniqueRoleCount = new Set(
-    userDataFinal.flatMap(user => user.roles.map(role => role.role_name))
-  ).size;
+  console.log("filteredUsers", filtered);
+  console.log("Final users:", finalUsers)
 
   return (
     <div className="space-y-5">
@@ -673,7 +690,7 @@ export function UserManagementContent() {
               </SelectContent>
             </Select>
             <span className="text-sm text-muted-foreground ml-auto" data-testid="text-user-count">
-              {filtered.length} of {users.length} users
+              {filtered.length} of {finalUsers.length} users
             </span>
           </div>
 
@@ -684,7 +701,7 @@ export function UserManagementContent() {
                 <TableRow className="bg-muted/40">
                   <TableHead className="w-[260px]">User</TableHead>
                   <TableHead>Role</TableHead>
-                  <TableHead>Department</TableHead>
+                  <TableHead>BG</TableHead>
                   <TableHead>Added</TableHead>
                   <TableHead className="text-center">Status</TableHead>
                   <TableHead className="text-right">Actions</TableHead>

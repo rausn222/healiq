@@ -10,10 +10,22 @@ export const useUserManagementEntries = () => {
         },
     });
 
+    const { data: roleData, isLoading: isRoleDataLoading } = useQuery<any>({
+        queryKey: [`${API_BASE}/api/v1/users/roles`],
+        queryFn: async () => {
+            const res = await fetch(`${API_BASE}/api/v1/users/roles`);
+            return await res.json();
+        },
+    });
+
+
     const userDataFinal = userData?.data || [];
+    const roleDataFinal = roleData?.data || [];
 
     return {
         userDataFinal,
         isUserDataLoading,
+        roleDataFinal,
+        isRoleDataLoading
     }
 };

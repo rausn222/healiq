@@ -249,13 +249,13 @@ export default function Dashboard() {
               /* status metadata */
               type StatusMeta = { bar: string; dot: string; card: string; label: string; text: string };
               const STATUS_META: Record<string, StatusMeta> = {
-                "Draft":                       { bar: "bg-slate-400",   dot: "bg-slate-400",   card: "border-l-slate-400   bg-slate-50/60",   label: "Draft",          text: "text-slate-700" },
-                "Active":                      { bar: "bg-green-500",   dot: "bg-green-500",   card: "border-l-green-500   bg-green-50/60",   label: "Active",         text: "text-green-700" },
-                "Pricing Updated":             { bar: "bg-blue-500",    dot: "bg-blue-500",    card: "border-l-blue-500    bg-blue-50/60",    label: "Pricing Updated",text: "text-blue-700" },
-                "Production Started":          { bar: "bg-amber-500",   dot: "bg-amber-500",   card: "border-l-amber-500   bg-amber-50/60",   label: "Prod. Started",  text: "text-amber-700" },
-                "FTR Approved":                { bar: "bg-cyan-500",    dot: "bg-cyan-500",    card: "border-l-cyan-500    bg-cyan-50/60",    label: "FTR Approved",   text: "text-cyan-700" },
-                "Stock Movement Initiated":    { bar: "bg-violet-500",  dot: "bg-violet-500",  card: "border-l-violet-500  bg-violet-50/60",  label: "Stock Mvmt.",    text: "text-violet-700" },
-                "Network transition complete": { bar: "bg-emerald-500", dot: "bg-emerald-500", card: "border-l-emerald-500 bg-emerald-50/60", label: "NW Complete",    text: "text-emerald-700" },
+                "Draft": { bar: "bg-slate-400", dot: "bg-slate-400", card: "border-l-slate-400   bg-slate-50/60", label: "Draft", text: "text-slate-700" },
+                "Active": { bar: "bg-green-500", dot: "bg-green-500", card: "border-l-green-500   bg-green-50/60", label: "Active", text: "text-green-700" },
+                "Pricing Updated": { bar: "bg-blue-500", dot: "bg-blue-500", card: "border-l-blue-500    bg-blue-50/60", label: "Pricing Updated", text: "text-blue-700" },
+                "Production Started": { bar: "bg-amber-500", dot: "bg-amber-500", card: "border-l-amber-500   bg-amber-50/60", label: "Prod. Started", text: "text-amber-700" },
+                "FTR Approved": { bar: "bg-cyan-500", dot: "bg-cyan-500", card: "border-l-cyan-500    bg-cyan-50/60", label: "FTR Approved", text: "text-cyan-700" },
+                "Stock Movement Initiated": { bar: "bg-violet-500", dot: "bg-violet-500", card: "border-l-violet-500  bg-violet-50/60", label: "Stock Mvmt.", text: "text-violet-700" },
+                "Network transition complete": { bar: "bg-emerald-500", dot: "bg-emerald-500", card: "border-l-emerald-500 bg-emerald-50/60", label: "NW Complete", text: "text-emerald-700" },
               };
               const DEFAULT_META: StatusMeta = { bar: "bg-muted", dot: "bg-muted", card: "border-l-border bg-muted/20", label: "—", text: "text-muted-foreground" };
 
@@ -265,8 +265,8 @@ export default function Dashboard() {
                 meta: STATUS_META[s] ?? DEFAULT_META,
               }));
 
-              const active    = entries.filter(e => e.networkStatus === "Active").length;
-              const complete  = entries.filter(e => e.networkStatus === "Network transition complete").length;
+              const active = entries.filter(e => e.networkStatus === "Active").length;
+              const complete = entries.filter(e => e.networkStatus === "Network transition complete").length;
               const inPipeline = total - (byStatus[0].count) - complete; /* everything between Draft and Complete */
 
               /* pending by assignee — all statuses except "Network transition complete" */
@@ -303,7 +303,7 @@ export default function Dashboard() {
                   meta: STATUS_META[s] ?? DEFAULT_META,
                   count: rows.length,
                   avgAge,
-                  gt7:  ages.filter(a => a > 7  && a <= 30).length,
+                  gt7: ages.filter(a => a > 7 && a <= 30).length,
                   gt30: ages.filter(a => a > 30 && a <= 90).length,
                   gt90: ages.filter(a => a > 90).length,
                 };
@@ -329,10 +329,10 @@ export default function Dashboard() {
                   {/* ── Metric strip ── */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     {[
-                      { label: "Total Entries",  value: total,       accent: "from-[#1f36c7] to-[#0d8ecf]", testId: "summary-total" },
-                      { label: "Draft",          value: byStatus[0].count, accent: "from-slate-500 to-slate-400",  testId: "summary-draft" },
-                      { label: "Active",         value: active,      accent: "from-green-600 to-green-400",  testId: "summary-active" },
-                      { label: "NW Complete",    value: complete,    accent: "from-emerald-600 to-emerald-400", testId: "summary-complete" },
+                      { label: "Total Entries", value: stats.total, accent: "from-[#1f36c7] to-[#0d8ecf]", testId: "summary-total" },
+                      { label: "Draft", value: stats.draft, accent: "from-slate-500 to-slate-400", testId: "summary-draft" },
+                      { label: "Active", value: stats.active, accent: "from-green-600 to-green-400", testId: "summary-active" },
+                      { label: "NW Complete", value: complete, accent: "from-emerald-600 to-emerald-400", testId: "summary-complete" },
                     ].map(m => (
                       <div key={m.label} className={`bg-gradient-to-br ${m.accent} rounded-xl p-4 text-white shadow-sm`} data-testid={m.testId}>
                         <p className="text-xs font-medium opacity-75 mb-1">{m.label}</p>
@@ -378,97 +378,97 @@ export default function Dashboard() {
                   {/* ── Pending by Status + Assignee (side by side) ── */}
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
 
-                  {/* Pending by Status (ageing table) */}
-                  <Card>
-                    <CardContent className="p-0">
-                      <div className="flex items-center justify-between px-5 pt-4 pb-3">
-                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Pending by Status</p>
-                        <Badge variant="secondary" className="text-[10px]">{pendingEntries.length} pending</Badge>
-                      </div>
-                      {pendingByStatus.length === 0 ? (
-                        <p className="text-xs text-muted-foreground italic px-5 pb-4">No pending entries</p>
-                      ) : (
-                        <div className="overflow-x-auto">
-                          <table className="w-full text-xs">
-                            <thead>
-                              <tr className="border-y border-border/60 bg-muted/40">
-                                <th className="text-left font-semibold text-muted-foreground px-5 py-2 w-40">Status</th>
-                                <th className="text-right font-semibold text-muted-foreground px-3 py-2">Items</th>
-                                <th className="text-right font-semibold text-muted-foreground px-3 py-2">Avg Age</th>
-                                <th className="text-right font-semibold text-muted-foreground px-3 py-2 text-amber-600">7–30 days</th>
-                                <th className="text-right font-semibold text-muted-foreground px-3 py-2 text-orange-600">1–3 months</th>
-                                <th className="text-right font-semibold text-muted-foreground px-5 py-2 text-red-600">&gt; 3 months</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {pendingByStatus.map((r, i) => (
-                                <tr key={r.status}
-                                  data-testid={`summary-pending-status-${r.status}`}
-                                  className={`border-b border-border/40 last:border-0 ${i % 2 === 1 ? "bg-muted/20" : ""}`}>
-                                  <td className="px-5 py-2.5">
-                                    <div className="flex items-center gap-2">
-                                      <span className={`h-2 w-2 rounded-full shrink-0 ${r.meta.dot}`} />
-                                      <span className={`font-medium ${r.meta.text}`} title={r.status}>{r.meta.label}</span>
-                                    </div>
-                                  </td>
-                                  <td className="px-3 py-2.5 text-right font-bold tabular-nums">{r.count}</td>
-                                  <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">
-                                    {r.avgAge}d
-                                  </td>
-                                  <td className="px-3 py-2.5 text-right tabular-nums">
-                                    {r.gt7 > 0
-                                      ? <span className="font-semibold text-amber-600">{r.gt7}</span>
-                                      : <span className="text-muted-foreground/40">—</span>}
-                                  </td>
-                                  <td className="px-3 py-2.5 text-right tabular-nums">
-                                    {r.gt30 > 0
-                                      ? <span className="font-semibold text-orange-600">{r.gt30}</span>
-                                      : <span className="text-muted-foreground/40">—</span>}
-                                  </td>
-                                  <td className="px-5 py-2.5 text-right tabular-nums">
-                                    {r.gt90 > 0
-                                      ? <span className="font-bold text-red-600">{r.gt90}</span>
-                                      : <span className="text-muted-foreground/40">—</span>}
-                                  </td>
+                    {/* Pending by Status (ageing table) */}
+                    <Card>
+                      <CardContent className="p-0">
+                        <div className="flex items-center justify-between px-5 pt-4 pb-3">
+                          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Pending by Status</p>
+                          <Badge variant="secondary" className="text-[10px]">{pendingEntries.length} pending</Badge>
+                        </div>
+                        {pendingByStatus.length === 0 ? (
+                          <p className="text-xs text-muted-foreground italic px-5 pb-4">No pending entries</p>
+                        ) : (
+                          <div className="overflow-x-auto">
+                            <table className="w-full text-xs">
+                              <thead>
+                                <tr className="border-y border-border/60 bg-muted/40">
+                                  <th className="text-left font-semibold text-muted-foreground px-5 py-2 w-40">Status</th>
+                                  <th className="text-right font-semibold text-muted-foreground px-3 py-2">Items</th>
+                                  <th className="text-right font-semibold text-muted-foreground px-3 py-2">Avg Age</th>
+                                  <th className="text-right font-semibold text-muted-foreground px-3 py-2 text-amber-600">7–30 days</th>
+                                  <th className="text-right font-semibold text-muted-foreground px-3 py-2 text-orange-600">1–3 months</th>
+                                  <th className="text-right font-semibold text-muted-foreground px-5 py-2 text-red-600">&gt; 3 months</th>
                                 </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
+                              </thead>
+                              <tbody>
+                                {pendingByStatus.map((r, i) => (
+                                  <tr key={r.status}
+                                    data-testid={`summary-pending-status-${r.status}`}
+                                    className={`border-b border-border/40 last:border-0 ${i % 2 === 1 ? "bg-muted/20" : ""}`}>
+                                    <td className="px-5 py-2.5">
+                                      <div className="flex items-center gap-2">
+                                        <span className={`h-2 w-2 rounded-full shrink-0 ${r.meta.dot}`} />
+                                        <span className={`font-medium ${r.meta.text}`} title={r.status}>{r.meta.label}</span>
+                                      </div>
+                                    </td>
+                                    <td className="px-3 py-2.5 text-right font-bold tabular-nums">{r.count}</td>
+                                    <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">
+                                      {r.avgAge}d
+                                    </td>
+                                    <td className="px-3 py-2.5 text-right tabular-nums">
+                                      {r.gt7 > 0
+                                        ? <span className="font-semibold text-amber-600">{r.gt7}</span>
+                                        : <span className="text-muted-foreground/40">—</span>}
+                                    </td>
+                                    <td className="px-3 py-2.5 text-right tabular-nums">
+                                      {r.gt30 > 0
+                                        ? <span className="font-semibold text-orange-600">{r.gt30}</span>
+                                        : <span className="text-muted-foreground/40">—</span>}
+                                    </td>
+                                    <td className="px-5 py-2.5 text-right tabular-nums">
+                                      {r.gt90 > 0
+                                        ? <span className="font-bold text-red-600">{r.gt90}</span>
+                                        : <span className="text-muted-foreground/40">—</span>}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
 
-                  {/* Pending by Assignee */}
-                  <Card>
-                    <CardContent className="p-4">
-                      <div className="flex items-center justify-between mb-3">
-                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Pending by Assignee</p>
-                        <Badge variant="secondary" className="text-[10px]">{byAssignee.length} people</Badge>
-                      </div>
-                      {byAssignee.length === 0 ? (
-                        <p className="text-xs text-muted-foreground italic">No pending entries</p>
-                      ) : (
-                        <div className="space-y-2">
-                          {byAssignee.map((row, i) => (
-                            <div key={row.person} data-testid={`summary-assignee-${i}`} className="flex items-center gap-2">
-                              <div className="h-6 w-6 rounded-full bg-[#1f36c7]/10 border border-[#1f36c7]/20 flex items-center justify-center shrink-0">
-                                <span className="text-[9px] font-bold text-[#1f36c7]">
-                                  {row.person === "Unassigned" ? "?" : row.person.split(" ").map((p: string) => p[0]).join("").slice(0,2).toUpperCase()}
-                                </span>
-                              </div>
-                              <span className="text-xs flex-1 truncate">{row.person}</span>
-                              <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
-                                <div className="h-full rounded-full bg-[#1f36c7]/60 transition-all"
-                                  style={{ width: `${(row.pending / maxPending) * 100}%` }} />
-                              </div>
-                              <span className="text-xs font-bold tabular-nums text-[#1f36c7] w-5 text-right">{row.pending}</span>
-                            </div>
-                          ))}
+                    {/* Pending by Assignee */}
+                    <Card>
+                      <CardContent className="p-4">
+                        <div className="flex items-center justify-between mb-3">
+                          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Pending by Assignee</p>
+                          <Badge variant="secondary" className="text-[10px]">{byAssignee.length} people</Badge>
                         </div>
-                      )}
-                    </CardContent>
-                  </Card>
+                        {byAssignee.length === 0 ? (
+                          <p className="text-xs text-muted-foreground italic">No pending entries</p>
+                        ) : (
+                          <div className="space-y-2">
+                            {byAssignee.map((row, i) => (
+                              <div key={row.person} data-testid={`summary-assignee-${i}`} className="flex items-center gap-2">
+                                <div className="h-6 w-6 rounded-full bg-[#1f36c7]/10 border border-[#1f36c7]/20 flex items-center justify-center shrink-0">
+                                  <span className="text-[9px] font-bold text-[#1f36c7]">
+                                    {row.person === "Unassigned" ? "?" : row.person.split(" ").map((p: string) => p[0]).join("").slice(0, 2).toUpperCase()}
+                                  </span>
+                                </div>
+                                <span className="text-xs flex-1 truncate">{row.person}</span>
+                                <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
+                                  <div className="h-full rounded-full bg-[#1f36c7]/60 transition-all"
+                                    style={{ width: `${(row.pending / maxPending) * 100}%` }} />
+                                </div>
+                                <span className="text-xs font-bold tabular-nums text-[#1f36c7] w-5 text-right">{row.pending}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
 
                   </div>{/* end side-by-side grid */}
 
