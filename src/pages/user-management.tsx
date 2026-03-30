@@ -74,7 +74,7 @@ function availableDepts(role: string): string[] {
 const ROLES = [
   "Admin",
   "Network Planner",
-  "Paid Bible Owner",
+  "Paid Bible",
   "Approver",
   "Viewer",
 ] as const;
@@ -101,7 +101,7 @@ const ROLE_CONFIG: Record<Role, RoleConfig> = {
     bg: "bg-[#0d8ecf]/10",
     description: "Create and manage network entries, trigger transitions",
   },
-  "Paid Bible Owner": {
+  "Paid Bible": {
     label: "Paid Bible Owner",
     color: "text-purple-700",
     bg: "bg-purple-50",
@@ -514,7 +514,7 @@ export function UserManagementContent() {
         (statusFilter === "Active" ? u.isActive : !u.isActive);
       return matchSearch && matchRole && matchStatus;
     });
-  }, [users, search, roleFilter, statusFilter]);
+  }, [users, search, roleFilter, statusFilter, finalUsers]);
 
   const stats = useMemo(() => {
     const active = users.filter((u) => u.isActive).length;
