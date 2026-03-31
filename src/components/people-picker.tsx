@@ -1,29 +1,7 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { Input } from "@/components/ui/input";
 import { ChevronDown, Search, X, UserCircle } from "lucide-react";
-
-const TEAM_MEMBERS = [
-  { name: "Rajesh Sharma", role: "Network Planner", department: "BPC" },
-  { name: "Priya Patel", role: "Network Planner", department: "Home Care" },
-  { name: "Ankit Verma", role: "Network Planner", department: "Foods & Refreshment" },
-  { name: "Sneha Gupta", role: "Network Planner", department: "BPC" },
-  { name: "Vikram Singh", role: "Network Planner", department: "Foods & Refreshment" },
-  { name: "Meera Nair", role: "Network Planner", department: "Home Care" },
-  { name: "Arjun Reddy", role: "Network Planner", department: "BPC" },
-  { name: "Kavita Joshi", role: "Network Planner", department: "Home Care" },
-  { name: "Suresh Kumar", role: "Network Planner", department: "Foods & Refreshment" },
-  { name: "Deepa Menon", role: "Network Planner", department: "BPC" },
-  {name: "Shalini Menon", role: "Network Planner", department: "BPC" },
-  {name: "Tanvi Joshi", role: "Network Planner", department: "Home Care" },
-  {name: "Pooja Iyer", role: "Network Planner", department: "Foods & Refreshment" },
-  {name: "Ravi Shankar", role: "Network Planner", department: "Foods & Refreshment" },
-  {name: "Amit Deshmukh", role: "Network Planner", department: "Home Care" },
-  {name: "Rohit Bhardwaj", role: "Network Planner", department: "BPC" },
-  {name: "Neha Kapoor", role: "Network Planner", department: "BPC" },
-  {name: "Kavita Reddy", role: "Network Planner", department: "BPC" },
-  {name: "Arun Mehta", role: "Network Planner", department: "Foods & Refreshment" },
-  {name: "Deepa Krishnan", role: "Network Planner", department: "BPC"}
-];
+import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
 
 function getInitials(name: string): string {
   return name.split(" ").map(n => n[0]).join("").slice(0, 2).toUpperCase();
@@ -53,6 +31,18 @@ export function PeoplePicker({ value, onChange, testId }: PeoplePickerProps) {
   const [search, setSearch] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const { userDataFinal } = useUserManagementEntries();
+  const finalUsers = useMemo(() => {
+    return userDataFinal.map((u) => ({
+      id: String(u.user_id),
+      name: u.full_name || u.azure_oid || "Unknown User",
+      email: u.email ?? "—",
+      role: u.effective_role || u.roles?.[0]?.role_name || "Viewer",
+      department: u.bg ?? "—",
+      isActive: Boolean(u.is_active),
+      createdAt: u.created_at,
+    }));
+  }, [userDataFinal]);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -65,13 +55,13 @@ export function PeoplePicker({ value, onChange, testId }: PeoplePickerProps) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const filtered = TEAM_MEMBERS.filter(m =>
+  const filtered = finalUsers.filter(m =>
     m.name.toLowerCase().includes(search.toLowerCase()) ||
     m.role.toLowerCase().includes(search.toLowerCase()) ||
     m.department.toLowerCase().includes(search.toLowerCase())
   );
 
-  const selectedMember = TEAM_MEMBERS.find(m => m.name === value);
+  const selectedMember = finalUsers.find(m => m.name === value);
 
   return (
     <div className="relative" ref={containerRef} data-testid={testId}>

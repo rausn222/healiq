@@ -475,7 +475,7 @@ export function UserManagementContent() {
   const [showDialog, setShowDialog] = useState<"add" | "edit" | null>(null);
   const [editTarget, setEditTarget] = useState<AppUser | null>(null);
 
-  const { userDataFinal, isUserDataLoading, roleDataFinal, isRoleDataLoading, editUserMutation, addUserMutation } = useUserManagementEntries();
+  const { userDataFinal, editUserMutation, addUserMutation } = useUserManagementEntries();
   const uniqueRoleCount = new Set(
     userDataFinal.flatMap(user => user.roles.map(role => role.role_name))
   ).size;
