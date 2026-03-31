@@ -43,7 +43,7 @@ export function useNetworkEntries() {
   const { data, isLoading } = useQuery<CbuListingResponse>({
     queryKey: ["/api/v1/cbu-listings", page, pageSize],
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/api/v1/cbu-listings?page=${page+1}&page_size=${pageSize}`);
+      const res = await fetch(`${API_BASE}/api/v1/cbu-listings?page=${page + 1}&page_size=${pageSize}`);
       const json = await res.json();
       return {
         ...json,
@@ -68,6 +68,14 @@ export function useNetworkEntries() {
     queryKey: [`${API_BASE}/api/v1/dashboard/stats`],
     queryFn: async () => {
       const res = await fetch(`${API_BASE}/api/v1/dashboard/stats`);
+      return await res.json();
+    }
+  });
+
+  const { data: summaryData, isLoading: summaryLoading } = useQuery<any>({
+    queryKey: [`${API_BASE}/api/v1/dashboard/summary`],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/api/v1/dashboard/summary`);
       return await res.json();
     }
   });
@@ -115,6 +123,10 @@ export function useNetworkEntries() {
     productionStarted: statsData?.data.by_status.find(e => e.status === "Production Started")?.count ?? 0,
   };
 
+  const summary = {
+    summaryData: summaryData?.data
+  }
+
   return {
     page,
     setPage,
@@ -122,6 +134,7 @@ export function useNetworkEntries() {
     filteredEntries,
     isLoading,
     stats,
+    summary,
     searchQuery,
     setSearchQuery,
     statusFilter,

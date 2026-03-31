@@ -24,6 +24,7 @@ export default function Dashboard() {
     filteredEntries,
     isLoading,
     stats,
+    summary,
     searchQuery,
     setSearchQuery,
     statusFilter,
@@ -37,6 +38,7 @@ export default function Dashboard() {
     cbuIdData,
     isCbuIdDataLoading,
   } = useNetworkEntries();
+
 
   // const { lifecycleMap } = useLifecycleData();
   const [detailOpen, setDetailOpen] = useState(false);
@@ -244,7 +246,7 @@ export default function Dashboard() {
 
           <TabsContent value="summary" className="mt-0">
             {(() => {
-              const total = entries.length;
+              const total = summary?.summaryData?.status_pipeline.total_entries;
 
               /* status metadata */
               type StatusMeta = { bar: string; dot: string; card: string; label: string; text: string };
@@ -265,16 +267,16 @@ export default function Dashboard() {
                 meta: STATUS_META[s] ?? DEFAULT_META,
               }));
 
-              const active = entries.filter(e => e.networkStatus === "Active").length;
-              const complete = entries.filter(e => e.networkStatus === "Network transition complete").length;
-              const inPipeline = total - (byStatus[0].count) - complete; /* everything between Draft and Complete */
+              const active = summary.summaryData?.status_pipeline.active;
+              const complete = summary.summaryData?.status_pipeline.nw_complete;
+              const inPipeline = summary.summaryData?.status_pipeline.total_entries - complete; /* everything between Draft and Complete */
 
               /* pending by assignee — all statuses except "Network transition complete" */
               const pendingEntries = entries.filter(e => e.networkStatus !== "Network transition complete");
-              const assigneeKeys = Array.from(new Set(pendingEntries.map(e => e.assignedPerson ?? "Unassigned"))).sort();
+              const assigneeKeys = Array.from(new Set(summary.summaryData?.pending_by_assignee?.map(e => e.assigned_person_name ?? "Unassigned"))).sort();
               const byAssignee = assigneeKeys
                 .map(person => {
-                  const rows = pendingEntries.filter(e => (e.assignedPerson ?? "Unassigned") === person);
+                  const rows = summary.summaryData?.pending_by_assignee?.filter(e => (e.assigned_person_name ?? "Unassigned") === person);
                   return {
                     person,
                     pending: rows.length,
@@ -287,27 +289,37 @@ export default function Dashboard() {
                 })
                 .sort((a, b) => b.pending - a.pending);
               const maxPending = byAssignee[0]?.pending ?? 1;
-
               /* ageing helpers */
               const todayMs = Date.now();
               const ageInDays = (d: string | null | undefined) =>
                 d ? Math.floor((todayMs - new Date(d + "T00:00:00").getTime()) / 86_400_000) : 0;
 
               /* pending entries broken down by their current status, with ageing stats */
+              const pipelineKeyMap: Record<string, string> = {
+                "Draft": "draft",
+                "Active": "active",
+                "Pricing Updated": "pricing_updated",
+                "Production Started": "production_started",
+                "FTR Approved": "ftr_approved",
+                "Stock Movement Initiated": "stock_movement_initiated",
+                "Network transition complete": "nw_complete",
+              };
+              console.log("status data:", summary.summaryData?.status_pipeline);
               const pendingByStatus = STATUS_FLOW.filter(s => s !== "Network transition complete").map(s => {
                 const rows = pendingEntries.filter(e => e.networkStatus === s);
                 const ages = rows.map(e => ageInDays(e.cbuCreatedDate));
                 const avgAge = ages.length ? Math.round(ages.reduce((a, b) => a + b, 0) / ages.length) : 0;
+                const pipelineValue = summary.summaryData?.status_pipeline?.[pipelineKeyMap[s]] ?? 0;
                 return {
                   status: s,
                   meta: STATUS_META[s] ?? DEFAULT_META,
-                  count: rows.length,
+                  count: pipelineValue,
                   avgAge,
                   gt7: ages.filter(a => a > 7 && a <= 30).length,
                   gt30: ages.filter(a => a > 30 && a <= 90).length,
                   gt90: ages.filter(a => a > 90).length,
                 };
-              }).filter(r => r.count > 0);
+              });
 
               const bgKeys = Array.from(new Set(entries.map(e => e.bg ?? "—"))).sort();
               const byBG = bgKeys.map(bg => {
@@ -329,10 +341,10 @@ export default function Dashboard() {
                   {/* ── Metric strip ── */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     {[
-                      { label: "Total Entries", value: stats.total, accent: "from-[#1f36c7] to-[#0d8ecf]", testId: "summary-total" },
-                      { label: "Draft", value: stats.draft, accent: "from-slate-500 to-slate-400", testId: "summary-draft" },
-                      { label: "Active", value: stats.active, accent: "from-green-600 to-green-400", testId: "summary-active" },
-                      { label: "NW Complete", value: complete, accent: "from-emerald-600 to-emerald-400", testId: "summary-complete" },
+                      { label: "Total Entries", value: summary.summaryData?.status_pipeline.total_entries, accent: "from-[#1f36c7] to-[#0d8ecf]", testId: "summary-total" },
+                      { label: "Draft", value: summary.summaryData?.status_pipeline.draft, accent: "from-slate-500 to-slate-400", testId: "summary-draft" },
+                      { label: "Active", value: summary.summaryData?.status_pipeline.active, accent: "from-green-600 to-green-400", testId: "summary-active" },
+                      { label: "NW Complete", value: summary.summaryData?.status_pipeline.nw_complete, accent: "from-emerald-600 to-emerald-400", testId: "summary-complete" },
                     ].map(m => (
                       <div key={m.label} className={`bg-gradient-to-br ${m.accent} rounded-xl p-4 text-white shadow-sm`} data-testid={m.testId}>
                         <p className="text-xs font-medium opacity-75 mb-1">{m.label}</p>
@@ -380,7 +392,7 @@ export default function Dashboard() {
 
                     {/* Pending by Status (ageing table) */}
                     <Card>
-                      <CardContent className="p-0">
+                      <CardContent className="p-0 min-h-[400px]">
                         <div className="flex items-center justify-between px-5 pt-4 pb-3">
                           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Pending by Status</p>
                           <Badge variant="secondary" className="text-[10px]">{pendingEntries.length} pending</Badge>
@@ -441,7 +453,7 @@ export default function Dashboard() {
 
                     {/* Pending by Assignee */}
                     <Card>
-                      <CardContent className="p-4">
+                      <CardContent className="p-4 min-h-[400px]">
                         <div className="flex items-center justify-between mb-3">
                           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Pending by Assignee</p>
                           <Badge variant="secondary" className="text-[10px]">{byAssignee.length} people</Badge>
@@ -449,7 +461,7 @@ export default function Dashboard() {
                         {byAssignee.length === 0 ? (
                           <p className="text-xs text-muted-foreground italic">No pending entries</p>
                         ) : (
-                          <div className="space-y-2">
+                          <div className="max-h-80 overflow-y-auto space-y-2">
                             {byAssignee.map((row, i) => (
                               <div key={row.person} data-testid={`summary-assignee-${i}`} className="flex items-center gap-2">
                                 <div className="h-6 w-6 rounded-full bg-[#1f36c7]/10 border border-[#1f36c7]/20 flex items-center justify-center shrink-0">
@@ -487,7 +499,7 @@ export default function Dashboard() {
                         ))}
                       </div>
                       <div className="max-h-80 overflow-y-auto">
-                        {byBG.length === 0 ? (
+                        {summary.summaryData?.by_business_group.length === 0 ? (
                           <p className="text-sm text-muted-foreground italic px-5 py-4">No data</p>
                         ) : byBG.map((row, i) => (
                           <div key={row.bg} data-testid={`summary-bg-${i}`}

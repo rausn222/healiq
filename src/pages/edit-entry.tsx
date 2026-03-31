@@ -93,7 +93,7 @@ export default function EditEntry() {
   const [centralizedDepots, setCentralizedDepots] = useState<string[]>([]);
   const [showSourcingAllDialog, setShowSourcingAllDialog] = useState(false);
 
-    useEffect(() => {
+  useEffect(() => {
     if (sourcingMode !== "centralized" || selectedGeo.length === 0) return;
     const allGeosSelected = selectedGeo.every(g => centralizedGeo.includes(g));
     const allDepotsSelected = selectedDepots.length > 0 && selectedDepots.every(d => centralizedDepots.includes(d));
@@ -244,7 +244,7 @@ export default function EditEntry() {
                     <h3 className="text-sm font-semibold text-[#0d8ecf] dark:text-[#4db8e8]">Dates & Timeline</h3>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <ReadOnlyField label="CBU Created Date" value={form.cbuCreatedDate} testId="input-cbu-created-date" />
+                    <ReadOnlyField label="CBU Created Date" value={formatDateDisplay(form.cbuCreatedDate)} testId="input-cbu-created-date" />
                     <ReadOnlyField label="Year (auto-calculated)" value={computedYear != null ? String(computedYear) : null} testId="input-year" />
                     <ReadOnlyField label="Network Status (calculated)" value={form.networkStatus} testId="input-network-status" />
                     <FormField label="Assigned Person">
@@ -675,7 +675,7 @@ export default function EditEntry() {
           </Tabs>
         </form>
 
-        
+
         {/* Sourcing Matrix — "all selected" dialog */}
         <Dialog open={showSourcingAllDialog} onOpenChange={setShowSourcingAllDialog}>
           <DialogContent className="max-w-md" data-testid="dialog-sourcing-all">
