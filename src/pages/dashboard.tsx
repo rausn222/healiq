@@ -15,6 +15,27 @@ import { STATUS_FLOW, BG_FLOW, type NetworkEntry, pipelineKeyMap } from "@shared
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 
+type BgApiInput = {
+  business_group: string;
+  draft: number;
+  active: number;
+  price_circular_updated: number;
+  production_started: number;
+  ftr_approved: number;
+  stock_movement_initiated: number;
+  nw_complete: number;
+  total: number;
+};
+
+type StatusMeta = {
+  bar: string;
+  dot: string;
+  card: string;
+  label: string;
+  text: string;
+};
+
+
 export default function Dashboard() {
   const [, navigate] = useLocation();
   const {
@@ -38,7 +59,6 @@ export default function Dashboard() {
     cbuIdData,
     isCbuIdDataLoading,
   } = useNetworkEntries();
-
 
   // const { lifecycleMap } = useLifecycleData();
   const [detailOpen, setDetailOpen] = useState(false);
@@ -287,6 +307,8 @@ export default function Dashboard() {
               const inPipeline = summary.summaryData?.status_pipeline.total_entries - complete; /* everything between Draft and Complete */
 
               /* pending by assignee — all statuses except "Network transition complete" */
+
+              const pendingAssigneeData = summary.summaryData?.pending_by_assignee ?? [];
               const pendingEntries = entries.filter(e => e.networkStatus !== "Network transition complete");
               const assigneeKeys = Array.from(new Set(summary.summaryData?.pending_by_assignee?.map(e => e.assigned_person_name ?? "Unassigned"))).sort();
               const byAssignee = assigneeKeys
@@ -303,7 +325,7 @@ export default function Dashboard() {
                   };
                 })
                 .sort((a, b) => b.pending - a.pending);
-              const maxPending = byAssignee[0]?.pending ?? 1;
+              const maxPending = pendingAssigneeData[0]?.pending ?? 1;
               /* ageing helpers */
               const todayMs = Date.now();
               const ageInDays = (d: string | null | undefined) =>
@@ -325,19 +347,40 @@ export default function Dashboard() {
                 };
               });
 
+
+              function getTotalPendingCount(
+                pendingByStatus: { count: number }[]
+              ): number {
+                return pendingByStatus.reduce(
+                  (total, item) => total + item.count,
+                  0
+                )
+              };
+
+              const totalPendingCount = getTotalPendingCount(pendingByStatus);
+
               const bgKeys = Array.from(new Set(entries.map(e => e.bg ?? "—"))).sort();
-              const byBG = bgKeys.map(bg => {
-                const rows = entries.filter(e => (e.bg ?? "—") === bg);
-                return {
-                  bg,
-                  total: rows.length,
-                  statusCounts: STATUS_FLOW.map(s => ({
-                    status: s,
-                    count: rows.filter(e => e.networkStatus === s).length,
-                    meta: STATUS_META[s] ?? DEFAULT_META,
+
+              function mapBgApiArrayToUi(
+                input: BgApiInput[],
+                STATUS_FLOW: string[],
+                STATUS_META: Record<string, StatusMeta>
+              ) {
+                return input.map(row => ({
+                  bg: row.business_group,
+                  total: row.total,
+                  statusCounts: STATUS_FLOW.map(status => ({
+                    status,
+                    count: row[pipelineKeyMap[status]] ?? 0,
+                    meta: STATUS_META[status],
                   })),
-                };
-              });
+                }));
+              }
+              const byBG = mapBgApiArrayToUi(
+                summary.summaryData?.by_business_group ?? [],
+                STATUS_FLOW,
+                STATUS_META
+              );
 
               return (
                 <div className="space-y-5">
@@ -399,7 +442,7 @@ export default function Dashboard() {
                       <CardContent className="p-0 min-h-[400px]">
                         <div className="flex items-center justify-between px-5 pt-4 pb-3">
                           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Pending by Status</p>
-                          <Badge variant="secondary" className="text-[10px]">{pendingEntries.length} pending</Badge>
+                          <Badge variant="secondary" className="text-[10px]">{totalPendingCount} pending</Badge>
                         </div>
                         {pendingByStatus.length === 0 ? (
                           <p className="text-xs text-muted-foreground italic px-5 pb-4">No pending entries</p>
@@ -460,25 +503,25 @@ export default function Dashboard() {
                       <CardContent className="p-4 min-h-[400px]">
                         <div className="flex items-center justify-between mb-3">
                           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Pending by Assignee</p>
-                          <Badge variant="secondary" className="text-[10px]">{byAssignee.length} people</Badge>
+                          <Badge variant="secondary" className="text-[10px]">{pendingAssigneeData.length} people</Badge>
                         </div>
-                        {byAssignee.length === 0 ? (
+                        {pendingAssigneeData.length === 0 ? (
                           <p className="text-xs text-muted-foreground italic">No pending entries</p>
                         ) : (
                           <div className="max-h-80 overflow-y-auto space-y-2">
-                            {byAssignee.map((row, i) => (
-                              <div key={row.person} data-testid={`summary-assignee-${i}`} className="flex items-center gap-2">
+                            {pendingAssigneeData.map((row, i) => (
+                              <div key={row.assigned_person_name} data-testid={`summary-assignee-${i}`} className="flex items-center gap-2">
                                 <div className="h-6 w-6 rounded-full bg-[#1f36c7]/10 border border-[#1f36c7]/20 flex items-center justify-center shrink-0">
                                   <span className="text-[9px] font-bold text-[#1f36c7]">
-                                    {row.person === "Unassigned" ? "?" : row.person.split(" ").map((p: string) => p[0]).join("").slice(0, 2).toUpperCase()}
+                                    {row.assigned_person_name === "Unassigned" ? "?" : row.assigned_person_name.split(" ").map((p: string) => p[0]).join("").slice(0, 2).toUpperCase()}
                                   </span>
                                 </div>
-                                <span className="text-xs flex-1 truncate">{row.person}</span>
+                                <span className="text-xs flex-1 truncate">{row.assigned_person_name}</span>
                                 <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
                                   <div className="h-full rounded-full bg-[#1f36c7]/60 transition-all"
-                                    style={{ width: `${(row.pending / maxPending) * 100}%` }} />
+                                    style={{ width: `${(row.count / maxPending) * 100}%` }} />
                                 </div>
-                                <span className="text-xs font-bold tabular-nums text-[#1f36c7] w-5 text-right">{row.pending}</span>
+                                <span className="text-xs font-bold tabular-nums text-[#1f36c7] w-5 text-right">{row.count}</span>
                               </div>
                             ))}
                           </div>
