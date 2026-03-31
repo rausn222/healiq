@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import { useLocation } from "wouter";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuItem } from "@radix-ui/react-dropdown-menu";
 
 export function UnileverHeader() {
   const [searchOpen, setSearchOpen] = useState(false);
@@ -14,6 +15,15 @@ export function UnileverHeader() {
     { label: "Reports", path: "/reports" },
     { label: "Admin Center", path: "/admin" },
   ];
+
+
+  const handleLogout = () => {
+    // Example cleanup logic
+    localStorage.clear();
+    sessionStorage.clear();
+    navigate("/");
+  };
+
 
   return (
     <header className="sticky top-0 z-50" data-testid="header">
@@ -72,22 +82,56 @@ export function UnileverHeader() {
               <Bell className="h-4 w-4" />
               <span className="absolute top-1 right-1 h-2 w-2 bg-orange-400 rounded-full" />
             </Button>
-            <Button
-              variant="ghost"
-              className="text-white flex items-center gap-2 px-2 no-default-hover-elevate no-default-active-elevate"
-              data-testid="button-user-menu"
-            >
-              <div className="flex flex-col text-left leading-tight">
-                <span className="text-xs font-medium text-white" data-testid="text-username">
-                  Raushan Kumar
-                </span>
-                <span className="text-[10px] text-white/80" data-testid="text-useremail">
-                  raushan.kumar2@unilever.com
-                </span>
-              </div>
-              <User className="h-4 w-4 shrink-0" />
-            </Button>
 
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  className="text-white flex items-center gap-2 px-2 no-default-hover-elevate no-default-active-elevate"
+                  data-testid="button-user-menu"
+                >
+                  <div className="flex flex-col text-left leading-tight">
+                    <span className="text-xs font-medium text-white" data-testid="text-username">
+                      Raushan Kumar
+                    </span>
+                    <span className="text-[10px] text-white/80" data-testid="text-useremail">
+                      raushan.kumar2@unilever.com
+                    </span>
+                  </div>
+                  <User className="h-4 w-4 shrink-0" />
+                </Button>
+              </DropdownMenuTrigger>
+
+              <DropdownMenuContent
+                align="end"
+                sideOffset={8}
+                className="w-64 bg-white rounded-xl shadow-lg border p-2"
+              >
+                {/* User Info */}
+                <DropdownMenuLabel className="px-3 py-2">
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-sm font-semibold text-gray-900">
+                      Raushan Kumar
+                    </span>
+                    <span className="text-xs text-gray-500">
+                      raushan.kumar2@unilever.com
+                    </span>
+                  </div>
+                </DropdownMenuLabel>
+
+                <DropdownMenuSeparator className="my-2" />
+
+                {/* Logout */}
+                <DropdownMenuItem
+                  onClick={handleLogout}
+                  data-testid="menu-logout"
+                  className="mx-1 my-1 px-3 py-2 rounded-md text-sm font-medium text-red-600 
+                  bg-red-50 hover:bg-red-100 focus:bg-red-100 cursor-pointer"
+                >
+                  Logout
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </div>
