@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Download, Filter, Search, X, BarChart3, LayoutList, PieChart } from "lucide-react";
-import { STATUS_FLOW, BG_FLOW, type NetworkEntry } from "@shared/schema";
+import { STATUS_FLOW, BG_FLOW, type NetworkEntry, pipelineKeyMap } from "@shared/schema";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 
@@ -261,10 +261,12 @@ export default function Dashboard() {
               };
               const DEFAULT_META: StatusMeta = { bar: "bg-muted", dot: "bg-muted", card: "border-l-border bg-muted/20", label: "—", text: "text-muted-foreground" };
 
-              const byStatus = STATUS_FLOW.map(s => ({
-                status: s,
-                count: entries.filter(e => e.networkStatus === s).length,
-                meta: STATUS_META[s] ?? DEFAULT_META,
+              const byStatus = STATUS_FLOW.map((label) => ({
+                status: label,
+                meta: STATUS_META[label] ?? DEFAULT_META,
+                count: summary?.summaryData?.status_pipeline?.[
+                  pipelineKeyMap[label]
+                ] ?? 0,
               }));
 
               const active = summary.summaryData?.status_pipeline.active;
@@ -294,17 +296,6 @@ export default function Dashboard() {
               const ageInDays = (d: string | null | undefined) =>
                 d ? Math.floor((todayMs - new Date(d + "T00:00:00").getTime()) / 86_400_000) : 0;
 
-              /* pending entries broken down by their current status, with ageing stats */
-              const pipelineKeyMap: Record<string, string> = {
-                "Draft": "draft",
-                "Active": "active",
-                "Pricing Updated": "pricing_updated",
-                "Production Started": "production_started",
-                "FTR Approved": "ftr_approved",
-                "Stock Movement Initiated": "stock_movement_initiated",
-                "Network transition complete": "nw_complete",
-              };
-              console.log("status data:", summary.summaryData?.status_pipeline);
               const pendingByStatus = STATUS_FLOW.filter(s => s !== "Network transition complete").map(s => {
                 const rows = pendingEntries.filter(e => e.networkStatus === s);
                 const ages = rows.map(e => ageInDays(e.cbuCreatedDate));
