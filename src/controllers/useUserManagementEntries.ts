@@ -38,12 +38,13 @@ export const useUserManagementEntries = () => {
     const userDataFinal = userData?.data || [];
     const roleDataFinal = roleData?.data || [];
 
+    const loading = isUserDataLoading || isRoleDataLoading;
+
     return {
         userDataFinal,
-        isUserDataLoading,
         roleDataFinal,
-        isRoleDataLoading,
         editUserMutation,
-        addUserMutation
+        addUserMutation,
+        loading
     }
 };

@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Download, Filter, Search, X, BarChart3, LayoutList, PieChart } from "lucide-react";
+import { Download, Filter, Search, X, BarChart3, LayoutList, PieChart, LoaderCircle } from "lucide-react";
 import { STATUS_FLOW, BG_FLOW, type NetworkEntry, pipelineKeyMap } from "@shared/schema";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -22,7 +22,7 @@ export default function Dashboard() {
     page,
     setPage,
     filteredEntries,
-    isLoading,
+    loadingData,
     stats,
     summary,
     searchQuery,
@@ -86,6 +86,19 @@ export default function Dashboard() {
     setDetailOpen(true);
   };
 
+  if (loadingData) {
+    return (
+      <div className="min-h-screen bg-background">
+        <UnileverHeader />
+        <main className="max-w-[1200px] mx-auto px-6 py-8">
+          <div className="flex items-center justify-center h-screen">
+            <LoaderCircle className="animate-spin w-10 h-10 text-blue-500" />
+          </div>
+        </main>
+      </div>
+    );
+  }
+
 
   return (
     <div className="min-h-screen bg-background">
@@ -123,7 +136,7 @@ export default function Dashboard() {
           </TabsList>
 
           <TabsContent value="entries" className="mt-0 space-y-6">
-            {isLoading ? (
+            {loadingData ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {[1, 2, 3, 4].map(i => (
                   <Card key={i}>
@@ -224,7 +237,7 @@ export default function Dashboard() {
                   </div>
                 )}
 
-                {isLoading ? (
+                {loadingData ? (
                   <div className="space-y-2">
                     {[1, 2, 3, 4, 5].map(i => (
                       <Skeleton key={i} className="h-12 w-full" />

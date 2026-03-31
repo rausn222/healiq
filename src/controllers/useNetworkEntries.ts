@@ -123,6 +123,8 @@ export function useNetworkEntries() {
     productionStarted: statsData?.data.by_status.find(e => e.status === "Production Started")?.count ?? 0,
   };
 
+  const loadingData = statsLoading || summaryLoading || isLoading;
+
   const summary = {
     summaryData: summaryData?.data
   }
@@ -132,7 +134,7 @@ export function useNetworkEntries() {
     setPage,
     entries,
     filteredEntries,
-    isLoading,
+    loadingData,
     stats,
     summary,
     searchQuery,

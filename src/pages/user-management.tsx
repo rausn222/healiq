@@ -40,6 +40,7 @@ import {
   Minus,
   Pencil,
   ShieldCheck,
+  LoaderCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
@@ -475,7 +476,7 @@ export function UserManagementContent() {
   const [showDialog, setShowDialog] = useState<"add" | "edit" | null>(null);
   const [editTarget, setEditTarget] = useState<AppUser | null>(null);
 
-  const { userDataFinal, editUserMutation, addUserMutation } = useUserManagementEntries();
+  const { userDataFinal, editUserMutation, addUserMutation, loading } = useUserManagementEntries();
   const uniqueRoleCount = new Set(
     userDataFinal.flatMap(user => user.roles.map(role => role.role_name))
   ).size;
@@ -602,6 +603,18 @@ export function UserManagementContent() {
     setEditTarget(user);
     setShowDialog("edit");
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <main className="max-w-[1200px] mx-auto px-6 py-8">
+          <div className="flex items-center justify-center h-screen">
+            <LoaderCircle className="animate-spin w-10 h-10 text-blue-500" />
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">
