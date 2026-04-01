@@ -59,13 +59,22 @@ export default function EditEntry() {
   const LEAF_CHANNELS: ChannelDef[] = apiLeafChannels.length > 0 ? apiLeafChannels : [...TOP_CHANNELS, ...MT_SUB_CHANNELS];
 
   // Helper to get available depots using the current map
-  const getAvailableDepots = (selectedGeographies: string[]): string[] => {
-    if (selectedGeographies.length === 0) return [];
+  const getAvailableDepots = (
+    selectedGeographies: string[],
+    clusters: any[]
+  ): string[] => {
+    if (!selectedGeographies.length || !clusters?.length) return [];
+
     const depotSet = new Set<string>();
-    selectedGeographies.forEach(geo => {
-      const depots = GEOGRAPHY_DEPOT_MAP[geo] || [];
-      depots.forEach(d => depotSet.add(d));
+
+    clusters.forEach(cluster => {
+      if (selectedGeographies.includes(cluster.cluster_name)) {
+        cluster.depots?.forEach((depot: any) => {
+          depotSet.add(depot.depot_code);
+        });
+      }
     });
+
     return Array.from(depotSet).sort();
   };
 
@@ -397,7 +406,7 @@ export default function EditEntry() {
                           <Globe className="h-4 w-4 text-primary" />
                           <h3 className="text-sm font-semibold">Geography & Depots</h3>
                           <Badge variant="secondary" className="text-[10px]">{selectedGeo.length}/{CLUSTERS.length} geo</Badge>
-                          <Badge variant="outline" className="text-[10px]">{selectedDepots.length}/{getAvailableDepots(selectedGeo).length || 0} depots</Badge>
+                          <Badge variant="outline" className="text-[10px]">{selectedDepots.length}/{getAvailableDepots(selectedGeo, apiClusters).length || 0} depots</Badge>
                         </div>
                         <div className="flex items-center gap-4">
                           <label className="flex items-center gap-2 cursor-pointer" data-testid="toggle-all-clusters">
@@ -418,7 +427,7 @@ export default function EditEntry() {
                         </div>
                       </div>
                     </CardHeader>
-                    <GeographyDepot selectedGeo={selectedGeo} selectedDepots={selectedDepots} toggleArrayItem={toggleArrayItem} />
+                    <GeographyDepot selectedGeo={selectedGeo} selectedDepots={selectedDepots} toggleArrayItem={toggleArrayItem} disabled={entry.networkStatus === "Active"} />
                   </Card>
                 </TabsContent>
 

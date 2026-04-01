@@ -82,7 +82,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const [form, setForm] = useState<InsertNetworkEntry | null>(null);
   const [activeTab, setActiveTab] = useState("basic");
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
-  
+
   useEffect(() => {
     if (entry && !form) {
       const autoChangeDate = (!entry.networkChangeDate && entry.cbuCreatedDate)
@@ -184,10 +184,19 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         } else {
           delete mapping[value];
         }
-        // Clean up depots that are no longer valid for the selected geographies
-        const availableDepots = getAvailableDepotsFromMap(updated);
+
         const currentDepots = (prev.depot as string[]) || [];
-        let cleanedDepots = currentDepots.filter(d => availableDepots.includes(d));
+        let cleanedDepots = currentDepots;
+
+        if (!isAdding) {
+          // When removing a geography, only remove depots that are exclusive to that geography
+          const remainingGeos = updated;
+          const remainingAvailableDepots = getAvailableDepotsFromMap(remainingGeos);
+          const removedGeoDepots = geographyDepotMap[value] || [];
+          cleanedDepots = currentDepots.filter(d =>
+            !removedGeoDepots.includes(d) || remainingAvailableDepots.includes(d)
+          );
+        }
 
         // Auto-select depot if geography has only 1 depot
         if (isAdding) {
