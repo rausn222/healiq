@@ -34,7 +34,11 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const { data: entry, isLoading: isCbuIdDataLoading } = useQuery<NetworkEntry>({
     queryKey: [`${API_BASE}/api/v1/cbu-listings/${id}`],
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/api/v1/cbu-listings/${id}`);
+      const res = await fetch(`${API_BASE}/api/v1/cbu-listings/${id}`, {
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
+        },
+      });
       const cbuIdData = await res.json();
       return {
         ...cbuIdData.data,
@@ -82,7 +86,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const [form, setForm] = useState<InsertNetworkEntry | null>(null);
   const [activeTab, setActiveTab] = useState("basic");
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
-  
+
   useEffect(() => {
     if (entry && !form) {
       const autoChangeDate = (!entry.networkChangeDate && entry.cbuCreatedDate)

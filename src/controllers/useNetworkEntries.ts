@@ -43,7 +43,11 @@ export function useNetworkEntries() {
   const { data, isLoading } = useQuery<CbuListingResponse>({
     queryKey: ["/api/v1/cbu-listings", page, pageSize],
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/api/v1/cbu-listings?page=${page + 1}&page_size=${pageSize}`);
+      const res = await fetch(`${API_BASE}/api/v1/cbu-listings?page=${page + 1}&page_size=${pageSize}`, {
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
+        },
+      });
       const json = await res.json();
       return {
         ...json,
