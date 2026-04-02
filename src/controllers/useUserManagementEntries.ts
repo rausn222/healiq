@@ -4,34 +4,20 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 
 export const useUserManagementEntries = () => {
     const { data: userData, isLoading: isUserDataLoading } = useQuery<any>({
-        queryKey: [`${API_BASE}/api/v1/users`],
-        queryFn: async () => {
-            const res = await fetch(`${API_BASE}/api/v1/users`, {
-                headers: {
-                    "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
-                },
-            });
-            return await res.json();
-        },
+        queryKey: ["api", "v1", "users"],
     });
 
     const { data: roleData, isLoading: isRoleDataLoading } = useQuery<any>({
-        queryKey: [`${API_BASE}/api/v1/users/roles`],
-        queryFn: async () => {
-            const res = await fetch(`${API_BASE}/api/v1/users/roles`, {
-                headers: {
-                    "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
-                },
-            });
-            return await res.json();
-        },
+        queryKey: ["api", "v1", "users", "roles"],
     });
 
     const editUserMutation = useMutation({
         mutationFn: ({ userId, data }: { userId: string; data: any }) =>
             apiRequest("PATCH", `/api/v1/users/${userId}`, data),
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/users`] });
+            queryClient.invalidateQueries({
+                queryKey: ["api", "v1", "users"],
+            });
         },
     });
 
@@ -39,7 +25,9 @@ export const useUserManagementEntries = () => {
         mutationFn: ({ data }: { data: any }) =>
             apiRequest("POST", `/api/v1/users`, data),
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/users`] });
+            queryClient.invalidateQueries({
+                queryKey: ["api", "v1", "users"],
+            });
         },
     });
 

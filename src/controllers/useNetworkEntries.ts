@@ -1,4 +1,4 @@
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, keepPreviousData } from "@tanstack/react-query";
 import { queryClient, apiRequest, API_BASE } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
@@ -51,7 +51,11 @@ export function useNetworkEntries() {
     }
 
     if (bgFilter !== "all") {
-      params.append("bg", bgFilter);
+      params.append("business_group", bgFilter);
+    }
+
+    if (searchQuery !== "") {
+      params.append("search", searchQuery);
     }
 
     return params.toString();
@@ -64,6 +68,7 @@ export function useNetworkEntries() {
       pageSize,
       statusFilter,
       bgFilter,
+      searchQuery,
     ],
     queryFn: async () => {
       const queryParams = buildQueryParams();
@@ -93,7 +98,8 @@ export function useNetworkEntries() {
           networkStatus: item.status,
         })),
       };
-    }
+    },
+    placeholderData: keepPreviousData
   });
 
   const entries = data?.data ?? [];
@@ -144,7 +150,7 @@ export function useNetworkEntries() {
     productionStarted: statsData?.data.by_status.find(e => e.status === "Production Started")?.count ?? 0,
   };
 
-  const loadingData = statsLoading || summaryLoading || isLoading;
+  const loadingData = searchQuery === "" ? statsLoading || summaryLoading || isLoading : false;
 
   const summary = {
     summaryData: summaryData?.data

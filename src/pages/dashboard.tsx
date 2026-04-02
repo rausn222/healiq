@@ -14,27 +14,7 @@ import { Download, Filter, Search, X, BarChart3, LayoutList, PieChart, LoaderCir
 import { STATUS_FLOW, BG_FLOW, type NetworkEntry, pipelineKeyMap } from "@shared/schema";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-
-type BgApiInput = {
-  business_group: string;
-  draft: number;
-  active: number;
-  price_circular_updated: number;
-  production_started: number;
-  ftr_approved: number;
-  stock_movement_initiated: number;
-  nw_complete: number;
-  total: number;
-};
-
-type StatusMeta = {
-  bar: string;
-  dot: string;
-  card: string;
-  label: string;
-  text: string;
-};
-
+import { STATUS_META, DEFAULT_META, BgApiInput, StatusMeta } from "@/utils/types";
 
 export default function Dashboard() {
   const [, navigate] = useLocation();
@@ -182,14 +162,20 @@ export default function Dashboard() {
                       <Input
                         placeholder="Search by CBU code, description, or brand..."
                         value={searchQuery}
-                        onChange={e => setSearchQuery(e.target.value)}
+                        onChange={e => {
+                          setSearchQuery(e.target.value);
+                          setPage(0);
+                        }}
                         className="pl-9"
                         data-testid="input-table-search"
                       />
                       {searchQuery && (
                         <button
                           className="absolute right-3 top-1/2 -translate-y-1/2"
-                          onClick={() => setSearchQuery("")}
+                          onClick={() => {
+                            setSearchQuery("");
+                            setPage(0);
+                          }}
                           data-testid="button-clear-search"
                         >
                           <X className="h-3.5 w-3.5 text-muted-foreground" />
@@ -285,17 +271,6 @@ export default function Dashboard() {
               const total = summary?.summaryData?.status_pipeline.total_entries;
 
               /* status metadata */
-              type StatusMeta = { bar: string; dot: string; card: string; label: string; text: string };
-              const STATUS_META: Record<string, StatusMeta> = {
-                "Draft": { bar: "bg-slate-400", dot: "bg-slate-400", card: "border-l-slate-400   bg-slate-50/60", label: "Draft", text: "text-slate-700" },
-                "Active": { bar: "bg-green-500", dot: "bg-green-500", card: "border-l-green-500   bg-green-50/60", label: "Active", text: "text-green-700" },
-                "Pricing Updated": { bar: "bg-blue-500", dot: "bg-blue-500", card: "border-l-blue-500    bg-blue-50/60", label: "Pricing Updated", text: "text-blue-700" },
-                "Production Started": { bar: "bg-amber-500", dot: "bg-amber-500", card: "border-l-amber-500   bg-amber-50/60", label: "Prod. Started", text: "text-amber-700" },
-                "FTR Approved": { bar: "bg-cyan-500", dot: "bg-cyan-500", card: "border-l-cyan-500    bg-cyan-50/60", label: "FTR Approved", text: "text-cyan-700" },
-                "Stock Movement Initiated": { bar: "bg-violet-500", dot: "bg-violet-500", card: "border-l-violet-500  bg-violet-50/60", label: "Stock Mvmt.", text: "text-violet-700" },
-                "Network transition complete": { bar: "bg-emerald-500", dot: "bg-emerald-500", card: "border-l-emerald-500 bg-emerald-50/60", label: "NW Complete", text: "text-emerald-700" },
-              };
-              const DEFAULT_META: StatusMeta = { bar: "bg-muted", dot: "bg-muted", card: "border-l-border bg-muted/20", label: "—", text: "text-muted-foreground" };
 
               const byStatus = STATUS_FLOW.map((label) => ({
                 status: label,
@@ -305,29 +280,10 @@ export default function Dashboard() {
                 ] ?? 0,
               }));
 
-              const active = summary.summaryData?.status_pipeline.active;
-              const complete = summary.summaryData?.status_pipeline.nw_complete;
-              const inPipeline = summary.summaryData?.status_pipeline.total_entries - complete; /* everything between Draft and Complete */
-
               /* pending by assignee — all statuses except "Network transition complete" */
 
               const pendingAssigneeData = summary.summaryData?.pending_by_assignee ?? [];
               const pendingEntries = entries.filter(e => e.networkStatus !== "Network transition complete");
-              const assigneeKeys = Array.from(new Set(summary.summaryData?.pending_by_assignee?.map(e => e.assigned_person_name ?? "Unassigned"))).sort();
-              const byAssignee = assigneeKeys
-                .map(person => {
-                  const rows = summary.summaryData?.pending_by_assignee?.filter(e => (e.assigned_person_name ?? "Unassigned") === person);
-                  return {
-                    person,
-                    pending: rows.length,
-                    statusCounts: STATUS_FLOW.filter(s => s !== "Network transition complete").map(s => ({
-                      status: s,
-                      count: rows.filter(e => e.networkStatus === s).length,
-                      meta: STATUS_META[s] ?? DEFAULT_META,
-                    })),
-                  };
-                })
-                .sort((a, b) => b.pending - a.pending);
               const maxPending = pendingAssigneeData[0]?.pending ?? 1;
               /* ageing helpers */
               const todayMs = Date.now();
@@ -349,7 +305,6 @@ export default function Dashboard() {
                   gt90: ages.filter(a => a > 90).length,
                 };
               });
-
 
               function getTotalPendingCount(
                 pendingByStatus: { count: number }[]

@@ -428,7 +428,7 @@ export default function EditEntry() {
                         </div>
                       </div>
                     </CardHeader>
-                    <GeographyDepot selectedGeo={selectedGeo} selectedDepots={selectedDepots} toggleArrayItem={toggleArrayItem} disabled={entry.networkStatus === "Active"} />
+                    <GeographyDepot selectedGeo={selectedGeo} selectedDepots={selectedDepots} toggleArrayItem={toggleArrayItem} disabled={entry.networkStatus !== "Draft"} />
                   </Card>
                 </TabsContent>
 

@@ -213,19 +213,6 @@ type AppUser = {
   createdAt: string;
 };
 
-const INITIAL_USERS: AppUser[] = [
-  { id: "1", name: "Rajesh Sharma", email: "rajesh.sharma@unilever.com", role: "Admin", department: "Supply Chain", isActive: true, createdAt: "2025-01-10" },
-  { id: "2", name: "Priya Patel", email: "priya.patel@unilever.com", role: "Network Planner", department: "Supply Chain", isActive: true, createdAt: "2025-02-14" },
-  { id: "3", name: "Ankit Verma", email: "ankit.verma@unilever.com", role: "Network Planner", department: "Supply Chain", isActive: true, createdAt: "2025-02-20" },
-  { id: "4", name: "Sneha Gupta", email: "sneha.gupta@unilever.com", role: "Paid Bible Owner", department: "Supply Chain", isActive: true, createdAt: "2025-03-01" },
-  { id: "5", name: "Vikram Singh", email: "vikram.singh@unilever.com", role: "Approver", department: "NCSM", isActive: true, createdAt: "2025-03-15" },
-  { id: "6", name: "Meera Nair", email: "meera.nair@unilever.com", role: "Approver", department: "NCSM", isActive: true, createdAt: "2025-04-02" },
-  { id: "7", name: "Arun Mehta", email: "arun.mehta@unilever.com", role: "Viewer", department: "Finance", isActive: false, createdAt: "2025-04-10" },
-  { id: "8", name: "Deepa Krishnan", email: "deepa.krishnan@unilever.com", role: "Paid Bible Owner", department: "Supply Chain", isActive: true, createdAt: "2025-05-05" },
-  { id: "9", name: "Suresh Rao", email: "suresh.rao@unilever.com", role: "Viewer", department: "NCSM", isActive: true, createdAt: "2025-05-20" },
-  { id: "10", name: "Kavitha Reddy", email: "kavitha.reddy@unilever.com", role: "Network Planner", department: "Supply Chain", isActive: false, createdAt: "2025-06-01" },
-];
-
 /* ── Helper components ─────────────────────────────────────────── */
 
 function RoleBadge({ role }: { role: Role }) {
@@ -469,7 +456,7 @@ export function UserManagementContent() {
   const { toast } = useToast();
 
   const [subTab, setSubTab] = useState<SubTab>("users");
-  const [users, setUsers] = useState<AppUser[]>(INITIAL_USERS);
+  const [users, setUsers] = useState<AppUser[]>([]);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<Role | "All">("All");
   const [statusFilter, setStatusFilter] = useState<"All" | "Active" | "Inactive">("All");
@@ -478,12 +465,12 @@ export function UserManagementContent() {
 
   const { userDataFinal, editUserMutation, addUserMutation, loading } = useUserManagementEntries();
   const uniqueRoleCount = new Set(
-    userDataFinal.flatMap(user => user.roles.map(role => role.role_name))
+    userDataFinal.flatMap((user: any) => user.roles.map((role: any) => role.role_name))
   ).size;
 
 
   const finalUsers = useMemo(() => {
-    return userDataFinal.map((u) => ({
+    return userDataFinal.map((u: any) => ({
       id: String(u.user_id),
       name: u.full_name || u.azure_oid || "Unknown User",
       email: u.email ?? "—",
@@ -497,7 +484,7 @@ export function UserManagementContent() {
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
-    return finalUsers.filter((u) => {
+    return finalUsers.filter((u: any) => {
       const matchSearch =
         !q ||
         u.name.toLowerCase().includes(q) ||
@@ -644,8 +631,8 @@ export function UserManagementContent() {
       {/* Stats Row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <StatCard label="Total Users" value={userDataFinal.length} color="from-[#1f36c7] to-[#0d8ecf]" testId="stat-total-users" />
-        <StatCard label="Active" value={userDataFinal.filter((u) => u.is_active).length} color="from-emerald-500 to-emerald-600" testId="stat-active-users" />
-        <StatCard label="Inactive" value={userDataFinal.filter((u) => !u.is_active).length} color="from-slate-400 to-slate-500" testId="stat-inactive-users" />
+        <StatCard label="Active" value={userDataFinal.filter((u: any) => u.is_active).length} color="from-emerald-500 to-emerald-600" testId="stat-active-users" />
+        <StatCard label="Inactive" value={userDataFinal.filter((u: any) => !u.is_active).length} color="from-slate-400 to-slate-500" testId="stat-inactive-users" />
         <StatCard label="Roles" value={uniqueRoleCount} color="from-purple-500 to-purple-600" testId="stat-roles-count" />
       </div>
 
@@ -757,7 +744,7 @@ export function UserManagementContent() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filtered.map((user) => (
+                  filtered.map((user: any) => (
                     <TableRow
                       key={user.id}
                       className={cn("transition-colors", !user.isActive && "opacity-60")}
