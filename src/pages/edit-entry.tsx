@@ -641,7 +641,8 @@ export default function EditEntry() {
                               </thead>
                               <tbody>
                                 {selectedGeo.map((geo, geoIdx) => {
-                                  const allowedDepots = GEOGRAPHY_DEPOT_MAP[geo] || [];
+                                  const cluster = CLUSTERS.find(c => c.cluster_name === geo);
+                                  const allowedDepots = cluster?.depots?.map(d => d.depot_code) || [];
                                   const matchedDepots = allowedDepots.filter(depot =>
                                     selectedDepots.includes(depot)
                                   );
