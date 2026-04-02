@@ -2,28 +2,18 @@ import { API_BASE } from "@/lib/queryClient";
 import { useLocation } from "wouter";
 // import { loginRequest } from "./authConfig";
 
-const extractTokenFromUrl = (url): string | null => {
+const extractTokenFromUrl = (url:any): string | null => {
   const match = url.match(/token=([^&]+)/);
   return match ? match[1] : null;
 };
 
 const AzureLoginButton = () => {
-  const [, setLocation] = useLocation();
 
-  const handleLogin = () => {
-    window.location.href = `http://localhost:8002/api/v1/auth/login`;
-    // window.location.href = `${API_BASE}/api/v1/auth/login`;
-    setLocation("/dashboard");
-  };
-
-  const token = extractTokenFromUrl(window.location.href);
-  if (token) {
-    localStorage.setItem("id_token", token);
-  }
+  const loginPressed = () => {}
 
   return (
     <button
-      onClick={handleLogin}
+      onClick={loginPressed}
       className="w-full p-3 rounded-md font-medium transition"
       style={{
         display: "flex",
