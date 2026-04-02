@@ -44,13 +44,14 @@ export default function EditEntry() {
   } = useReferenceData();
 
   // Use API data if available, fallback to static
-  const hasApiData = apiClusters.length < 0;
-  const CLUSTERS = hasApiData ? apiClusters.map((c: any) => ({
-    name: c.cluster_name,
-    region: c.region as "South" | "West" | "North" | "East",
-    depotCount: c.depot_count || 0,
-    stateIds: c.stateIds || [],
-  })) : STATIC_CLUSTERS;
+  const hasApiData = apiClusters.length > 0;
+  const CLUSTERS = hasApiData ? apiClusters : STATIC_CLUSTERS.map(c => ({
+    cluster_name: c.name,
+    region: c.region,
+    depotCount: c.depotCount,
+    stateIds: c.stateIds,
+    depots: (STATIC_GEOGRAPHY_DEPOT_MAP[c.name] || []).map(code => ({ depot_code: code })),
+  }));
   const GEOGRAPHY_DEPOT_MAP = Object.keys(apiGeographyDepotMap).length < 0 ? apiGeographyDepotMap : STATIC_GEOGRAPHY_DEPOT_MAP;
 
   // Use API channel data if available, fallback to static
@@ -59,13 +60,22 @@ export default function EditEntry() {
   const LEAF_CHANNELS: ChannelDef[] = apiLeafChannels.length > 0 ? apiLeafChannels : [...TOP_CHANNELS, ...MT_SUB_CHANNELS];
 
   // Helper to get available depots using the current map
-  const getAvailableDepots = (selectedGeographies: string[]): string[] => {
-    if (selectedGeographies.length === 0) return [];
+  const getAvailableDepots = (
+    selectedGeographies: string[],
+    clusters: any[]
+  ): string[] => {
+    if (!selectedGeographies.length || !clusters?.length) return [];
+
     const depotSet = new Set<string>();
-    selectedGeographies.forEach(geo => {
-      const depots = GEOGRAPHY_DEPOT_MAP[geo] || [];
-      depots.forEach(d => depotSet.add(d));
+
+    clusters.forEach(cluster => {
+      if (selectedGeographies.includes(cluster.cluster_name)) {
+        cluster.depots?.forEach((depot: any) => {
+          depotSet.add(depot.depot_code);
+        });
+      }
     });
+
     return Array.from(depotSet).sort();
   };
 
@@ -397,7 +407,7 @@ export default function EditEntry() {
                           <Globe className="h-4 w-4 text-primary" />
                           <h3 className="text-sm font-semibold">Geography & Depots</h3>
                           <Badge variant="secondary" className="text-[10px]">{selectedGeo.length}/{CLUSTERS.length} geo</Badge>
-                          <Badge variant="outline" className="text-[10px]">{selectedDepots.length}/{getAvailableDepots(selectedGeo).length || 0} depots</Badge>
+                          <Badge variant="outline" className="text-[10px]">{selectedDepots.length}/{getAvailableDepots(selectedGeo, CLUSTERS).length || 0} depots</Badge>
                         </div>
                         <div className="flex items-center gap-4">
                           <label className="flex items-center gap-2 cursor-pointer" data-testid="toggle-all-clusters">
@@ -418,7 +428,7 @@ export default function EditEntry() {
                         </div>
                       </div>
                     </CardHeader>
-                    <GeographyDepot selectedGeo={selectedGeo} selectedDepots={selectedDepots} toggleArrayItem={toggleArrayItem} />
+                    <GeographyDepot selectedGeo={selectedGeo} selectedDepots={selectedDepots} toggleArrayItem={toggleArrayItem} disabled={entry.networkStatus === "Active"} />
                   </Card>
                 </TabsContent>
 
@@ -631,7 +641,8 @@ export default function EditEntry() {
                               </thead>
                               <tbody>
                                 {selectedGeo.map((geo, geoIdx) => {
-                                  const allowedDepots = GEOGRAPHY_DEPOT_MAP[geo] || [];
+                                  const cluster = CLUSTERS.find(c => c.cluster_name === geo);
+                                  const allowedDepots = cluster?.depots?.map(d => d.depot_code) || [];
                                   const matchedDepots = allowedDepots.filter(depot =>
                                     selectedDepots.includes(depot)
                                   );

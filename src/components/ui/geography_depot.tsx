@@ -1,76 +1,243 @@
-import { CLUSTERS, GEOGRAPHY_DEPOT_MAP } from "@/lib/distribution-data";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CardContent } from "./card";
+import { useReferenceData } from "@/controllers/useReferenceData";
 
 export interface GeographyDepotParams {
-    selectedGeo: any;
-    selectedDepots: any;
-    toggleArrayItem: any;
-};
-
+    selectedGeo: string[];
+    selectedDepots: string[];
+    toggleArrayItem: (type: "geography" | "depot", value: string) => void;
+    disabled?: boolean;
+}
 
 const GeographyDepot = (props: GeographyDepotParams) => {
+    const { clusters } = useReferenceData();
+
+    if (!clusters?.length) {
+        return (
+            <CardContent>
+                <div className="text-sm text-muted-foreground">
+                    No geography data available
+                </div>
+            </CardContent>
+        );
+    }
+
     return (
         <CardContent>
-            <div className="border rounded-lg overflow-hidden" data-testid="checkboxes-geography-depot">
+            <div className="border rounded-lg overflow-hidden">
                 <table className="w-full text-sm">
                     <thead>
                         <tr className="bg-muted/50 border-b">
-                            <th className="text-left py-2 px-3 font-medium text-xs w-[200px]">Geography</th>
-                            <th className="text-left py-2 px-3 font-medium text-xs">Available Depots</th>
+                            <th className="py-2 px-3 text-xs w-[200px]">
+                                Geography
+                            </th>
+                            <th className="py-2 px-3 text-xs">
+                                Available Depots
+                            </th>
                         </tr>
                     </thead>
+
                     <tbody>
-                        {CLUSTERS.map((cluster: any, idx: any) => {
-                            const isGeoSelected = props.selectedGeo.includes(cluster.name);
-                            const geoDepots = GEOGRAPHY_DEPOT_MAP[cluster.name] || [];
-                            const allGeoDepotsSelected = geoDepots.length > 0 && geoDepots.every(d => props.selectedDepots.includes(d));
-                            const someGeoDepotsSelected = geoDepots.some(d => props.selectedDepots.includes(d));
+                        {clusters.map((cluster: any, idx: number) => {
+                            const geoName = cluster.cluster_name;
+                            const geoDepots = cluster.depots || [];
+                            const depotCodes = geoDepots.map(
+                                (d: any) => d.depot_code
+                            );
+
+                            const hasSingleDepot = depotCodes.length === 1;
+                            const singleDepotCode = depotCodes[0];
+
+                            const allSelected =
+                                depotCodes.length > 0 &&
+                                depotCodes.every(code =>
+                                    props.selectedDepots.includes(code)
+                                );
+
+                            const someSelected = depotCodes.some(code =>
+                                props.selectedDepots.includes(code)
+                            );
+
+                            /**
+                             * Geography stays checked if explicitly selected
+                             * OR if any of its depots are selected
+                             */
+                            const isGeoSelected =
+                                props.selectedGeo.includes(geoName) ||
+                                someSelected;
+
                             return (
-                                <tr key={cluster.name} className={idx % 2 === 0 ? "bg-background" : "bg-muted/20"}>
-                                    <td className="py-2 px-3 border-r font-medium text-xs whitespace-nowrap align-middle">
-                                        <label className={`flex items-center gap-2 cursor-pointer rounded px-1 py-0.5 ${isGeoSelected ? "bg-primary/10" : "hover:bg-muted/50"}`}>
+                                <tr
+                                    key={cluster.cluster_id}
+                                    className={
+                                        idx % 2 === 0
+                                            ? "bg-background"
+                                            : "bg-muted/20"
+                                    }
+                                >
+                                    {/* Geography */}
+                                    <td className="border-r px-3 py-2 text-xs font-medium">
+                                        <label className="flex items-center gap-2 cursor-pointer">
                                             <Checkbox
                                                 checked={isGeoSelected}
-                                                onCheckedChange={() => props.toggleArrayItem("geography", cluster.name)}
-                                                data-testid={`checkbox-geo-${cluster?.name?.toLowerCase().replace(/[\s-]+/g, "-")}`}
+                                                disabled={props.disabled}
+                                                onCheckedChange={() => {
+                                                    const wasSelected =
+                                                        props.selectedGeo.includes(
+                                                            geoName
+                                                        );
+
+                                                    // Toggle geography itself
+                                                    props.toggleArrayItem(
+                                                        "geography",
+                                                        geoName
+                                                    );
+
+                                                    if (wasSelected) {
+                                                        /**
+                                                         * ✅ DESELECT geography
+                                                         * - remove all depots
+                                                         * - single depot auto‑deselects
+                                                         */
+                                                        depotCodes.forEach(
+                                                            code => {
+                                                                if (
+                                                                    props.selectedDepots.includes(
+                                                                        code
+                                                                    )
+                                                                ) {
+                                                                    props.toggleArrayItem(
+                                                                        "depot",
+                                                                        code
+                                                                    );
+                                                                }
+                                                            }
+                                                        );
+                                                    } else {
+                                                        /**
+                                                         * ✅ SELECT geography
+                                                         * - only auto‑select if it has ONE depot
+                                                         */
+                                                        if (
+                                                            hasSingleDepot &&
+                                                            !props.selectedDepots.includes(
+                                                                singleDepotCode
+                                                            )
+                                                        ) {
+                                                            props.toggleArrayItem(
+                                                                "depot",
+                                                                singleDepotCode
+                                                            );
+                                                        }
+                                                    }
+                                                }}
                                             />
-                                            <span>{cluster.name}</span>
+                                            {geoName}
                                         </label>
                                     </td>
-                                    <td className="py-2 px-3">
-                                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+
+                                    {/* Depots */}
+                                    <td className="px-3 py-2">
+                                        <div className="flex flex-wrap gap-2">
+                                            {/* ALL (only for multiple depots) */}
                                             {geoDepots.length > 1 && (
-                                                <label className={`flex items-center gap-1.5 py-1 px-2 rounded transition-colors border ${!isGeoSelected ? "opacity-50 cursor-not-allowed" : "cursor-pointer"} ${allGeoDepotsSelected ? "bg-primary/10 border-primary/30" : someGeoDepotsSelected ? "bg-muted/50 border-muted" : "hover:bg-muted/50 border-transparent"}`}>
+                                                <label
+                                                    className={`flex items-center gap-1 px-2 py-1 border rounded cursor-pointer
+                                                        ${allSelected
+                                                            ? "bg-primary/10 border-primary/30"
+                                                            : someSelected
+                                                                ? "bg-muted/50"
+                                                                : ""
+                                                        }`}
+                                                >
                                                     <Checkbox
-                                                        checked={allGeoDepotsSelected}
-                                                        disabled={!isGeoSelected}
+                                                        checked={allSelected}
+                                                        disabled={
+                                                            !isGeoSelected ||
+                                                            props.disabled
+                                                        }
                                                         onCheckedChange={() => {
-                                                            geoDepots.forEach(depot => {
-                                                                const isCurrentlySelected = props.selectedDepots.includes(depot);
-                                                                if (allGeoDepotsSelected && isCurrentlySelected) {
-                                                                    props.toggleArrayItem("depot", depot);
-                                                                } else if (!allGeoDepotsSelected && !isCurrentlySelected) {
-                                                                    props.toggleArrayItem("depot", depot);
+                                                            depotCodes.forEach(
+                                                                code => {
+                                                                    const isSelected =
+                                                                        props.selectedDepots.includes(
+                                                                            code
+                                                                        );
+
+                                                                    if (
+                                                                        allSelected &&
+                                                                        isSelected
+                                                                    ) {
+                                                                        props.toggleArrayItem(
+                                                                            "depot",
+                                                                            code
+                                                                        );
+                                                                    } else if (
+                                                                        !allSelected &&
+                                                                        !isSelected
+                                                                    ) {
+                                                                        props.toggleArrayItem(
+                                                                            "depot",
+                                                                            code
+                                                                        );
+                                                                    }
                                                                 }
-                                                            });
+                                                            );
                                                         }}
-                                                        data-testid={`checkbox-geo-depots-${cluster.name.toLowerCase().replace(/[\s-]+/g, "-")}`}
                                                     />
-                                                    <span className="text-[10px] font-medium text-muted-foreground">All</span>
+                                                    <span className="text-[10px]">
+                                                        All
+                                                    </span>
                                                 </label>
                                             )}
-                                            {geoDepots.map(depot => {
-                                                const isChecked = props.selectedDepots.includes(depot);
+
+                                            {/* INDIVIDUAL DEPOTS */}
+                                            {geoDepots.map((depot: any) => {
+                                                const isChecked =
+                                                    props.selectedDepots.includes(
+                                                        depot.depot_code
+                                                    );
+
                                                 return (
-                                                    <label key={depot} className={`flex items-center gap-1.5 py-1 px-2 rounded transition-colors ${!isGeoSelected ? "opacity-50 cursor-not-allowed" : "cursor-pointer"} ${isChecked ? "bg-primary/10" : "hover:bg-muted/50"}`}>
+                                                    <label
+                                                        key={depot.depot_id}
+                                                        className={`flex items-center gap-1 px-2 py-1 rounded cursor-pointer
+                                                            ${isChecked
+                                                                ? "bg-primary/10"
+                                                                : "hover:bg-muted/50"
+                                                            }`}
+                                                    >
                                                         <Checkbox
                                                             checked={isChecked}
-                                                            disabled={!isGeoSelected}
-                                                            onCheckedChange={() => props.toggleArrayItem("depot", depot)}
-                                                            data-testid={`checkbox-depot-${depot.toLowerCase()}`}
+                                                            disabled={
+                                                                !isGeoSelected ||
+                                                                props.disabled
+                                                            }
+                                                            onCheckedChange={() => {
+                                                                /**
+                                                                 * ✅ Selecting a depot
+                                                                 * keeps geography selected
+                                                                 */
+                                                                if (
+                                                                    !props.selectedGeo.includes(
+                                                                        geoName
+                                                                    )
+                                                                ) {
+                                                                    props.toggleArrayItem(
+                                                                        "geography",
+                                                                        geoName
+                                                                    );
+                                                                }
+
+                                                                props.toggleArrayItem(
+                                                                    "depot",
+                                                                    depot.depot_code
+                                                                );
+                                                            }}
                                                         />
-                                                        <span className="text-xs font-mono">{depot}</span>
+                                                        <span className="text-xs font-mono">
+                                                            {depot.depot_code}
+                                                        </span>
                                                     </label>
                                                 );
                                             })}
@@ -84,6 +251,6 @@ const GeographyDepot = (props: GeographyDepotParams) => {
             </div>
         </CardContent>
     );
-}
+};
 
 export default GeographyDepot;

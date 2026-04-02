@@ -194,10 +194,19 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         } else {
           delete mapping[value];
         }
-        // Clean up depots that are no longer valid for the selected geographies
-        const availableDepots = getAvailableDepotsFromMap(updated);
+
         const currentDepots = (prev.depot as string[]) || [];
-        let cleanedDepots = currentDepots.filter(d => availableDepots.includes(d));
+        let cleanedDepots = currentDepots;
+
+        if (!isAdding) {
+          // When removing a geography, only remove depots that are exclusive to that geography
+          const remainingGeos = updated;
+          const remainingAvailableDepots = getAvailableDepotsFromMap(remainingGeos);
+          const removedGeoDepots = geographyDepotMap[value] || [];
+          cleanedDepots = currentDepots.filter(d =>
+            !removedGeoDepots.includes(d) || remainingAvailableDepots.includes(d)
+          );
+        }
 
         // Auto-select depot if geography has only 1 depot
         if (isAdding) {
@@ -336,7 +345,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const toggleAllClusters = () => {
     setForm(prev => {
       if (!prev) return prev;
-      const allNames = clusters.map(c => c.name);
+      const allNames = clusters.map(c => c.cluster_name);
       const isAllSelected = allNames.every(n => (prev.geography as string[])?.includes(n));
       if (isAllSelected) {
         return { ...prev, geography: [], channelMapping: {}, channel: [] };
@@ -350,11 +359,10 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const toggleAllDepots = () => {
     setForm(prev => {
       if (!prev) return prev;
-      const selectedGeos = (prev.geography as string[]) || [];
-      const availableDepots = getAvailableDepotsFromMap(selectedGeos);
+      const allDepots = clusters.flatMap(c => c.depots?.map(d => d.depot_code) || []);
       const currentDepots = (prev.depot as string[]) || [];
-      const isAllSelected = availableDepots.length > 0 && availableDepots.every(d => currentDepots.includes(d));
-      return { ...prev, depot: isAllSelected ? [] : [...availableDepots] };
+      const isAllSelected = allDepots.length > 0 && allDepots.every(d => currentDepots.includes(d));
+      return { ...prev, depot: isAllSelected ? [] : [...allDepots] };
     });
   };
 
@@ -453,9 +461,9 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const selectedDepots = (form?.depot || []) as string[];
   const selectedChannels = (form?.channel || []) as string[];
   const channelMapping = ((form?.channelMapping as Record<string, string[]>) || {});
-  const allClustersSelected = clusters.every(c => selectedGeo.includes(c.name));
-  const availableDepotsForGeo = getAvailableDepotsFromMap(selectedGeo);
-  const allDepotsSelected = availableDepotsForGeo.length > 0 && availableDepotsForGeo.every(d => selectedDepots.includes(d));
+  const allClustersSelected = clusters.length > 0 && selectedGeo.length === clusters.length && clusters.every(c => selectedGeo.includes(c.cluster_name));
+  const allDepots = clusters.flatMap(c => c.depots?.map(d => d.depot_code) || []);
+  const allDepotsSelected = allDepots.length > 0 && selectedDepots.length === allDepots.length && allDepots.every(d => selectedDepots.includes(d));
   const selectedLeafCount = leafChannels.filter(c => selectedChannels.includes(c.code)).length;
   const computedYear = form ? computeYear(form.cbuCreatedDate) : null;
   const isDraft = entry?.networkStatus === "Draft";
