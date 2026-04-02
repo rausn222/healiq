@@ -1,4 +1,5 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 
 export const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -37,6 +38,11 @@ export async function apiRequest<T>(
   data?: unknown
 ): Promise<T> {
   const token = localStorage.getItem("id_token");
+  const [, navigate] = useLocation();
+  if (!token) {
+    localStorage.removeItem("id_token");
+    navigate("/", { replace: true });
+  }
 
   const res = await fetch(`${API_BASE}${url}`, {
     method,
@@ -55,26 +61,26 @@ type UnauthorizedBehavior = "throw" | "returnNull";
 
 export const createQueryFn =
   <T>({ on401 }: { on401: UnauthorizedBehavior }): QueryFunction<T> =>
-  async ({ queryKey }) => {
-    const token = localStorage.getItem("id_token");
+    async ({ queryKey }) => {
+      const token = localStorage.getItem("id_token");
 
-    const url = "/" + queryKey.join("/");
+      const url = "/" + queryKey.join("/");
 
-    const res = await fetch(`${API_BASE}${url}`, {
-      headers: {
-        ...(token && { Authorization: `Bearer ${token}` }),
-      },
-    });
+      const res = await fetch(`${API_BASE}${url}`, {
+        headers: {
+          ...(token && { Authorization: `Bearer ${token}` }),
+        },
+      });
 
-    if (res.status === 401 && on401 === "returnNull") {
-      return null as T;
-    }
+      if (res.status === 401 && on401 === "returnNull") {
+        return null as T;
+      }
 
-    await throwIfNotOk(res);
-    return await parseResponse(res);
-  };
+      await throwIfNotOk(res);
+      return await parseResponse(res);
+    };
 
-  export const queryClient = new QueryClient({
+export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       queryFn: createQueryFn({ on401: "throw" }),

@@ -18,10 +18,10 @@ export function UnileverHeader() {
 
 
   const handleLogout = () => {
-    // Example cleanup logic
     localStorage.clear();
     sessionStorage.clear();
-    navigate("/");
+    localStorage.removeItem("id_token");
+    navigate("/", { replace: true });
   };
 
 

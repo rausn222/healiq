@@ -36,6 +36,7 @@ export default function Dashboard() {
     setCbuId,
     cbuIdData,
     dashboardMeta,
+    userData,
   } = useNetworkEntries();
 
   // const { lifecycleMap } = useLifecycleData();
@@ -256,10 +257,11 @@ export default function Dashboard() {
                   <NetworkTable
                     page={page}
                     setPage={setPage}
-                    filteredEntries={entries}
+                    paged={entries}
                     onView={handleView}
                     onEdit={handleEdit}
                     dashboardMeta={dashboardMeta}
+                    userData={userData}
                   />
                 )}
               </CardContent>

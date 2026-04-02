@@ -10,7 +10,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Eye, Pencil, ChevronLeft, ChevronRight, User } from "lucide-react";
 import type { NetworkEntry } from "@shared/schema";
-import { useState, useEffect } from "react";
 import type { LifecycleEntry } from "@/controllers/useLifecycleData";
 import { getLifecycleFlagClasses } from "@/controllers/useLifecycleData";
 import {
@@ -24,11 +23,12 @@ import { getNetworkChangeTypeName } from "@/lib/constants";
 interface NetworkTableProps {
   page: any;
   setPage: any;
-  filteredEntries: any;
+  paged: any;
   onView: (entry: NetworkEntry) => void;
   onEdit: (entry: NetworkEntry) => void;
   lifecycleMap?: Record<string, LifecycleEntry>;
   dashboardMeta: any;
+  userData: any;
 }
 
 const getDays = (cbuCreationDate: string | null | undefined): number => {
@@ -99,10 +99,11 @@ function NetworkChangeTypeCell({ code }: { code: string | null | undefined }) {
   );
 }
 
-export function NetworkTable({ page, setPage, filteredEntries, onView, onEdit, lifecycleMap = {}, dashboardMeta }: NetworkTableProps) {
-  
+export function NetworkTable({ page, setPage, paged, onView, onEdit, lifecycleMap = {}, dashboardMeta, userData }: NetworkTableProps) {
+
   const totalPages = Math.max(1, Math.ceil(dashboardMeta.total / PAGE_SIZE));
-  const paged = filteredEntries;
+  console.log(paged, userData);
+
 
   return (
     <TooltipProvider>
@@ -155,7 +156,7 @@ export function NetworkTable({ page, setPage, filteredEntries, onView, onEdit, l
                         {entry.assignedPerson ? (
                           <div className="flex items-center gap-1.5">
                             <div className="w-6 h-6 rounded-full bg-gradient-to-br from-[#1f36c7] to-[#0d8ecf] flex items-center justify-center text-white text-[10px] font-bold shrink-0">
-                              {entry.assignedPerson.split(" ").map((n:any) => n[0]).join("").slice(0, 2)}
+                              {entry.assignedPerson.split(" ").map((n: any) => n[0]).join("").slice(0, 2)}
                             </div>
                             <span className="truncate max-w-[100px]">{entry.assignedPerson}</span>
                           </div>
@@ -169,13 +170,6 @@ export function NetworkTable({ page, setPage, filteredEntries, onView, onEdit, l
                           {entry.networkStatus || "Draft"}
                         </Badge>
                       </TableCell>
-                      {/* <TableCell data-testid={`cell-trigger-${entry.id}`}>
-                      {lifecycle?.colorFlag ? (
-                        <LifecycleFlag lifecycle={lifecycle} />
-                      ) : (
-                        <span className="text-xs text-muted-foreground">—</span>
-                      )}
-                    </TableCell> */}
                       <TableCell className="text-sm text-muted-foreground" data-testid={`text-date-${entry.id}`}>
                         {entry.networkStatus === "Draft" ? (
                           <span>{getDays(entry.cbuCreatedDate)} {getDays(entry.cbuCreatedDate) !== 1 ? "days" : "day"}</span>
@@ -193,14 +187,18 @@ export function NetworkTable({ page, setPage, filteredEntries, onView, onEdit, l
                           >
                             <Eye className="h-4 w-4" />
                           </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => onEdit(entry)}
-                            data-testid={`button-edit-${entry.id}`}
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </Button>
+                          {
+                            entry.assigned_person_email === userData?.data.email && (
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => onEdit(entry)}
+                                data-testid={`button-edit-${entry.id}`}
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </Button>
+                            )
+                          }
                         </div>
                       </TableCell>
                     </TableRow>

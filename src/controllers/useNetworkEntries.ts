@@ -114,6 +114,11 @@ export function useNetworkEntries() {
       queryKey: ["api", "v1", "dashboard", "summary"],
     });
 
+  const { data: userData, isLoading: userDataLoading } =
+    useQuery<any>({
+      queryKey: ["api", "v1", "auth", "me"],
+    });
+
 
   const { data: cbuIdData, isLoading: isCbuIdDataLoading } = useQuery<any>({
     queryKey: [`${API_BASE}/api/v1/cbu-listings/${cbuId}`],
@@ -179,5 +184,6 @@ export function useNetworkEntries() {
     cbuIdData,
     isCbuIdDataLoading,
     dashboardMeta: data?.meta,
+    userData,
   };
 }

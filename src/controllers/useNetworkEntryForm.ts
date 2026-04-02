@@ -439,7 +439,10 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       return res;
     },
     onSuccess: () => {
-      toast({ title: "Entry activated successfully" });
+      queryClient.invalidateQueries({
+        queryKey: ["cbu-listings"],
+      });
+      toast({ title: `${entry?.cbuCode} Entry activated successfully` });
       navigate("/dashboard");
     },
     onError: (err) => {
