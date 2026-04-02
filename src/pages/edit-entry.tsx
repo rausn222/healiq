@@ -102,6 +102,25 @@ export default function EditEntry() {
   const [centralizedGeo, setCentralizedGeo] = useState<string[]>([]);
   const [centralizedDepots, setCentralizedDepots] = useState<string[]>([]);
   const [showSourcingAllDialog, setShowSourcingAllDialog] = useState(false);
+  const [showGeoDepotWarningDialog, setShowGeoDepotWarningDialog] = useState(false);
+  const [distributionTab, setDistributionTab] = useState<"geo-depot" | "geo-channel" | "summary">("geo-depot");
+
+  const handleDistributionTabChange = (nextTab: "geo-depot" | "geo-channel" | "summary") => {
+    if (nextTab === "geo-channel") {
+      const invalidGeo = selectedGeo.find(geo => {
+        const cluster = CLUSTERS.find(c => (c.cluster_name ?? c.name) === geo);
+        const clusterDepots = cluster?.depots?.map((d: any) => d.depot_code) || [];
+        const hasDepotSelected = clusterDepots.some(dep => selectedDepots.includes(dep));
+        return !hasDepotSelected;
+      });
+      if (invalidGeo) {
+        setShowGeoDepotWarningDialog(true);
+        return;
+      }
+    }
+
+    setDistributionTab(nextTab);
+  };
 
   useEffect(() => {
     if (sourcingMode !== "centralized" || selectedGeo.length === 0) return;
@@ -383,7 +402,7 @@ export default function EditEntry() {
             </TabsContent>
 
             <TabsContent value="distribution" className="mt-0">
-              <Tabs defaultValue="geo-depot" className="w-full">
+              <Tabs value={distributionTab} onValueChange={handleDistributionTabChange} className="w-full">
                 <TabsList className="grid w-full grid-cols-3 mb-4">
                   <TabsTrigger value="geo-depot" className="text-xs">
                     <Building2 className="h-3.5 w-3.5 mr-1.5" />
@@ -627,6 +646,7 @@ export default function EditEntry() {
                         const allMatrixChannels = Array.from(new Set(
                           selectedGeo.flatMap(g => (channelMapping[g] || []).filter(c => c !== "MT"))
                         ));
+                        const mtSubCodes = MT_SUB_CHANNELS.map(c => c.code);
                         return selectedGeo.length > 0 && selectedDepots.length > 0 && allMatrixChannels.length > 0 ? (
                           <div className="overflow-x-auto">
                             <table className="w-full text-xs">
@@ -635,7 +655,14 @@ export default function EditEntry() {
                                   <th className="text-left py-2 pr-3 text-muted-foreground font-medium">Geography</th>
                                   <th className="text-left py-2 pr-3 text-muted-foreground font-medium">Depot</th>
                                   {allMatrixChannels.map(ch => (
-                                    <th key={ch} className="text-center py-2 px-2 text-muted-foreground font-medium">{ch}</th>
+                                    <th key={ch} className="text-center py-2 px-2 text-muted-foreground font-medium">
+                                      {mtSubCodes.includes(ch) ? (
+                                        <div className="flex flex-col items-center">
+                                          <div className="bg-[#00b0d7] text-white text-[10px] px-1.5 py-0.5 rounded mb-0.5 font-medium">MT</div>
+                                          <div className="text-xs">{ch}</div>
+                                        </div>
+                                      ) : ch}
+                                    </th>
                                   ))}
                                 </tr>
                               </thead>
@@ -686,6 +713,31 @@ export default function EditEntry() {
           </Tabs>
         </form>
 
+
+        {/* Geo→Depot warning dialog (required before Geo→Channel) */}
+        <Dialog
+          open={showGeoDepotWarningDialog}
+          onOpenChange={(open) => {
+            if (!open) {
+              setDistributionTab("geo-depot");
+            }
+            setShowGeoDepotWarningDialog(open);
+          }}
+        >
+          <DialogContent className="max-w-md" data-testid="dialog-geo-depot-warning">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">Missing depots for selected geography</DialogTitle>
+              <DialogDescription>
+                One or more selected geographies have no selected depots. Please choose depots first on the Geo → Depot tab.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button onClick={() => setShowGeoDepotWarningDialog(false)} data-testid="dialog-geo-depot-warning-close">
+                Close
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         {/* Sourcing Matrix — "all selected" dialog */}
         <Dialog open={showSourcingAllDialog} onOpenChange={setShowSourcingAllDialog}>
