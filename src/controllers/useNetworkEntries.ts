@@ -40,55 +40,83 @@ export function useNetworkEntries() {
   const [page, setPage] = useState(0);
   const pageSize = 10;
 
+  const buildQueryParams = () => {
+    const params = new URLSearchParams();
+
+    params.append("page", String(page + 1));
+    params.append("page_size", String(pageSize));
+
+    if (statusFilter !== "all") {
+      params.append("status", statusFilter);
+    }
+
+    if (bgFilter !== "all") {
+      params.append("bg", bgFilter);
+    }
+
+    return params.toString();
+  };
+
   const { data, isLoading } = useQuery<CbuListingResponse>({
-    queryKey: ["/api/v1/cbu-listings", page, pageSize],
+    queryKey: [
+      "cbu-listings",
+      page,
+      pageSize,
+      statusFilter,
+      bgFilter,
+    ],
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/api/v1/cbu-listings?page=${page + 1}&page_size=${pageSize}`, {
-        headers: {
-          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
-        },
-      });
+      const queryParams = buildQueryParams();
+
+      const res = await fetch(
+        `${API_BASE}/api/v1/cbu-listings?${queryParams}`,
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("id_token")}`,
+          },
+        }
+      );
+
       const json = await res.json();
+
       return {
         ...json,
         data: json.data.map((item: any) => ({
           ...item,
+          id: item.cbu_id,
           cbuCode: item.cbu_code,
           assignedPerson: item.assigned_person,
           bg: item.business_group,
           cbuCreatedDate: item.cbu_created_date,
-          id: item.cbu_id,
           materialDescription: item.material_description,
           typeOfNetwork: item.network_type_code,
           networkStatus: item.status,
-        }))
-      }
-    },
+        })),
+      };
+    }
   });
 
   const entries = data?.data ?? [];
 
-  const { data: statsData, isLoading: statsLoading } = useQuery<StatsResponse>({
-    queryKey: [`${API_BASE}/api/v1/dashboard/stats`],
-    queryFn: async () => {
-      const res = await fetch(`${API_BASE}/api/v1/dashboard/stats`);
-      return await res.json();
-    }
-  });
+  const { data: statsData, isLoading: statsLoading, error } =
+    useQuery<StatsResponse>({
+      queryKey: ["api", "v1", "dashboard", "stats"],
+    });
 
-  const { data: summaryData, isLoading: summaryLoading } = useQuery<any>({
-    queryKey: [`${API_BASE}/api/v1/dashboard/summary`],
-    queryFn: async () => {
-      const res = await fetch(`${API_BASE}/api/v1/dashboard/summary`);
-      return await res.json();
-    }
-  });
+  const { data: summaryData, isLoading: summaryLoading } =
+    useQuery<any>({
+      queryKey: ["api", "v1", "dashboard", "summary"],
+    });
 
 
   const { data: cbuIdData, isLoading: isCbuIdDataLoading } = useQuery<any>({
     queryKey: [`${API_BASE}/api/v1/cbu-listings/${cbuId}`],
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/api/v1/cbu-listings/${cbuId}`);
+      const res = await fetch(`${API_BASE}/api/v1/cbu-listings/${cbuId}`, {
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
+        },
+      });
       const json = await res.json();
       return {
         ...json,
@@ -109,17 +137,6 @@ export function useNetworkEntries() {
     },
   });
 
-  const filteredEntries = entries.filter(entry => {
-    const q = searchQuery.toLowerCase();
-    const matchesSearch = !searchQuery ||
-      (entry.cbuCode?.toLowerCase().includes(q)) ||
-      (entry.materialDescription?.toLowerCase().includes(q)) ||
-      (entry.brand?.toLowerCase().includes(q));
-    const matchesStatus = statusFilter === "all" || entry.networkStatus === statusFilter;
-    const matchesBg = bgFilter === "all" || entry.bg === bgFilter;
-    return matchesSearch && matchesStatus && matchesBg;
-  });
-
   const stats = {
     total: statsData?.data.total_entries ?? 0,
     active: statsData?.data.by_status.find(e => e.status === "Active")?.count ?? 0,
@@ -137,7 +154,6 @@ export function useNetworkEntries() {
     page,
     setPage,
     entries,
-    filteredEntries,
     loadingData,
     stats,
     summary,
@@ -156,5 +172,6 @@ export function useNetworkEntries() {
     setCbuId,
     cbuIdData,
     isCbuIdDataLoading,
+    dashboardMeta: data?.meta,
   };
 }

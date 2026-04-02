@@ -1,55 +1,93 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
 
-async function throwIfResNotOk(res: Response) {
-  if (!res.ok) {
-    const text = (await res.text()) || res.statusText;
-    throw new Error(`${res.status}: ${text}`);
+export const API_BASE = import.meta.env.VITE_API_BASE_URL;
+
+/* ---------------------------------- */
+/* Errors */
+/* ---------------------------------- */
+export class ApiError extends Error {
+  status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
   }
 }
 
-export const API_BASE = import.meta.env.VITE_API_BASE_URL;
-
-export async function apiRequest(
-  method: string,
-  url: string,
-  data?: unknown
-): Promise<any> {
-  const res = await fetch(`${API_BASE}${url}`, {
-    method,
-    headers: data ? { "Content-Type": "application/json" } : {},
-    body: data ? JSON.stringify(data) : undefined,
-  });
-  await throwIfResNotOk(res);
+async function parseResponse(res: Response) {
   const text = await res.text();
-  // 👇 handle empty responses safely
-  return text ? JSON.parse(text) : {};
+  return text ? JSON.parse(text) : null;
 }
 
-type UnauthorizedBehavior = "returnNull" | "throw";
-export const getQueryFn: <T>(options: {
-  on401: UnauthorizedBehavior;
-}) => QueryFunction<T> =
-  ({ on401: unauthorizedBehavior }) =>
-    async ({ queryKey }) => {
-      const res = await fetch(`${API_BASE}${queryKey.join("/")}`, {
-      });
+async function throwIfNotOk(res: Response) {
+  if (res.ok) return;
 
-      if (unauthorizedBehavior === "returnNull" && res.status === 401) {
-        return null;
-      }
+  const body = await res.text();
+  const message = body || res.statusText;
 
-      await throwIfResNotOk(res);
-      return await res.json();
-    };
+  throw new ApiError(res.status, message);
+}
 
-export const queryClient = new QueryClient({
+/* ---------------------------------- */
+/* Base API Request */
+/* ---------------------------------- */
+export async function apiRequest<T>(
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
+  url: string,
+  data?: unknown
+): Promise<T> {
+  const token = localStorage.getItem("id_token");
+
+  const res = await fetch(`${API_BASE}${url}`, {
+    method,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token && { Authorization: `Bearer ${token}` }),
+    },
+    body: data ? JSON.stringify(data) : undefined,
+  });
+
+  await throwIfNotOk(res);
+  return await parseResponse(res);
+}
+
+type UnauthorizedBehavior = "throw" | "returnNull";
+
+export const createQueryFn =
+  <T>({ on401 }: { on401: UnauthorizedBehavior }): QueryFunction<T> =>
+  async ({ queryKey }) => {
+    const token = localStorage.getItem("id_token");
+
+    const url = "/" + queryKey.join("/");
+
+    const res = await fetch(`${API_BASE}${url}`, {
+      headers: {
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
+    });
+
+    if (res.status === 401 && on401 === "returnNull") {
+      return null as T;
+    }
+
+    await throwIfNotOk(res);
+    return await parseResponse(res);
+  };
+
+  export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      queryFn: getQueryFn({ on401: "throw" }),
-      refetchInterval: false,
+      queryFn: createQueryFn({ on401: "throw" }),
+      staleTime: 5 * 60 * 1000, // 5 minutes
       refetchOnWindowFocus: false,
-      staleTime: Infinity,
-      retry: false,
+      retry: (failureCount, error) => {
+        if (error instanceof ApiError) {
+          if (error.status === 401 || error.status === 403) {
+            return false;
+          }
+        }
+        return failureCount < 2;
+      },
     },
     mutations: {
       retry: false,
