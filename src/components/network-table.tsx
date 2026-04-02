@@ -28,7 +28,7 @@ interface NetworkTableProps {
   onView: (entry: NetworkEntry) => void;
   onEdit: (entry: NetworkEntry) => void;
   lifecycleMap?: Record<string, LifecycleEntry>;
-  stats: any;
+  dashboardMeta: any;
 }
 
 const getDays = (cbuCreationDate: string | null | undefined): number => {
@@ -99,9 +99,9 @@ function NetworkChangeTypeCell({ code }: { code: string | null | undefined }) {
   );
 }
 
-export function NetworkTable({ page, setPage, filteredEntries, onView, onEdit, lifecycleMap = {}, stats }: NetworkTableProps) {
+export function NetworkTable({ page, setPage, filteredEntries, onView, onEdit, lifecycleMap = {}, dashboardMeta }: NetworkTableProps) {
   
-  const totalPages = Math.max(1, Math.ceil(stats.total / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(dashboardMeta.total / PAGE_SIZE));
   const paged = filteredEntries;
 
   return (
@@ -132,7 +132,7 @@ export function NetworkTable({ page, setPage, filteredEntries, onView, onEdit, l
                   </TableCell>
                 </TableRow>
               ) : (
-                paged.map((entry, idx) => {
+                paged.map((entry: any, idx: any) => {
                   const lifecycle = lifecycleMap[entry.id];
                   return (
                     <TableRow
@@ -155,7 +155,7 @@ export function NetworkTable({ page, setPage, filteredEntries, onView, onEdit, l
                         {entry.assignedPerson ? (
                           <div className="flex items-center gap-1.5">
                             <div className="w-6 h-6 rounded-full bg-gradient-to-br from-[#1f36c7] to-[#0d8ecf] flex items-center justify-center text-white text-[10px] font-bold shrink-0">
-                              {entry.assignedPerson.split(" ").map(n => n[0]).join("").slice(0, 2)}
+                              {entry.assignedPerson.split(" ").map((n:any) => n[0]).join("").slice(0, 2)}
                             </div>
                             <span className="truncate max-w-[100px]">{entry.assignedPerson}</span>
                           </div>
@@ -213,7 +213,7 @@ export function NetworkTable({ page, setPage, filteredEntries, onView, onEdit, l
         {(
           <div className="flex items-center justify-between gap-2 mt-4 px-1">
             <p className="text-sm text-muted-foreground" data-testid="text-pagination-info">
-              Showing {page * PAGE_SIZE + 1}-{Math.min((page + 1) * PAGE_SIZE, stats.total)} of {stats.total}
+              Showing {page * PAGE_SIZE + 1}-{Math.min((page + 1) * PAGE_SIZE, dashboardMeta.total)} of {dashboardMeta.total}
             </p>
             <div className="flex items-center gap-1">
               <Button

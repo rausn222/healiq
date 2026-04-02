@@ -6,7 +6,11 @@ export const useUserManagementEntries = () => {
     const { data: userData, isLoading: isUserDataLoading } = useQuery<any>({
         queryKey: [`${API_BASE}/api/v1/users`],
         queryFn: async () => {
-            const res = await fetch(`${API_BASE}/api/v1/users`);
+            const res = await fetch(`${API_BASE}/api/v1/users`, {
+                headers: {
+                    "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
+                },
+            });
             return await res.json();
         },
     });
@@ -14,7 +18,11 @@ export const useUserManagementEntries = () => {
     const { data: roleData, isLoading: isRoleDataLoading } = useQuery<any>({
         queryKey: [`${API_BASE}/api/v1/users/roles`],
         queryFn: async () => {
-            const res = await fetch(`${API_BASE}/api/v1/users/roles`);
+            const res = await fetch(`${API_BASE}/api/v1/users/roles`, {
+                headers: {
+                    "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
+                },
+            });
             return await res.json();
         },
     });

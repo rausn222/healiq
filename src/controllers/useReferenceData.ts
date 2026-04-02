@@ -73,7 +73,11 @@ export function useReferenceData() {
   const { data: channelsQuery, isLoading: channelsQueryLoading } = useQuery<any>({
     queryKey: [`${API_BASE}/api/v1/master-data/channels`],
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/api/v1/master-data/channels`);
+      const res = await fetch(`${API_BASE}/api/v1/master-data/channels`, {
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
+        },
+      });
       const json = await res.json();
       return (json.data).map((c: any) => ({
         parentCode: c.parent_id,
@@ -87,7 +91,7 @@ export function useReferenceData() {
     },
     staleTime: Infinity,
   });
-  
+
   // -----------------------
   // CLUSTERS
   // -----------------------
@@ -95,7 +99,11 @@ export function useReferenceData() {
   const { data: clustersQuery, isLoading: clustersQueryLoading } = useQuery<any>({
     queryKey: [`${API_BASE}/api/v1/master-data/clusters`],
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/api/v1/master-data/clusters`);
+      const res = await fetch(`${API_BASE}/api/v1/master-data/clusters`, {
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
+        },
+      });
       const json = await res.json();
       return json.data;
     },
@@ -109,7 +117,11 @@ export function useReferenceData() {
   const { data: depotsQuery, isLoading: depotsQueryLoading } = useQuery<any>({
     queryKey: [`${API_BASE}/api/v1/master-data/depots`],
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/api/v1/master-data/depots`);
+      const res = await fetch(`${API_BASE}/api/v1/master-data/depots`, {
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
+        },
+      });
       const json = await res.json();
       return json.data;
     },
@@ -123,7 +135,11 @@ export function useReferenceData() {
   const { data: networkChangeTypesQuery, isLoading: networkChangeTypesQueryLoading } = useQuery<any>({
     queryKey: [`${API_BASE}/api/v1/master-data/network-types`],
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/api/v1/master-data/network-types`);
+      const res = await fetch(`${API_BASE}/api/v1/master-data/network-types`, {
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
+        },
+      });
       const json = await res.json();
       return json.data;
     },
@@ -137,7 +153,11 @@ export function useReferenceData() {
   const { data: regionsQuery, isLoading: regionsQueryLoading } = useQuery<any>({
     queryKey: [`${API_BASE}/api/v1/master-data/regions`],
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/api/v1/master-data/regions`);
+      const res = await fetch(`${API_BASE}/api/v1/master-data/regions`, {
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
+        },
+      });
       const json = await res.json();
       return (json.data).map((d: any) => ({
         ...d,
@@ -157,7 +177,7 @@ export function useReferenceData() {
   // -----------------------
   // DERIVED: geographyDepotMap
   // -----------------------
-  const geographyDepotMap: GeographyDepotMap = depots.reduce((acc:any, depot:any) => {
+  const geographyDepotMap: GeographyDepotMap = depots.reduce((acc: any, depot: any) => {
     if (!depot.cluster_id) return acc;
 
     if (!acc[depot.cluster_id]) {

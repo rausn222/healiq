@@ -42,7 +42,6 @@ export default function Dashboard() {
     entries,
     page,
     setPage,
-    filteredEntries,
     loadingData,
     stats,
     summary,
@@ -54,15 +53,15 @@ export default function Dashboard() {
     setBgFilter,
     showFilters,
     setShowFilters,
-    cbuId,
     setCbuId,
     cbuIdData,
-    isCbuIdDataLoading,
+    dashboardMeta,
   } = useNetworkEntries();
 
   // const { lifecycleMap } = useLifecycleData();
   const [detailOpen, setDetailOpen] = useState(false);
   const [viewEntry, setViewEntry] = useState<NetworkEntry | null>(null);
+  const [activeTab, setActiveTab] = useState<"summary" | "entries">("summary");
 
   const handleEdit = (entry: NetworkEntry) => {
     navigate(`/edit/${entry.id}`);
@@ -145,13 +144,16 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <Tabs defaultValue="summary" data-testid="dashboard-tabs">
+        <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as "summary" | "entries")}>
           <TabsList className="mb-4">
             <TabsTrigger value="summary" data-testid="tab-summary" className="gap-1.5">
-              <PieChart className="h-3.5 w-3.5" />Summary
+              <PieChart className="h-3.5 w-3.5" />
+              Summary
             </TabsTrigger>
+
             <TabsTrigger value="entries" data-testid="tab-entries" className="gap-1.5">
-              <LayoutList className="h-3.5 w-3.5" />Network
+              <LayoutList className="h-3.5 w-3.5" />
+              Network
             </TabsTrigger>
           </TabsList>
 
@@ -246,6 +248,7 @@ export default function Dashboard() {
                         size="sm"
                         className="mt-5"
                         onClick={() => {
+                          setPage(0);
                           setStatusFilter("all");
                           setBgFilter("all");
                         }}
@@ -267,10 +270,10 @@ export default function Dashboard() {
                   <NetworkTable
                     page={page}
                     setPage={setPage}
-                    filteredEntries={filteredEntries}
+                    filteredEntries={entries}
                     onView={handleView}
                     onEdit={handleEdit}
-                    stats={stats}
+                    dashboardMeta={dashboardMeta}
                   />
                 )}
               </CardContent>

@@ -15,6 +15,12 @@ interface UseNetworkEntryFormOptions {
   clusters?: ClusterDef[];
 }
 
+type TransitionResponse = {
+  success: boolean;
+  message?: string;
+};
+
+
 export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const {
     geographyDepotMap = STATIC_GEOGRAPHY_DEPOT_MAP,
@@ -34,7 +40,11 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const { data: entry, isLoading: isCbuIdDataLoading } = useQuery<NetworkEntry>({
     queryKey: [`${API_BASE}/api/v1/cbu-listings/${id}`],
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/api/v1/cbu-listings/${id}`);
+      const res = await fetch(`${API_BASE}/api/v1/cbu-listings/${id}`, {
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
+        },
+      });
       const cbuIdData = await res.json();
       return {
         ...cbuIdData.data,
@@ -86,7 +96,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   useEffect(() => {
     if (entry && !form) {
       const autoChangeDate = (!entry.networkChangeDate && entry.cbuCreatedDate)
-        ? addDays(entry.cbuCreatedDate, 15)
+        ? addDays(entry.cbuCreatedDate, 16)
         : entry.networkChangeDate;
       setForm({
         cbuCreatedDate: entry.cbuCreatedDate,
@@ -410,20 +420,34 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     }
   };
 
-  const transitionMutation = useMutation({
-    mutationFn: async (data: { form: InsertNetworkEntry; entryId: string }) => {
-      const res = await apiRequest("PATCH", `/api/v1/cbu-listings/${data.entryId}`, data.form);
+  const transitionMutation = useMutation<
+    TransitionResponse,
+    Error,
+    { form: InsertNetworkEntry; entryId: string }
+  >({
+    mutationFn: async (data) => {
+      const res = await apiRequest<TransitionResponse>(
+        "PATCH",
+        `/api/v1/cbu-listings/${data.entryId}`,
+        data.form
+      );
+
       if (!res.success) {
-        throw new Error("Failed to update entry");
+        throw new Error(res.message ?? "Failed to update entry");
       }
+
       return res;
     },
     onSuccess: () => {
       toast({ title: "Entry activated successfully" });
       navigate("/dashboard");
     },
-    onError: (err: Error) => {
-      toast({ title: "Activation Failed", description: err.message, variant: "destructive" });
+    onError: (err) => {
+      toast({
+        title: "Activation Failed",
+        description: err.message,
+        variant: "destructive",
+      });
     },
   });
 
