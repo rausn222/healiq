@@ -3,11 +3,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import { useLocation } from "wouter";
+import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuItem } from "@radix-ui/react-dropdown-menu";
 
 export function UnileverHeader() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [location, navigate] = useLocation();
+  const { userData } = useNetworkEntries();
 
   const navItems: { label: string; path: string }[] = [
     { label: "Dashboard", path: "/dashboard" },
@@ -92,10 +94,10 @@ export function UnileverHeader() {
                 >
                   <div className="flex flex-col text-left leading-tight">
                     <span className="text-xs font-medium text-white" data-testid="text-username">
-                      Raushan Kumar
+                      {userData?.data?.full_name}
                     </span>
                     <span className="text-[10px] text-white/80" data-testid="text-useremail">
-                      raushan.kumar2@unilever.com
+                      {userData?.data?.email}
                     </span>
                   </div>
                   <User className="h-4 w-4 shrink-0" />
