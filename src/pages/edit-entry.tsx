@@ -17,7 +17,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { ArrowLeft, Loader2, Save, Package, MapPin, Ruler, Info, Lock, Check, Globe, Building2, Radio, AlertTriangle, IndianRupee } from "lucide-react";
 import GeographyDepot from "@/components/ui/geography_depot";
 import PricingData from "@/components/ui/pricing_tab";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import SourcingMatrix from "@/components/ui/sourcing_matrix";
 
 function getStatusVariant(status: string | null): "default" | "secondary" | "destructive" | "outline" {
@@ -44,13 +44,14 @@ export default function EditEntry() {
   } = useReferenceData();
 
   // Use API data if available, fallback to static
-  const hasApiData = apiClusters.length < 0;
-  const CLUSTERS = hasApiData ? apiClusters.map((c: any) => ({
-    name: c.cluster_name,
-    region: c.region as "South" | "West" | "North" | "East",
-    depotCount: c.depot_count || 0,
-    stateIds: c.stateIds || [],
-  })) : STATIC_CLUSTERS;
+  const hasApiData = apiClusters.length > 0;
+  const CLUSTERS = hasApiData ? apiClusters : STATIC_CLUSTERS.map(c => ({
+    cluster_name: c.name,
+    region: c.region,
+    depotCount: c.depotCount,
+    stateIds: c.stateIds,
+    depots: (STATIC_GEOGRAPHY_DEPOT_MAP[c.name] || []).map(code => ({ depot_code: code })),
+  }));
   const GEOGRAPHY_DEPOT_MAP = Object.keys(apiGeographyDepotMap).length < 0 ? apiGeographyDepotMap : STATIC_GEOGRAPHY_DEPOT_MAP;
 
   // Use API channel data if available, fallback to static
@@ -59,13 +60,22 @@ export default function EditEntry() {
   const LEAF_CHANNELS: ChannelDef[] = apiLeafChannels.length > 0 ? apiLeafChannels : [...TOP_CHANNELS, ...MT_SUB_CHANNELS];
 
   // Helper to get available depots using the current map
-  const getAvailableDepots = (selectedGeographies: string[]): string[] => {
-    if (selectedGeographies.length === 0) return [];
+  const getAvailableDepots = (
+    selectedGeographies: string[],
+    clusters: any[]
+  ): string[] => {
+    if (!selectedGeographies.length || !clusters?.length) return [];
+
     const depotSet = new Set<string>();
-    selectedGeographies.forEach(geo => {
-      const depots = GEOGRAPHY_DEPOT_MAP[geo] || [];
-      depots.forEach(d => depotSet.add(d));
+
+    clusters.forEach(cluster => {
+      if (selectedGeographies.includes(cluster.cluster_name)) {
+        cluster.depots?.forEach((depot: any) => {
+          depotSet.add(depot.depot_code);
+        });
+      }
     });
+
     return Array.from(depotSet).sort();
   };
 
@@ -92,6 +102,13 @@ export default function EditEntry() {
   const [centralizedGeo, setCentralizedGeo] = useState<string[]>([]);
   const [centralizedDepots, setCentralizedDepots] = useState<string[]>([]);
   const [showSourcingAllDialog, setShowSourcingAllDialog] = useState(false);
+
+  useEffect(() => {
+    if (sourcingMode !== "centralized" || selectedGeo.length === 0) return;
+    const allGeosSelected = selectedGeo.every(g => centralizedGeo.includes(g));
+    const allDepotsSelected = selectedDepots.length > 0 && selectedDepots.every(d => centralizedDepots.includes(d));
+    if (allGeosSelected && allDepotsSelected) setShowSourcingAllDialog(true);
+  }, [centralizedGeo, centralizedDepots, sourcingMode, selectedGeo, selectedDepots]);
 
   const toggleCentralizedGeo = (geoName: string) => {
     setCentralizedGeo(prev => {
@@ -237,7 +254,7 @@ export default function EditEntry() {
                     <h3 className="text-sm font-semibold text-[#0d8ecf] dark:text-[#4db8e8]">Dates & Timeline</h3>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <ReadOnlyField label="CBU Created Date" value={form.cbuCreatedDate} testId="input-cbu-created-date" />
+                    <ReadOnlyField label="CBU Created Date" value={formatDateDisplay(form.cbuCreatedDate)} testId="input-cbu-created-date" />
                     <ReadOnlyField label="Year (auto-calculated)" value={computedYear != null ? String(computedYear) : null} testId="input-year" />
                     <ReadOnlyField label="Network Status (calculated)" value={form.networkStatus} testId="input-network-status" />
                     <FormField label="Assigned Person">
@@ -390,7 +407,7 @@ export default function EditEntry() {
                           <Globe className="h-4 w-4 text-primary" />
                           <h3 className="text-sm font-semibold">Geography & Depots</h3>
                           <Badge variant="secondary" className="text-[10px]">{selectedGeo.length}/{CLUSTERS.length} geo</Badge>
-                          <Badge variant="outline" className="text-[10px]">{selectedDepots.length}/{getAvailableDepots(selectedGeo).length || 0} depots</Badge>
+                          <Badge variant="outline" className="text-[10px]">{selectedDepots.length}/{getAvailableDepots(selectedGeo, CLUSTERS).length || 0} depots</Badge>
                         </div>
                         <div className="flex items-center gap-4">
                           <label className="flex items-center gap-2 cursor-pointer" data-testid="toggle-all-clusters">
@@ -411,7 +428,7 @@ export default function EditEntry() {
                         </div>
                       </div>
                     </CardHeader>
-                    <GeographyDepot selectedGeo={selectedGeo} selectedDepots={selectedDepots} toggleArrayItem={toggleArrayItem} />
+                    <GeographyDepot selectedGeo={selectedGeo} selectedDepots={selectedDepots} toggleArrayItem={toggleArrayItem} disabled={entry.networkStatus === "Active"} />
                   </Card>
                 </TabsContent>
 
@@ -624,7 +641,8 @@ export default function EditEntry() {
                               </thead>
                               <tbody>
                                 {selectedGeo.map((geo, geoIdx) => {
-                                  const allowedDepots = GEOGRAPHY_DEPOT_MAP[geo] || [];
+                                  const cluster = CLUSTERS.find(c => c.cluster_name === geo);
+                                  const allowedDepots = cluster?.depots?.map(d => d.depot_code) || [];
                                   const matchedDepots = allowedDepots.filter(depot =>
                                     selectedDepots.includes(depot)
                                   );
@@ -667,6 +685,43 @@ export default function EditEntry() {
             </TabsContent>
           </Tabs>
         </form>
+
+
+        {/* Sourcing Matrix — "all selected" dialog */}
+        <Dialog open={showSourcingAllDialog} onOpenChange={setShowSourcingAllDialog}>
+          <DialogContent className="max-w-md" data-testid="dialog-sourcing-all">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5 text-amber-500" />
+                Switch to Decentralized?
+              </DialogTitle>
+              <DialogDescription>
+                You've selected all geographies and depots in Centralized mode — this is equivalent to Decentralized sourcing. Would you like to switch the toggle to Decentralized instead?
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter className="gap-2 sm:gap-0">
+              <Button
+                variant="outline"
+                data-testid="sourcing-all-keep-centralized"
+                onClick={() => {
+                  setShowSourcingAllDialog(false);
+                  setActiveTab("sourcing");
+                }}
+              >
+                No, keep selecting
+              </Button>
+              <Button
+                data-testid="sourcing-all-switch-decentralized"
+                onClick={() => {
+                  handleSourcingModeChange("decentralized");
+                  setShowSourcingAllDialog(false);
+                }}
+              >
+                Yes, switch to Decentralized
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
           <DialogContent className="max-w-lg" data-testid="dialog-confirm-submit">

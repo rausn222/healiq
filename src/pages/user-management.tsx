@@ -40,10 +40,12 @@ import {
   Minus,
   Pencil,
   ShieldCheck,
+  LoaderCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
+import { BG_FLOW } from "@shared/schema";
 
 /* ── Department definitions ────────────────────────────────────── */
 
@@ -74,7 +76,7 @@ function availableDepts(role: string): string[] {
 const ROLES = [
   "Admin",
   "Network Planner",
-  "Paid Bible Owner",
+  "Paid Bible",
   "Approver",
   "Viewer",
 ] as const;
@@ -101,7 +103,7 @@ const ROLE_CONFIG: Record<Role, RoleConfig> = {
     bg: "bg-[#0d8ecf]/10",
     description: "Create and manage network entries, trigger transitions",
   },
-  "Paid Bible Owner": {
+  "Paid Bible": {
     label: "Paid Bible Owner",
     color: "text-purple-700",
     bg: "bg-purple-50",
@@ -364,7 +366,7 @@ function UserDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="um-dept">Department</Label>
+            <Label htmlFor="um-dept">BG</Label>
             <Select
               value={form.department}
               onValueChange={(v) => setForm((p) => ({ ...p, department: v }))}
@@ -373,18 +375,11 @@ function UserDialog({
                 <SelectValue placeholder="Select department" />
               </SelectTrigger>
               <SelectContent>
-                {availableDepts(form.role).map((d) => (
-                  <SelectItem key={d} value={d} data-testid={`option-dept-${d}`}>
-                    {d}
-                  </SelectItem>
+                {BG_FLOW.map(s => (
+                  <SelectItem key={s} value={s}>{s}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            {form.role && availableDepts(form.role).length < DEPARTMENTS.length && (
-              <p className="text-xs text-muted-foreground">
-                Only departments available to the selected role are shown.
-              </p>
-            )}
           </div>
         </div>
 
@@ -481,9 +476,28 @@ export function UserManagementContent() {
   const [showDialog, setShowDialog] = useState<"add" | "edit" | null>(null);
   const [editTarget, setEditTarget] = useState<AppUser | null>(null);
 
+  const { userDataFinal, editUserMutation, addUserMutation, loading } = useUserManagementEntries();
+  const uniqueRoleCount = new Set(
+    userDataFinal.flatMap(user => user.roles.map(role => role.role_name))
+  ).size;
+
+
+  const finalUsers = useMemo(() => {
+    return userDataFinal.map((u) => ({
+      id: String(u.user_id),
+      name: u.full_name || u.azure_oid || "Unknown User",
+      email: u.email ?? "—",
+      role: u.effective_role || u.roles?.[0]?.role_name || "Viewer",
+      department: u.bg ?? "—",
+      isActive: Boolean(u.is_active),
+      createdAt: u.created_at,
+    }));
+  }, [userDataFinal]);
+
+
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
-    return users.filter((u) => {
+    return finalUsers.filter((u) => {
       const matchSearch =
         !q ||
         u.name.toLowerCase().includes(q) ||
@@ -495,7 +509,7 @@ export function UserManagementContent() {
         (statusFilter === "Active" ? u.isActive : !u.isActive);
       return matchSearch && matchRole && matchStatus;
     });
-  }, [users, search, roleFilter, statusFilter]);
+  }, [users, search, roleFilter, statusFilter, finalUsers]);
 
   const stats = useMemo(() => {
     const active = users.filter((u) => u.isActive).length;
@@ -521,6 +535,32 @@ export function UserManagementContent() {
   };
 
   const handleAdd = (form: UserFormState) => {
+
+
+    addUserMutation.mutate(
+      {
+        data: {
+          full_name: form.name,
+          email: form.email,
+          role_name: form.role,
+          bg: form.department,
+          azure_oid: "13213",
+        },
+      },
+      {
+        onSuccess: () => {
+          toast({ title: "User created", description: `${form.name}'s details have been added.` });
+          setEditTarget(null);
+          setShowDialog(null);
+        },
+        onError: (error) => {
+          toast({ title: "Error", description: error.message, variant: "destructive" });
+        },
+      }
+    );
+
+
+
     const newUser: AppUser = {
       id: String(Date.now()),
       name: form.name.trim(),
@@ -536,15 +576,27 @@ export function UserManagementContent() {
 
   const handleEdit = (form: UserFormState) => {
     if (!editTarget) return;
-    setUsers((prev) =>
-      prev.map((u) =>
-        u.id === editTarget.id
-          ? { ...u, name: form.name, email: form.email, role: form.role as Role, department: form.department }
-          : u
-      )
+    editUserMutation.mutate(
+      {
+        userId: editTarget.id,
+        data: {
+          full_name: form.name,
+          email: form.email,
+          role: form.role,
+          bg: form.department,
+        },
+      },
+      {
+        onSuccess: () => {
+          toast({ title: "User updated", description: `${form.name}'s details have been updated.` });
+          setEditTarget(null);
+          setShowDialog(null);
+        },
+        onError: (error) => {
+          toast({ title: "Error", description: error.message, variant: "destructive" });
+        },
+      }
     );
-    toast({ title: "User updated", description: `${form.name}'s details have been updated.` });
-    setEditTarget(null);
   };
 
   const openEdit = (user: AppUser) => {
@@ -552,10 +604,17 @@ export function UserManagementContent() {
     setShowDialog("edit");
   };
 
-  const { userDataFinal, isUserDataLoading } = useUserManagementEntries();
-  const uniqueRoleCount = new Set(
-    userDataFinal.flatMap(user => user.roles.map(role => role.role_name))
-  ).size;
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <main className="max-w-[1200px] mx-auto px-6 py-8">
+          <div className="flex items-center justify-center h-screen">
+            <LoaderCircle className="animate-spin w-10 h-10 text-blue-500" />
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">
@@ -655,7 +714,7 @@ export function UserManagementContent() {
             <div className="relative flex-1 min-w-[200px] max-w-sm">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search name, email, department…"
+                placeholder="Search name, email, BG…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="pl-8 h-9"
@@ -673,7 +732,7 @@ export function UserManagementContent() {
               </SelectContent>
             </Select>
             <span className="text-sm text-muted-foreground ml-auto" data-testid="text-user-count">
-              {filtered.length} of {users.length} users
+              {filtered.length} of {finalUsers.length} users
             </span>
           </div>
 
@@ -684,7 +743,7 @@ export function UserManagementContent() {
                 <TableRow className="bg-muted/40">
                   <TableHead className="w-[260px]">User</TableHead>
                   <TableHead>Role</TableHead>
-                  <TableHead>Department</TableHead>
+                  <TableHead>BG</TableHead>
                   <TableHead>Added</TableHead>
                   <TableHead className="text-center">Status</TableHead>
                   <TableHead className="text-right">Actions</TableHead>

@@ -10,10 +10,31 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Download, Filter, Search, X, BarChart3, LayoutList, PieChart } from "lucide-react";
-import { STATUS_FLOW, BG_FLOW, type NetworkEntry } from "@shared/schema";
+import { Download, Filter, Search, X, BarChart3, LayoutList, PieChart, LoaderCircle } from "lucide-react";
+import { STATUS_FLOW, BG_FLOW, type NetworkEntry, pipelineKeyMap } from "@shared/schema";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+
+type BgApiInput = {
+  business_group: string;
+  draft: number;
+  active: number;
+  price_circular_updated: number;
+  production_started: number;
+  ftr_approved: number;
+  stock_movement_initiated: number;
+  nw_complete: number;
+  total: number;
+};
+
+type StatusMeta = {
+  bar: string;
+  dot: string;
+  card: string;
+  label: string;
+  text: string;
+};
+
 
 export default function Dashboard() {
   const [, navigate] = useLocation();
@@ -22,8 +43,9 @@ export default function Dashboard() {
     page,
     setPage,
     filteredEntries,
-    isLoading,
+    loadingData,
     stats,
+    summary,
     searchQuery,
     setSearchQuery,
     statusFilter,
@@ -84,6 +106,19 @@ export default function Dashboard() {
     setDetailOpen(true);
   };
 
+  if (loadingData) {
+    return (
+      <div className="min-h-screen bg-background">
+        <UnileverHeader />
+        <main className="max-w-[1200px] mx-auto px-6 py-8">
+          <div className="flex items-center justify-center h-screen">
+            <LoaderCircle className="animate-spin w-10 h-10 text-blue-500" />
+          </div>
+        </main>
+      </div>
+    );
+  }
+
 
   return (
     <div className="min-h-screen bg-background">
@@ -121,7 +156,7 @@ export default function Dashboard() {
           </TabsList>
 
           <TabsContent value="entries" className="mt-0 space-y-6">
-            {isLoading ? (
+            {loadingData ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {[1, 2, 3, 4].map(i => (
                   <Card key={i}>
@@ -222,7 +257,7 @@ export default function Dashboard() {
                   </div>
                 )}
 
-                {isLoading ? (
+                {loadingData ? (
                   <div className="space-y-2">
                     {[1, 2, 3, 4, 5].map(i => (
                       <Skeleton key={i} className="h-12 w-full" />
@@ -244,37 +279,41 @@ export default function Dashboard() {
 
           <TabsContent value="summary" className="mt-0">
             {(() => {
-              const total = entries.length;
+              const total = summary?.summaryData?.status_pipeline.total_entries;
 
               /* status metadata */
               type StatusMeta = { bar: string; dot: string; card: string; label: string; text: string };
               const STATUS_META: Record<string, StatusMeta> = {
-                "Draft":                       { bar: "bg-slate-400",   dot: "bg-slate-400",   card: "border-l-slate-400   bg-slate-50/60",   label: "Draft",          text: "text-slate-700" },
-                "Active":                      { bar: "bg-green-500",   dot: "bg-green-500",   card: "border-l-green-500   bg-green-50/60",   label: "Active",         text: "text-green-700" },
-                "Pricing Updated":             { bar: "bg-blue-500",    dot: "bg-blue-500",    card: "border-l-blue-500    bg-blue-50/60",    label: "Pricing Updated",text: "text-blue-700" },
-                "Production Started":          { bar: "bg-amber-500",   dot: "bg-amber-500",   card: "border-l-amber-500   bg-amber-50/60",   label: "Prod. Started",  text: "text-amber-700" },
-                "FTR Approved":                { bar: "bg-cyan-500",    dot: "bg-cyan-500",    card: "border-l-cyan-500    bg-cyan-50/60",    label: "FTR Approved",   text: "text-cyan-700" },
-                "Stock Movement Initiated":    { bar: "bg-violet-500",  dot: "bg-violet-500",  card: "border-l-violet-500  bg-violet-50/60",  label: "Stock Mvmt.",    text: "text-violet-700" },
-                "Network transition complete": { bar: "bg-emerald-500", dot: "bg-emerald-500", card: "border-l-emerald-500 bg-emerald-50/60", label: "NW Complete",    text: "text-emerald-700" },
+                "Draft": { bar: "bg-slate-400", dot: "bg-slate-400", card: "border-l-slate-400   bg-slate-50/60", label: "Draft", text: "text-slate-700" },
+                "Active": { bar: "bg-green-500", dot: "bg-green-500", card: "border-l-green-500   bg-green-50/60", label: "Active", text: "text-green-700" },
+                "Pricing Updated": { bar: "bg-blue-500", dot: "bg-blue-500", card: "border-l-blue-500    bg-blue-50/60", label: "Pricing Updated", text: "text-blue-700" },
+                "Production Started": { bar: "bg-amber-500", dot: "bg-amber-500", card: "border-l-amber-500   bg-amber-50/60", label: "Prod. Started", text: "text-amber-700" },
+                "FTR Approved": { bar: "bg-cyan-500", dot: "bg-cyan-500", card: "border-l-cyan-500    bg-cyan-50/60", label: "FTR Approved", text: "text-cyan-700" },
+                "Stock Movement Initiated": { bar: "bg-violet-500", dot: "bg-violet-500", card: "border-l-violet-500  bg-violet-50/60", label: "Stock Mvmt.", text: "text-violet-700" },
+                "Network transition complete": { bar: "bg-emerald-500", dot: "bg-emerald-500", card: "border-l-emerald-500 bg-emerald-50/60", label: "NW Complete", text: "text-emerald-700" },
               };
               const DEFAULT_META: StatusMeta = { bar: "bg-muted", dot: "bg-muted", card: "border-l-border bg-muted/20", label: "—", text: "text-muted-foreground" };
 
-              const byStatus = STATUS_FLOW.map(s => ({
-                status: s,
-                count: entries.filter(e => e.networkStatus === s).length,
-                meta: STATUS_META[s] ?? DEFAULT_META,
+              const byStatus = STATUS_FLOW.map((label) => ({
+                status: label,
+                meta: STATUS_META[label] ?? DEFAULT_META,
+                count: summary?.summaryData?.status_pipeline?.[
+                  pipelineKeyMap[label]
+                ] ?? 0,
               }));
 
-              const active    = entries.filter(e => e.networkStatus === "Active").length;
-              const complete  = entries.filter(e => e.networkStatus === "Network transition complete").length;
-              const inPipeline = total - (byStatus[0].count) - complete; /* everything between Draft and Complete */
+              const active = summary.summaryData?.status_pipeline.active;
+              const complete = summary.summaryData?.status_pipeline.nw_complete;
+              const inPipeline = summary.summaryData?.status_pipeline.total_entries - complete; /* everything between Draft and Complete */
 
               /* pending by assignee — all statuses except "Network transition complete" */
+
+              const pendingAssigneeData = summary.summaryData?.pending_by_assignee ?? [];
               const pendingEntries = entries.filter(e => e.networkStatus !== "Network transition complete");
-              const assigneeKeys = Array.from(new Set(pendingEntries.map(e => e.assignedPerson ?? "Unassigned"))).sort();
+              const assigneeKeys = Array.from(new Set(summary.summaryData?.pending_by_assignee?.map(e => e.assigned_person_name ?? "Unassigned"))).sort();
               const byAssignee = assigneeKeys
                 .map(person => {
-                  const rows = pendingEntries.filter(e => (e.assignedPerson ?? "Unassigned") === person);
+                  const rows = summary.summaryData?.pending_by_assignee?.filter(e => (e.assigned_person_name ?? "Unassigned") === person);
                   return {
                     person,
                     pending: rows.length,
@@ -286,42 +325,62 @@ export default function Dashboard() {
                   };
                 })
                 .sort((a, b) => b.pending - a.pending);
-              const maxPending = byAssignee[0]?.pending ?? 1;
-
+              const maxPending = pendingAssigneeData[0]?.pending ?? 1;
               /* ageing helpers */
               const todayMs = Date.now();
               const ageInDays = (d: string | null | undefined) =>
                 d ? Math.floor((todayMs - new Date(d + "T00:00:00").getTime()) / 86_400_000) : 0;
 
-              /* pending entries broken down by their current status, with ageing stats */
               const pendingByStatus = STATUS_FLOW.filter(s => s !== "Network transition complete").map(s => {
                 const rows = pendingEntries.filter(e => e.networkStatus === s);
                 const ages = rows.map(e => ageInDays(e.cbuCreatedDate));
                 const avgAge = ages.length ? Math.round(ages.reduce((a, b) => a + b, 0) / ages.length) : 0;
+                const pipelineValue = summary.summaryData?.status_pipeline?.[pipelineKeyMap[s]] ?? 0;
                 return {
                   status: s,
                   meta: STATUS_META[s] ?? DEFAULT_META,
-                  count: rows.length,
+                  count: pipelineValue,
                   avgAge,
-                  gt7:  ages.filter(a => a > 7  && a <= 30).length,
+                  gt7: ages.filter(a => a > 7 && a <= 30).length,
                   gt30: ages.filter(a => a > 30 && a <= 90).length,
                   gt90: ages.filter(a => a > 90).length,
                 };
-              }).filter(r => r.count > 0);
+              });
+
+
+              function getTotalPendingCount(
+                pendingByStatus: { count: number }[]
+              ): number {
+                return pendingByStatus.reduce(
+                  (total, item) => total + item.count,
+                  0
+                )
+              };
+
+              const totalPendingCount = getTotalPendingCount(pendingByStatus);
 
               const bgKeys = Array.from(new Set(entries.map(e => e.bg ?? "—"))).sort();
-              const byBG = bgKeys.map(bg => {
-                const rows = entries.filter(e => (e.bg ?? "—") === bg);
-                return {
-                  bg,
-                  total: rows.length,
-                  statusCounts: STATUS_FLOW.map(s => ({
-                    status: s,
-                    count: rows.filter(e => e.networkStatus === s).length,
-                    meta: STATUS_META[s] ?? DEFAULT_META,
+
+              function mapBgApiArrayToUi(
+                input: BgApiInput[],
+                STATUS_FLOW: string[],
+                STATUS_META: Record<string, StatusMeta>
+              ) {
+                return input.map(row => ({
+                  bg: row.business_group,
+                  total: row.total,
+                  statusCounts: STATUS_FLOW.map(status => ({
+                    status,
+                    count: row[pipelineKeyMap[status]] ?? 0,
+                    meta: STATUS_META[status],
                   })),
-                };
-              });
+                }));
+              }
+              const byBG = mapBgApiArrayToUi(
+                summary.summaryData?.by_business_group ?? [],
+                STATUS_FLOW,
+                STATUS_META
+              );
 
               return (
                 <div className="space-y-5">
@@ -329,10 +388,10 @@ export default function Dashboard() {
                   {/* ── Metric strip ── */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     {[
-                      { label: "Total Entries",  value: total,       accent: "from-[#1f36c7] to-[#0d8ecf]", testId: "summary-total" },
-                      { label: "Draft",          value: byStatus[0].count, accent: "from-slate-500 to-slate-400",  testId: "summary-draft" },
-                      { label: "Active",         value: active,      accent: "from-green-600 to-green-400",  testId: "summary-active" },
-                      { label: "NW Complete",    value: complete,    accent: "from-emerald-600 to-emerald-400", testId: "summary-complete" },
+                      { label: "Total Entries", value: summary.summaryData?.status_pipeline.total_entries, accent: "from-[#1f36c7] to-[#0d8ecf]", testId: "summary-total" },
+                      { label: "Draft", value: summary.summaryData?.status_pipeline.draft, accent: "from-slate-500 to-slate-400", testId: "summary-draft" },
+                      { label: "Active", value: summary.summaryData?.status_pipeline.active, accent: "from-green-600 to-green-400", testId: "summary-active" },
+                      { label: "NW Complete", value: summary.summaryData?.status_pipeline.nw_complete, accent: "from-emerald-600 to-emerald-400", testId: "summary-complete" },
                     ].map(m => (
                       <div key={m.label} className={`bg-gradient-to-br ${m.accent} rounded-xl p-4 text-white shadow-sm`} data-testid={m.testId}>
                         <p className="text-xs font-medium opacity-75 mb-1">{m.label}</p>
@@ -378,97 +437,97 @@ export default function Dashboard() {
                   {/* ── Pending by Status + Assignee (side by side) ── */}
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
 
-                  {/* Pending by Status (ageing table) */}
-                  <Card>
-                    <CardContent className="p-0">
-                      <div className="flex items-center justify-between px-5 pt-4 pb-3">
-                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Pending by Status</p>
-                        <Badge variant="secondary" className="text-[10px]">{pendingEntries.length} pending</Badge>
-                      </div>
-                      {pendingByStatus.length === 0 ? (
-                        <p className="text-xs text-muted-foreground italic px-5 pb-4">No pending entries</p>
-                      ) : (
-                        <div className="overflow-x-auto">
-                          <table className="w-full text-xs">
-                            <thead>
-                              <tr className="border-y border-border/60 bg-muted/40">
-                                <th className="text-left font-semibold text-muted-foreground px-5 py-2 w-40">Status</th>
-                                <th className="text-right font-semibold text-muted-foreground px-3 py-2">Items</th>
-                                <th className="text-right font-semibold text-muted-foreground px-3 py-2">Avg Age</th>
-                                <th className="text-right font-semibold text-muted-foreground px-3 py-2 text-amber-600">7–30 days</th>
-                                <th className="text-right font-semibold text-muted-foreground px-3 py-2 text-orange-600">1–3 months</th>
-                                <th className="text-right font-semibold text-muted-foreground px-5 py-2 text-red-600">&gt; 3 months</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {pendingByStatus.map((r, i) => (
-                                <tr key={r.status}
-                                  data-testid={`summary-pending-status-${r.status}`}
-                                  className={`border-b border-border/40 last:border-0 ${i % 2 === 1 ? "bg-muted/20" : ""}`}>
-                                  <td className="px-5 py-2.5">
-                                    <div className="flex items-center gap-2">
-                                      <span className={`h-2 w-2 rounded-full shrink-0 ${r.meta.dot}`} />
-                                      <span className={`font-medium ${r.meta.text}`} title={r.status}>{r.meta.label}</span>
-                                    </div>
-                                  </td>
-                                  <td className="px-3 py-2.5 text-right font-bold tabular-nums">{r.count}</td>
-                                  <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">
-                                    {r.avgAge}d
-                                  </td>
-                                  <td className="px-3 py-2.5 text-right tabular-nums">
-                                    {r.gt7 > 0
-                                      ? <span className="font-semibold text-amber-600">{r.gt7}</span>
-                                      : <span className="text-muted-foreground/40">—</span>}
-                                  </td>
-                                  <td className="px-3 py-2.5 text-right tabular-nums">
-                                    {r.gt30 > 0
-                                      ? <span className="font-semibold text-orange-600">{r.gt30}</span>
-                                      : <span className="text-muted-foreground/40">—</span>}
-                                  </td>
-                                  <td className="px-5 py-2.5 text-right tabular-nums">
-                                    {r.gt90 > 0
-                                      ? <span className="font-bold text-red-600">{r.gt90}</span>
-                                      : <span className="text-muted-foreground/40">—</span>}
-                                  </td>
+                    {/* Pending by Status (ageing table) */}
+                    <Card>
+                      <CardContent className="p-0 min-h-[400px]">
+                        <div className="flex items-center justify-between px-5 pt-4 pb-3">
+                          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Pending by Status</p>
+                          <Badge variant="secondary" className="text-[10px]">{totalPendingCount} pending</Badge>
+                        </div>
+                        {pendingByStatus.length === 0 ? (
+                          <p className="text-xs text-muted-foreground italic px-5 pb-4">No pending entries</p>
+                        ) : (
+                          <div className="overflow-x-auto">
+                            <table className="w-full text-xs">
+                              <thead>
+                                <tr className="border-y border-border/60 bg-muted/40">
+                                  <th className="text-left font-semibold text-muted-foreground px-5 py-2 w-40">Status</th>
+                                  <th className="text-right font-semibold text-muted-foreground px-3 py-2">Items</th>
+                                  <th className="text-right font-semibold text-muted-foreground px-3 py-2">Avg Age</th>
+                                  <th className="text-right font-semibold text-muted-foreground px-3 py-2 text-amber-600">7–30 days</th>
+                                  <th className="text-right font-semibold text-muted-foreground px-3 py-2 text-orange-600">1–3 months</th>
+                                  <th className="text-right font-semibold text-muted-foreground px-5 py-2 text-red-600">&gt; 3 months</th>
                                 </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
+                              </thead>
+                              <tbody>
+                                {pendingByStatus.map((r, i) => (
+                                  <tr key={r.status}
+                                    data-testid={`summary-pending-status-${r.status}`}
+                                    className={`border-b border-border/40 last:border-0 ${i % 2 === 1 ? "bg-muted/20" : ""}`}>
+                                    <td className="px-5 py-2.5">
+                                      <div className="flex items-center gap-2">
+                                        <span className={`h-2 w-2 rounded-full shrink-0 ${r.meta.dot}`} />
+                                        <span className={`font-medium ${r.meta.text}`} title={r.status}>{r.meta.label}</span>
+                                      </div>
+                                    </td>
+                                    <td className="px-3 py-2.5 text-right font-bold tabular-nums">{r.count}</td>
+                                    <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">
+                                      {r.avgAge}d
+                                    </td>
+                                    <td className="px-3 py-2.5 text-right tabular-nums">
+                                      {r.gt7 > 0
+                                        ? <span className="font-semibold text-amber-600">{r.gt7}</span>
+                                        : <span className="text-muted-foreground/40">—</span>}
+                                    </td>
+                                    <td className="px-3 py-2.5 text-right tabular-nums">
+                                      {r.gt30 > 0
+                                        ? <span className="font-semibold text-orange-600">{r.gt30}</span>
+                                        : <span className="text-muted-foreground/40">—</span>}
+                                    </td>
+                                    <td className="px-5 py-2.5 text-right tabular-nums">
+                                      {r.gt90 > 0
+                                        ? <span className="font-bold text-red-600">{r.gt90}</span>
+                                        : <span className="text-muted-foreground/40">—</span>}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
 
-                  {/* Pending by Assignee */}
-                  <Card>
-                    <CardContent className="p-4">
-                      <div className="flex items-center justify-between mb-3">
-                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Pending by Assignee</p>
-                        <Badge variant="secondary" className="text-[10px]">{byAssignee.length} people</Badge>
-                      </div>
-                      {byAssignee.length === 0 ? (
-                        <p className="text-xs text-muted-foreground italic">No pending entries</p>
-                      ) : (
-                        <div className="space-y-2">
-                          {byAssignee.map((row, i) => (
-                            <div key={row.person} data-testid={`summary-assignee-${i}`} className="flex items-center gap-2">
-                              <div className="h-6 w-6 rounded-full bg-[#1f36c7]/10 border border-[#1f36c7]/20 flex items-center justify-center shrink-0">
-                                <span className="text-[9px] font-bold text-[#1f36c7]">
-                                  {row.person === "Unassigned" ? "?" : row.person.split(" ").map((p: string) => p[0]).join("").slice(0,2).toUpperCase()}
-                                </span>
-                              </div>
-                              <span className="text-xs flex-1 truncate">{row.person}</span>
-                              <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
-                                <div className="h-full rounded-full bg-[#1f36c7]/60 transition-all"
-                                  style={{ width: `${(row.pending / maxPending) * 100}%` }} />
-                              </div>
-                              <span className="text-xs font-bold tabular-nums text-[#1f36c7] w-5 text-right">{row.pending}</span>
-                            </div>
-                          ))}
+                    {/* Pending by Assignee */}
+                    <Card>
+                      <CardContent className="p-4 min-h-[400px]">
+                        <div className="flex items-center justify-between mb-3">
+                          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Pending by Assignee</p>
+                          <Badge variant="secondary" className="text-[10px]">{pendingAssigneeData.length} people</Badge>
                         </div>
-                      )}
-                    </CardContent>
-                  </Card>
+                        {pendingAssigneeData.length === 0 ? (
+                          <p className="text-xs text-muted-foreground italic">No pending entries</p>
+                        ) : (
+                          <div className="max-h-80 overflow-y-auto space-y-2">
+                            {pendingAssigneeData.map((row, i) => (
+                              <div key={row.assigned_person_name} data-testid={`summary-assignee-${i}`} className="flex items-center gap-2">
+                                <div className="h-6 w-6 rounded-full bg-[#1f36c7]/10 border border-[#1f36c7]/20 flex items-center justify-center shrink-0">
+                                  <span className="text-[9px] font-bold text-[#1f36c7]">
+                                    {row.assigned_person_name === "Unassigned" ? "?" : row.assigned_person_name.split(" ").map((p: string) => p[0]).join("").slice(0, 2).toUpperCase()}
+                                  </span>
+                                </div>
+                                <span className="text-xs flex-1 truncate">{row.assigned_person_name}</span>
+                                <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
+                                  <div className="h-full rounded-full bg-[#1f36c7]/60 transition-all"
+                                    style={{ width: `${(row.count / maxPending) * 100}%` }} />
+                                </div>
+                                <span className="text-xs font-bold tabular-nums text-[#1f36c7] w-5 text-right">{row.count}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
 
                   </div>{/* end side-by-side grid */}
 
@@ -487,7 +546,7 @@ export default function Dashboard() {
                         ))}
                       </div>
                       <div className="max-h-80 overflow-y-auto">
-                        {byBG.length === 0 ? (
+                        {summary.summaryData?.by_business_group.length === 0 ? (
                           <p className="text-sm text-muted-foreground italic px-5 py-4">No data</p>
                         ) : byBG.map((row, i) => (
                           <div key={row.bg} data-testid={`summary-bg-${i}`}

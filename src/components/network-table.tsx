@@ -119,7 +119,6 @@ export function NetworkTable({ page, setPage, filteredEntries, onView, onEdit, l
                 <TableHead className="font-semibold text-xs">Assigned Person</TableHead>
                 <TableHead className="font-semibold text-xs">CBU Created Date</TableHead>
                 <TableHead className="font-semibold text-xs">Status</TableHead>
-                {/* <TableHead className="font-semibold text-xs">Trigger</TableHead> */}
                 <TableHead className="font-semibold text-xs">CBU Ageing</TableHead>
 
                 <TableHead className="text-right font-semibold text-xs w-[100px]">Actions</TableHead>

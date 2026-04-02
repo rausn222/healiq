@@ -13,10 +13,23 @@ export const STATUS_FLOW = [
   "Network transition complete",
 ] as const;
 
+export const pipelineKeyMap: Record<string, string> = {
+  "Draft": "draft",
+  "Active": "active",
+  "Pricing Updated": "price_circular_updated",
+  "Production Started": "production_started",
+  "FTR Approved": "ftr_approved",
+  "Stock Movement Initiated": "stock_movement_initiated",
+  "Network transition complete": "nw_complete",
+};
+
 export const BG_FLOW = [
   "Home Care",
   "Beauty & Personal Care",
-  "Foods & Refreshment", 
+  "B&W",
+  "ICD",
+  "Foods & Refreshment",
+  "Others",
 ] as const;
 
 export const networkEntries = pgTable("network_entries", {
