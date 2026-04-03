@@ -19,6 +19,7 @@ import GeographyDepot from "@/components/ui/geography_depot";
 import PricingData from "@/components/ui/pricing_tab";
 import { useEffect, useState } from "react";
 import SourcingMatrix from "@/components/ui/sourcing_matrix";
+import cluster from "cluster";
 
 function getStatusVariant(status: string | null): "default" | "secondary" | "destructive" | "outline" {
   switch (status) {
@@ -83,14 +84,13 @@ export default function EditEntry() {
     entry, form, isLoading, activeTab, setActiveTab,
     showConfirmDialog, setShowConfirmDialog,
     updateField, toggleArrayItem,
-    toggleGeoChannel, toggleAllGeoChannels, toggleColumnChannel, toggleAllColumnsAllGeos, applyChannelsToAllGeos,
-    setChannelMapping,
+    toggleGeoChannel, toggleAllGeoChannels, toggleColumnChannel, toggleAllColumnsAllGeos,
     toggleAllClusters, toggleAllDepots,
     handleSubmit, handleConfirmSubmit, isPending, navigate,
-    selectedGeo, selectedDepots, selectedChannels, channelMapping,
+    selectedGeo, selectedDepots, channelMapping,
     allClustersSelected, allDepotsSelected,
     selectedLeafCount,
-    computedYear, isDraft,
+    computedYear,
   } = useNetworkEntryForm({
     geographyDepotMap: GEOGRAPHY_DEPOT_MAP,
     topChannels: TOP_CHANNELS,
@@ -108,9 +108,9 @@ export default function EditEntry() {
   const handleDistributionTabChange = (nextTab: "geo-depot" | "geo-channel" | "summary") => {
     if (nextTab === "geo-channel") {
       const invalidGeo = selectedGeo.find(geo => {
-        const cluster = CLUSTERS.find(c => (c.cluster_name ?? c.name) === geo);
+        const cluster = CLUSTERS.find((c: any) => (c.cluster_name ?? c.name) === geo);
         const clusterDepots = cluster?.depots?.map((d: any) => d.depot_code) || [];
-        const hasDepotSelected = clusterDepots.some(dep => selectedDepots.includes(dep));
+        const hasDepotSelected = clusterDepots.some((dep: any) => selectedDepots.includes(dep));
         return !hasDepotSelected;
       });
       if (invalidGeo) {
@@ -244,9 +244,9 @@ export default function EditEntry() {
               <TabsTrigger value="sourcing" className="gap-2" data-testid="tab-sourcing">
                 <Boxes className="h-4 w-4" /> Sourcing Matrix
               </TabsTrigger>
-              <TabsTrigger value="price" className="gap-2" data-testid="tab-distribution">
+              {entry.networkStatus !== "Draft" && (<TabsTrigger value="price" className="gap-2" data-testid="tab-distribution">
                 <Tag className="h-4 w-4" /> Pricing
-              </TabsTrigger>
+              </TabsTrigger>)}
             </TabsList>
 
             <TabsContent value="basic" className="mt-0">
@@ -261,11 +261,13 @@ export default function EditEntry() {
                     <ReadOnlyField label="Annexure Number" value={form.annexureNumber} testId="input-annexure-number" />
                     <ReadOnlyField label="Type of Network / Annexure" value={form.typeOfNetwork} testId="input-type-of-network" />
                     <ReadOnlyField label="Copy from Existing CBU" value={form.copyCbu} testId="input-copy-cbu" />
-                    <span className="flex items-center gap-2 mb-5 px-1" onClick={() => setActiveTab('price')}>
-                      <p className="text-xs text-blue-700 underline">
-                        See Pricing Matrix
-                      </p>
-                    </span>
+                    {entry.networkStatus !== "Draft" && (
+                      <span className="flex items-center gap-2 mb-5 px-1" onClick={() => setActiveTab('price')}>
+                        <p className="text-xs text-blue-700 underline">
+                          See Pricing Matrix
+                        </p>
+                      </span>
+                    )}
                   </CardContent>
                 </Card>
                 <Card>
@@ -342,7 +344,7 @@ export default function EditEntry() {
                     <ReadOnlyField label="Header Code" value={form.headerCode} testId="input-header-code" />
                     <ReadOnlyField label="CSD Index No." value={form.csdIndexNo} testId="input-csd-index" />
                     <FormField label="FTR Images Link">
-                      <Input value={form.ftrImagesLink || ""} onChange={e => updateField("ftrImagesLink", e.target.value)} placeholder="Enter FTR images link" data-testid="input-ftr-link" />
+                      <Input value={form.ftrImagesLink || ""} onChange={e => updateField("ftrImagesLink", e.target.value)} placeholder="Enter FTR images link" data-testid="input-ftr-link" disabled={entry.networkStatus === "Draft"} />
                     </FormField>
                     <ReadOnlyField label="PC at Channel/State Level" value={form.pcAtChannelState} testId="input-pc-channel" />
                   </CardContent>
@@ -668,9 +670,9 @@ export default function EditEntry() {
                               </thead>
                               <tbody>
                                 {selectedGeo.map((geo, geoIdx) => {
-                                  const cluster = CLUSTERS.find(c => c.cluster_name === geo);
-                                  const allowedDepots = cluster?.depots?.map(d => d.depot_code) || [];
-                                  const matchedDepots = allowedDepots.filter(depot =>
+                                  const cluster = CLUSTERS.find((c: any) => c.cluster_name === geo);
+                                  const allowedDepots = cluster?.depots?.map((d: any) => d.depot_code) || [];
+                                  const matchedDepots = allowedDepots.filter((depot: any) =>
                                     selectedDepots.includes(depot)
                                   );
                                   const geoChannels = (channelMapping[geo] || []).filter(c => c !== "MT");
@@ -818,6 +820,7 @@ export default function EditEntry() {
                   const dep = (form?.depot as string[]) || [];
                   const mapping = (form?.channelMapping as Record<string, string[]>) || {};
                   const allCh = Array.from(new Set(geo.flatMap(g => (mapping[g] || []).filter(c => c !== "MT"))));
+                  const mtSubCodes = MT_SUB_CHANNELS.map(c => c.code);
                   return geo.length > 0 && dep.length > 0 && allCh.length > 0 ? (
                     <div className="overflow-x-auto max-h-40">
                       <table className="w-full text-xs">
@@ -826,17 +829,29 @@ export default function EditEntry() {
                             <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Cluster</th>
                             <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Depot</th>
                             {allCh.map(c => (
-                              <th key={c} className="text-center py-1 px-1 text-muted-foreground font-medium">{c}</th>
+                              <th key={c} className="text-center py-1 px-1 text-muted-foreground font-medium">
+                                {mtSubCodes.includes(c) ? (
+                                  <div className="flex flex-col items-center">
+                                    <div className="bg-[#00b0d7] text-white text-[10px] px-1.5 py-0.5 rounded mb-0.5 font-medium">MT</div>
+                                    <div className="text-xs">{c}</div>
+                                  </div>
+                                ) : c}</th>
                             ))}
                           </tr>
                         </thead>
                         <tbody>
                           {geo.map((g, i) => {
                             const geoCh = (mapping[g] || []).filter(c => c !== "MT");
+                            const geoDepotsMaster = apiClusters.filter((d: any) => d.cluster_name === g);
+                            const geoDepots = geoDepotsMaster[0].depots
+                              .filter((depot: any) => dep.includes(depot.depot_code))
+                              .map((depot: any) => depot.depot_code);
                             return (
                               <tr key={g} className="border-b border-border/50">
                                 <td className="py-1 pr-2 font-medium">{g.length > 16 ? g.substring(0, 14) + "..." : g}</td>
-                                <td className="py-1 pr-2 font-mono text-muted-foreground">{dep[i % dep.length]}</td>
+                                <td className="py-1 pr-2 font-mono text-muted-foreground">
+                                  {geoDepots.map((gd) => gd).join(",")}
+                                </td>
                                 {allCh.map(c => (
                                   <td key={c} className="text-center py-1 px-1">
                                     {geoCh.includes(c) ? (

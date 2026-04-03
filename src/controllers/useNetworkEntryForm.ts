@@ -431,11 +431,9 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         `/api/v1/cbu-listings/${data.entryId}`,
         data.form
       );
-
       if (!res.success) {
         throw new Error(res.message ?? "Failed to update entry");
       }
-
       return res;
     },
     onSuccess: () => {

@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Building2, Boxes } from "lucide-react";
 import { Card, CardContent, CardHeader } from "./card";
 import { Lock } from "lucide-react";
+import { useReferenceData } from "@/controllers/useReferenceData";
 
 interface SourcingMatrixProps {
     sourcingMode: any;
@@ -33,6 +34,7 @@ export default function SourcingMatrix({
     const activeSourcingDepots = isDecentralized ? selectedDepots : centralizedDepots;
     const selectedGeoCount = isDecentralized ? selectedGeo.length : centralizedGeo.length;
     const selectedDepotCount = isDecentralized ? selectedDepots.length : centralizedDepots.length;
+    const { clusters } = useReferenceData();
 
     return (
         <div className="space-y-4">
@@ -101,9 +103,10 @@ export default function SourcingMatrix({
                                 </thead>
                                 <tbody>
                                     {selectedGeo.map((geoName: any, idx: any) => {
-                                        const geoDepots = (GEOGRAPHY_DEPOT_MAP[geoName] || []).filter(d => selectedDepots.includes(d));
+                                        const geoDepotsMaster = clusters.filter((d: any) => d.cluster_name === geoName);
+                                        const geoDepots = geoDepotsMaster[0].depots.map((depot: any) => depot.depot_code);
                                         const isGeoActive = activeSourcingGeo.includes(geoName);
-                                        const allGeoDepotsActive = geoDepots.length > 0 && geoDepots.every(d => activeSourcingDepots.includes(d));
+                                        const allGeoDepotsActive = geoDepots.length > 0 && geoDepots.every((d: any) => activeSourcingDepots.includes(d));
                                         return (
                                             <tr key={geoName} className={idx % 2 === 0 ? "bg-background" : "bg-muted/20"}>
                                                 <td className="py-2 px-3 border-r font-medium text-xs whitespace-nowrap align-middle">
@@ -127,7 +130,7 @@ export default function SourcingMatrix({
                                                                     checked={allGeoDepotsActive}
                                                                     disabled={isDecentralized || !isGeoActive}
                                                                     onCheckedChange={isDecentralized ? undefined : () => {
-                                                                        geoDepots.forEach(depot => {
+                                                                        geoDepots.forEach((depot: any) => {
                                                                             const isActive = centralizedDepots.includes(depot);
                                                                             if (allGeoDepotsActive && isActive) toggleCentralizedDepot(depot);
                                                                             else if (!allGeoDepotsActive && !isActive) toggleCentralizedDepot(depot);
@@ -138,7 +141,7 @@ export default function SourcingMatrix({
                                                                 <span className="text-[10px] font-medium text-muted-foreground">All</span>
                                                             </label>
                                                         )}
-                                                        {geoDepots.map(depot => {
+                                                        {geoDepots.map((depot: any) => {
                                                             const isActive = activeSourcingDepots.includes(depot);
                                                             return (
                                                                 <label key={depot}

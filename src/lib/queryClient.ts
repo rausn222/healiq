@@ -1,5 +1,4 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
-import { useLocation } from "wouter";
 
 export const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -38,11 +37,6 @@ export async function apiRequest<T>(
   data?: unknown
 ): Promise<T> {
   const token = localStorage.getItem("id_token");
-  const [, navigate] = useLocation();
-  if (!token) {
-    localStorage.removeItem("id_token");
-    navigate("/", { replace: true });
-  }
 
   const res = await fetch(`${API_BASE}${url}`, {
     method,

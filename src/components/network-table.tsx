@@ -102,8 +102,6 @@ function NetworkChangeTypeCell({ code }: { code: string | null | undefined }) {
 export function NetworkTable({ page, setPage, paged, onView, onEdit, lifecycleMap = {}, dashboardMeta, userData }: NetworkTableProps) {
 
   const totalPages = Math.max(1, Math.ceil(dashboardMeta.total / PAGE_SIZE));
-  console.log(paged, userData);
-
 
   return (
     <TooltipProvider>
@@ -188,7 +186,8 @@ export function NetworkTable({ page, setPage, paged, onView, onEdit, lifecycleMa
                             <Eye className="h-4 w-4" />
                           </Button>
                           {
-                            entry.assigned_person_email === userData?.data.email && (
+                            // entry.assigned_person_email === userData?.data.email && 
+                            (
                               <Button
                                 size="icon"
                                 variant="ghost"
