@@ -423,7 +423,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const transitionMutation = useMutation<
     TransitionResponse,
     Error,
-    { form: InsertNetworkEntry; entryId: string }
+    { form: any; entryId: string }
   >({
     mutationFn: async (data) => {
       const res = await apiRequest<TransitionResponse>(
@@ -452,10 +452,87 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     },
   });
 
-  const handleConfirmSubmit = () => {
+const buildDistribution = (
+  geography: string[],
+  depots: string[],
+  channelMapping: Record<string, string[]>,
+  clusterMap: {
+    cluster_id: number;
+    cluster_name: string;
+    depots: { depot_code: string }[];
+  }[],
+) => {
+  const selectedDepotsSet = new Set(depots);
+  const selectedGeoSet = new Set(geography);
+
+  return clusterMap
+    .map(cluster => {
+      // ✅ Only process selected geographies
+      if (!selectedGeoSet.has(cluster.cluster_name)) return null;
+
+      const channels = channelMapping[cluster.cluster_name];
+
+      // ✅ Skip if no channels
+      if (!Array.isArray(channels) || channels.length === 0) return null;
+
+      // ✅ Filter depots by selected depots list
+      const matchedDepots = cluster.depots
+        .map(d => d.depot_code)
+        .filter(code => selectedDepotsSet.has(code));
+
+      // ✅ Skip cluster if no depots matched
+      if (matchedDepots.length === 0) return null;
+
+      return {
+        cluster_id: cluster.cluster_id,
+        depots: matchedDepots,
+        channels,
+      };
+    })
+    .filter(Boolean);
+};
+
+
+  const buildPatchPayload = (form: any, entry: any, apiClusters: any) => ({
+    basepack_description: form.basepackDescription,
+    business_group: form.bg,
+    profit_centre: form.profitCentre,
+    sales_category: form.salesCategory,
+    small_c: form.smallC,
+    brand: form.brand,
+    format: form.format,
+    material_description: form.materialDescription,
+    network_type: form.typeOfNetwork,
+    copy_from_resource_code: form.copyCbu,
+    case_config: Number(form.caseConfig),
+    ean: form.ean,
+    itf: form.itf,
+    net_weight_g: Number(form.netWeight),
+    gross_weight_g: Number(form.grossWeight),
+    length_mm: Number(form.length),
+    width_mm: Number(form.width),
+    height_mm: Number(form.height),
+    predecessor_code: form.predecessorCode,
+    header_code: form.headerCode,
+    csd_index_no: form.csdIndexNo,
+    assigned_person: form.assignedPerson,
+    network_change_date: form.networkChangeDate,
+    start_date: form.startDate,
+    end_date: form.endDate,
+    status: entry.networkStatus,
+    distribution: buildDistribution(
+      form.geography,
+      form.depot,
+      form.channelMapping,
+      apiClusters
+    ),
+  });
+
+  const handleConfirmSubmit = (apiClusters: any) => {
     if (!form || !id) return;
     setShowConfirmDialog(false);
-    transitionMutation.mutate({ form, entryId: id });
+    console.log(buildPatchPayload(form, entry, apiClusters));
+    transitionMutation.mutate({ form: buildPatchPayload(form, entry, apiClusters), entryId: id });
   };
 
   const selectedGeo = (form?.geography || []) as string[];

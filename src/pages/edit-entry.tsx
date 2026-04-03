@@ -1,6 +1,6 @@
 import { UnileverHeader } from "@/components/unilever-header";
 import { StatusFlow } from "@/components/status-flow";
-import { CLUSTERS as STATIC_CLUSTERS, TOP_CHANNELS as STATIC_TOP_CHANNELS, MT_SUB_CHANNELS as STATIC_MT_SUB_CHANNELS, GEOGRAPHY_DEPOT_MAP as STATIC_GEOGRAPHY_DEPOT_MAP } from "@/lib/distribution-data";
+import { TOP_CHANNELS as STATIC_TOP_CHANNELS, MT_SUB_CHANNELS as STATIC_MT_SUB_CHANNELS, GEOGRAPHY_DEPOT_MAP as STATIC_GEOGRAPHY_DEPOT_MAP } from "@/lib/distribution-data";
 import { PeoplePicker } from "@/components/people-picker";
 import { useNetworkEntryForm } from "@/controllers/useNetworkEntryForm";
 import { useReferenceData, type ChannelDef } from "@/controllers/useReferenceData";
@@ -19,7 +19,6 @@ import GeographyDepot from "@/components/ui/geography_depot";
 import PricingData from "@/components/ui/pricing_tab";
 import { useEffect, useState } from "react";
 import SourcingMatrix from "@/components/ui/sourcing_matrix";
-import cluster from "cluster";
 
 function getStatusVariant(status: string | null): "default" | "secondary" | "destructive" | "outline" {
   switch (status) {
@@ -44,15 +43,7 @@ export default function EditEntry() {
     isLoading: refDataLoading
   } = useReferenceData();
 
-  // Use API data if available, fallback to static
-  const hasApiData = apiClusters.length > 0;
-  const CLUSTERS = hasApiData ? apiClusters : STATIC_CLUSTERS.map(c => ({
-    cluster_name: c.name,
-    region: c.region,
-    depotCount: c.depotCount,
-    stateIds: c.stateIds,
-    depots: (STATIC_GEOGRAPHY_DEPOT_MAP[c.name] || []).map(code => ({ depot_code: code })),
-  }));
+  const CLUSTERS =  apiClusters;
   const GEOGRAPHY_DEPOT_MAP = Object.keys(apiGeographyDepotMap).length < 0 ? apiGeographyDepotMap : STATIC_GEOGRAPHY_DEPOT_MAP;
 
   // Use API channel data if available, fallback to static
@@ -850,7 +841,7 @@ export default function EditEntry() {
                               <tr key={g} className="border-b border-border/50">
                                 <td className="py-1 pr-2 font-medium">{g.length > 16 ? g.substring(0, 14) + "..." : g}</td>
                                 <td className="py-1 pr-2 font-mono text-muted-foreground">
-                                  {geoDepots.map((gd) => gd).join(",")}
+                                  {geoDepots.map((gd:any) => gd).join(",")}
                                 </td>
                                 {allCh.map(c => (
                                   <td key={c} className="text-center py-1 px-1">
@@ -877,7 +868,7 @@ export default function EditEntry() {
               <Button variant="outline" onClick={() => setShowConfirmDialog(false)} data-testid="button-cancel-confirm">
                 Cancel
               </Button>
-              <Button onClick={handleConfirmSubmit} disabled={isPending} data-testid="button-confirm-activate">
+              <Button onClick={() => handleConfirmSubmit(apiClusters)} disabled={isPending} data-testid="button-confirm-activate">
                 {isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Check className="h-4 w-4 mr-2" />}
                 Confirm & Activate
               </Button>
