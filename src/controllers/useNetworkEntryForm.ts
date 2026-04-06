@@ -521,9 +521,11 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
           }));
         if (!Array.isArray(channels) || channels.length === 0) return null;
 
-        const matchedDepots = cluster.depots
-          .map(d => d.depot_code)
-          .filter(code => selectedDepotsSet.has(code));
+        const selectedDepots = Array.from(new Set(selectedDepotKeys.map(getDepotCodeFromKey)));
+
+        const matchedDepotIds = cluster.depots
+          .filter((d: any) => selectedDepots.includes(d.depot_code))
+          .map((d: any) => ({ depot_id: d.depot_id }));
 
         if (matchedDepotIds.length === 0) return null;
 
