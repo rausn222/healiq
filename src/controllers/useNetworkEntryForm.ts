@@ -467,20 +467,16 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
 
     return clusterMap
       .map(cluster => {
-        // ✅ Only process selected geographies
         if (!selectedGeoSet.has(cluster.cluster_name)) return null;
-
+        
         const channels = channelMapping[cluster.cluster_name];
 
-        // ✅ Skip if no channels
         if (!Array.isArray(channels) || channels.length === 0) return null;
 
-        // ✅ Filter depots by selected depots list
         const matchedDepots = cluster.depots
           .map(d => d.depot_code)
           .filter(code => selectedDepotsSet.has(code));
 
-        // ✅ Skip cluster if no depots matched
         if (matchedDepots.length === 0) return null;
 
         return {

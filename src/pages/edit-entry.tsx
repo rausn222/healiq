@@ -339,7 +339,6 @@ export default function EditEntry() {
                     <FormField label="FTR Images Link">
                       <Input value={form.ftrImagesLink || ""} onChange={e => updateField("ftrImagesLink", e.target.value)} placeholder="Enter FTR images link" data-testid="input-ftr-link" disabled={entry.networkStatus === "Draft"} />
                     </FormField>
-                    <ReadOnlyField label="PC at Channel/State Level" value={form.pcAtChannelState} testId="input-pc-channel" />
                   </CardContent>
                 </Card>
               </div>

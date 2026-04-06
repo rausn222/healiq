@@ -102,6 +102,20 @@ function NetworkChangeTypeCell({ code }: { code: string | null | undefined }) {
 export function NetworkTable({ page, setPage, paged, onView, onEdit, lifecycleMap = {}, dashboardMeta, userData }: NetworkTableProps) {
 
   const totalPages = Math.max(1, Math.ceil(dashboardMeta.total / PAGE_SIZE));
+  const getVisiblePages = () => {
+    const start = Math.max(0, page - 1);
+    const end = Math.min(totalPages - 1, start + 2);
+
+    // Adjust start if we're at the end
+    const adjustedStart = Math.max(0, end - 2);
+
+    return Array.from(
+      { length: end - adjustedStart + 1 },
+      (_, i) => adjustedStart + i
+    );
+  };
+
+  const visiblePages = getVisiblePages();
 
   return (
     <TooltipProvider>
@@ -210,34 +224,38 @@ export function NetworkTable({ page, setPage, paged, onView, onEdit, lifecycleMa
         {(
           <div className="flex items-center justify-between gap-2 mt-4 px-1">
             <p className="text-sm text-muted-foreground" data-testid="text-pagination-info">
-              Showing {page * PAGE_SIZE + 1}-{Math.min((page + 1) * PAGE_SIZE, dashboardMeta.total)} of {dashboardMeta.total}
+              Showing {page * PAGE_SIZE + 1}-
+              {Math.min((page + 1) * PAGE_SIZE, dashboardMeta.total)} of{" "}
+              {dashboardMeta.total}
             </p>
+
             <div className="flex items-center gap-1">
               <Button
                 size="sm"
                 variant="outline"
                 disabled={page === 0}
-                onClick={() => setPage((p: number) => p - 1)}
+                onClick={() => setPage((p:any) => p - 1)}
                 data-testid="button-prev-page"
               >
                 <ChevronLeft className="h-4 w-4" />
               </Button>
-              {Array.from({ length: totalPages }, (_, i) => (
+
+              {visiblePages.map((i) => (
                 <Button
                   key={i}
                   size="sm"
                   variant={page === i ? "default" : "outline"}
                   onClick={() => setPage(i)}
-                  data-testid={`button-page-${i}`}
                 >
                   {i + 1}
                 </Button>
               ))}
+
               <Button
                 size="sm"
                 variant="outline"
                 disabled={page >= totalPages - 1}
-                onClick={() => setPage((p: number) => p + 1)}
+                onClick={() => setPage((p:any) => p + 1)}
                 data-testid="button-next-page"
               >
                 <ChevronRight className="h-4 w-4" />

@@ -46,6 +46,7 @@ import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
 import { BG_FLOW } from "@shared/schema";
+import { Checkbox } from "@/components/ui/checkbox";
 
 /* ── Department definitions ────────────────────────────────────── */
 
@@ -211,6 +212,7 @@ type AppUser = {
   department: string;
   isActive: boolean;
   createdAt: string;
+  bg_lead: boolean;
 };
 
 /* ── Helper components ─────────────────────────────────────────── */
@@ -265,9 +267,10 @@ type UserFormState = {
   email: string;
   role: Role | "";
   department: string;
+  bg_lead: boolean;
 };
 
-const EMPTY_FORM: UserFormState = { name: "", email: "", role: "", department: "" };
+const EMPTY_FORM: UserFormState = { name: "", email: "", role: "", department: "", bg_lead: false };
 
 function UserDialog({
   open,
@@ -283,8 +286,8 @@ function UserDialog({
   mode: "add" | "edit";
 }) {
   const [form, setForm] = useState<UserFormState>({ ...EMPTY_FORM, ...initial });
-
   const isValid = form.name.trim() && form.email.trim() && form.role;
+  const [isBGLead, setIsBGLead] = useState(form.bg_lead);
 
   const handleSave = () => {
     if (!isValid) return;
@@ -368,6 +371,22 @@ function UserDialog({
               </SelectContent>
             </Select>
           </div>
+
+          <label className={`flex items-center gap-2 rounded px-1 py-0.5`}>
+            <Checkbox
+              checked={isBGLead}
+              onCheckedChange={() => {
+                setForm((p) => ({
+                  ...p,
+                  bg_lead: !isBGLead,
+                }));
+                setIsBGLead(!isBGLead)
+              }}
+              data-testid={`bgLeadCheckbox`}
+            />
+            <span>{"BG Lead"}</span>
+          </label>
+
         </div>
 
         <DialogFooter>
@@ -468,7 +487,6 @@ export function UserManagementContent() {
     userDataFinal.flatMap((user: any) => user.roles.map((role: any) => role.role_name))
   ).size;
 
-
   const finalUsers = useMemo(() => {
     return userDataFinal.map((u: any) => ({
       id: String(u.user_id),
@@ -478,9 +496,9 @@ export function UserManagementContent() {
       department: u.bg ?? "—",
       isActive: Boolean(u.is_active),
       createdAt: u.created_at,
+      bg_lead: u.bg_lead,
     }));
   }, [userDataFinal]);
-
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
@@ -556,6 +574,7 @@ export function UserManagementContent() {
       department: form.department.trim(),
       isActive: true,
       createdAt: new Date().toISOString().split("T")[0],
+      bg_lead: form.bg_lead,
     };
     setUsers((prev) => [newUser, ...prev]);
     toast({ title: "User added", description: `${newUser.name} has been added as ${newUser.role}.` });
@@ -571,6 +590,7 @@ export function UserManagementContent() {
           email: form.email,
           role: form.role,
           bg: form.department,
+          bg_lead: form.bg_lead,
         },
       },
       {
@@ -825,7 +845,7 @@ export function UserManagementContent() {
           open={showDialog === "edit"}
           onClose={() => { setShowDialog(null); setEditTarget(null); }}
           onSave={handleEdit}
-          initial={{ name: editTarget.name, email: editTarget.email, role: editTarget.role, department: editTarget.department }}
+          initial={{ name: editTarget.name, email: editTarget.email, role: editTarget.role, department: editTarget.department, bg_lead: editTarget.bg_lead }}
           mode="edit"
         />
       )}
