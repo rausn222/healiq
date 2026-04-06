@@ -40,7 +40,7 @@ extends:
     # SonarQube Variables
     runSonarQube: 'false'
     sonarQubeServiceConnection: 'SonarQube Service Connection'
-    sonarQubeProjectKey: 'SelfHealingO2C-fe'
+    sonarQubeProjectKey: 'SelfHealingO2C-FE'
     sonarQubeUrl: 'https://sonar-qa.unilever.com'
     sonarQubeToken: $(SonarToken)
     sonarReportArtifactName: 'SonarQube-Reports'
