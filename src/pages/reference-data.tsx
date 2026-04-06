@@ -53,74 +53,74 @@ export function ReferenceDataContent() {
             </p>
           </div>
         </div>
-        </div>
-
-        {/* Summary cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-          <SummaryCard
-            icon={<Radio className="h-5 w-5 text-[#1f36c7]" />}
-            title="Channels"
-            count={channels.length}
-            loading={isLoading}
-          />
-          <SummaryCard
-            icon={<MapPin className="h-5 w-5 text-[#0d8ecf]" />}
-            title="Clusters"
-            count={clusters.length}
-            loading={isLoading}
-          />
-          <SummaryCard
-            icon={<Warehouse className="h-5 w-5 text-[#00b0d7]" />}
-            title="Depots"
-            count={depots.length}
-            loading={isLoading}
-          />
-          <SummaryCard
-            icon={<GitBranch className="h-5 w-5 text-[#6366f1]" />}
-            title="Change Types"
-            count={networkChangeTypes.length}
-            loading={isLoading}
-          />
-        </div>
-
-        {/* Tabs */}
-        <Card>
-          <CardContent className="p-0">
-            <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <div className="border-b px-5 pt-4">
-                <TabsList>
-                  <TabsTrigger value="channels">
-                    <Radio className="h-4 w-4 mr-1.5" /> Channels
-                  </TabsTrigger>
-                  <TabsTrigger value="clusters">
-                    <MapPin className="h-4 w-4 mr-1.5" /> Clusters
-                  </TabsTrigger>
-                  <TabsTrigger value="depots">
-                    <Warehouse className="h-4 w-4 mr-1.5" /> Depots
-                  </TabsTrigger>
-                  <TabsTrigger value="networkChangeTypes">
-                    <GitBranch className="h-4 w-4 mr-1.5" /> Change Types
-                  </TabsTrigger>
-                </TabsList>
-              </div>
-
-              <TabsContent value="channels" className="p-5 mt-0">
-                {isLoading ? <TableSkeleton /> : <ChannelsTable data={channels} />}
-              </TabsContent>
-              <TabsContent value="clusters" className="p-5 mt-0">
-                {isLoading ? <TableSkeleton /> : <ClustersTable data={clusters} />}
-              </TabsContent>
-              <TabsContent value="depots" className="p-5 mt-0">
-                {isLoading ? <TableSkeleton /> : <DepotsTable data={depots} />}
-              </TabsContent>
-              <TabsContent value="networkChangeTypes" className="p-5 mt-0">
-                {isLoading ? <TableSkeleton /> : <NetworkChangeTypesTable data={networkChangeTypes} />}
-              </TabsContent>
-            </Tabs>
-          </CardContent>
-        </Card>
       </div>
-    );
+
+      {/* Summary cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <SummaryCard
+          icon={<Radio className="h-5 w-5 text-[#1f36c7]" />}
+          title="Channels"
+          count={channels.length}
+          loading={isLoading}
+        />
+        <SummaryCard
+          icon={<MapPin className="h-5 w-5 text-[#0d8ecf]" />}
+          title="Clusters"
+          count={clusters.length}
+          loading={isLoading}
+        />
+        <SummaryCard
+          icon={<Warehouse className="h-5 w-5 text-[#00b0d7]" />}
+          title="Depots"
+          count={depots.length}
+          loading={isLoading}
+        />
+        <SummaryCard
+          icon={<GitBranch className="h-5 w-5 text-[#6366f1]" />}
+          title="Change Types"
+          count={networkChangeTypes.length}
+          loading={isLoading}
+        />
+      </div>
+
+      {/* Tabs */}
+      <Card>
+        <CardContent className="p-0">
+          <Tabs value={activeTab} onValueChange={setActiveTab}>
+            <div className="border-b px-5 pt-4">
+              <TabsList>
+                <TabsTrigger value="channels">
+                  <Radio className="h-4 w-4 mr-1.5" /> Channels
+                </TabsTrigger>
+                <TabsTrigger value="clusters">
+                  <MapPin className="h-4 w-4 mr-1.5" /> Clusters
+                </TabsTrigger>
+                <TabsTrigger value="depots">
+                  <Warehouse className="h-4 w-4 mr-1.5" /> Depots
+                </TabsTrigger>
+                <TabsTrigger value="networkChangeTypes">
+                  <GitBranch className="h-4 w-4 mr-1.5" /> Change Types
+                </TabsTrigger>
+              </TabsList>
+            </div>
+
+            <TabsContent value="channels" className="p-5 mt-0">
+              {isLoading ? <TableSkeleton /> : <ChannelsTable data={channels} />}
+            </TabsContent>
+            <TabsContent value="clusters" className="p-5 mt-0">
+              {isLoading ? <TableSkeleton /> : <ClustersTable data={clusters} />}
+            </TabsContent>
+            <TabsContent value="depots" className="p-5 mt-0">
+              {isLoading ? <TableSkeleton /> : <DepotsTable data={depots} />}
+            </TabsContent>
+            <TabsContent value="networkChangeTypes" className="p-5 mt-0">
+              {isLoading ? <TableSkeleton /> : <NetworkChangeTypesTable data={networkChangeTypes} />}
+            </TabsContent>
+          </Tabs>
+        </CardContent>
+      </Card>
+    </div>
+  );
 }
 
 /* ── Sub-components ───────────────────────────────────────────── */
@@ -265,7 +265,7 @@ function ClustersTable({ data }: { data: ClusterMaster[] }) {
         <TableRow>
           <TableHead>Name</TableHead>
           <TableHead>Region</TableHead>
-          <TableHead>Depot Count</TableHead>
+          <TableHead>Depot Names</TableHead>
           <TableHead>States</TableHead>
           <TableHead>Status</TableHead>
         </TableRow>
@@ -279,7 +279,11 @@ function ClustersTable({ data }: { data: ClusterMaster[] }) {
                 {cl.region.region_code}
               </span>
             </TableCell>
-            <TableCell>{cl.depot_count ?? "—"}</TableCell>
+            <TableCell>
+              {cl.depots?.length
+                ? cl.depots.map(d => d.depot_code).join(", ")
+                : "—"}
+            </TableCell>
             <TableCell>
               <div className="flex flex-wrap gap-1">
                 {(cl.states ?? []).map((s) => (

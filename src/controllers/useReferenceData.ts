@@ -35,6 +35,7 @@ export interface ClusterMaster {
   is_active: boolean;
   createdAt: string | null;
   region_id: number | null;
+  depots: DepotMaster[];
 }
 
 export interface DepotMaster {
