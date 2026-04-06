@@ -200,7 +200,7 @@ export function NetworkTable({ page, setPage, paged, onView, onEdit, lifecycleMa
                             <Eye className="h-4 w-4" />
                           </Button>
                           {
-                            (entry.assigned_person_email === userData?.data.email || (userData.data.bg_lead && entry.bg === userData.data.bg)) && 
+                            // (entry.assigned_person_email === userData?.data.email || (userData.data.bg_lead && entry.bg === userData.data.bg)) && 
                             (
                               <Button
                                 size="icon"
@@ -234,7 +234,7 @@ export function NetworkTable({ page, setPage, paged, onView, onEdit, lifecycleMa
                 size="sm"
                 variant="outline"
                 disabled={page === 0}
-                onClick={() => setPage((p:any) => p - 1)}
+                onClick={() => setPage((p: any) => p - 1)}
                 data-testid="button-prev-page"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -255,7 +255,7 @@ export function NetworkTable({ page, setPage, paged, onView, onEdit, lifecycleMa
                 size="sm"
                 variant="outline"
                 disabled={page >= totalPages - 1}
-                onClick={() => setPage((p:any) => p + 1)}
+                onClick={() => setPage((p: any) => p + 1)}
                 data-testid="button-next-page"
               >
                 <ChevronRight className="h-4 w-4" />

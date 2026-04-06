@@ -39,6 +39,8 @@ export function useNetworkEntries() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [bgFilter, setBgFilter] = useState<string>("all");
   const [assigneeFilter, setAssigneeFilter] = useState<string>("all");
+  const [monthFilter, setMonthFilter] = useState<string>("all");
+  const [yearFilter, setYearFilter] = useState<string>("all");
   const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(0);
   const pageSize = 10;
@@ -61,6 +63,14 @@ export function useNetworkEntries() {
       params.append("assigned_person", assigneeFilter);
     }
 
+    if (monthFilter !== "all") {
+      params.append("month", monthFilter);
+    }
+
+    if (yearFilter !== "all") {
+      params.append("year", yearFilter);
+    }
+
     if (searchQuery !== "") {
       params.append("search", searchQuery);
     }
@@ -76,6 +86,8 @@ export function useNetworkEntries() {
       statusFilter,
       bgFilter,
       assigneeFilter,
+      monthFilter,
+      yearFilter,
       searchQuery,
     ],
     queryFn: async () => {
@@ -194,6 +206,10 @@ export function useNetworkEntries() {
     setBgFilter,
     assigneeFilter,
     setAssigneeFilter,
+    monthFilter,
+    setMonthFilter,
+    yearFilter,
+    setYearFilter,
     showFilters,
     setShowFilters,
     updateEntry: (id: string, data: InsertNetworkEntry) => updateMutation.mutate({ id, data }),

@@ -34,6 +34,10 @@ export default function Dashboard() {
     setBgFilter,
     assigneeFilter,
     setAssigneeFilter,
+    monthFilter,
+    setMonthFilter,
+    yearFilter,
+    setYearFilter,
     showFilters,
     setShowFilters,
     setCbuId,
@@ -57,53 +61,56 @@ export default function Dashboard() {
   };
 
   useEffect(() => {
-  if (!cbuIdData?.data) return;
+    if (!cbuIdData?.data) return;
 
-  setViewEntry(prev => {
-    if (!prev) return prev;
+    setViewEntry(prev => {
+      if (!prev) return prev;
 
-    return {
-      ...prev,
-      cbuCode: cbuIdData.data.cbu_code,
-      annexureNumber: cbuIdData.data.annexure_number,
-      networkChangeDate: cbuIdData.data.updated_at,
-      startDate: cbuIdData.data.created_at,
-      endDate: cbuIdData.data.deleted_at,
-      copyCbu: cbuIdData.data.copy_from_resource_code,
-      basepack: cbuIdData.data.basepack,
-      basepackDescription: cbuIdData.data.basepack_description,
-      profitCentre: cbuIdData.data.profit_centre,
-      salesCategory: cbuIdData.data.sales_category,
-      smallC: cbuIdData.data.small_c,
-      format: cbuIdData.data.format,
-      predecessorCode: cbuIdData.data.predecessor_code,
-      successorCode: cbuIdData.data.successor_code,
-      headerCode: cbuIdData.data.header_code,
-      csdIndexNo: cbuIdData.data.csd_index_no,
-      pcAtChannelState: cbuIdData.data.pc_At_Channel,
-      ftrImagesLink: cbuIdData.data.ftr_Image,
-      caseConfig: cbuIdData.data.case_config,
-      ean: cbuIdData.data.ean,
-      itf: cbuIdData.data.itf,
-      netWeight: cbuIdData.data.net_weight_g,
-      grossWeight: cbuIdData.data.gross_weight_g,
-      length: cbuIdData.data.length_mm,
-      width: cbuIdData.data.width_mm,
-      height: cbuIdData.data.height_mm,
-      geography: cbuIdData.data.geography,
-      depot: cbuIdData.data.depot,
-      channel: cbuIdData.data.channel,
-      networkStatus: cbuIdData.data.status,
-    };
-  });
+      return {
+        ...prev,
+        cbuCode: cbuIdData.data.cbu_code,
+        annexureNumber: cbuIdData.data.annexure_number,
+        networkChangeDate: cbuIdData.data.updated_at,
+        startDate: cbuIdData.data.created_at,
+        endDate: cbuIdData.data.deleted_at,
+        copyCbu: cbuIdData.data.copy_from_resource_code,
+        basepack: cbuIdData.data.basepack,
+        basepackDescription: cbuIdData.data.basepack_description,
+        profitCentre: cbuIdData.data.profit_centre,
+        salesCategory: cbuIdData.data.sales_category,
+        smallC: cbuIdData.data.small_c,
+        format: cbuIdData.data.format,
+        predecessorCode: cbuIdData.data.predecessor_code,
+        successorCode: cbuIdData.data.successor_code,
+        headerCode: cbuIdData.data.header_code,
+        csdIndexNo: cbuIdData.data.csd_index_no,
+        pcAtChannelState: cbuIdData.data.pc_At_Channel,
+        ftrImagesLink: cbuIdData.data.ftr_Image,
+        caseConfig: cbuIdData.data.case_config,
+        ean: cbuIdData.data.ean,
+        itf: cbuIdData.data.itf,
+        netWeight: cbuIdData.data.net_weight_g,
+        grossWeight: cbuIdData.data.gross_weight_g,
+        length: cbuIdData.data.length_mm,
+        width: cbuIdData.data.width_mm,
+        height: cbuIdData.data.height_mm,
+        geography: cbuIdData.data.geography,
+        depot: cbuIdData.data.depot,
+        channel: cbuIdData.data.channel,
+        networkStatus: cbuIdData.data.status,
+      };
+    });
 
-  setDetailOpen(true);
-}, [cbuIdData]);
+    setDetailOpen(true);
+  }, [cbuIdData]);
 
   const handleView = (entry: NetworkEntry) => {
     setCbuId(entry.id);
     setViewEntry(entry);
   };
+
+  console.log("cbuIdData", cbuIdData);
+  console.log("summary", summary);
 
   if (loadingData) {
     return (
@@ -218,7 +225,7 @@ export default function Dashboard() {
 
                 {showFilters && (
                   <div className="flex items-center gap-3 mb-4 pb-4 border-b border-border flex-wrap" data-testid="filters-panel">
-                    <div className="flex gap-4">
+                    <div className="flex gap-4 flex-wrap">
                       <div className="space-y-1">
                         <label className="text-xs text-muted-foreground">Status</label>
                         <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -263,8 +270,36 @@ export default function Dashboard() {
                           </SelectContent>
                         </Select>
                       </div>
+                      <div className="space-y-1">
+                        <label className="text-xs text-muted-foreground">Month</label>
+                        <Select value={monthFilter} onValueChange={setMonthFilter}>
+                          <SelectTrigger className="w-[160px]" data-testid="select-month-filter">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">All Months</SelectItem>
+                            {Array.from({ length: 12 }, (_, i) => i + 1).map(month => (
+                              <SelectItem key={month} value={month.toString()}>{new Date(0, month - 1).toLocaleString('default', { month: 'long' })}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-xs text-muted-foreground">Year</label>
+                        <Select value={yearFilter} onValueChange={setYearFilter}>
+                          <SelectTrigger className="w-[160px]" data-testid="select-year-filter">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">All Years</SelectItem>
+                            {Array.from({ length: 7 }, (_, i) => 2020 + i).map(year => (
+                              <SelectItem key={year} value={year.toString()}>{year}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
                     </div>
-                    {statusFilter !== "all" || bgFilter !== "all" ? (
+                    {statusFilter !== "all" || bgFilter !== "all" || assigneeFilter !== "all" || monthFilter !== "all" || yearFilter !== "all" ? (
                       <Button
                         variant="ghost"
                         size="sm"
@@ -273,6 +308,9 @@ export default function Dashboard() {
                           setPage(0);
                           setStatusFilter("all");
                           setBgFilter("all");
+                          setAssigneeFilter("all");
+                          setMonthFilter("all");
+                          setYearFilter("all");
                         }}
                         data-testid="button-clear-filters"
                       >
@@ -449,39 +487,39 @@ export default function Dashboard() {
                                   <th className="text-left font-semibold text-muted-foreground px-5 py-2 w-40">Status</th>
                                   <th className="text-right font-semibold text-muted-foreground px-3 py-2">Items</th>
                                   <th className="text-right font-semibold text-muted-foreground px-3 py-2">Avg Age</th>
-                                  <th className="text-right font-semibold text-muted-foreground px-3 py-2 text-amber-600">7–30 days</th>
+                                  <th className="text-right font-semibold text-muted-foreground px-3 py-2 text-amber-600">&lt; 30 days</th>
                                   <th className="text-right font-semibold text-muted-foreground px-3 py-2 text-orange-600">1–3 months</th>
                                   <th className="text-right font-semibold text-muted-foreground px-5 py-2 text-red-600">&gt; 3 months</th>
                                 </tr>
                               </thead>
                               <tbody>
-                                {pendingByStatus.map((r, i) => (
+                                {summary.summaryData?.pending_by_status.map((r, i) => (
                                   <tr key={r.status}
                                     data-testid={`summary-pending-status-${r.status}`}
                                     className={`border-b border-border/40 last:border-0 ${i % 2 === 1 ? "bg-muted/20" : ""}`}>
                                     <td className="px-5 py-2.5">
                                       <div className="flex items-center gap-2">
-                                        <span className={`h-2 w-2 rounded-full shrink-0 ${r.meta.dot}`} />
-                                        <span className={`font-medium ${r.meta.text}`} title={r.status}>{r.meta.label}</span>
+                                        <span className={`h-2 w-2 rounded-full shrink-0 bg-slate-400`} />
+                                        <span className={`font-medium text-slate-700 `} title={r.status}>{r.status}</span>
                                       </div>
                                     </td>
                                     <td className="px-3 py-2.5 text-right font-bold tabular-nums">{r.count}</td>
                                     <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">
-                                      {r.avgAge}d
+                                      {r.avg_age}d
                                     </td>
                                     <td className="px-3 py-2.5 text-right tabular-nums">
-                                      {r.gt7 > 0
-                                        ? <span className="font-semibold text-amber-600">{r.gt7}</span>
-                                        : <span className="text-muted-foreground/40">—</span>}
-                                    </td>
+                                      {r.lt_30_days > 0
+                                        ? <span className="font-semibold text-amber-600">{r.lt_30_days}</span>
+                                        : <span className="text-muted-foreground/40">—</span>}                                    </td>
+
                                     <td className="px-3 py-2.5 text-right tabular-nums">
-                                      {r.gt30 > 0
-                                        ? <span className="font-semibold text-orange-600">{r.gt30}</span>
+                                      {r.days_30_to_90 > 0
+                                        ? <span className="font-semibold text-orange-600">{r.days_30_to_90}</span>
                                         : <span className="text-muted-foreground/40">—</span>}
                                     </td>
                                     <td className="px-5 py-2.5 text-right tabular-nums">
-                                      {r.gt90 > 0
-                                        ? <span className="font-bold text-red-600">{r.gt90}</span>
+                                      {r.gt_90_days > 0
+                                        ? <span className="font-bold text-red-600">{r.gt_90_days}</span>
                                         : <span className="text-muted-foreground/40">—</span>}
                                     </td>
                                   </tr>

@@ -137,7 +137,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         sourcingMatrixSection: entry.sourcingMatrixSection,
         assignedPerson: entry.assignedPerson,
         geography: entry.geography || [],
-        depot: entry.depot || [],
+        depot: mapDepotsToGeoKeys(entry.geography || [], entry.depot || []),
         channel: entry.channel || [],
         channelMapping: (entry.channelMapping as Record<string, string[]>) || {},
       });
@@ -170,6 +170,31 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     const mtSubCodes = mtSubChannels.map(c => c.code);
     if (mtSubCodes.some(c => all.has(c))) all.add("MT");
     return Array.from(all);
+  };
+
+  const DEPOT_KEY_SEPARATOR = "::";
+
+  const createDepotKey = (geo: string, depotCode: string) =>
+    `${geo}${DEPOT_KEY_SEPARATOR}${depotCode}`;
+
+  const getDepotCodeFromKey = (value: string) => {
+    const parts = value.split(DEPOT_KEY_SEPARATOR);
+    return parts.length > 1 ? parts.slice(1).join(DEPOT_KEY_SEPARATOR) : value;
+  };
+
+  const isDepotKey = (value: string) => value.includes(DEPOT_KEY_SEPARATOR);
+
+  const mapDepotsToGeoKeys = (geos: string[] = [], depots: string[] = []) => {
+    return depots.flatMap(depot => {
+      const matchingGeos = geos.filter(geo => (geographyDepotMap[geo] || []).includes(depot));
+      if (matchingGeos.length === 1) {
+        return [createDepotKey(matchingGeos[0], depot)];
+      }
+      if (matchingGeos.length > 1) {
+        return matchingGeos.map(geo => createDepotKey(geo, depot));
+      }
+      return [depot];
+    });
   };
 
   // Helper to get available depots based on selected geographies using the provided map
@@ -219,6 +244,12 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         }
 
         return { ...prev, [field]: updated, depot: cleanedDepots, channelMapping: mapping, channel: deriveChannelFromMapping(mapping) };
+      }
+      if (field === "depot") {
+        if (isDepotKey(value)) {
+          const depotCode = getDepotCodeFromKey(value);
+          return { ...prev, [field]: updated.filter(v => v !== depotCode) };
+        }
       }
       return { ...prev, [field]: updated };
     });
@@ -464,12 +495,24 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       depots: any;
     }[],
   ) => {
-    const selectedDepotsSet = new Set(depots);
+    const selectedDepotKeys = depots;
     const selectedGeoSet = new Set(geography);
+    const selectedDepotKeysByGeo = new Map<string, Set<string>>();
+
+    selectedDepotKeys.forEach(key => {
+      if (isDepotKey(key)) {
+        const [geo, ...rest] = key.split(DEPOT_KEY_SEPARATOR);
+        const depotCode = rest.join(DEPOT_KEY_SEPARATOR);
+        const set = selectedDepotKeysByGeo.get(geo) || new Set<string>();
+        set.add(depotCode);
+        selectedDepotKeysByGeo.set(geo, set);
+      }
+    });
 
     return clusterMap
       .map(cluster => {
         if (!selectedGeoSet.has(cluster.cluster_name)) return null;
+
         const channels = channelMapping[cluster.cluster_name];
         const channelIds = channelsData
           .filter((ch: any) => channels.includes(ch.code))
@@ -478,9 +521,9 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
           }));
         if (!Array.isArray(channels) || channels.length === 0) return null;
 
-        const matchedDepotIds = cluster.depots
-          .filter((d: any) => selectedDepotsSet.has(d.depot_code))
-          .map((d: any) => ({ depot_id: d.depot_id }));
+        const matchedDepots = cluster.depots
+          .map(d => d.depot_code)
+          .filter(code => selectedDepotsSet.has(code));
 
         if (matchedDepotIds.length === 0) return null;
 
@@ -544,7 +587,8 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
 
 
   const selectedGeo = (form?.geography || []) as string[];
-  const selectedDepots = (form?.depot || []) as string[];
+  const selectedDepotKeys = (form?.depot || []) as string[];
+  const selectedDepots = Array.from(new Set(selectedDepotKeys.map(getDepotCodeFromKey)));
   const selectedChannels = (form?.channel || []) as string[];
   const channelMapping = ((form?.channelMapping as Record<string, string[]>) || {});
   const allClustersSelected = clusters.length > 0 && selectedGeo.length === clusters.length && clusters.every(c => selectedGeo.includes(c.cluster_name));
@@ -578,6 +622,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     navigate,
     distributionData,
     selectedGeo,
+    selectedDepotKeys,
     selectedDepots,
     selectedChannels,
     channelMapping,

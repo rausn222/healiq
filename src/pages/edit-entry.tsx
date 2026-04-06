@@ -18,6 +18,7 @@ import { ArrowLeft, Loader2, Save, Package, MapPin, Ruler, Info, Lock, Check, Gl
 import GeographyDepot from "@/components/ui/geography_depot";
 import PricingData from "@/components/ui/pricing_tab";
 import { useEffect, useState } from "react";
+import { useToast } from "@/hooks/use-toast";
 import SourcingMatrix from "@/components/ui/sourcing_matrix";
 
 function getStatusVariant(status: string | null): "default" | "secondary" | "destructive" | "outline" {
@@ -44,6 +45,9 @@ export default function EditEntry() {
     isLoading: refDataLoading,
     channels: channels,
   } = useReferenceData();
+
+  const { toast } = useToast();
+
 
   const CLUSTERS = apiClusters;
   const totalDepots = apiDepots.length;
@@ -81,7 +85,7 @@ export default function EditEntry() {
     toggleGeoChannel, toggleAllGeoChannels, toggleColumnChannel, toggleAllColumnsAllGeos,
     toggleAllClusters, toggleAllDepots,
     handleSubmit, handleConfirmSubmit, isPending, navigate,
-    selectedGeo, selectedDepots, channelMapping,
+    selectedGeo, selectedDepotKeys, selectedDepots, channelMapping,
     allClustersSelected, allDepotsSelected,
     selectedLeafCount,
     computedYear, distributionData
@@ -99,19 +103,48 @@ export default function EditEntry() {
   const [centralizedGeo, setCentralizedGeo] = useState<string[]>([]);
   const [centralizedDepots, setCentralizedDepots] = useState<string[]>([]);
   const [showSourcingAllDialog, setShowSourcingAllDialog] = useState(false);
-  const [showGeoDepotWarningDialog, setShowGeoDepotWarningDialog] = useState(false);
   const [distributionTab, setDistributionTab] = useState<"geo-depot" | "geo-channel" | "summary">("geo-depot");
 
-  const handleDistributionTabChange = (nextTab: "geo-depot" | "geo-channel" | "summary") => {
+  const availableDepotsForSelectedGeo = getAvailableDepots(selectedGeo, CLUSTERS);
+  const filteredSelectedDepots = selectedDepots.filter(depot => availableDepotsForSelectedGeo.includes(depot));
+  const filteredCentralizedDepots = centralizedDepots.filter(depot => availableDepotsForSelectedGeo.includes(depot));
+
+  const handleDistributionTabChange = (nextTab: string) => {
+    if (nextTab !== "geo-depot" && nextTab !== "geo-channel" && nextTab !== "summary") {
+      return;
+    }
+
     if (nextTab === "geo-channel") {
       const invalidGeo = selectedGeo.find(geo => {
         const cluster = CLUSTERS.find((c: any) => (c.cluster_name ?? c.name) === geo);
         const clusterDepots = cluster?.depots?.map((d: any) => d.depot_code) || [];
-        const hasDepotSelected = clusterDepots.some((dep: any) => selectedDepots.includes(dep));
+        const hasDepotSelected = clusterDepots.some((dep: any) => {
+          const geoDepotKey = `${geo}::${dep}`;
+          return selectedDepotKeys.includes(geoDepotKey) || selectedDepots.includes(dep);
+        });
         return !hasDepotSelected;
       });
       if (invalidGeo) {
-        setShowGeoDepotWarningDialog(true);
+        toast({
+          title: "Missing depots for selected geography",
+          description: "One or more selected geographies have no selected depots. Please choose depots first on the Geo → Depot tab.",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
+    if (nextTab === "summary") {
+      const invalidGeo = selectedGeo.find(geo => {
+        const geoChannels = channelMapping[geo] || [];
+        return geoChannels.length === 0;
+      });
+      if (invalidGeo) {
+        toast({
+          title: "Missing channels for selected geography",
+          description: "One or more selected geographies have no selected channel. Please choose channel first on the Geo → Channel tab.",
+          variant: "destructive",
+        });
         return;
       }
     }
@@ -122,9 +155,9 @@ export default function EditEntry() {
   useEffect(() => {
     if (sourcingMode !== "centralized" || selectedGeo.length === 0) return;
     const allGeosSelected = selectedGeo.every(g => centralizedGeo.includes(g));
-    const allDepotsSelected = selectedDepots.length > 0 && selectedDepots.every(d => centralizedDepots.includes(d));
+    const allDepotsSelected = filteredSelectedDepots.length > 0 && filteredSelectedDepots.every(d => filteredCentralizedDepots.includes(d));
     if (allGeosSelected && allDepotsSelected) setShowSourcingAllDialog(true);
-  }, [centralizedGeo, centralizedDepots, sourcingMode, selectedGeo, selectedDepots]);
+  }, [centralizedGeo, filteredCentralizedDepots, sourcingMode, selectedGeo, filteredSelectedDepots]);
 
   const toggleCentralizedGeo = (geoName: string) => {
     setCentralizedGeo(prev => {
@@ -150,6 +183,48 @@ export default function EditEntry() {
       setCentralizedGeo([]);
       setCentralizedDepots([]);
     }
+  };
+
+  const handleSubmitWithValidation = (e: React.FormEvent | React.MouseEvent) => {
+    e.preventDefault();
+
+    // Validate depots for all selected geographies
+    const invalidDepotGeo = selectedGeo.find(geo => {
+      const cluster = CLUSTERS.find((c: any) => (c.cluster_name ?? c.name) === geo);
+      const clusterDepots = cluster?.depots?.map((d: any) => d.depot_code) || [];
+      const hasDepotSelected = clusterDepots.some((dep: any) => {
+        const geoDepotKey = `${geo}::${dep}`;
+        return selectedDepotKeys.includes(geoDepotKey) || selectedDepots.includes(dep);
+      });
+      return !hasDepotSelected;
+    });
+
+    if (invalidDepotGeo) {
+      toast({
+        title: "Missing depots for selected geography",
+        description: "One or more selected geographies have no selected depots. Please choose depots first on the Geo → Depot tab.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate channels for all selected geographies
+    const invalidChannelGeo = selectedGeo.find(geo => {
+      const geoChannels = channelMapping[geo] || [];
+      return geoChannels.length === 0;
+    });
+
+    if (invalidChannelGeo) {
+      toast({
+        title: "Missing channels for selected geography",
+        description: "One or more selected geographies have no selected channel. Please choose channel first on the Geo → Channel tab.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // All validations passed, proceed with original handleSubmit
+    handleSubmit(e as React.FormEvent);
   };
 
   if (isLoading) {
@@ -208,7 +283,7 @@ export default function EditEntry() {
               </p>
             </div>
           </div>
-          <Button onClick={handleSubmit} disabled={isPending} data-testid="button-save">
+          <Button onClick={handleSubmitWithValidation} disabled={isPending} data-testid="button-save">
             {isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
             {entry.networkStatus === "Draft" ? "Submit & Activate" : "Save Changes"}
           </Button>
@@ -223,7 +298,7 @@ export default function EditEntry() {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmitWithValidation}>
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="w-full justify-start mb-6 bg-muted/50 p-1" data-testid="tabs-edit">
               <TabsTrigger value="basic" className="gap-2" data-testid="tab-basic">
@@ -394,8 +469,8 @@ export default function EditEntry() {
                 sourcingMode={sourcingMode}
                 selectedGeo={selectedGeo}
                 centralizedGeo={centralizedGeo}
-                selectedDepots={selectedDepots}
-                centralizedDepots={centralizedDepots}
+                selectedDepots={filteredSelectedDepots}
+                centralizedDepots={filteredCentralizedDepots}
                 handleSourcingModeChange={handleSourcingModeChange}
                 toggleCentralizedDepot={toggleCentralizedDepot}
                 toggleCentralizedGeo={toggleCentralizedGeo}
@@ -448,7 +523,7 @@ export default function EditEntry() {
                         </div>
                       </div>
                     </CardHeader>
-                    <GeographyDepot selectedGeo={selectedGeo} selectedDepots={selectedDepots} toggleArrayItem={toggleArrayItem} disabled={entry.networkStatus !== "Draft" && entry.networkStatus !== "Active"} />
+                    <GeographyDepot selectedGeo={selectedGeo} selectedDepotKeys={selectedDepotKeys} toggleArrayItem={toggleArrayItem} disabled={entry.networkStatus !== "Draft" && entry.networkStatus !== "Active"} />
                   </Card>
                 </TabsContent>
 
@@ -715,30 +790,7 @@ export default function EditEntry() {
         </form>
 
 
-        {/* Geo→Depot warning dialog (required before Geo→Channel) */}
-        <Dialog
-          open={showGeoDepotWarningDialog}
-          onOpenChange={(open) => {
-            if (!open) {
-              setDistributionTab("geo-depot");
-            }
-            setShowGeoDepotWarningDialog(open);
-          }}
-        >
-          <DialogContent className="max-w-md" data-testid="dialog-geo-depot-warning">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">Missing depots for selected geography</DialogTitle>
-              <DialogDescription>
-                One or more selected geographies have no selected depots. Please choose depots first on the Geo → Depot tab.
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <Button onClick={() => setShowGeoDepotWarningDialog(false)} data-testid="dialog-geo-depot-warning-close">
-                Close
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+
 
         {/* Sourcing Matrix — "all selected" dialog */}
         <Dialog open={showSourcingAllDialog} onOpenChange={setShowSourcingAllDialog}>
