@@ -38,6 +38,85 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const [, navigate] = useLocation();
   const params = useParams<{ id: string }>();
   const id = params.id;
+  const [isGeoInitialized, setIsGeoInitialized] = useState(false);
+  const [isDepotInitialized, setIsDepotInitialized] = useState(false);
+  const [isChannelInitialized, setIsChannelInitialized] = useState(false);
+  const buildInitialChannelMapping = (
+    distributionData: any,
+    clusters: any[],
+    channelsData: any[]
+  ): Record<string, string[]> => {
+    if (!distributionData?.data) return {};
+
+    const channelIdToCode = new Map(
+      channelsData.map((c: any) => [c.id, c.code])
+    );
+
+    const mapping: Record<string, Set<string>> = {};
+
+    distributionData.data.forEach((dist: any) => {
+      const cluster = clusters.find(
+        c => c.cluster_id === dist.cluster_id
+      );
+      if (!cluster) return;
+
+      const geo = cluster.cluster_name;
+      if (!mapping[geo]) mapping[geo] = new Set();
+
+      dist.channels?.forEach((ch: any) => {
+        const code = channelIdToCode.get(ch.channel_id);
+        if (code) mapping[geo].add(code);
+      });
+    });
+
+    // convert Set → string[]
+    return Object.fromEntries(
+      Object.entries(mapping).map(([geo, set]) => [geo, Array.from(set)])
+    );
+  };
+  const getInitialSelectedGeo = (
+    distributionData: any,
+    clusters: any[]
+  ): string[] => {
+    if (!distributionData?.data) return [];
+
+    const clusterIdSet = new Set(
+      distributionData.data.map((d: any) => d.cluster_id)
+    );
+
+    return clusters
+      .filter(c => clusterIdSet.has(c.cluster_id))
+      .map(c => c.cluster_name);
+  };
+
+  const getInitialSelectedDepotKeys = (
+    distributionData: any,
+    clusters: any[]
+  ): string[] => {
+    if (!distributionData?.data) return [];
+
+    const result: string[] = [];
+
+    distributionData.data.forEach((dist: any) => {
+      const cluster = clusters.find(
+        c => c.cluster_id === dist.cluster_id
+      );
+      if (!cluster) return;
+
+      const clusterName = cluster.cluster_name;
+
+      dist.depots?.forEach((d: any) => {
+        const depot = cluster.depots.find(
+          (cd: any) => cd.depot_id === d.depot_id
+        );
+        if (!depot) return;
+
+        result.push(createDepotKey(clusterName, depot.depot_code));
+      });
+    });
+
+    return Array.from(new Set(result));
+  };
 
   const { data: entry, isLoading: isCbuIdDataLoading } = useQuery<NetworkEntry>({
     queryKey: [`${API_BASE}/api/v1/cbu-listings/${id}`, "edit"],
@@ -473,6 +552,12 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       queryClient.invalidateQueries({
         queryKey: ["cbu-listings"],
       });
+      queryClient.invalidateQueries({
+        queryKey: ["api", "v1", "dashboard", "summary"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["api", "v1", "dashboard", "stats"],
+      });
       toast({ title: `${entry?.cbuCode} Entry activated successfully` });
       navigate("/dashboard");
     },
@@ -587,7 +672,6 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       enabled: !!id,
     });
 
-
   const selectedGeo = (form?.geography || []) as string[];
   const selectedDepotKeys = (form?.depot || []) as string[];
   const selectedDepots = Array.from(new Set(selectedDepotKeys.map(getDepotCodeFromKey)));
@@ -599,6 +683,77 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const selectedLeafCount = leafChannels.filter(c => selectedChannels.includes(c.code)).length;
   const computedYear = form ? computeYear(form.cbuCreatedDate) : null;
   const isDraft = entry?.networkStatus === "Draft";
+  useEffect(() => {
+    if (!form || !distributionData) return;
+
+    setForm(prev => {
+      if (!prev) return prev;
+
+      let next = { ...prev };
+      let changed = false;
+
+      if (!isGeoInitialized && (!prev.geography || prev.geography.length === 0)) {
+        const initialGeo = getInitialSelectedGeo(distributionData, clusters);
+
+        if (initialGeo.length > 0) {
+          const mapping: Record<string, string[]> = {};
+          initialGeo.forEach(g => (mapping[g] = []));
+
+          next.geography = initialGeo;
+          next.channelMapping = mapping;
+          next.channel = deriveChannelFromMapping(mapping);
+          changed = true;
+
+          setIsGeoInitialized(true);
+        }
+      }
+
+      if (!isDepotInitialized && (!prev.depot || prev.depot.length === 0)) {
+        const initialDepotKeys = getInitialSelectedDepotKeys(
+          distributionData,
+          clusters
+        );
+
+        if (initialDepotKeys.length > 0) {
+          next.depot = initialDepotKeys;
+          changed = true;
+
+          setIsDepotInitialized(true);
+        }
+      }
+
+      if (
+        !isChannelInitialized &&
+        (!prev.channelMapping ||
+          Object.keys(prev.channelMapping).length === 0)
+      ) {
+        const initialMapping = buildInitialChannelMapping(
+          distributionData,
+          clusters,
+          channelsData
+        );
+
+        if (Object.keys(initialMapping).length > 0) {
+          next.channelMapping = initialMapping;
+          next.channel = deriveChannelFromMapping(initialMapping);
+          changed = true;
+
+          setIsChannelInitialized(true);
+        }
+      }
+
+      return changed ? next : prev;
+    });
+  }, [
+    form,
+    distributionData,
+    clusters,
+    channelsData,
+    isGeoInitialized,
+    isDepotInitialized,
+    isChannelInitialized,
+  ]);
+
 
   return {
     entry,

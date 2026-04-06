@@ -51,7 +51,7 @@ export default function Dashboard() {
   const currentYear = new Date().getFullYear();
   const BG_FLOW = bgData?.data?.map((bg: any) => bg.short_description);
   const { userDataFinal: userManagementUsers = [] } = useUserManagementEntries();
-  const networkPlanner = userManagementUsers.filter(u => u.effective_role === "Network Planner")
+  const networkPlanner = userManagementUsers.filter((u: any) => u.effective_role === "Network Planner")
   const assigneeOptions = useMemo(() =>
     networkPlanner.map((u: any) => u.full_name || u.azure_oid || "Unknown User"),
     [userManagementUsers]);
@@ -493,7 +493,7 @@ export default function Dashboard() {
                                 </tr>
                               </thead>
                               <tbody>
-                                {summary.summaryData?.pending_by_status.map((r, i) => (
+                                {summary.summaryData?.pending_by_status.map((r: any, i: any) => (
                                   <tr key={r.status}
                                     data-testid={`summary-pending-status-${r.status}`}
                                     className={`border-b border-border/40 last:border-0 ${i % 2 === 1 ? "bg-muted/20" : ""}`}>

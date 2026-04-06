@@ -88,7 +88,7 @@ export default function EditEntry() {
     selectedGeo, selectedDepotKeys, selectedDepots, channelMapping,
     allClustersSelected, allDepotsSelected,
     selectedLeafCount,
-    computedYear, distributionData
+    computedYear
   } = useNetworkEntryForm({
     geographyDepotMap: GEOGRAPHY_DEPOT_MAP,
     topChannels: TOP_CHANNELS,
@@ -96,8 +96,6 @@ export default function EditEntry() {
     clusters: CLUSTERS,
     channelsData: channels,
   });
-
-  console.log(distributionData);
 
   const [sourcingMode, setSourcingMode] = useState<"decentralized" | "centralized">("decentralized");
   const [centralizedGeo, setCentralizedGeo] = useState<string[]>([]);
