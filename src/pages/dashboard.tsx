@@ -47,18 +47,21 @@ export default function Dashboard() {
     bgData,
   } = useNetworkEntries();
 
+  const startYear = 2025;
+  const currentYear = new Date().getFullYear();
   const BG_FLOW = bgData?.data?.map((bg: any) => bg.short_description);
   const { userDataFinal: userManagementUsers = [] } = useUserManagementEntries();
+  const networkPlanner = userManagementUsers.filter(u => u.effective_role === "Network Planner")
   const assigneeOptions = useMemo(() =>
-    userManagementUsers.map((u: any) => u.full_name || u.azure_oid || "Unknown User"),
+    networkPlanner.map((u: any) => u.full_name || u.azure_oid || "Unknown User"),
     [userManagementUsers]);
-
   const [detailOpen, setDetailOpen] = useState(false);
   const [viewEntry, setViewEntry] = useState<NetworkEntry | null>(null);
   const [activeTab, setActiveTab] = useState<"summary" | "entries">("summary");
   const handleEdit = (entry: NetworkEntry) => {
     navigate(`/edit/${entry.id}`);
   };
+
 
   useEffect(() => {
     if (!cbuIdData?.data) return;
@@ -108,9 +111,6 @@ export default function Dashboard() {
     setCbuId(entry.id);
     setViewEntry(entry);
   };
-
-  console.log("cbuIdData", cbuIdData);
-  console.log("summary", summary);
 
   if (loadingData) {
     return (
@@ -292,7 +292,7 @@ export default function Dashboard() {
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="all">All Years</SelectItem>
-                            {Array.from({ length: 7 }, (_, i) => 2020 + i).map(year => (
+                            {Array.from({ length: currentYear - startYear + 1 }, (_, i) => startYear + i).map(year => (
                               <SelectItem key={year} value={year.toString()}>{year}</SelectItem>
                             ))}
                           </SelectContent>
