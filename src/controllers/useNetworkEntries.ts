@@ -36,6 +36,7 @@ export function useNetworkEntries() {
   const [cbuId, setCbuId] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [bgFilter, setBgFilter] = useState<string>("all");
+  const [assigneeFilter, setAssigneeFilter] = useState<string>("all");
   const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(0);
   const pageSize = 10;
@@ -54,6 +55,10 @@ export function useNetworkEntries() {
       params.append("business_group", bgFilter);
     }
 
+    if (assigneeFilter !== "all") {
+      params.append("assigned_person", assigneeFilter);
+    }
+
     if (searchQuery !== "") {
       params.append("search", searchQuery);
     }
@@ -68,6 +73,7 @@ export function useNetworkEntries() {
       pageSize,
       statusFilter,
       bgFilter,
+      assigneeFilter,
       searchQuery,
     ],
     queryFn: async () => {
@@ -179,6 +185,8 @@ export function useNetworkEntries() {
     setStatusFilter,
     bgFilter,
     setBgFilter,
+    assigneeFilter,
+    setAssigneeFilter,
     showFilters,
     setShowFilters,
     updateEntry: (id: string, data: InsertNetworkEntry) => updateMutation.mutate({ id, data }),

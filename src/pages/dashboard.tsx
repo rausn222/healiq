@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
+import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
 import { UnileverHeader } from "@/components/unilever-header";
 import { StatsCards } from "@/components/stats-cards";
 import { NetworkTable } from "@/components/network-table";
@@ -31,6 +32,8 @@ export default function Dashboard() {
     setStatusFilter,
     bgFilter,
     setBgFilter,
+    assigneeFilter,
+    setAssigneeFilter,
     showFilters,
     setShowFilters,
     setCbuId,
@@ -43,10 +46,14 @@ export default function Dashboard() {
   const BG_FLOW = bgData?.data?.map((bg: any) => bg.name);
 
   // const { lifecycleMap } = useLifecycleData();
+  const { userDataFinal: userManagementUsers = [] } = useUserManagementEntries();
+  const assigneeOptions = useMemo(() =>
+    userManagementUsers.map((u: any) => u.full_name || u.azure_oid || "Unknown User"),
+    [userManagementUsers]);
+
   const [detailOpen, setDetailOpen] = useState(false);
   const [viewEntry, setViewEntry] = useState<NetworkEntry | null>(null);
   const [activeTab, setActiveTab] = useState<"summary" | "entries">("summary");
-
   const handleEdit = (entry: NetworkEntry) => {
     navigate(`/edit/${entry.id}`);
   };
@@ -227,6 +234,22 @@ export default function Dashboard() {
                             <SelectItem value="all">All BGs</SelectItem>
                             {BG_FLOW.map((s: string) => (
                               <SelectItem key={s} value={s}>{s}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-xs text-muted-foreground">Assignee</label>
+                        <Select value={assigneeFilter} onValueChange={setAssigneeFilter}>
+                          <SelectTrigger className="w-[160px]" data-testid="select-assignee-filter">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">All Assignees</SelectItem>
+                            {assigneeOptions.map((s: string) => (
+                              <SelectItem key={s} value={s}>
+                                {s}
+                              </SelectItem>
                             ))}
                           </SelectContent>
                         </Select>

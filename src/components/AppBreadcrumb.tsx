@@ -36,7 +36,7 @@ export function AppBreadcrumb() {
           const isLast = index === crumbs.length - 1;
 
           return (
-            <div key={crumb.href} className="flex items-center gap-2">
+            <div key={crumb.label} className="flex items-center gap-2">
               {isLast || crumb.label === "Edit" ? (
                 <span
                   className="text-xs font-medium"
