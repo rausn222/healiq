@@ -24,6 +24,14 @@ export default function LoginPage() {
     }
   }, []);
 
+  useEffect(() => {
+    const token = localStorage.getItem("id_token");
+    if (token) {
+      setLocation("/dashboard");
+    }
+  });
+
+
   return (
     <div className="flex h-screen">
       {/* LEFT BRAND PANEL */}

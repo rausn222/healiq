@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuItem } from "@radix-ui/react-dropdown-menu";
+import { AppBreadcrumb } from "./AppBreadcrumb";
 
 export function UnileverHeader() {
   const [searchOpen, setSearchOpen] = useState(false);
@@ -137,17 +138,7 @@ export function UnileverHeader() {
           </div>
         </div>
       </div>
-      <div className="bg-white from-[#1f36c7]/5 via-[#0d8ecf]/5 to-[#00b0d7]/5 border-b border-border">
-        <div className="px-6 py-2 flex items-center gap-2">
-          <span className="text-xs text-muted-foreground" data-testid="text-breadcrumb">
-            Central Portal
-          </span>
-          <span className="text-xs text-muted-foreground">/</span>
-          <span className="text-xs font-medium" data-testid="text-breadcrumb-current">
-            Network Visibility
-          </span>
-        </div>
-      </div>
+      <AppBreadcrumb/>
     </header>
   );
 }

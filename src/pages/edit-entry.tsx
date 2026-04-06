@@ -773,7 +773,7 @@ export default function EditEntry() {
         </Dialog>
 
         <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
-          <DialogContent className="max-w-lg" data-testid="dialog-confirm-submit">
+          <DialogContent className="max-w-xl max-h-[80vh] overflow-y-auto" data-testid="dialog-confirm-submit">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <AlertTriangle className="h-5 w-5 text-amber-500" />
@@ -844,7 +844,8 @@ export default function EditEntry() {
                             return (
                               <tr key={g} className="border-b border-border/50">
                                 <td className="py-1 pr-2 font-medium">{g.length > 16 ? g.substring(0, 14) + "..." : g}</td>
-                                <td className="py-1 pr-2 font-mono text-muted-foreground">
+                                <td className="py-1 pr-2 font-mono text-muted-foreground max-w-[160px]
+                                whitespace-normal break-words leading-snug">
                                   {geoDepots.map((gd: any) => gd).join(",")}
                                 </td>
                                 {allCh.map(c => (

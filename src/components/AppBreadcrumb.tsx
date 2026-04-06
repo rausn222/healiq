@@ -1,0 +1,66 @@
+import { Link, useLocation } from "wouter";
+
+export const BREADCRUMB_LABELS: Record<string, string> = {
+  edit: "Edit",
+  users: "Users",
+  settings: "Settings",
+  admin: "Admin",
+  reports: "Reports",
+  dashboard: "Dashboard",
+  "my-queue": "My Queue",
+  "network-visibility": "Network Visibility",
+};
+
+export function AppBreadcrumb() {
+  const [location] = useLocation();
+
+  const segments = location.split("/").filter(Boolean);
+
+  const crumbs = [
+    { label: "Network Visiblity", href: "/dashboard" },
+    ...segments.map((segment, index) => {
+      const href = "/" + segments.slice(0, index + 1).join("/");
+
+      const label =
+        BREADCRUMB_LABELS[segment] ??
+        segment.replace(/-/g, " ");
+
+      return { label, href };
+    }),
+  ];
+
+  return (
+    <div className="bg-white border-b border-border">
+      <div className="px-6 py-2 flex items-center gap-2">
+        {crumbs.map((crumb, index) => {
+          const isLast = index === crumbs.length - 1;
+
+          return (
+            <div key={crumb.href} className="flex items-center gap-2">
+              {isLast || crumb.label === "Edit" ? (
+                <span
+                  className="text-xs font-medium"
+                  data-testid="text-breadcrumb-current"
+                >
+                  {crumb.label}
+                </span>
+              ) : (
+                <Link
+                  href={crumb.href}
+                  className="text-xs text-muted-foreground hover:text-foreground"
+                  data-testid="text-breadcrumb"
+                >
+                  {crumb.label}
+                </Link>
+              )}
+
+              {!isLast && (
+                <span className="text-xs text-muted-foreground">/</span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
