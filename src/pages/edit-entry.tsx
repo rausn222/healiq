@@ -41,7 +41,8 @@ export default function EditEntry() {
     mtSubChannels: apiMtSubChannels,
     leafChannels: apiLeafChannels,
     depots: apiDepots,
-    isLoading: refDataLoading
+    isLoading: refDataLoading,
+    channels: channels,
   } = useReferenceData();
 
   const CLUSTERS = apiClusters;
@@ -83,13 +84,16 @@ export default function EditEntry() {
     selectedGeo, selectedDepots, channelMapping,
     allClustersSelected, allDepotsSelected,
     selectedLeafCount,
-    computedYear,
+    computedYear, distributionData
   } = useNetworkEntryForm({
     geographyDepotMap: GEOGRAPHY_DEPOT_MAP,
     topChannels: TOP_CHANNELS,
     mtSubChannels: MT_SUB_CHANNELS,
     clusters: CLUSTERS,
+    channelsData: channels,
   });
+
+  console.log(distributionData);
 
   const [sourcingMode, setSourcingMode] = useState<"decentralized" | "centralized">("decentralized");
   const [centralizedGeo, setCentralizedGeo] = useState<string[]>([]);

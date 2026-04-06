@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
@@ -44,8 +44,6 @@ export default function Dashboard() {
   } = useNetworkEntries();
 
   const BG_FLOW = bgData?.data?.map((bg: any) => bg.short_description);
-
-  // const { lifecycleMap } = useLifecycleData();
   const { userDataFinal: userManagementUsers = [] } = useUserManagementEntries();
   const assigneeOptions = useMemo(() =>
     userManagementUsers.map((u: any) => u.full_name || u.azure_oid || "Unknown User"),
@@ -58,10 +56,14 @@ export default function Dashboard() {
     navigate(`/edit/${entry.id}`);
   };
 
-  const handleView = (entry: NetworkEntry) => {
-    setCbuId(entry.id);
-    setViewEntry({
-      ...entry,
+  useEffect(() => {
+  if (!cbuIdData?.data) return;
+
+  setViewEntry(prev => {
+    if (!prev) return prev;
+
+    return {
+      ...prev,
       cbuCode: cbuIdData.data.cbu_code,
       annexureNumber: cbuIdData.data.annexure_number,
       networkChangeDate: cbuIdData.data.updated_at,
@@ -92,8 +94,15 @@ export default function Dashboard() {
       depot: cbuIdData.data.depot,
       channel: cbuIdData.data.channel,
       networkStatus: cbuIdData.data.status,
-    });
-    setDetailOpen(true);
+    };
+  });
+
+  setDetailOpen(true);
+}, [cbuIdData]);
+
+  const handleView = (entry: NetworkEntry) => {
+    setCbuId(entry.id);
+    setViewEntry(entry);
   };
 
   if (loadingData) {
