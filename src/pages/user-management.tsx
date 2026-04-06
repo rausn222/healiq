@@ -284,7 +284,7 @@ function UserDialog({
   mode: "add" | "edit";
 }) {
   const [form, setForm] = useState<UserFormState>({ ...EMPTY_FORM, ...initial });
-  const isValid = form.name.trim() && form.email.trim() && form.role;
+  const isValid = form.name.trim() && form.email.trim() && form.role && form.department;
   const [isBGLead, setIsBGLead] = useState(form.bg_lead);
   const { bgData } = useNetworkEntries();
   const BG_FLOW = bgData?.data?.map((bg: any) => bg.short_description);
@@ -356,7 +356,7 @@ function UserDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="um-dept">BG</Label>
+            <Label htmlFor="um-dept">BG <span className="text-destructive">*</span></Label>
             <Select
               value={form.department}
               onValueChange={(v) => setForm((p) => ({ ...p, department: v }))}
@@ -549,7 +549,6 @@ export function UserManagementContent() {
           email: form.email,
           role_name: form.role,
           bg: form.department,
-          azure_oid: "13213",
         },
       },
       {
@@ -563,8 +562,6 @@ export function UserManagementContent() {
         },
       }
     );
-
-
 
     const newUser: AppUser = {
       id: String(Date.now()),
@@ -684,7 +681,7 @@ export function UserManagementContent() {
         <div className="space-y-4">
           {/* Role filter chips */}
           <div className="flex flex-wrap gap-2">
-            {ROLES.map((role) => (
+            {/* {ROLES.map((role) => (
               <button
                 key={role}
                 data-testid={`chip-role-${role}`}
@@ -704,7 +701,7 @@ export function UserManagementContent() {
                   {stats.byRole[role]}
                 </span>
               </button>
-            ))}
+            ))} */}
             {roleFilter !== "All" && (
               <button
                 onClick={() => setRoleFilter("All")}

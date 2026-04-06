@@ -16,9 +16,10 @@ export function UnileverHeader() {
     { label: "Dashboard", path: "/dashboard" },
     { label: "My Queue", path: "/my-queue" },
     { label: "Reports", path: "/reports" },
-    { label: "Admin Center", path: "/admin" },
+    ...(userData?.data.role === "Admin"
+      ? [{ label: "Admin Center", path: "/admin" }]
+      : []),
   ];
-
 
   const handleLogout = () => {
     localStorage.clear();
@@ -26,7 +27,6 @@ export function UnileverHeader() {
     localStorage.removeItem("id_token");
     navigate("/", { replace: true });
   };
-
 
   return (
     <header className="sticky top-0 z-50" data-testid="header">
@@ -138,7 +138,7 @@ export function UnileverHeader() {
           </div>
         </div>
       </div>
-      <AppBreadcrumb/>
+      <AppBreadcrumb />
     </header>
   );
 }
