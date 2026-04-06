@@ -200,7 +200,7 @@ export function NetworkTable({ page, setPage, paged, onView, onEdit, lifecycleMa
                             <Eye className="h-4 w-4" />
                           </Button>
                           {
-                            // entry.assigned_person_email === userData?.data.email && 
+                            (entry.assigned_person_email === userData?.data.email || (userData.data.bg_lead && entry.bg === userData.data.bg)) && 
                             (
                               <Button
                                 size="icon"

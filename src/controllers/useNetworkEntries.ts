@@ -3,6 +3,7 @@ import { queryClient, apiRequest, API_BASE } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 import type { NetworkEntry, InsertNetworkEntry } from "@shared/schema";
+import { useLocation } from "wouter";
 
 export interface CbuListingResponse {
   success: boolean;
@@ -31,6 +32,7 @@ export interface StatsResponse {
 }
 
 export function useNetworkEntries() {
+  const [, navigate] = useLocation();
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [cbuId, setCbuId] = useState("");
@@ -88,8 +90,13 @@ export function useNetworkEntries() {
         }
       );
 
-      const json = await res.json();
+      if (res.status === 401) {
+        localStorage.removeItem("id_token");
+        navigate("/", { replace: true });
+        throw new Error("Unauthorized");
+      }
 
+      const json = await res.json();
       return {
         ...json,
         data: json.data.map((item: any) => ({

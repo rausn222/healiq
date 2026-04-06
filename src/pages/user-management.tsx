@@ -287,7 +287,7 @@ function UserDialog({
   const isValid = form.name.trim() && form.email.trim() && form.role;
   const [isBGLead, setIsBGLead] = useState(form.bg_lead);
   const { bgData } = useNetworkEntries();
-  const BG_FLOW = bgData?.data?.map((bg: any) => bg.name);
+  const BG_FLOW = bgData?.data?.map((bg: any) => bg.short_description);
 
   const handleSave = () => {
     if (!isValid) return;

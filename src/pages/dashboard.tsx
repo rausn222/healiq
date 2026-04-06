@@ -43,7 +43,7 @@ export default function Dashboard() {
     bgData,
   } = useNetworkEntries();
 
-  const BG_FLOW = bgData?.data?.map((bg: any) => bg.name);
+  const BG_FLOW = bgData?.data?.map((bg: any) => bg.short_description);
 
   // const { lifecycleMap } = useLifecycleData();
   const { userDataFinal: userManagementUsers = [] } = useUserManagementEntries();
