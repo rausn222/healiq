@@ -23,15 +23,6 @@ export const pipelineKeyMap: Record<string, string> = {
   "Network transition complete": "nw_complete",
 };
 
-export const BG_FLOW = [
-  "Home Care",
-  "Beauty & Personal Care",
-  "B&W",
-  "ICD",
-  "Foods & Refreshment",
-  "Others",
-] as const;
-
 export const networkEntries = pgTable("network_entries", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   cbuCreatedDate: date("cbu_created_date"),

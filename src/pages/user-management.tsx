@@ -45,8 +45,8 @@ import {
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
-import { BG_FLOW } from "@shared/schema";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 
 /* ── Department definitions ────────────────────────────────────── */
 
@@ -55,8 +55,6 @@ const DEPARTMENTS: { label: string; allowedRoles: string[] | "all" }[] = [
   { label: "Finance", allowedRoles: ["Viewer"] },
   { label: "NCSM", allowedRoles: ["Viewer", "Approver"] },
 ];
-
-
 
 function deptAllowed(dept: string, role: string): boolean {
   if (!role) return true;
@@ -288,6 +286,8 @@ function UserDialog({
   const [form, setForm] = useState<UserFormState>({ ...EMPTY_FORM, ...initial });
   const isValid = form.name.trim() && form.email.trim() && form.role;
   const [isBGLead, setIsBGLead] = useState(form.bg_lead);
+  const { bgData } = useNetworkEntries();
+  const BG_FLOW = bgData?.data?.map((bg: any) => bg.name);
 
   const handleSave = () => {
     if (!isValid) return;
@@ -365,7 +365,7 @@ function UserDialog({
                 <SelectValue placeholder="Select department" />
               </SelectTrigger>
               <SelectContent>
-                {BG_FLOW.map(s => (
+                {BG_FLOW.map((s: string) => (
                   <SelectItem key={s} value={s}>{s}</SelectItem>
                 ))}
               </SelectContent>

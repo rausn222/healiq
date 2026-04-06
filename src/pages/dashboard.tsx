@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Download, Filter, Search, X, BarChart3, LayoutList, PieChart, LoaderCircle } from "lucide-react";
-import { STATUS_FLOW, BG_FLOW, type NetworkEntry, pipelineKeyMap } from "@shared/schema";
+import { STATUS_FLOW, type NetworkEntry, pipelineKeyMap } from "@shared/schema";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { STATUS_META, DEFAULT_META, BgApiInput, StatusMeta } from "@/utils/types";
@@ -37,7 +37,10 @@ export default function Dashboard() {
     cbuIdData,
     dashboardMeta,
     userData,
+    bgData,
   } = useNetworkEntries();
+
+  const BG_FLOW = bgData?.data?.map((bg: any) => bg.name);
 
   // const { lifecycleMap } = useLifecycleData();
   const [detailOpen, setDetailOpen] = useState(false);
@@ -222,7 +225,7 @@ export default function Dashboard() {
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="all">All BGs</SelectItem>
-                            {BG_FLOW.map(s => (
+                            {BG_FLOW.map((s: string) => (
                               <SelectItem key={s} value={s}>{s}</SelectItem>
                             ))}
                           </SelectContent>
@@ -469,7 +472,7 @@ export default function Dashboard() {
                           <p className="text-xs text-muted-foreground italic">No pending entries</p>
                         ) : (
                           <div className="max-h-80 overflow-y-auto space-y-2">
-                            {pendingAssigneeData.map((row:any, i:any) => (
+                            {pendingAssigneeData.map((row: any, i: any) => (
                               <div key={row.assigned_person_name} data-testid={`summary-assignee-${i}`} className="flex items-center gap-2">
                                 <div className="h-6 w-6 rounded-full bg-[#1f36c7]/10 border border-[#1f36c7]/20 flex items-center justify-center shrink-0">
                                   <span className="text-[9px] font-bold text-[#1f36c7]">

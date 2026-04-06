@@ -114,10 +114,10 @@ export function UnileverHeader() {
                 <DropdownMenuLabel className="px-3 py-2">
                   <div className="flex flex-col gap-0.5">
                     <span className="text-sm font-semibold text-gray-900">
-                      Raushan Kumar
+                      {userData?.data?.full_name}
                     </span>
                     <span className="text-xs text-gray-500">
-                      raushan.kumar2@unilever.com
+                      {userData?.data?.email}
                     </span>
                   </div>
                 </DropdownMenuLabel>
