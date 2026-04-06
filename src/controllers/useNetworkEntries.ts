@@ -134,7 +134,7 @@ export function useNetworkEntries() {
 
   const { data: bgData, isLoading: bgDataLoading } =
     useQuery<any>({
-      queryKey: ["api", "v1", "master-data", "business-groups"],
+      queryKey: ["api", "v1", "master-data", "business-groups", "all"],
     });
 
 
