@@ -12,7 +12,7 @@ interface UseNetworkEntryFormOptions {
   geographyDepotMap?: GeographyDepotMap;
   topChannels?: ChannelDef[];
   mtSubChannels?: ChannelDef[];
-  clusters?: ClusterDef[];
+  clusters?: any[];
 }
 
 type TransitionResponse = {
@@ -348,7 +348,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       const allNames = clusters.map(c => c.cluster_name);
       const isAllSelected = allNames.every(n => (prev.geography as string[])?.includes(n));
       if (isAllSelected) {
-        return { ...prev, geography: [], channelMapping: {}, channel: [] };
+        return { ...prev, geography: [], depot: [], channelMapping: {}, channel: [] };
       }
       const mapping = { ...((prev.channelMapping as Record<string, string[]>) || {}) };
       allNames.forEach(n => { if (!mapping[n]) mapping[n] = []; });
@@ -359,7 +359,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const toggleAllDepots = () => {
     setForm(prev => {
       if (!prev) return prev;
-      const allDepots = clusters.flatMap(c => c.depots?.map(d => d.depot_code) || []);
+      const allDepots = clusters.flatMap((c: any) => c.depots?.map((d: any) => d.depot_code) || []);
       const currentDepots = (prev.depot as string[]) || [];
       const isAllSelected = allDepots.length > 0 && allDepots.every(d => currentDepots.includes(d));
       return { ...prev, depot: isAllSelected ? [] : [...allDepots] };
@@ -452,45 +452,45 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     },
   });
 
-const buildDistribution = (
-  geography: string[],
-  depots: string[],
-  channelMapping: Record<string, string[]>,
-  clusterMap: {
-    cluster_id: number;
-    cluster_name: string;
-    depots: { depot_code: string }[];
-  }[],
-) => {
-  const selectedDepotsSet = new Set(depots);
-  const selectedGeoSet = new Set(geography);
+  const buildDistribution = (
+    geography: string[],
+    depots: string[],
+    channelMapping: Record<string, string[]>,
+    clusterMap: {
+      cluster_id: number;
+      cluster_name: string;
+      depots: { depot_code: string }[];
+    }[],
+  ) => {
+    const selectedDepotsSet = new Set(depots);
+    const selectedGeoSet = new Set(geography);
 
-  return clusterMap
-    .map(cluster => {
-      // ✅ Only process selected geographies
-      if (!selectedGeoSet.has(cluster.cluster_name)) return null;
+    return clusterMap
+      .map(cluster => {
+        // ✅ Only process selected geographies
+        if (!selectedGeoSet.has(cluster.cluster_name)) return null;
 
-      const channels = channelMapping[cluster.cluster_name];
+        const channels = channelMapping[cluster.cluster_name];
 
-      // ✅ Skip if no channels
-      if (!Array.isArray(channels) || channels.length === 0) return null;
+        // ✅ Skip if no channels
+        if (!Array.isArray(channels) || channels.length === 0) return null;
 
-      // ✅ Filter depots by selected depots list
-      const matchedDepots = cluster.depots
-        .map(d => d.depot_code)
-        .filter(code => selectedDepotsSet.has(code));
+        // ✅ Filter depots by selected depots list
+        const matchedDepots = cluster.depots
+          .map(d => d.depot_code)
+          .filter(code => selectedDepotsSet.has(code));
 
-      // ✅ Skip cluster if no depots matched
-      if (matchedDepots.length === 0) return null;
+        // ✅ Skip cluster if no depots matched
+        if (matchedDepots.length === 0) return null;
 
-      return {
-        cluster_id: cluster.cluster_id,
-        depots: matchedDepots,
-        channels,
-      };
-    })
-    .filter(Boolean);
-};
+        return {
+          cluster_id: cluster.cluster_id,
+          depots: matchedDepots,
+          channels,
+        };
+      })
+      .filter(Boolean);
+  };
 
 
   const buildPatchPayload = (form: any, entry: any, apiClusters: any) => ({
@@ -540,7 +540,7 @@ const buildDistribution = (
   const selectedChannels = (form?.channel || []) as string[];
   const channelMapping = ((form?.channelMapping as Record<string, string[]>) || {});
   const allClustersSelected = clusters.length > 0 && selectedGeo.length === clusters.length && clusters.every(c => selectedGeo.includes(c.cluster_name));
-  const allDepots = clusters.flatMap(c => c.depots?.map(d => d.depot_code) || []);
+  const allDepots = clusters.flatMap((c: any) => c.depots?.map((d: any) => d.depot_code) || []);
   const allDepotsSelected = allDepots.length > 0 && selectedDepots.length === allDepots.length && allDepots.every(d => selectedDepots.includes(d));
   const selectedLeafCount = leafChannels.filter(c => selectedChannels.includes(c.code)).length;
   const computedYear = form ? computeYear(form.cbuCreatedDate) : null;

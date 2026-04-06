@@ -40,10 +40,12 @@ export default function EditEntry() {
     topChannels: apiTopChannels,
     mtSubChannels: apiMtSubChannels,
     leafChannels: apiLeafChannels,
+    depots: apiDepots,
     isLoading: refDataLoading
   } = useReferenceData();
 
-  const CLUSTERS =  apiClusters;
+  const CLUSTERS = apiClusters;
+  const totalDepots = apiDepots.length;
   const GEOGRAPHY_DEPOT_MAP = Object.keys(apiGeographyDepotMap).length < 0 ? apiGeographyDepotMap : STATIC_GEOGRAPHY_DEPOT_MAP;
 
   // Use API channel data if available, fallback to static
@@ -419,7 +421,7 @@ export default function EditEntry() {
                           <Globe className="h-4 w-4 text-primary" />
                           <h3 className="text-sm font-semibold">Geography & Depots</h3>
                           <Badge variant="secondary" className="text-[10px]">{selectedGeo.length}/{CLUSTERS.length} geo</Badge>
-                          <Badge variant="outline" className="text-[10px]">{selectedDepots.length}/{getAvailableDepots(selectedGeo, CLUSTERS).length || 0} depots</Badge>
+                          <Badge variant="outline" className="text-[10px]">{selectedDepots.length}/{totalDepots} depots</Badge>
                         </div>
                         <div className="flex items-center gap-4">
                           <label className="flex items-center gap-2 cursor-pointer" data-testid="toggle-all-clusters">
@@ -440,7 +442,7 @@ export default function EditEntry() {
                         </div>
                       </div>
                     </CardHeader>
-                    <GeographyDepot selectedGeo={selectedGeo} selectedDepots={selectedDepots} toggleArrayItem={toggleArrayItem} disabled={entry.networkStatus !== "Draft"} />
+                    <GeographyDepot selectedGeo={selectedGeo} selectedDepots={selectedDepots} toggleArrayItem={toggleArrayItem} disabled={entry.networkStatus !== "Draft" && entry.networkStatus !== "Active"} />
                   </Card>
                 </TabsContent>
 
@@ -841,7 +843,7 @@ export default function EditEntry() {
                               <tr key={g} className="border-b border-border/50">
                                 <td className="py-1 pr-2 font-medium">{g.length > 16 ? g.substring(0, 14) + "..." : g}</td>
                                 <td className="py-1 pr-2 font-mono text-muted-foreground">
-                                  {geoDepots.map((gd:any) => gd).join(",")}
+                                  {geoDepots.map((gd: any) => gd).join(",")}
                                 </td>
                                 {allCh.map(c => (
                                   <td key={c} className="text-center py-1 px-1">
