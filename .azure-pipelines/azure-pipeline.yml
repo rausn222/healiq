@@ -1,0 +1,80 @@
+trigger:   
+  branches:
+    include:
+      - develop  
+
+pr:
+  branches:
+    include:
+      - develop 
+
+pool:
+  name: 'Azure Pipelines' 
+
+
+variables:
+  - group: secops-secrets
+
+resources:
+  repositories:
+    - repository: Automation-Hub
+      type: git
+      name: Automation-Hub/Automation-Hub
+      ref: refs/heads/feature/python-webapp-container 
+
+
+extends:
+  template: .azure-pipelines/templates/full-pipelines/react-azure-app-service-end-to-end-container.yml@Automation-Hub
+  parameters:
+    # Tech Stacks
+    nodeVersion: "20.x"
+    projectPath: '.'
+
+    # Docker Build and Test parameters
+    dockerfilePath: './'
+    dockerfileName: 'Dockerfile.frontend'
+    dockerBuildContext: '.'
+    acrServiceConnection: 'Dev ACR Service Connection' #to create
+    acrRepository: 'network-visibility-fe' #ask
+
+    # SonarQube Variables
+    runSonarQube: 'false'
+    sonarQubeServiceConnection: 'SonarQube Service Connection'
+    sonarQubeProjectKey: 'SelfHealingO2C-fe'
+    sonarQubeUrl: 'https://sonar-qa.unilever.com'
+    sonarQubeToken: $(SonarToken)
+    sonarReportArtifactName: 'SonarQube-Reports'
+
+    # Temp Flags
+    runWiz: true
+
+    # Wiz Creds
+    wizClientId: $(wizClientId)
+    wizClientSecret: $(wizClientSecret)
+    wizServiceConnection: $(wizServiceConnection)
+
+    # Release Tag and Artifact parameters
+    releaseType: 'patch' #patch, minor, major
+    universalFeedNameApp: 'SelfHealingO2C/Network-visibility-fe'
+    universalPackageName: 'network-visibility-fe'
+    logUniversalFeedName: 'SelfHealingO2C/Network-visibility-fe'
+# create new all 3 above 
+
+    # Deployment Vars
+    environments:
+      - name: dev
+        serviceConnectionAppService: 'SHO2C'
+        resourceGroupName: 'bnlwe-AF01-d-931989-PA01-rg' 
+        appName: '7492-d-selfhealing-appservice' 
+        containerRegistry: '7492slfhlo2cdacr.azurecr.io' 
+        imageName: 'network-visibility-fe' 
+        deploymentMethod: 'single-container'
+        sidecarTargetPort: '80'
+        sidecarContainerName: ''
+        isSidecarMain: false
+    # - name: prod
+    #   azureSubscription: 'azuredevops'
+    #   resourceGroupName: ''
+    #   appName: 'prodAppName'
+
+
