@@ -13,6 +13,7 @@ interface UseNetworkEntryFormOptions {
   topChannels?: ChannelDef[];
   mtSubChannels?: ChannelDef[];
   clusters?: any[];
+  channelsData?: any;
 }
 
 type TransitionResponse = {
@@ -27,6 +28,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     topChannels = STATIC_TOP_CHANNELS,
     mtSubChannels = STATIC_MT_SUB_CHANNELS,
     clusters = STATIC_CLUSTERS,
+    channelsData = [],
   } = options;
 
   // Derive leafChannels from the provided channel arrays
@@ -36,9 +38,88 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const [, navigate] = useLocation();
   const params = useParams<{ id: string }>();
   const id = params.id;
+  const [isGeoInitialized, setIsGeoInitialized] = useState(false);
+  const [isDepotInitialized, setIsDepotInitialized] = useState(false);
+  const [isChannelInitialized, setIsChannelInitialized] = useState(false);
+  const buildInitialChannelMapping = (
+    distributionData: any,
+    clusters: any[],
+    channelsData: any[]
+  ): Record<string, string[]> => {
+    if (!distributionData?.data) return {};
+
+    const channelIdToCode = new Map(
+      channelsData.map((c: any) => [c.id, c.code])
+    );
+
+    const mapping: Record<string, Set<string>> = {};
+
+    distributionData.data.forEach((dist: any) => {
+      const cluster = clusters.find(
+        c => c.cluster_id === dist.cluster_id
+      );
+      if (!cluster) return;
+
+      const geo = cluster.cluster_name;
+      if (!mapping[geo]) mapping[geo] = new Set();
+
+      dist.channels?.forEach((ch: any) => {
+        const code = channelIdToCode.get(ch.channel_id);
+        if (code) mapping[geo].add(code);
+      });
+    });
+
+    // convert Set → string[]
+    return Object.fromEntries(
+      Object.entries(mapping).map(([geo, set]) => [geo, Array.from(set)])
+    );
+  };
+  const getInitialSelectedGeo = (
+    distributionData: any,
+    clusters: any[]
+  ): string[] => {
+    if (!distributionData?.data) return [];
+
+    const clusterIdSet = new Set(
+      distributionData.data.map((d: any) => d.cluster_id)
+    );
+
+    return clusters
+      .filter(c => clusterIdSet.has(c.cluster_id))
+      .map(c => c.cluster_name);
+  };
+
+  const getInitialSelectedDepotKeys = (
+    distributionData: any,
+    clusters: any[]
+  ): string[] => {
+    if (!distributionData?.data) return [];
+
+    const result: string[] = [];
+
+    distributionData.data.forEach((dist: any) => {
+      const cluster = clusters.find(
+        c => c.cluster_id === dist.cluster_id
+      );
+      if (!cluster) return;
+
+      const clusterName = cluster.cluster_name;
+
+      dist.depots?.forEach((d: any) => {
+        const depot = cluster.depots.find(
+          (cd: any) => cd.depot_id === d.depot_id
+        );
+        if (!depot) return;
+
+        result.push(createDepotKey(clusterName, depot.depot_code));
+      });
+    });
+
+    return Array.from(new Set(result));
+  };
 
   const { data: entry, isLoading: isCbuIdDataLoading } = useQuery<NetworkEntry>({
-    queryKey: [`${API_BASE}/api/v1/cbu-listings/${id}`],
+    queryKey: [`${API_BASE}/api/v1/cbu-listings/${id}`, "edit"],
     queryFn: async () => {
       const res = await fetch(`${API_BASE}/api/v1/cbu-listings/${id}`, {
         headers: {
@@ -57,8 +138,8 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         assignedPerson: cbuIdData.data.assigned_person,
         annexureNumber: cbuIdData.data.annexure_number,
         networkChangeDate: cbuIdData.data.network_change_date,
-        startDate: cbuIdData.data.created_at,
-        endDate: cbuIdData.data.deleted_at,
+        startDate: cbuIdData.data.start_date,
+        endDate: cbuIdData.data.end_date,
         copyCbu: cbuIdData.data.copy_from_resource_code,
         basepack: cbuIdData.data.basepack,
         basepackDescription: cbuIdData.data.basepack_description,
@@ -135,7 +216,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         sourcingMatrixSection: entry.sourcingMatrixSection,
         assignedPerson: entry.assignedPerson,
         geography: entry.geography || [],
-        depot: entry.depot || [],
+        depot: mapDepotsToGeoKeys(entry.geography || [], entry.depot || []),
         channel: entry.channel || [],
         channelMapping: (entry.channelMapping as Record<string, string[]>) || {},
       });
@@ -168,6 +249,31 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     const mtSubCodes = mtSubChannels.map(c => c.code);
     if (mtSubCodes.some(c => all.has(c))) all.add("MT");
     return Array.from(all);
+  };
+
+  const DEPOT_KEY_SEPARATOR = "::";
+
+  const createDepotKey = (geo: string, depotCode: string) =>
+    `${geo}${DEPOT_KEY_SEPARATOR}${depotCode}`;
+
+  const getDepotCodeFromKey = (value: string) => {
+    const parts = value.split(DEPOT_KEY_SEPARATOR);
+    return parts.length > 1 ? parts.slice(1).join(DEPOT_KEY_SEPARATOR) : value;
+  };
+
+  const isDepotKey = (value: string) => value.includes(DEPOT_KEY_SEPARATOR);
+
+  const mapDepotsToGeoKeys = (geos: string[] = [], depots: string[] = []) => {
+    return depots.flatMap(depot => {
+      const matchingGeos = geos.filter(geo => (geographyDepotMap[geo] || []).includes(depot));
+      if (matchingGeos.length === 1) {
+        return [createDepotKey(matchingGeos[0], depot)];
+      }
+      if (matchingGeos.length > 1) {
+        return matchingGeos.map(geo => createDepotKey(geo, depot));
+      }
+      return [depot];
+    });
   };
 
   // Helper to get available depots based on selected geographies using the provided map
@@ -217,6 +323,12 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         }
 
         return { ...prev, [field]: updated, depot: cleanedDepots, channelMapping: mapping, channel: deriveChannelFromMapping(mapping) };
+      }
+      if (field === "depot") {
+        if (isDepotKey(value)) {
+          const depotCode = getDepotCodeFromKey(value);
+          return { ...prev, [field]: updated.filter(v => v !== depotCode) };
+        }
       }
       return { ...prev, [field]: updated };
     });
@@ -402,22 +514,16 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!form || !entry) return;
-
-    const isDraft = entry.networkStatus === "Draft";
-    if (isDraft) {
-      const errors = validateForActivation();
-      if (errors.length > 0) {
-        toast({
-          title: "Validation Failed",
-          description: errors.join(". "),
-          variant: "destructive",
-        });
-        return;
-      }
-      setShowConfirmDialog(true);
-    } else {
-      updateMutation.mutate(form);
+    const errors = validateForActivation();
+    if (errors.length > 0) {
+      toast({
+        title: "Validation Failed",
+        description: errors.join(". "),
+        variant: "destructive",
+      });
+      return;
     }
+    setShowConfirmDialog(true);
   };
 
   const transitionMutation = useMutation<
@@ -440,6 +546,12 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       queryClient.invalidateQueries({
         queryKey: ["cbu-listings"],
       });
+      queryClient.invalidateQueries({
+        queryKey: ["api", "v1", "dashboard", "summary"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["api", "v1", "dashboard", "stats"],
+      });
       toast({ title: `${entry?.cbuCode} Entry activated successfully` });
       navigate("/dashboard");
     },
@@ -459,30 +571,47 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     clusterMap: {
       cluster_id: number;
       cluster_name: string;
-      depots: { depot_code: string }[];
+      depots: any;
     }[],
   ) => {
-    const selectedDepotsSet = new Set(depots);
+    const selectedDepotKeys = depots;
     const selectedGeoSet = new Set(geography);
+    const selectedDepotKeysByGeo = new Map<string, Set<string>>();
+
+    selectedDepotKeys.forEach(key => {
+      if (isDepotKey(key)) {
+        const [geo, ...rest] = key.split(DEPOT_KEY_SEPARATOR);
+        const depotCode = rest.join(DEPOT_KEY_SEPARATOR);
+        const set = selectedDepotKeysByGeo.get(geo) || new Set<string>();
+        set.add(depotCode);
+        selectedDepotKeysByGeo.set(geo, set);
+      }
+    });
 
     return clusterMap
       .map(cluster => {
         if (!selectedGeoSet.has(cluster.cluster_name)) return null;
-        
-        const channels = channelMapping[cluster.cluster_name];
 
+        const channels = channelMapping[cluster.cluster_name];
+        const channelIds = channelsData
+          .filter((ch: any) => channels.includes(ch.code))
+          .map((ch: any) => ({
+            channel_id: ch.id,
+          }));
         if (!Array.isArray(channels) || channels.length === 0) return null;
 
-        const matchedDepots = cluster.depots
-          .map(d => d.depot_code)
-          .filter(code => selectedDepotsSet.has(code));
+        const selectedDepots = selectedDepotKeys.map(getDepotCodeFromKey);
 
-        if (matchedDepots.length === 0) return null;
+        const matchedDepotIds = cluster.depots
+          .filter((d: any) => selectedDepots.includes(d.depot_code))
+          .map((d: any) => ({ depot_id: d.depot_id }));
+
+        if (matchedDepotIds.length === 0) return null;
 
         return {
           cluster_id: cluster.cluster_id,
-          depots: matchedDepots,
-          channels,
+          depots: matchedDepotIds,
+          channels: channelIds,
         };
       })
       .filter(Boolean);
@@ -531,8 +660,15 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     transitionMutation.mutate({ form: buildPatchPayload(form, entry, apiClusters), entryId: id });
   };
 
+  const { data: distributionData, isLoading: distributionDataLoading } =
+    useQuery({
+      queryKey: ["api", "v1", "distribution", "cbu", id],
+      enabled: !!id,
+    });
+
   const selectedGeo = (form?.geography || []) as string[];
-  const selectedDepots = (form?.depot || []) as string[];
+  const selectedDepotKeys = (form?.depot || []) as string[];
+  const selectedDepots = selectedDepotKeys.map(getDepotCodeFromKey);
   const selectedChannels = (form?.channel || []) as string[];
   const channelMapping = ((form?.channelMapping as Record<string, string[]>) || {});
   const allClustersSelected = clusters.length > 0 && selectedGeo.length === clusters.length && clusters.every(c => selectedGeo.includes(c.cluster_name));
@@ -541,6 +677,77 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const selectedLeafCount = leafChannels.filter(c => selectedChannels.includes(c.code)).length;
   const computedYear = form ? computeYear(form.cbuCreatedDate) : null;
   const isDraft = entry?.networkStatus === "Draft";
+  useEffect(() => {
+    if (!form || !distributionData) return;
+
+    setForm(prev => {
+      if (!prev) return prev;
+
+      let next = { ...prev };
+      let changed = false;
+
+      if (!isGeoInitialized && (!prev.geography || prev.geography.length === 0)) {
+        const initialGeo = getInitialSelectedGeo(distributionData, clusters);
+
+        if (initialGeo.length > 0) {
+          const mapping: Record<string, string[]> = {};
+          initialGeo.forEach(g => (mapping[g] = []));
+
+          next.geography = initialGeo;
+          next.channelMapping = mapping;
+          next.channel = deriveChannelFromMapping(mapping);
+          changed = true;
+
+          setIsGeoInitialized(true);
+        }
+      }
+
+      if (!isDepotInitialized && (!prev.depot || prev.depot.length === 0)) {
+        const initialDepotKeys = getInitialSelectedDepotKeys(
+          distributionData,
+          clusters
+        );
+
+        if (initialDepotKeys.length > 0) {
+          next.depot = initialDepotKeys;
+          changed = true;
+
+          setIsDepotInitialized(true);
+        }
+      }
+
+      if (
+        !isChannelInitialized &&
+        (!prev.channelMapping ||
+          Object.keys(prev.channelMapping).length === 0)
+      ) {
+        const initialMapping = buildInitialChannelMapping(
+          distributionData,
+          clusters,
+          channelsData
+        );
+
+        if (Object.keys(initialMapping).length > 0) {
+          next.channelMapping = initialMapping;
+          next.channel = deriveChannelFromMapping(initialMapping);
+          changed = true;
+
+          setIsChannelInitialized(true);
+        }
+      }
+
+      return changed ? next : prev;
+    });
+  }, [
+    form,
+    distributionData,
+    clusters,
+    channelsData,
+    isGeoInitialized,
+    isDepotInitialized,
+    isChannelInitialized,
+  ]);
+
 
   return {
     entry,
@@ -564,8 +771,9 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     handleConfirmSubmit,
     isPending: updateMutation.isPending || transitionMutation.isPending,
     navigate,
-
+    distributionData,
     selectedGeo,
+    selectedDepotKeys,
     selectedDepots,
     selectedChannels,
     channelMapping,

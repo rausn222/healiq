@@ -4,7 +4,7 @@ import { useReferenceData } from "@/controllers/useReferenceData";
 
 export interface GeographyDepotParams {
     selectedGeo: string[];
-    selectedDepots: string[];
+    selectedDepotKeys: string[];
     toggleArrayItem: (type: "geography" | "depot", value: string) => void;
     disabled?: boolean;
 }
@@ -45,26 +45,25 @@ const GeographyDepot = (props: GeographyDepotParams) => {
                                 (d: any) => d.depot_code
                             );
 
+                            const depotKeyFor = (code: string) => `${geoName}::${code}`;
                             const hasSingleDepot = depotCodes.length === 1;
                             const singleDepotCode = depotCodes[0];
+                            const isGeoSelected =
+                                props.selectedGeo.includes(geoName);
 
                             const allSelected =
+                                isGeoSelected &&
                                 depotCodes.length > 0 &&
-                                depotCodes.every(code =>
-                                    props.selectedDepots.includes(code)
+                                depotCodes.every((code: string) =>
+                                    props.selectedDepotKeys.includes(depotKeyFor(code)) ||
+                                    props.selectedDepotKeys.includes(code)
                                 );
 
-                            const someSelected = depotCodes.some(code =>
-                                props.selectedDepots.includes(code)
-                            );
-
-                            /**
-                             * Geography stays checked if explicitly selected
-                             * OR if any of its depots are selected
-                             */
-                            const isGeoSelected =
-                                props.selectedGeo.includes(geoName) ||
-                                someSelected;
+                            const someSelected =
+                                isGeoSelected && depotCodes.some((code: string) =>
+                                    props.selectedDepotKeys.includes(depotKeyFor(code)) ||
+                                    props.selectedDepotKeys.includes(code)
+                                );
 
                             return (
                                 <tr
@@ -100,15 +99,19 @@ const GeographyDepot = (props: GeographyDepotParams) => {
                                                          * - single depot auto‑deselects
                                                          */
                                                         depotCodes.forEach(
-                                                            code => {
+                                                            (code: string) => {
+                                                                const depotKey = depotKeyFor(code);
                                                                 if (
-                                                                    props.selectedDepots.includes(
+                                                                    props.selectedDepotKeys.includes(
+                                                                        depotKey
+                                                                    ) ||
+                                                                    props.selectedDepotKeys.includes(
                                                                         code
                                                                     )
                                                                 ) {
                                                                     props.toggleArrayItem(
                                                                         "depot",
-                                                                        code
+                                                                        depotKey
                                                                     );
                                                                 }
                                                             }
@@ -120,13 +123,16 @@ const GeographyDepot = (props: GeographyDepotParams) => {
                                                          */
                                                         if (
                                                             hasSingleDepot &&
-                                                            !props.selectedDepots.includes(
+                                                            !props.selectedDepotKeys.includes(
+                                                                depotKeyFor(singleDepotCode)
+                                                            ) &&
+                                                            !props.selectedDepotKeys.includes(
                                                                 singleDepotCode
                                                             )
                                                         ) {
                                                             props.toggleArrayItem(
                                                                 "depot",
-                                                                singleDepotCode
+                                                                depotKeyFor(singleDepotCode)
                                                             );
                                                         }
                                                     }
@@ -158,9 +164,13 @@ const GeographyDepot = (props: GeographyDepotParams) => {
                                                         }
                                                         onCheckedChange={() => {
                                                             depotCodes.forEach(
-                                                                code => {
+                                                                (code: string) => {
+                                                                    const depotKey = depotKeyFor(code);
                                                                     const isSelected =
-                                                                        props.selectedDepots.includes(
+                                                                        props.selectedDepotKeys.includes(
+                                                                            depotKey
+                                                                        ) ||
+                                                                        props.selectedDepotKeys.includes(
                                                                             code
                                                                         );
 
@@ -170,7 +180,7 @@ const GeographyDepot = (props: GeographyDepotParams) => {
                                                                     ) {
                                                                         props.toggleArrayItem(
                                                                             "depot",
-                                                                            code
+                                                                            depotKey
                                                                         );
                                                                     } else if (
                                                                         !allSelected &&
@@ -178,7 +188,7 @@ const GeographyDepot = (props: GeographyDepotParams) => {
                                                                     ) {
                                                                         props.toggleArrayItem(
                                                                             "depot",
-                                                                            code
+                                                                            depotKey
                                                                         );
                                                                     }
                                                                 }
@@ -193,10 +203,15 @@ const GeographyDepot = (props: GeographyDepotParams) => {
 
                                             {/* INDIVIDUAL DEPOTS */}
                                             {geoDepots.map((depot: any) => {
+                                                const depotKey = depotKeyFor(depot.depot_code);
                                                 const isChecked =
-                                                    props.selectedDepots.includes(
-                                                        depot.depot_code
-                                                    );
+                                                    isGeoSelected &&
+                                                    (props.selectedDepotKeys.includes(
+                                                        depotKey
+                                                    ) ||
+                                                        props.selectedDepotKeys.includes(
+                                                            depot.depot_code
+                                                        ));
 
                                                 return (
                                                     <label
@@ -231,7 +246,7 @@ const GeographyDepot = (props: GeographyDepotParams) => {
 
                                                                 props.toggleArrayItem(
                                                                     "depot",
-                                                                    depot.depot_code
+                                                                    depotKey
                                                                 );
                                                             }}
                                                         />

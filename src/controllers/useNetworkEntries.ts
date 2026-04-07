@@ -3,6 +3,7 @@ import { queryClient, apiRequest, API_BASE } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 import type { NetworkEntry, InsertNetworkEntry } from "@shared/schema";
+import { useLocation } from "wouter";
 
 export interface CbuListingResponse {
   success: boolean;
@@ -31,11 +32,15 @@ export interface StatsResponse {
 }
 
 export function useNetworkEntries() {
+  const [, navigate] = useLocation();
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [cbuId, setCbuId] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [bgFilter, setBgFilter] = useState<string>("all");
+  const [assigneeFilter, setAssigneeFilter] = useState<string>("all");
+  const [monthFilter, setMonthFilter] = useState<string>("all");
+  const [yearFilter, setYearFilter] = useState<string>("all");
   const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(0);
   const pageSize = 10;
@@ -54,6 +59,18 @@ export function useNetworkEntries() {
       params.append("business_group", bgFilter);
     }
 
+    if (assigneeFilter !== "all") {
+      params.append("assigned_person", assigneeFilter);
+    }
+
+    if (monthFilter !== "all") {
+      params.append("month", monthFilter);
+    }
+
+    if (yearFilter !== "all") {
+      params.append("year", yearFilter);
+    }
+
     if (searchQuery !== "") {
       params.append("search", searchQuery);
     }
@@ -68,6 +85,9 @@ export function useNetworkEntries() {
       pageSize,
       statusFilter,
       bgFilter,
+      assigneeFilter,
+      monthFilter,
+      yearFilter,
       searchQuery,
     ],
     queryFn: async () => {
@@ -82,8 +102,13 @@ export function useNetworkEntries() {
         }
       );
 
-      const json = await res.json();
+      if (res.status === 401) {
+        localStorage.removeItem("id_token");
+        navigate("/", { replace: true });
+        throw new Error("Unauthorized");
+      }
 
+      const json = await res.json();
       return {
         ...json,
         data: json.data.map((item: any) => ({
@@ -117,6 +142,11 @@ export function useNetworkEntries() {
   const { data: userData, isLoading: userDataLoading } =
     useQuery<any>({
       queryKey: ["api", "v1", "auth", "me"],
+    });
+
+  const { data: bgData, isLoading: bgDataLoading } =
+    useQuery<any>({
+      queryKey: ["api", "v1", "master-data", "business-groups", "all"],
     });
 
 
@@ -174,6 +204,12 @@ export function useNetworkEntries() {
     setStatusFilter,
     bgFilter,
     setBgFilter,
+    assigneeFilter,
+    setAssigneeFilter,
+    monthFilter,
+    setMonthFilter,
+    yearFilter,
+    setYearFilter,
     showFilters,
     setShowFilters,
     updateEntry: (id: string, data: InsertNetworkEntry) => updateMutation.mutate({ id, data }),
@@ -185,5 +221,6 @@ export function useNetworkEntries() {
     isCbuIdDataLoading,
     dashboardMeta: data?.meta,
     userData,
+    bgData,
   };
 }
