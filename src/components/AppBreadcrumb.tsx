@@ -14,7 +14,10 @@ export const BREADCRUMB_LABELS: Record<string, string> = {
 export function AppBreadcrumb() {
   const [location] = useLocation();
 
-  const segments = location.split("/").filter(Boolean);
+  const segments = location
+    .split("/")
+    .filter(Boolean)
+    .filter(segment => !/^\d+$/.test(segment));
 
   const crumbs = [
     { label: "Network Visiblity", href: "/dashboard" },
@@ -36,7 +39,7 @@ export function AppBreadcrumb() {
           const isLast = index === crumbs.length - 1;
 
           return (
-            <div key={crumb.href} className="flex items-center gap-2">
+            <div key={crumb.label} className="flex items-center gap-2">
               {isLast || crumb.label === "Edit" ? (
                 <span
                   className="text-xs font-medium"
