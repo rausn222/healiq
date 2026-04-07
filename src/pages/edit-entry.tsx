@@ -106,6 +106,7 @@ export default function EditEntry() {
   const availableDepotsForSelectedGeo = getAvailableDepots(selectedGeo, CLUSTERS);
   const filteredSelectedDepots = selectedDepots.filter(depot => availableDepotsForSelectedGeo.includes(depot));
   const filteredCentralizedDepots = centralizedDepots.filter(depot => availableDepotsForSelectedGeo.includes(depot));
+  const isAllAvailableDepotsSelected = availableDepotsForSelectedGeo.length > 0 && availableDepotsForSelectedGeo.every(depot => filteredSelectedDepots.includes(depot));
 
   const handleDistributionTabChange = (nextTab: string) => {
     if (nextTab !== "geo-depot" && nextTab !== "geo-channel" && nextTab !== "summary") {
@@ -512,7 +513,7 @@ export default function EditEntry() {
                           </label>
                           <label className="flex items-center gap-2 cursor-pointer" data-testid="toggle-all-depots">
                             <Checkbox
-                              checked={allDepotsSelected}
+                              checked={isAllAvailableDepotsSelected}
                               onCheckedChange={toggleAllDepots}
                               disabled={selectedGeo.length === 0}
                             />
@@ -541,7 +542,7 @@ export default function EditEntry() {
                     </CardHeader>
                     {selectedGeo.length > 0 && (
                       <CardContent className="pt-0 px-0" data-testid="checkboxes-channel">
-                        <div className="overflow-auto max-h-72">
+                        <div className="overflow-auto max-h-[34.5rem]">
                           <table className="w-full text-xs border-separate border-spacing-0">
                             <thead className="sticky top-0 z-10">
                               {(() => {

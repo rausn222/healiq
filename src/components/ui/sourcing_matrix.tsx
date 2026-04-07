@@ -105,8 +105,9 @@ export default function SourcingMatrix({
                                     {selectedGeo.map((geoName: any, idx: any) => {
                                         const geoDepotsMaster = clusters.filter((d: any) => d.cluster_name === geoName);
                                         const geoDepots = geoDepotsMaster[0].depots.map((depot: any) => depot.depot_code);
+                                        const depotsToDisplay = geoDepots.filter((depot: any) => selectedDepots.includes(depot));
                                         const isGeoActive = activeSourcingGeo.includes(geoName);
-                                        const allGeoDepotsActive = geoDepots.length > 0 && geoDepots.every((d: any) => activeSourcingDepots.includes(d));
+                                        const allGeoDepotsActive = depotsToDisplay.length > 0 && depotsToDisplay.every((d: any) => activeSourcingDepots.includes(d));
                                         return (
                                             <tr key={geoName} className={idx % 2 === 0 ? "bg-background" : "bg-muted/20"}>
                                                 <td className="py-2 px-3 border-r font-medium text-xs whitespace-nowrap align-middle">
@@ -122,7 +123,7 @@ export default function SourcingMatrix({
                                                 </td>
                                                 <td className="py-2 px-3">
                                                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                                                        {geoDepots.length > 1 && (
+                                                        {depotsToDisplay.length > 1 && (
                                                             <label className={`flex items-center gap-1.5 py-1 px-2 rounded border transition-colors
                                               ${isDecentralized ? "cursor-default opacity-80" : !isGeoActive ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
                                               ${allGeoDepotsActive ? "bg-primary/10 border-primary/30" : "border-transparent hover:bg-muted/50"}`}>
@@ -130,7 +131,7 @@ export default function SourcingMatrix({
                                                                     checked={allGeoDepotsActive}
                                                                     disabled={isDecentralized || !isGeoActive}
                                                                     onCheckedChange={isDecentralized ? undefined : () => {
-                                                                        geoDepots.forEach((depot: any) => {
+                                                                        depotsToDisplay.forEach((depot: any) => {
                                                                             const isActive = centralizedDepots.includes(depot);
                                                                             if (allGeoDepotsActive && isActive) toggleCentralizedDepot(depot);
                                                                             else if (!allGeoDepotsActive && !isActive) toggleCentralizedDepot(depot);
@@ -141,7 +142,7 @@ export default function SourcingMatrix({
                                                                 <span className="text-[10px] font-medium text-muted-foreground">All</span>
                                                             </label>
                                                         )}
-                                                        {geoDepots.map((depot: any) => {
+                                                        {depotsToDisplay.map((depot: any) => {
                                                             const isActive = activeSourcingDepots.includes(depot);
                                                             return (
                                                                 <label key={depot}
