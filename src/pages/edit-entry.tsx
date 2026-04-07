@@ -4,6 +4,7 @@ import { TOP_CHANNELS as STATIC_TOP_CHANNELS, MT_SUB_CHANNELS as STATIC_MT_SUB_C
 import { PeoplePicker } from "@/components/people-picker";
 import { useNetworkEntryForm } from "@/controllers/useNetworkEntryForm";
 import { useReferenceData, type ChannelDef } from "@/controllers/useReferenceData";
+import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
 import { addDays, formatDateDisplay } from "@/lib/date-utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,6 +47,8 @@ export default function EditEntry() {
     channels: channels,
   } = useReferenceData();
 
+  const { userDataFinal } = useUserManagementEntries();
+
   const { toast } = useToast();
 
 
@@ -84,7 +87,7 @@ export default function EditEntry() {
     updateField, toggleArrayItem,
     toggleGeoChannel, toggleAllGeoChannels, toggleColumnChannel, toggleAllColumnsAllGeos,
     toggleAllClusters, toggleAllDepots,
-    handleSubmit, handleConfirmSubmit, isPending, navigate,
+    handleSubmit, handleConfirmSubmit, handleAssigneeSubmit, isPending, navigate,
     selectedGeo, selectedDepotKeys, selectedDepots, channelMapping,
     allClustersSelected, allDepotsSelected,
     selectedLeafCount,
@@ -102,6 +105,32 @@ export default function EditEntry() {
   const [centralizedDepots, setCentralizedDepots] = useState<string[]>([]);
   const [showSourcingAllDialog, setShowSourcingAllDialog] = useState(false);
   const [distributionTab, setDistributionTab] = useState<"geo-depot" | "geo-channel" | "summary">("geo-depot");
+  const [initialAssignedPerson, setInitialAssignedPerson] = useState<string | null>(null);
+
+  const isAssignedPersonChanged = initialAssignedPerson !== form?.assignedPerson && form?.assignedPerson;
+
+  useEffect(() => {
+    if (entry?.assignedPerson && initialAssignedPerson === null) {
+      setInitialAssignedPerson(entry.assignedPerson);
+    }
+  }, [entry?.assignedPerson, initialAssignedPerson]);
+
+  const handleAssignPerson = () => {
+    if (!form?.assignedPerson) {
+      toast({
+        title: "No person assigned",
+        description: "Please select a person first",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const selectedUser = userDataFinal.find(u => u.full_name === form.assignedPerson);
+    const assignedPersonName = form.assignedPerson;
+    const assignedPersonEmail = selectedUser?.email || "N/A";
+
+    handleAssigneeSubmit(assignedPersonName, assignedPersonEmail);
+  };
 
   const availableDepotsForSelectedGeo = getAvailableDepots(selectedGeo, CLUSTERS);
   const filteredSelectedDepots = selectedDepots.filter(depot => availableDepotsForSelectedGeo.includes(depot));
@@ -355,7 +384,20 @@ export default function EditEntry() {
                         onChange={(val) => updateField("assignedPerson", val)}
                         testId="input-assigned-person"
                         disabled={entry.networkStatus !== "Draft"}
+                        businessGroup={form.bg}
                       />
+                      {isAssignedPersonChanged && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={handleAssignPerson}
+                          className="mt-2 w-full"
+                          data-testid="button-assign-person"
+                        >
+                          Assign Person
+                        </Button>
+                      )}
                     </FormField>
                     <FormField label="Network Change Date" hint={form.cbuCreatedDate ? `Auto-calculated: CBU date + 15 days. Min: ${formatDateDisplay(addDays(form.cbuCreatedDate, 1))}` : undefined}>
                       <Input
@@ -364,7 +406,7 @@ export default function EditEntry() {
                         min={form.cbuCreatedDate ? addDays(form.cbuCreatedDate, 1) : undefined}
                         onChange={e => updateField("networkChangeDate", e.target.value)}
                         data-testid="input-network-change-date"
-                        disabled = {entry.networkStatus !== "Draft"}
+                        disabled={entry.networkStatus !== "Draft"}
                       />
                     </FormField>
                     <FormField label="Start Date" hint={form.networkChangeDate ? `Must be on or after change date: ${formatDateDisplay(form.networkChangeDate)}` : undefined}>
@@ -374,7 +416,7 @@ export default function EditEntry() {
                         min={form.networkChangeDate || undefined}
                         onChange={e => updateField("startDate", e.target.value)}
                         data-testid="input-start-date"
-                        disabled = {entry.networkStatus !== "Draft"}
+                        disabled={entry.networkStatus !== "Draft"}
                       />
                     </FormField>
                     <FormField label="End Date" hint={form.startDate ? `Must be on or after start date: ${formatDateDisplay(form.startDate)}` : undefined}>
@@ -384,7 +426,7 @@ export default function EditEntry() {
                         min={form.startDate || undefined}
                         onChange={e => updateField("endDate", e.target.value)}
                         data-testid="input-end-date"
-                        disabled = {entry.networkStatus !== "Draft"}
+                        disabled={entry.networkStatus !== "Draft"}
                       />
                     </FormField>
                   </CardContent>
@@ -526,7 +568,7 @@ export default function EditEntry() {
                         </div>
                       </div>
                     </CardHeader>
-                    <GeographyDepot selectedGeo={selectedGeo} selectedDepotKeys={selectedDepotKeys} toggleArrayItem={toggleArrayItem} disabled={entry.networkStatus !== "Draft" && entry.networkStatus !== "Active"} />
+                    <GeographyDepot selectedGeo={selectedGeo} selectedDepotKeys={selectedDepotKeys} toggleArrayItem={toggleArrayItem} disabled={entry.networkStatus === "Network Transition Complete"} />
                   </Card>
                 </TabsContent>
 

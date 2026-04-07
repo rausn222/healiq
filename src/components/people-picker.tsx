@@ -25,9 +25,10 @@ interface PeoplePickerProps {
   onChange: (value: string) => void;
   testId?: string;
   disabled?: boolean;
+  businessGroup?: string | null;
 }
 
-export function PeoplePicker({ value, onChange, testId, disabled = false }: PeoplePickerProps) {
+export function PeoplePicker({ value, onChange, testId, disabled = false, businessGroup }: PeoplePickerProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
@@ -62,7 +63,11 @@ export function PeoplePicker({ value, onChange, testId, disabled = false }: Peop
   );
 
   const selectedMember = finalUsers.find(m => m.name === value);
-  const networkPlannerFiltered = filtered.filter((u: any) => u.role === "Network Planner");
+  const networkPlannerFiltered = filtered.filter((u: any) => {
+    const isNetworkPlanner = u.role === "Network Planner";
+    const matchesBG = !businessGroup || u.department === businessGroup;
+    return isNetworkPlanner && matchesBG;
+  });
 
   return (
     <div className="relative" ref={containerRef} data-testid={testId}>

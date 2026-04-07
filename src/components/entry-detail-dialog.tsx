@@ -83,7 +83,7 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDial
               <DetailItem label="CBU Created Date" value={formatDate(entry.cbuCreatedDate)} testId="detail-cbu-date" />
               <DetailItem label="Year (from CBU Date)" value={String(computedYear)} testId="detail-year" />
               <DetailItem label="Network Change Date" value={formatDate(entry.networkChangeDate)} testId="detail-change-date" />
-              <DetailItem label="Start Date" value={formatDate(entry.startDate)} testId="detail-start-date" />
+              <DetailItem label="Start Date" value={entry.networkStatus === "Draft" ? "-" : formatDate(entry.startDate)} testId="detail-start-date" />
               <DetailItem label="End Date" value={formatDate(entry.endDate)} testId="detail-end-date" />
               <DetailItem label="Copy CBU" value={entry.copyCbu} testId="detail-copy-cbu" />
               <DetailItem label="Assigned Person" value={entry.assignedPerson} testId="detail-assigned-person" />
@@ -136,7 +136,7 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDial
                 if (mapping && Object.keys(mapping).length > 0) {
                   return (
                     <div data-testid="detail-channel-mapping">
-                      <p className="text-xs text-muted-foreground mb-2">Channels by Geography</p>                      
+                      <p className="text-xs text-muted-foreground mb-2">Channels by Geography</p>
                       <div className="space-y-1.5">
                         {Object.entries(mapping).map(([geo, channels]) => (
                           <div key={geo} className="flex items-start gap-2">
