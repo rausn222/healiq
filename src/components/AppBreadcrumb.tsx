@@ -14,7 +14,10 @@ export const BREADCRUMB_LABELS: Record<string, string> = {
 export function AppBreadcrumb() {
   const [location] = useLocation();
 
-  const segments = location.split("/").filter(Boolean);
+  const segments = location
+    .split("/")
+    .filter(Boolean)
+    .filter(segment => !/^\d+$/.test(segment));
 
   const crumbs = [
     { label: "Network Visiblity", href: "/dashboard" },

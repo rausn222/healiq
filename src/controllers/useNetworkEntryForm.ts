@@ -514,22 +514,16 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!form || !entry) return;
-
-    const isDraft = entry.networkStatus === "Draft";
-    if (isDraft) {
-      const errors = validateForActivation();
-      if (errors.length > 0) {
-        toast({
-          title: "Validation Failed",
-          description: errors.join(". "),
-          variant: "destructive",
-        });
-        return;
-      }
-      setShowConfirmDialog(true);
-    } else {
-      updateMutation.mutate(form);
+    const errors = validateForActivation();
+    if (errors.length > 0) {
+      toast({
+        title: "Validation Failed",
+        description: errors.join(". "),
+        variant: "destructive",
+      });
+      return;
     }
+    setShowConfirmDialog(true);
   };
 
   const transitionMutation = useMutation<

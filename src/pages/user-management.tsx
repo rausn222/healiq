@@ -75,8 +75,8 @@ function availableDepts(role: string): string[] {
 const ROLES = [
   "Admin",
   "Network Planner",
-  "Paid Bible",
-  "Approver",
+  // "Paid Bible",
+  // "Approver",
   "Viewer",
 ] as const;
 
@@ -335,7 +335,7 @@ function UserDialog({
                 setForm((p) => ({
                   ...p,
                   role: newRole,
-                  department: deptAllowed(p.department, newRole) ? p.department : "",
+                  // department: deptAllowed(p.department, newRole) ? p.department : "",
                 }));
               }}
             >
@@ -771,8 +771,13 @@ export function UserManagementContent() {
                         <div className="flex items-center gap-3">
                           <AvatarInitials name={user.name} isActive={user.isActive} />
                           <div>
-                            <p className="font-medium text-sm leading-tight" data-testid={`text-user-name-${user.id}`}>
-                              {user.name}
+                            <p className="font-medium gap-1 flex text-sm leading-tight" data-testid={`text-user-name-${user.id}`}>
+                              <span>{user.name}</span>
+                              {user.bg_lead && (
+                                <ShieldCheck
+                                  className="w-4 h-4 text-blue-600"
+                                />
+                              )}
                             </p>
                             <p className="text-xs text-muted-foreground" data-testid={`text-user-email-${user.id}`}>
                               {user.email}
