@@ -159,8 +159,8 @@ export function NetworkTable({ page, setPage, paged, onView, onEdit, lifecycleMa
                       <TableCell className="max-w-[220px] truncate text-sm" data-testid={`text-desc-${entry.id}`}>
                         {entry.materialDescription || "-"}
                       </TableCell>
-                      <TableCell className="text-sm font-medium">{entry.brand || "-"}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{entry.bg || "-"}</TableCell>
+                      <TableCell className="text-sm font-medium">{entry.brand_name || "-"}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{entry.business_group_description || "-"}</TableCell>
                       <TableCell data-testid={`text-network-type-${entry.id}`}>
                         <NetworkChangeTypeCell code={entry.typeOfNetwork} />
                       </TableCell>
@@ -200,7 +200,7 @@ export function NetworkTable({ page, setPage, paged, onView, onEdit, lifecycleMa
                             <Eye className="h-4 w-4" />
                           </Button>
                           {
-                            (entry.assigned_person_email === userData?.data.email || (userData.data.bg_lead && entry.bg === userData.data.bg)) && 
+                            (entry.assigned_person_email === userData?.data.email || (userData.data.bg_lead && entry.bg === userData.data.bg)) &&
                             (
                               <Button
                                 size="icon"

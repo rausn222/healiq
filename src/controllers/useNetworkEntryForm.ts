@@ -618,6 +618,49 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   };
 
 
+  const buildSourcingMatrix = (
+    geography: string[],
+    depots: string[],
+    clusterMap: {
+      cluster_id: number;
+      cluster_name: string;
+      depots: any;
+    }[],
+  ) => {
+    const selectedDepotKeys = depots;
+    const selectedGeoSet = new Set(geography);
+    const selectedDepotKeysByGeo = new Map<string, Set<string>>();
+
+    selectedDepotKeys.forEach(key => {
+      if (isDepotKey(key)) {
+        const [geo, ...rest] = key.split(DEPOT_KEY_SEPARATOR);
+        const depotCode = rest.join(DEPOT_KEY_SEPARATOR);
+        const set = selectedDepotKeysByGeo.get(geo) || new Set<string>();
+        set.add(depotCode);
+        selectedDepotKeysByGeo.set(geo, set);
+      }
+    });
+
+    return clusterMap
+      .map(cluster => {
+        if (!selectedGeoSet.has(cluster.cluster_name)) return null;
+
+        const selectedDepots = selectedDepotKeys.map(getDepotCodeFromKey);
+
+        const matchedDepotIds = cluster.depots
+          .filter((d: any) => selectedDepots.includes(d.depot_code))
+          .map((d: any) => ({ depot_id: d.depot_id }));
+
+        if (matchedDepotIds.length === 0) return null;
+
+        return {
+          cluster_id: cluster.cluster_id,
+          depots: matchedDepotIds,
+        };
+      })
+      .filter(Boolean);
+  };
+
   const buildPatchPayload = (form: any, entry: any, apiClusters: any) => ({
     basepack_description: form.basepackDescription,
     business_group: form.bg,
@@ -641,6 +684,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     header_code: form.headerCode,
     csd_index_no: form.csdIndexNo,
     assigned_person: form.assignedPerson,
+    assigned_person_email: form.assignedPersonEmail,
     network_change_date: form.networkChangeDate,
     start_date: form.startDate,
     end_date: form.endDate,
@@ -651,7 +695,56 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       form.channelMapping,
       apiClusters
     ),
+    sourcing_matrix: buildSourcingMatrix(
+      form.geography,
+      form.depot,
+      apiClusters
+    ),
   });
+
+  const buildAssignee = (assignedPerson: string, assignedPersonEmail: string) => ({
+    assigned_person: assignedPerson,
+    assigned_person_email: assignedPersonEmail,
+  });
+
+  const assigneeMutation = useMutation<
+    TransitionResponse,
+    Error,
+    { assignee: any; entryId: string }
+  >({
+    mutationFn: async (data) => {
+      const res = await apiRequest<TransitionResponse>(
+        "PATCH",
+        `/api/v1/cbu-listings/assign/${data.entryId}`,
+        data.assignee
+      );
+      if (!res.success) {
+        throw new Error("Failed to assign person");
+      }
+      return res;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["cbu-listings"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["api", "v1", "dashboard", "summary"],
+      });
+      toast({ title: "Person assigned successfully." });
+    },
+    onError: (err) => {
+      toast({
+        title: "Assignment Failed",
+        description: "Person assignment failed. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleAssigneeSubmit = (assignedPerson: string, assignedPersonEmail: string) => {
+    if (!form || !id) return;
+    assigneeMutation.mutate({ assignee: buildAssignee(assignedPerson, assignedPersonEmail), entryId: id });
+  };
 
   const handleConfirmSubmit = (apiClusters: any) => {
     if (!form || !id) return;
@@ -769,7 +862,8 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     toggleAllDepots,
     handleSubmit,
     handleConfirmSubmit,
-    isPending: updateMutation.isPending || transitionMutation.isPending,
+    handleAssigneeSubmit,
+    isPending: updateMutation.isPending || transitionMutation.isPending || assigneeMutation.isPending,
     navigate,
     distributionData,
     selectedGeo,
