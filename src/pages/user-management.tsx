@@ -45,8 +45,8 @@ import {
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
-import { BG_FLOW } from "@shared/schema";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 
 /* ── Department definitions ────────────────────────────────────── */
 
@@ -55,8 +55,6 @@ const DEPARTMENTS: { label: string; allowedRoles: string[] | "all" }[] = [
   { label: "Finance", allowedRoles: ["Viewer"] },
   { label: "NCSM", allowedRoles: ["Viewer", "Approver"] },
 ];
-
-
 
 function deptAllowed(dept: string, role: string): boolean {
   if (!role) return true;
@@ -77,8 +75,8 @@ function availableDepts(role: string): string[] {
 const ROLES = [
   "Admin",
   "Network Planner",
-  "Paid Bible",
-  "Approver",
+  // "Paid Bible",
+  // "Approver",
   "Viewer",
 ] as const;
 
@@ -286,8 +284,10 @@ function UserDialog({
   mode: "add" | "edit";
 }) {
   const [form, setForm] = useState<UserFormState>({ ...EMPTY_FORM, ...initial });
-  const isValid = form.name.trim() && form.email.trim() && form.role;
+  const isValid = form.name.trim() && form.email.trim() && form.role && form.department;
   const [isBGLead, setIsBGLead] = useState(form.bg_lead);
+  const { bgData } = useNetworkEntries();
+  const BG_FLOW = bgData?.data?.map((bg: any) => bg.short_description);
 
   const handleSave = () => {
     if (!isValid) return;
@@ -335,7 +335,7 @@ function UserDialog({
                 setForm((p) => ({
                   ...p,
                   role: newRole,
-                  department: deptAllowed(p.department, newRole) ? p.department : "",
+                  // department: deptAllowed(p.department, newRole) ? p.department : "",
                 }));
               }}
             >
@@ -356,7 +356,7 @@ function UserDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="um-dept">BG</Label>
+            <Label htmlFor="um-dept">BG <span className="text-destructive">*</span></Label>
             <Select
               value={form.department}
               onValueChange={(v) => setForm((p) => ({ ...p, department: v }))}
@@ -365,7 +365,7 @@ function UserDialog({
                 <SelectValue placeholder="Select department" />
               </SelectTrigger>
               <SelectContent>
-                {BG_FLOW.map(s => (
+                {BG_FLOW.map((s: string) => (
                   <SelectItem key={s} value={s}>{s}</SelectItem>
                 ))}
               </SelectContent>
@@ -549,7 +549,6 @@ export function UserManagementContent() {
           email: form.email,
           role_name: form.role,
           bg: form.department,
-          azure_oid: "13213",
         },
       },
       {
@@ -563,8 +562,6 @@ export function UserManagementContent() {
         },
       }
     );
-
-
 
     const newUser: AppUser = {
       id: String(Date.now()),
@@ -684,7 +681,7 @@ export function UserManagementContent() {
         <div className="space-y-4">
           {/* Role filter chips */}
           <div className="flex flex-wrap gap-2">
-            {ROLES.map((role) => (
+            {/* {ROLES.map((role) => (
               <button
                 key={role}
                 data-testid={`chip-role-${role}`}
@@ -704,7 +701,7 @@ export function UserManagementContent() {
                   {stats.byRole[role]}
                 </span>
               </button>
-            ))}
+            ))} */}
             {roleFilter !== "All" && (
               <button
                 onClick={() => setRoleFilter("All")}
@@ -774,8 +771,13 @@ export function UserManagementContent() {
                         <div className="flex items-center gap-3">
                           <AvatarInitials name={user.name} isActive={user.isActive} />
                           <div>
-                            <p className="font-medium text-sm leading-tight" data-testid={`text-user-name-${user.id}`}>
-                              {user.name}
+                            <p className="font-medium gap-1 flex text-sm leading-tight" data-testid={`text-user-name-${user.id}`}>
+                              <span>{user.name}</span>
+                              {user.bg_lead && (
+                                <ShieldCheck
+                                  className="w-4 h-4 text-blue-600"
+                                />
+                              )}
                             </p>
                             <p className="text-xs text-muted-foreground" data-testid={`text-user-email-${user.id}`}>
                               {user.email}

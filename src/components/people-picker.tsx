@@ -24,9 +24,10 @@ interface PeoplePickerProps {
   value: string | null | undefined;
   onChange: (value: string) => void;
   testId?: string;
+  disabled?: boolean;
 }
 
-export function PeoplePicker({ value, onChange, testId }: PeoplePickerProps) {
+export function PeoplePicker({ value, onChange, testId, disabled = false }: PeoplePickerProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
@@ -57,18 +58,18 @@ export function PeoplePicker({ value, onChange, testId }: PeoplePickerProps) {
 
   const filtered = finalUsers.filter(m =>
     m.name.toLowerCase().includes(search.toLowerCase()) ||
-    m.role.toLowerCase().includes(search.toLowerCase()) ||
     m.department.toLowerCase().includes(search.toLowerCase())
   );
 
   const selectedMember = finalUsers.find(m => m.name === value);
+  const networkPlannerFiltered = filtered.filter((u: any) => u.role === "Network Planner");
 
   return (
     <div className="relative" ref={containerRef} data-testid={testId}>
       <button
         type="button"
         className="w-full flex items-center gap-2 border rounded-md px-3 py-2 text-sm bg-background hover:bg-muted/30 transition-colors text-left"
-        onClick={() => { setOpen(!open); setSearch(""); }}
+        onClick={() => { if (!disabled) { setOpen(!open); setSearch(""); } }}
         data-testid="button-people-picker-toggle"
       >
         {value && selectedMember ? (
@@ -116,10 +117,10 @@ export function PeoplePicker({ value, onChange, testId }: PeoplePickerProps) {
             </div>
           </div>
           <div className="max-h-52 overflow-y-auto py-1">
-            {filtered.length === 0 ? (
+            {networkPlannerFiltered.length === 0 ? (
               <p className="text-xs text-muted-foreground text-center py-4">No matching team members</p>
             ) : (
-              filtered.map(member => {
+              networkPlannerFiltered.map(member => {
                 const isSelected = member.name === value;
                 return (
                   <button

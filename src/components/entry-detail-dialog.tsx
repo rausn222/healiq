@@ -103,10 +103,9 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDial
               <DetailItem label="Brand" value={entry.brand} testId="detail-brand" />
               <DetailItem label="Format" value={entry.format} testId="detail-format" />
               <DetailItem label="Predecessor Code" value={entry.predecessorCode} testId="detail-predecessor" />
-              <DetailItem label="Successor Code" value={entry.successorCode} testId="detail-successor" />
+              <DetailItem label="Successor Code" value={entry.cbuCode} testId="detail-successor" />
               <DetailItem label="Header Code" value={entry.headerCode} testId="detail-header-code" />
               <DetailItem label="CSD Index No." value={entry.csdIndexNo} testId="detail-csd-index" />
-              <DetailItem label="PC at Channel/State" value={entry.pcAtChannelState} testId="detail-pc-channel" />
               <DetailItem label="FTR Images Link" value={entry.ftrImagesLink} testId="detail-ftr" />
             </DetailGrid>
           </Section>

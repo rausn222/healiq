@@ -16,9 +16,10 @@ export function UnileverHeader() {
     { label: "Dashboard", path: "/dashboard" },
     { label: "My Queue", path: "/my-queue" },
     { label: "Reports", path: "/reports" },
-    { label: "Admin Center", path: "/admin" },
+    ...(userData?.data.role === "Admin"
+      ? [{ label: "Admin Center", path: "/admin" }]
+      : []),
   ];
-
 
   const handleLogout = () => {
     localStorage.clear();
@@ -26,7 +27,6 @@ export function UnileverHeader() {
     localStorage.removeItem("id_token");
     navigate("/", { replace: true });
   };
-
 
   return (
     <header className="sticky top-0 z-50" data-testid="header">
@@ -114,10 +114,10 @@ export function UnileverHeader() {
                 <DropdownMenuLabel className="px-3 py-2">
                   <div className="flex flex-col gap-0.5">
                     <span className="text-sm font-semibold text-gray-900">
-                      Raushan Kumar
+                      {userData?.data?.full_name}
                     </span>
                     <span className="text-xs text-gray-500">
-                      raushan.kumar2@unilever.com
+                      {userData?.data?.email}
                     </span>
                   </div>
                 </DropdownMenuLabel>
@@ -138,7 +138,7 @@ export function UnileverHeader() {
           </div>
         </div>
       </div>
-      <AppBreadcrumb/>
+      <AppBreadcrumb />
     </header>
   );
 }
