@@ -35,6 +35,12 @@ function getStatusVariant(status: string | null): "default" | "secondary" | "des
   }
 }
 
+function getDepotCodeFromKey(key: string): string {
+  const DEPOT_KEY_SEPARATOR = "::";
+  const parts = key.split(DEPOT_KEY_SEPARATOR);
+  return parts.length > 1 ? parts.slice(1).join(DEPOT_KEY_SEPARATOR) : key;
+}
+
 export default function EditEntry() {
   const {
     clusters: apiClusters,
@@ -125,7 +131,7 @@ export default function EditEntry() {
       return;
     }
 
-    const selectedUser = userDataFinal.find(u => u.full_name === form.assignedPerson);
+    const selectedUser = userDataFinal.find((u: any) => u.full_name === form.assignedPerson);
     const assignedPersonName = form.assignedPerson;
     const assignedPersonEmail = selectedUser?.email || "N/A";
 
@@ -966,6 +972,50 @@ export default function EditEntry() {
                     </div>
                   ) : (
                     <p className="text-xs text-muted-foreground">No distribution data selected.</p>
+                  );
+                })()}
+              </div>
+              <div className="border-t pt-3">
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-muted-foreground text-xs">Sourcing Matrix Preview</p>
+                  <span className="text-xs font-medium px-2 py-1 rounded-full bg-[#00b0d7]/10 text-[#00b0d7]">
+                    {sourcingMode === "centralized" ? "Centralized" : "Decentralized"}
+                  </span>
+                </div>
+                {(() => {
+                  const geo = sourcingMode === "centralized" ? centralizedGeo : (form?.geography as string[]) || [];
+                  const depots = sourcingMode === "centralized" ? centralizedDepots : ((form?.depot as string[]) || []).map(getDepotCodeFromKey);
+
+                  return geo.length > 0 && depots.length > 0 ? (
+                    <div className="overflow-x-auto max-h-40">
+                      <table className="w-full text-xs">
+                        <thead>
+                          <tr className="border-b">
+                            <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Cluster</th>
+                            <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Depots</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {geo.map((g, i) => {
+                            const geoDepotsMaster = apiClusters.filter((d: any) => d.cluster_name === g);
+                            if (geoDepotsMaster.length === 0) return null;
+                            const geoDepots = geoDepotsMaster[0].depots
+                              .filter((depot: any) => depots.includes(depot.depot_code))
+                              .map((depot: any) => depot.depot_code);
+                            return geoDepots.length > 0 ? (
+                              <tr key={g} className="border-b border-border/50">
+                                <td className="py-1 pr-2 font-medium">{g.length > 16 ? g.substring(0, 14) + "..." : g}</td>
+                                <td className="py-1 pr-2 font-mono text-muted-foreground">
+                                  {geoDepots.join(", ")}
+                                </td>
+                              </tr>
+                            ) : null;
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">No sourcing data selected.</p>
                   );
                 })()}
               </div>
