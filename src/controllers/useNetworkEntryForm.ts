@@ -136,6 +136,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         bg: cbuIdData.data.business_group,
         typeOfNetwork: cbuIdData.data.network_type_code,
         assignedPerson: cbuIdData.data.assigned_person,
+        assignedPersonEmail: cbuIdData.data.assigned_person_email,
         annexureNumber: cbuIdData.data.annexure_number,
         networkChangeDate: cbuIdData.data.network_change_date,
         startDate: cbuIdData.data.start_date,
