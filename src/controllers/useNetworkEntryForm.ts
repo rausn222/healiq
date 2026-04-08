@@ -730,7 +730,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       queryClient.invalidateQueries({
         queryKey: ["api", "v1", "dashboard", "summary"],
       });
-      toast({ title: "Person assigned successfully" });
+      toast({ title: "Person assigned successfully." });
     },
     onError: (err) => {
       toast({
