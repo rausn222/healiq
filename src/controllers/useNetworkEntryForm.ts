@@ -727,6 +727,9 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       queryClient.invalidateQueries({
         queryKey: ["cbu-listings"],
       });
+      queryClient.invalidateQueries({
+        queryKey: ["api", "v1", "dashboard", "summary"],
+      });
       toast({ title: "Person assigned successfully" });
     },
     onError: (err) => {
