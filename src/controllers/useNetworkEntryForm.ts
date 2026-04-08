@@ -168,7 +168,6 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         networkStatus: cbuIdData.data.status,
       };
     },
-    enabled: !!id,
   });
 
   const [form, setForm] = useState<InsertNetworkEntry | null>(null);
@@ -552,6 +551,9 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       });
       queryClient.invalidateQueries({
         queryKey: ["api", "v1", "dashboard", "stats"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["api", "v1", "distribution", "cbu", id],
       });
       toast({ title: `${entry?.cbuCode} Entry activated successfully` });
       navigate("/dashboard");
