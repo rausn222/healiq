@@ -884,9 +884,6 @@ export default function EditEntry() {
           </Tabs>
         </form>
 
-
-
-
         {/* Sourcing Matrix — "all selected" dialog */}
         <Dialog open={showSourcingAllDialog} onOpenChange={setShowSourcingAllDialog}>
           <DialogContent className="max-w-md" data-testid="dialog-sourcing-all">
