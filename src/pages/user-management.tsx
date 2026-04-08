@@ -4,6 +4,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
+} from "@/components/ui/alert-dialog";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -41,12 +51,16 @@ import {
   Pencil,
   ShieldCheck,
   LoaderCircle,
+  Crown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
+import { BUSINESS_GROUPS, BusinessGroup, PortalUser, Role, ROLES } from "@/lib/users-data";
+import { NetworkEntry } from "@shared/schema";
+import { ReassignmentDialog, ReassignTrigger } from "@/components/reassignment-dialog";
 
 /* ── Department definitions ────────────────────────────────────── */
 
@@ -72,15 +86,6 @@ function availableDepts(role: string): string[] {
 
 /* ── Role definitions ──────────────────────────────────────────── */
 
-const ROLES = [
-  "Admin",
-  "Network Planner",
-  // "Paid Bible",
-  // "Approver",
-  "Viewer",
-] as const;
-
-export type Role = (typeof ROLES)[number];
 
 type RoleConfig = {
   label: Role;
@@ -102,18 +107,18 @@ const ROLE_CONFIG: Record<Role, RoleConfig> = {
     bg: "bg-[#0d8ecf]/10",
     description: "Create and manage network entries, trigger transitions",
   },
-  "Paid Bible": {
-    label: "Paid Bible Owner",
-    color: "text-purple-700",
-    bg: "bg-purple-50",
-    description: "Manage pricing updates and sourcing matrix",
-  },
-  Approver: {
-    label: "Approver",
-    color: "text-amber-700",
-    bg: "bg-amber-50",
-    description: "Review and approve status transitions",
-  },
+  // "Paid Bible": {
+  //   label: "Paid Bible Owner",
+  //   color: "text-purple-700",
+  //   bg: "bg-purple-50",
+  //   description: "Manage pricing updates and sourcing matrix",
+  // },
+  // Approver: {
+  //   label: "Approver",
+  //   color: "text-amber-700",
+  //   bg: "bg-amber-50",
+  //   description: "Review and approve status transitions",
+  // },
   Viewer: {
     label: "Viewer",
     color: "text-slate-600",
@@ -200,19 +205,6 @@ const PERMISSION_MATRIX: PermissionMatrix[] = [
   },
 ];
 
-/* ── Static user data ──────────────────────────────────────────── */
-
-type AppUser = {
-  id: string;
-  name: string;
-  email: string;
-  role: Role;
-  department: string;
-  isActive: boolean;
-  createdAt: string;
-  bg_lead: boolean;
-};
-
 /* ── Helper components ─────────────────────────────────────────── */
 
 function RoleBadge({ role }: { role: Role }) {
@@ -223,6 +215,16 @@ function RoleBadge({ role }: { role: Role }) {
     </span>
   );
 }
+
+function BgLeadBadge() {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+      <Crown className="h-3 w-3" />
+      BG Lead
+    </span>
+  );
+}
+
 
 function AvatarInitials({ name, isActive }: { name: string; isActive: boolean }) {
   const initials = name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
@@ -258,6 +260,18 @@ function PermIcon({ level }: { level: Permission }) {
   );
 }
 
+function StatCard({ label, value, color, testId }: { label: string; value: number; color: string; testId: string }) {
+  return (
+    <div className="rounded-lg border bg-card p-4 flex items-center gap-3" data-testid={testId}>
+      <div className={cn("w-2 self-stretch rounded-full bg-gradient-to-b", color)} />
+      <div>
+        <p className="text-2xl font-bold tabular-nums">{value}</p>
+        <p className="text-xs text-muted-foreground">{label}</p>
+      </div>
+    </div>
+  );
+}
+
 /* ── Add / Edit User Dialog ────────────────────────────────────── */
 
 type UserFormState = {
@@ -276,132 +290,209 @@ function UserDialog({
   onSave,
   initial,
   mode,
+  existingBgLead,
+  editingUserId,
 }: {
   open: boolean;
   onClose: () => void;
   onSave: (data: UserFormState) => void;
   initial?: Partial<UserFormState>;
   mode: "add" | "edit";
+  existingBgLead: (bg: BusinessGroup) => PortalUser | undefined;
+  editingUserId?: string;
 }) {
   const [form, setForm] = useState<UserFormState>({ ...EMPTY_FORM, ...initial });
-  const isValid = form.name.trim() && form.email.trim() && form.role && form.department;
-  const [isBGLead, setIsBGLead] = useState(form.bg_lead);
-  const { bgData } = useNetworkEntries();
-  const BG_FLOW = bgData?.data?.map((bg: any) => bg.short_description);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [pendingConflict, setPendingConflict] = useState<PortalUser | null>(null);
 
-  const handleSave = () => {
+  const isValid = form.name.trim() && form.email.trim() && form.role;
+
+  const handleSaveClick = () => {
     if (!isValid) return;
+
+    // If marking as BG lead, check for existing lead in the same BG
+    if (form.bg_lead && form.department) {
+      const existing = existingBgLead(form.department as BusinessGroup);
+      // Conflict = existing lead exists and it's not the user being edited
+      const isConflict = existing && existing.id !== editingUserId;
+      if (isConflict) {
+        setPendingConflict(existing!);
+        setConfirmOpen(true);
+        return;
+      }
+    }
+
+    onSave(form);
+    onClose();
+  };
+
+  const handleConfirmReplace = () => {
+    setConfirmOpen(false);
+    setPendingConflict(null);
     onSave(form);
     onClose();
   };
 
   return (
-    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{mode === "add" ? "Add New User" : "Edit User"}</DialogTitle>
-        </DialogHeader>
+    <>
+      <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{mode === "add" ? "Add New User" : "Edit User"}</DialogTitle>
+          </DialogHeader>
 
-        <div className="space-y-4 py-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="um-name">Full Name <span className="text-destructive">*</span></Label>
-            <Input
-              id="um-name"
-              data-testid="input-user-name"
-              placeholder="e.g. Priya Patel"
-              value={form.name}
-              onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-            />
-          </div>
+          <div className="space-y-4 py-2">
+            {/* Full Name */}
+            <div className="space-y-1.5">
+              <Label htmlFor="um-name">Full Name <span className="text-destructive">*</span></Label>
+              <Input
+                id="um-name"
+                data-testid="input-user-name"
+                placeholder="e.g. Priya Patel"
+                value={form.name}
+                onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+              />
+            </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="um-email">Email <span className="text-destructive">*</span></Label>
-            <Input
-              id="um-email"
-              data-testid="input-user-email"
-              type="email"
-              placeholder="name@unilever.com"
-              value={form.email}
-              onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
-            />
-          </div>
+            {/* Email */}
+            <div className="space-y-1.5">
+              <Label htmlFor="um-email">Email <span className="text-destructive">*</span></Label>
+              <Input
+                id="um-email"
+                data-testid="input-user-email"
+                type="email"
+                placeholder="name@unilever.com"
+                value={form.email}
+                onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
+              />
+            </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="um-role">Role <span className="text-destructive">*</span></Label>
-            <Select
-              value={form.role}
-              onValueChange={(v) => {
-                const newRole = v as Role;
-                setForm((p) => ({
-                  ...p,
-                  role: newRole,
-                  // department: deptAllowed(p.department, newRole) ? p.department : "",
-                }));
-              }}
-            >
-              <SelectTrigger id="um-role" data-testid="select-user-role">
-                <SelectValue placeholder="Select a role" />
-              </SelectTrigger>
-              <SelectContent>
-                {ROLES.map((r) => (
-                  <SelectItem key={r} value={r} data-testid={`option-role-${r}`}>
-                    {r}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {form.role && (
-              <p className="text-xs text-muted-foreground">{ROLE_CONFIG[form.role as Role]?.description}</p>
+            {/* Role */}
+            <div className="space-y-1.5">
+              <Label htmlFor="um-role">Role <span className="text-destructive">*</span></Label>
+              <Select
+                value={form.role}
+                onValueChange={(v) => {
+                  const newRole = v as Role;
+                  setForm((p) => ({
+                    ...p,
+                    role: newRole,
+                    bg_lead: newRole === "Network Planner" ? p.bg_lead : false,
+                  }));
+                }}
+              >
+                <SelectTrigger id="um-role" data-testid="select-user-role">
+                  <SelectValue placeholder="Select a role" />
+                </SelectTrigger>
+                <SelectContent>
+                  {ROLES.map((r) => (
+                    <SelectItem key={r} value={r} data-testid={`option-role-${r}`}>{r}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {form.role && (
+                <p className="text-xs text-muted-foreground">{ROLE_CONFIG[form.role as Role]?.description}</p>
+              )}
+            </div>
+
+            {/* Business Group */}
+            <div className="space-y-1.5">
+              <Label htmlFor="um-bg">Business Group</Label>
+              <Select
+                value={form.department}
+                onValueChange={(v) => setForm((p) => ({ ...p, department: v as BusinessGroup, bg_lead: false }))}
+              >
+                <SelectTrigger id="um-bg" data-testid="select-user-business-group">
+                  <SelectValue placeholder="Select business group" />
+                </SelectTrigger>
+                <SelectContent>
+                  {BUSINESS_GROUPS.map((bg) => (
+                    <SelectItem key={bg} value={bg} data-testid={`option-bg-${bg}`}>{bg}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* BG Lead checkbox — only shown for Network Planners with a BG selected */}
+            {form.role === "Network Planner" && form.department && (
+              <div className="flex items-start gap-3 rounded-lg border bg-amber-50/50 border-amber-100 px-3 py-3">
+                <Checkbox
+                  id="um-bg-lead"
+                  data-testid="checkbox-bg-lead"
+                  checked={form.bg_lead}
+                  onCheckedChange={(checked) =>
+                    setForm((p) => ({ ...p, bg_lead: checked === true }))
+                  }
+                  className="mt-0.5 border-amber-400 data-[state=checked]:bg-amber-500 data-[state=checked]:border-amber-500"
+                />
+                <div className="flex-1">
+                  <Label htmlFor="um-bg-lead" className="cursor-pointer font-medium flex items-center gap-1.5">
+                    <Crown className="h-3.5 w-3.5 text-amber-600" />
+                    BG Lead for {form.department}
+                  </Label>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Only one Network Planner can be BG Lead per Business Group.
+                  </p>
+                </div>
+              </div>
             )}
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="um-dept">BG <span className="text-destructive">*</span></Label>
-            <Select
-              value={form.department}
-              onValueChange={(v) => setForm((p) => ({ ...p, department: v }))}
+          <DialogFooter>
+            <Button variant="outline" onClick={onClose} data-testid="button-user-dialog-cancel">
+              Cancel
+            </Button>
+            <Button
+              disabled={!isValid}
+              onClick={handleSaveClick}
+              data-testid="button-user-dialog-save"
+              className="bg-gradient-to-r from-[#1f36c7] to-[#0d8ecf] text-white hover:opacity-90"
             >
-              <SelectTrigger id="um-dept" data-testid="select-user-department">
-                <SelectValue placeholder="Select department" />
-              </SelectTrigger>
-              <SelectContent>
-                {BG_FLOW.map((s: string) => (
-                  <SelectItem key={s} value={s}>{s}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+              {mode === "add" ? "Add User" : "Save Changes"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-          <label className={`flex items-center gap-2 rounded px-1 py-0.5`}>
-            <Checkbox
-              checked={isBGLead}
-              onCheckedChange={() => {
-                setForm((p) => ({
-                  ...p,
-                  bg_lead: !isBGLead,
-                }));
-                setIsBGLead(!isBGLead)
-              }}
-              data-testid={`bgLeadCheckbox`}
-            />
-            <span>{"BG Lead"}</span>
-          </label>
-
-        </div>
-
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose} data-testid="button-user-dialog-cancel">Cancel</Button>
-          <Button
-            disabled={!isValid}
-            onClick={handleSave}
-            data-testid="button-user-dialog-save"
-            className="bg-gradient-to-r from-[#1f36c7] to-[#0d8ecf] text-white hover:opacity-90"
-          >
-            {mode === "add" ? "Add User" : "Save Changes"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      {/* BG Lead conflict confirmation */}
+      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <AlertDialogContent data-testid="dialog-bg-lead-conflict">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Crown className="h-5 w-5 text-amber-500" />
+              BG Lead Already Exists
+            </AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-2 text-sm text-muted-foreground">
+                <p>
+                  <span className="font-semibold text-foreground">{pendingConflict?.name}</span> is
+                  currently the BG Lead for{" "}
+                  <span className="font-semibold text-foreground">{form.department}</span>.
+                </p>
+                <p>
+                  If you proceed, <span className="font-semibold text-foreground">{pendingConflict?.name}</span> will
+                  be demoted and <span className="font-semibold text-foreground">{form.name || "this user"}</span> will
+                  become the new BG Lead.
+                </p>
+                <p>Do you want to continue?</p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-conflict-cancel">
+              No, keep existing lead
+            </AlertDialogCancel>
+            <AlertDialogAction
+              data-testid="button-conflict-confirm"
+              onClick={handleConfirmReplace}
+              className="bg-amber-500 hover:bg-amber-600 text-white"
+            >
+              Yes, replace BG Lead
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
 
@@ -475,19 +566,21 @@ export function UserManagementContent() {
   const { toast } = useToast();
 
   const [subTab, setSubTab] = useState<SubTab>("users");
-  const [users, setUsers] = useState<AppUser[]>([]);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<Role | "All">("All");
   const [statusFilter, setStatusFilter] = useState<"All" | "Active" | "Inactive">("All");
   const [showDialog, setShowDialog] = useState<"add" | "edit" | null>(null);
-  const [editTarget, setEditTarget] = useState<AppUser | null>(null);
+  const [editTarget, setEditTarget] = useState<PortalUser | null>(null);
+  const {
+    userDataFinal,
+    addUserMutation,
+    loading,
+    reassignMutation,
+    allEntries,
+    updateUserMutation,
+  } = useUserManagementEntries();
 
-  const { userDataFinal, editUserMutation, addUserMutation, loading } = useUserManagementEntries();
-  const uniqueRoleCount = new Set(
-    userDataFinal.flatMap((user: any) => user.roles.map((role: any) => role.role_name))
-  ).size;
-
-  const finalUsers = useMemo(() => {
+  const finalUsers: PortalUser[] = useMemo(() => {
     return userDataFinal.map((u: any) => ({
       id: String(u.user_id),
       name: u.full_name || u.azure_oid || "Unknown User",
@@ -502,7 +595,7 @@ export function UserManagementContent() {
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
-    return finalUsers.filter((u: any) => {
+    return finalUsers.filter((u: PortalUser) => {
       const matchSearch =
         !q ||
         u.name.toLowerCase().includes(q) ||
@@ -514,96 +607,34 @@ export function UserManagementContent() {
         (statusFilter === "Active" ? u.isActive : !u.isActive);
       return matchSearch && matchRole && matchStatus;
     });
-  }, [users, search, roleFilter, statusFilter, finalUsers]);
+  }, [search, roleFilter, statusFilter, finalUsers]);
 
   const stats = useMemo(() => {
-    const active = users.filter((u) => u.isActive).length;
+    const active = finalUsers.filter((u) => u.isActive).length;
     const byRole = ROLES.reduce(
-      (acc, r) => ({ ...acc, [r]: users.filter((u) => u.role === r).length }),
+      (acc, r) => ({ ...acc, [r]: finalUsers.filter((u) => u.role === r).length }),
       {} as Record<Role, number>
     );
-    return { total: users.length, active, inactive: users.length - active, byRole };
-  }, [users]);
+    return { total: finalUsers.length, active, inactive: finalUsers.length - active, byRole };
+  }, [finalUsers]);
 
-  const handleToggleStatus = (id: string) => {
-    setUsers((prev) =>
-      prev.map((u) => {
-        if (u.id !== id) return u;
-        const next = { ...u, isActive: !u.isActive };
-        toast({
-          title: next.isActive ? "User activated" : "User deactivated",
-          description: `${next.name} is now ${next.isActive ? "active" : "inactive"}.`,
-        });
-        return next;
-      })
-    );
-  };
+  /* ── Reassignment dialog state ─────────────────────────────── */
 
-  const handleAdd = (form: UserFormState) => {
+  type PendingChange =
+    | { type: "deactivate"; userId: string }
+    | { type: "edit"; form: UserFormState };
+
+  const [reassignState, setReassignState] = useState<{
+    open: boolean;
+    pending: PendingChange | null;
+    affectedEntries: NetworkEntry[];
+    availablePlanners: PortalUser[];
+    trigger: ReassignTrigger;
+    userName: string;
+  }>({ open: false, pending: null, affectedEntries: [], availablePlanners: [], trigger: "deactivation", userName: "" });
 
 
-    addUserMutation.mutate(
-      {
-        data: {
-          full_name: form.name,
-          email: form.email,
-          role_name: form.role,
-          bg: form.department,
-        },
-      },
-      {
-        onSuccess: () => {
-          toast({ title: "User created", description: `${form.name}'s details have been added.` });
-          setEditTarget(null);
-          setShowDialog(null);
-        },
-        onError: (error) => {
-          toast({ title: "Error", description: error.message, variant: "destructive" });
-        },
-      }
-    );
-
-    const newUser: AppUser = {
-      id: String(Date.now()),
-      name: form.name.trim(),
-      email: form.email.trim(),
-      role: form.role as Role,
-      department: form.department.trim(),
-      isActive: true,
-      createdAt: new Date().toISOString().split("T")[0],
-      bg_lead: form.bg_lead,
-    };
-    setUsers((prev) => [newUser, ...prev]);
-    toast({ title: "User added", description: `${newUser.name} has been added as ${newUser.role}.` });
-  };
-
-  const handleEdit = (form: UserFormState) => {
-    if (!editTarget) return;
-    editUserMutation.mutate(
-      {
-        userId: editTarget.id,
-        data: {
-          full_name: form.name,
-          email: form.email,
-          role: form.role,
-          bg: form.department,
-          bg_lead: form.bg_lead,
-        },
-      },
-      {
-        onSuccess: () => {
-          toast({ title: "User updated", description: `${form.name}'s details have been updated.` });
-          setEditTarget(null);
-          setShowDialog(null);
-        },
-        onError: (error) => {
-          toast({ title: "Error", description: error.message, variant: "destructive" });
-        },
-      }
-    );
-  };
-
-  const openEdit = (user: AppUser) => {
+  const openEdit = (user: PortalUser) => {
     setEditTarget(user);
     setShowDialog("edit");
   };
@@ -619,6 +650,167 @@ export function UserManagementContent() {
       </div>
     );
   }
+
+  /** Entries assigned to a user that are NOT yet "Network transition complete" */
+  const getAffectedEntries = (userName: string): NetworkEntry[] =>
+    allEntries.filter(
+      (e) =>
+        e.assignedPerson === userName &&
+        e.networkStatus !== "Network transition complete"
+    );
+
+  /** Available planners for reassignment — same BG, active NPs, not the user themselves */
+  const getAvailablePlanners = (bg: string, excludeName: string): PortalUser[] =>
+    finalUsers.filter(
+      (p) =>
+        p.role === "Network Planner" &&
+        p.isActive &&
+        p.department === bg &&
+        p.name !== excludeName
+    );
+
+  /* Apply a pending change (deactivation or edit) to users via API */
+  const applyPendingChange = (pending: PendingChange) => {
+    if (pending.type === "deactivate") {
+      const user = finalUsers.find((u) => u.id === pending.userId);
+      updateUserMutation.mutate(
+        { id: pending.userId, isActive: false },
+        {
+          onSuccess: () =>
+            toast({ title: "User deactivated", description: `${user?.name ?? "User"} is now inactive.` }),
+        }
+      );
+    } else {
+      handleEditApply(pending.form);
+    }
+  };
+
+  /* Low-level apply for edit (no trigger checks) */
+  const handleEditApply = (form: UserFormState) => {
+    if (!editTarget) return;
+    const id = editTarget.id;
+    updateUserMutation.mutate(
+      { id, name: form.name, email: form.email, role: form.role as Role, department: form.department as BusinessGroup | "", bg_lead: form.bg_lead },
+      {
+        onSuccess: () =>
+          toast({
+            title: "User updated",
+            description: form.bg_lead
+              ? `${form.name} is now the BG Lead for ${form.department}.`
+              : `${form.name}'s details have been updated.`,
+          }),
+      }
+    );
+    setEditTarget(null);
+    setShowDialog(null);
+  };
+
+  /* Reassignment dialog handlers */
+  const handleReassignCancel = () => {
+    /* Cancel — close the dialog; the pending user change is NOT applied */
+    setReassignState((s) => ({ ...s, open: false, pending: null }));
+  };
+
+  const handleReassignConfirm = async (assignments: Record<string, string>) => {
+    await reassignMutation.mutateAsync(assignments);
+    const pending = reassignState.pending;
+    setReassignState((s) => ({ ...s, open: false, pending: null }));
+    if (pending) applyPendingChange(pending);
+  };
+
+  /* ── Toggle active/inactive ──────────────────────────────────── */
+
+  const handleToggleStatus = (id: string) => {
+    const user = finalUsers.find((u) => u.id === id);
+    if (!user) return;
+
+    /* Activating: no affected-entry check needed */
+    if (!user.isActive) {
+      updateUserMutation.mutate(
+        { id, isActive: true },
+        { onSuccess: () => toast({ title: "User activated", description: `${user.name} is now active.` }) }
+      );
+      return;
+    }
+
+    /* Deactivating a Network Planner — check for affected entries */
+    if (user.role === "Network Planner") {
+      const affected = getAffectedEntries(user.name);
+      if (affected.length > 0) {
+        setReassignState({
+          open: true,
+          pending: { type: "deactivate", userId: id },
+          affectedEntries: affected,
+          availablePlanners: getAvailablePlanners(user.department, user.name),
+          trigger: "deactivation",
+          userName: user.name,
+        });
+        return;
+      }
+    }
+
+    /* No affected entries — deactivate directly */
+    updateUserMutation.mutate(
+      { id, isActive: false },
+      { onSuccess: () => toast({ title: "User deactivated", description: `${user.name} is now inactive.` }) }
+    );
+  };
+  /* Find existing BG lead for a given BG (excluding the user being edited) */
+  const getExistingBgLead = (bg: BusinessGroup): PortalUser | undefined =>
+    finalUsers.find((u) => u.department === bg && u.bg_lead && u.id !== editTarget?.id);
+
+  const handleAdd = (form: UserFormState) => {
+    addUserMutation.mutate(
+      {
+        data: {
+          name: form.name.trim(),
+          email: form.email.trim(),
+          role: form.role as Role,
+          department: form.department as BusinessGroup,
+          bg_lead: form.bg_lead,
+          isActive: true,
+        }
+      },
+      {
+        onSuccess: () =>
+          toast({
+            title: "User added",
+            description: form.bg_lead
+              ? `${form.name.trim()} added as ${form.role} and BG Lead for ${form.department}.`
+              : `${form.name.trim()} has been added as ${form.role}.`,
+          }),
+      }
+    );
+  };
+
+  const handleEdit = (form: UserFormState) => {
+    if (!editTarget) return;
+
+    const wasNP = editTarget.role === "Network Planner";
+    const roleChanged = wasNP && form.role !== "Network Planner";
+    const bgChanged = wasNP && form.department !== editTarget.department;
+
+    if (wasNP && (roleChanged || bgChanged)) {
+      /* Check for incomplete entries in the OLD BG under the user's current name */
+      const affected = getAffectedEntries(editTarget.name);
+      if (affected.length > 0) {
+        const trigger: ReassignTrigger = roleChanged ? "role-change" : "bg-change";
+        /* Offer planners from the OLD BG (entries belong there) */
+        const planners = getAvailablePlanners(editTarget.department, editTarget.name);
+        setReassignState({
+          open: true,
+          pending: { type: "edit", form },
+          affectedEntries: affected,
+          availablePlanners: planners,
+          trigger,
+          userName: editTarget.name,
+        });
+        return;
+      }
+    }
+
+    handleEditApply(form);
+  };
 
   return (
     <div className="space-y-5">
@@ -647,10 +839,10 @@ export function UserManagementContent() {
 
       {/* Stats Row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <StatCard label="Total Users" value={userDataFinal.length} color="from-[#1f36c7] to-[#0d8ecf]" testId="stat-total-users" />
-        <StatCard label="Active" value={userDataFinal.filter((u: any) => u.is_active).length} color="from-emerald-500 to-emerald-600" testId="stat-active-users" />
-        <StatCard label="Inactive" value={userDataFinal.filter((u: any) => !u.is_active).length} color="from-slate-400 to-slate-500" testId="stat-inactive-users" />
-        <StatCard label="Roles" value={uniqueRoleCount} color="from-purple-500 to-purple-600" testId="stat-roles-count" />
+        <StatCard label="Total Users" value={stats.total} color="from-[#1f36c7] to-[#0d8ecf]" testId="stat-total-users" />
+        <StatCard label="Active" value={stats.active} color="from-emerald-500 to-emerald-600" testId="stat-active-users" />
+        <StatCard label="Inactive" value={stats.inactive} color="from-slate-400 to-slate-500" testId="stat-inactive-users" />
+        <StatCard label="Roles" value={ROLES.length} color="from-purple-500 to-purple-600" testId="stat-roles-count" />
       </div>
 
       {/* Sub-tab strip */}
@@ -681,7 +873,7 @@ export function UserManagementContent() {
         <div className="space-y-4">
           {/* Role filter chips */}
           <div className="flex flex-wrap gap-2">
-            {/* {ROLES.map((role) => (
+            {ROLES.map((role) => (
               <button
                 key={role}
                 data-testid={`chip-role-${role}`}
@@ -701,7 +893,7 @@ export function UserManagementContent() {
                   {stats.byRole[role]}
                 </span>
               </button>
-            ))} */}
+            ))}
             {roleFilter !== "All" && (
               <button
                 onClick={() => setRoleFilter("All")}
@@ -718,7 +910,7 @@ export function UserManagementContent() {
             <div className="relative flex-1 min-w-[200px] max-w-sm">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search name, email, BG…"
+                placeholder="Search name, email, business group…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="pl-8 h-9"
@@ -747,7 +939,7 @@ export function UserManagementContent() {
                 <TableRow className="bg-muted/40">
                   <TableHead className="w-[260px]">User</TableHead>
                   <TableHead>Role</TableHead>
-                  <TableHead>BG</TableHead>
+                  <TableHead>Business Group</TableHead>
                   <TableHead>Added</TableHead>
                   <TableHead className="text-center">Status</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
@@ -761,7 +953,7 @@ export function UserManagementContent() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filtered.map((user: any) => (
+                  filtered.map((user: PortalUser) => (
                     <TableRow
                       key={user.id}
                       className={cn("transition-colors", !user.isActive && "opacity-60")}
@@ -771,13 +963,8 @@ export function UserManagementContent() {
                         <div className="flex items-center gap-3">
                           <AvatarInitials name={user.name} isActive={user.isActive} />
                           <div>
-                            <p className="font-medium gap-1 flex text-sm leading-tight" data-testid={`text-user-name-${user.id}`}>
-                              <span>{user.name}</span>
-                              {user.bg_lead && (
-                                <ShieldCheck
-                                  className="w-4 h-4 text-blue-600"
-                                />
-                              )}
+                            <p className="font-medium text-sm leading-tight" data-testid={`text-user-name-${user.id}`}>
+                              {user.name}
                             </p>
                             <p className="text-xs text-muted-foreground" data-testid={`text-user-email-${user.id}`}>
                               {user.email}
@@ -786,7 +973,12 @@ export function UserManagementContent() {
                         </div>
                       </TableCell>
                       <TableCell><RoleBadge role={user.role} /></TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{user.department || "—"}</TableCell>
+                      <TableCell data-testid={`text-bg-${user.id}`}>
+                        <div className="flex flex-col gap-1">
+                          <span className="text-sm text-muted-foreground">{user.department || "—"}</span>
+                          {user.bg_lead && <BgLeadBadge />}
+                        </div>
+                      </TableCell>
                       <TableCell className="text-sm text-muted-foreground tabular-nums">
                         {new Date(user.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
                       </TableCell>
@@ -813,14 +1005,13 @@ export function UserManagementContent() {
                       </TableCell>
                       <TableCell className="text-right">
                         <Button
-                          size="sm"
                           variant="ghost"
+                          size="sm"
                           onClick={() => openEdit(user)}
                           data-testid={`button-edit-user-${user.id}`}
-                          className="h-8 px-2 text-muted-foreground hover:text-foreground"
+                          className="h-8 w-8 p-0"
                         >
-                          <Pencil className="h-3.5 w-3.5 mr-1" />
-                          Edit
+                          <Pencil className="h-3.5 w-3.5" />
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -836,33 +1027,44 @@ export function UserManagementContent() {
       {subTab === "roles" && <RolesPermissionsTab />}
 
       {/* Dialogs */}
-      <UserDialog
-        open={showDialog === "add"}
-        onClose={() => setShowDialog(null)}
-        onSave={handleAdd}
-        mode="add"
-      />
-      {editTarget && (
+      {showDialog === "add" && (
         <UserDialog
-          open={showDialog === "edit"}
-          onClose={() => { setShowDialog(null); setEditTarget(null); }}
-          onSave={handleEdit}
-          initial={{ name: editTarget.name, email: editTarget.email, role: editTarget.role, department: editTarget.department, bg_lead: editTarget.bg_lead }}
-          mode="edit"
+          open
+          mode="add"
+          onClose={() => setShowDialog(null)}
+          onSave={handleAdd}
+          existingBgLead={getExistingBgLead}
         />
       )}
-    </div>
-  );
-}
+      {showDialog === "edit" && editTarget && (
+        <UserDialog
+          open
+          mode="edit"
+          editingUserId={editTarget.id}
+          onClose={() => { setShowDialog(null); setEditTarget(null); }}
+          onSave={handleEdit}
+          existingBgLead={getExistingBgLead}
+          initial={{
+            name: editTarget.name,
+            email: editTarget.email,
+            role: editTarget.role,
+            department: editTarget.department,
+            bg_lead: editTarget.bg_lead,
+          }}
+        />
+      )}
 
-/* ── Stat card ─────────────────────────────────────────────────── */
-function StatCard({ label, value, color, testId }: { label: string; value: number; color: string; testId: string }) {
-  return (
-    <div className="rounded-lg border bg-card p-4 flex items-center gap-3">
-      <div className={cn("h-9 w-9 rounded-md bg-gradient-to-br flex items-center justify-center text-white text-sm font-bold shrink-0", color)}>
-        {value}
-      </div>
-      <span className="text-sm text-muted-foreground leading-tight" data-testid={testId}>{label}</span>
+      {/* Reassignment dialog — shown when a NP's role/BG changes or they are deactivated */}
+      <ReassignmentDialog
+        open={reassignState.open}
+        onCancel={handleReassignCancel}
+        onConfirm={handleReassignConfirm}
+        affectedEntries={reassignState.affectedEntries}
+        availablePlanners={reassignState.availablePlanners}
+        trigger={reassignState.trigger}
+        userName={reassignState.userName}
+        isPending={reassignMutation.isPending}
+      />
     </div>
   );
 }

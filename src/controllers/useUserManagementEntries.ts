@@ -1,6 +1,9 @@
 import { API_BASE } from "@/lib/queryClient";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
+import { toast } from "@/hooks/use-toast";
+import { NetworkEntry } from "@shared/schema";
+import { AppUser } from "@/pages/user-management";
 
 export const useUserManagementEntries = () => {
     const { data: userData, isLoading: isUserDataLoading } = useQuery<any>({
@@ -31,6 +34,37 @@ export const useUserManagementEntries = () => {
         },
     });
 
+
+    /* Reassign mutation — PATCHes each affected entry */
+    const reassignMutation = useMutation({
+        mutationFn: async (assignments: Record<string, string>) => {
+            await Promise.all(
+                Object.entries(assignments).map(([entryId, assignedPerson]) =>
+                    apiRequest("PATCH", `/api/network-entries/${entryId}`, { assignedPerson })
+                )
+            );
+        },
+        onSuccess: (_, assignments) => {
+            queryClient.invalidateQueries({ queryKey: ["/api/network-entries"] });
+            const count = Object.keys(assignments).length;
+            toast({
+                title: "Entries reassigned",
+                description: `${count} network ${count === 1 ? "entry has" : "entries have"} been reassigned successfully.`,
+            });
+        },
+    });
+
+    /* Fetch all network entries (background — used for affected-entry detection) */
+    const { data: allEntries = [] } = useQuery<NetworkEntry[]>({
+        queryKey: ["/api/network-entries"],
+    });
+
+    const updateUserMutation = useMutation({
+        mutationFn: ({ id, ...data }: Partial<AppUser> & { id: string }) =>
+            apiRequest("PATCH", `/api/users/${id}`, data),
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/users"] }),
+    });
+
     const userDataFinal = userData?.data || [];
     const roleDataFinal = roleData?.data || [];
 
@@ -41,6 +75,9 @@ export const useUserManagementEntries = () => {
         roleDataFinal,
         editUserMutation,
         addUserMutation,
-        loading
+        loading,
+        reassignMutation,
+        allEntries,
+        updateUserMutation,
     }
 };
