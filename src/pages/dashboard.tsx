@@ -49,7 +49,6 @@ export default function Dashboard() {
 
   const startYear = 2025;
   const currentYear = new Date().getFullYear();
-  const BG_FLOW = bgData?.data?.map((bg: any) => bg.short_description);
   const { userDataFinal: userManagementUsers = [] } = useUserManagementEntries();
   const networkPlanner = userManagementUsers.filter((u: any) => u.effective_role === "Network Planner")
   const assigneeOptions = useMemo(() =>
@@ -248,8 +247,10 @@ export default function Dashboard() {
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="all">All BGs</SelectItem>
-                            {BG_FLOW.map((s: string) => (
-                              <SelectItem key={s} value={s}>{s}</SelectItem>
+                            {bgData?.data?.map((s: any) => (
+                              <SelectItem key={s.name} value={s.short_description}>
+                                {s.name}
+                              </SelectItem>
                             ))}
                           </SelectContent>
                         </Select>

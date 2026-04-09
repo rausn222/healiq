@@ -136,6 +136,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         bg: cbuIdData.data.business_group,
         typeOfNetwork: cbuIdData.data.network_type_code,
         assignedPerson: cbuIdData.data.assigned_person,
+        assignedPersonEmail: cbuIdData.data.assigned_person_email,
         annexureNumber: cbuIdData.data.annexure_number,
         networkChangeDate: cbuIdData.data.network_change_date,
         startDate: cbuIdData.data.start_date,
@@ -167,7 +168,6 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         networkStatus: cbuIdData.data.status,
       };
     },
-    enabled: !!id,
   });
 
   const [form, setForm] = useState<InsertNetworkEntry | null>(null);
@@ -552,13 +552,16 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       queryClient.invalidateQueries({
         queryKey: ["api", "v1", "dashboard", "stats"],
       });
+      queryClient.invalidateQueries({
+        queryKey: ["api", "v1", "distribution", "cbu", id],
+      });
       toast({ title: `${entry?.cbuCode} Entry activated successfully` });
       navigate("/dashboard");
     },
     onError: (err) => {
       toast({
         title: "Activation Failed",
-        description: err.message,
+        description: JSON.parse(err.message).error.code + ": "+JSON.parse(err.message).error.message,
         variant: "destructive",
       });
     },
@@ -749,7 +752,6 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const handleConfirmSubmit = (apiClusters: any) => {
     if (!form || !id) return;
     setShowConfirmDialog(false);
-    console.log(buildPatchPayload(form, entry, apiClusters));
     transitionMutation.mutate({ form: buildPatchPayload(form, entry, apiClusters), entryId: id });
   };
 

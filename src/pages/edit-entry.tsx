@@ -35,6 +35,12 @@ function getStatusVariant(status: string | null): "default" | "secondary" | "des
   }
 }
 
+function getDepotCodeFromKey(key: string): string {
+  const DEPOT_KEY_SEPARATOR = "::";
+  const parts = key.split(DEPOT_KEY_SEPARATOR);
+  return parts.length > 1 ? parts.slice(1).join(DEPOT_KEY_SEPARATOR) : key;
+}
+
 export default function EditEntry() {
   const {
     clusters: apiClusters,
@@ -81,6 +87,26 @@ export default function EditEntry() {
     return Array.from(depotSet).sort();
   };
 
+  const sortChannels = (channels: string[]): string[] => {
+    const topChannelCodes = TOP_CHANNELS.map(c => c.code);
+    const mtSubChannelCodes = MT_SUB_CHANNELS.map(c => c.code);
+
+    const nonMtChannels = channels.filter(c => !mtSubChannelCodes.includes(c));
+    const mtChannels = channels.filter(c => mtSubChannelCodes.includes(c));
+
+    // Sort non-MT channels according to TOP_CHANNELS order
+    const sortedNonMt = nonMtChannels.sort(
+      (a, b) => topChannelCodes.indexOf(a) - topChannelCodes.indexOf(b)
+    );
+
+    // Sort MT channels according to MT_SUB_CHANNELS order
+    const sortedMt = mtChannels.sort(
+      (a, b) => mtSubChannelCodes.indexOf(a) - mtSubChannelCodes.indexOf(b)
+    );
+
+    return [...sortedNonMt, ...sortedMt];
+  };
+
   const {
     entry, form, isLoading, activeTab, setActiveTab,
     showConfirmDialog, setShowConfirmDialog,
@@ -125,11 +151,26 @@ export default function EditEntry() {
       return;
     }
 
-    const selectedUser = userDataFinal.find(u => u.full_name === form.assignedPerson);
+    const selectedUser = userDataFinal.find((u: any) => u.full_name === form.assignedPerson);
     const assignedPersonName = form.assignedPerson;
     const assignedPersonEmail = selectedUser?.email || "N/A";
 
     handleAssigneeSubmit(assignedPersonName, assignedPersonEmail);
+  };
+
+  const handleConfirmActivate = () => {
+    // Ensure assigned_person_email is set before confirming
+    if (form?.assignedPerson) {
+      const selectedUser = userDataFinal.find((u: any) => u.full_name === form.assignedPerson);
+      const assignedPersonEmail = selectedUser?.email || "N/A";
+
+      // Update the form with the email if not already set
+      if (!form.assignedPersonEmail) {
+        updateField("assignedPersonEmail", assignedPersonEmail);
+      }
+    }
+
+    handleConfirmSubmit(apiClusters);
   };
 
   const availableDepotsForSelectedGeo = getAvailableDepots(selectedGeo, CLUSTERS);
@@ -381,7 +422,14 @@ export default function EditEntry() {
                     <FormField label="Assigned Person">
                       <PeoplePicker
                         value={form.assignedPerson}
-                        onChange={(val) => updateField("assignedPerson", val)}
+                        onChange={(val) => {
+                          updateField("assignedPerson", val);
+                          if (val) {
+                            const selectedUser = userDataFinal.find((u: any) => u.full_name === val);
+                            const email = selectedUser?.email || "N/A";
+                            updateField("assignedPersonEmail", email);
+                          }
+                        }}
                         testId="input-assigned-person"
                         disabled={entry.networkStatus !== "Draft"}
                         businessGroup={form.bg}
@@ -764,9 +812,11 @@ export default function EditEntry() {
                     </CardHeader>
                     <CardContent>
                       {(() => {
-                        const allMatrixChannels = Array.from(new Set(
-                          selectedGeo.flatMap(g => (channelMapping[g] || []).filter(c => c !== "MT"))
-                        ));
+                        const allMatrixChannels = sortChannels(
+                          Array.from(new Set(
+                            selectedGeo.flatMap(g => (channelMapping[g] || []).filter(c => c !== "MT"))
+                          ))
+                        );
                         const mtSubCodes = MT_SUB_CHANNELS.map(c => c.code);
                         return selectedGeo.length > 0 && selectedDepots.length > 0 && allMatrixChannels.length > 0 ? (
                           <div className="overflow-x-auto">
@@ -912,7 +962,7 @@ export default function EditEntry() {
                   const geo = (form?.geography as string[]) || [];
                   const dep = (form?.depot as string[]) || [];
                   const mapping = (form?.channelMapping as Record<string, string[]>) || {};
-                  const allCh = Array.from(new Set(geo.flatMap(g => (mapping[g] || []).filter(c => c !== "MT"))));
+                  const allCh = sortChannels(Array.from(new Set(geo.flatMap(g => (mapping[g] || []).filter(c => c !== "MT")))));
                   const mtSubCodes = MT_SUB_CHANNELS.map(c => c.code);
                   return geo.length > 0 && dep.length > 0 && allCh.length > 0 ? (
                     <div className="overflow-x-auto max-h-40">
@@ -966,12 +1016,56 @@ export default function EditEntry() {
                   );
                 })()}
               </div>
+              <div className="border-t pt-3">
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-muted-foreground text-xs">Sourcing Matrix Preview</p>
+                  <span className="text-xs font-medium px-2 py-1 rounded-full bg-[#00b0d7]/10 text-[#00b0d7]">
+                    {sourcingMode === "centralized" ? "Centralized" : "Decentralized"}
+                  </span>
+                </div>
+                {(() => {
+                  const geo = sourcingMode === "centralized" ? centralizedGeo : (form?.geography as string[]) || [];
+                  const depots = sourcingMode === "centralized" ? centralizedDepots : ((form?.depot as string[]) || []).map(getDepotCodeFromKey);
+
+                  return geo.length > 0 && depots.length > 0 ? (
+                    <div className="overflow-x-auto max-h-40">
+                      <table className="w-full text-xs">
+                        <thead>
+                          <tr className="border-b">
+                            <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Cluster</th>
+                            <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Depots</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {geo.map((g, i) => {
+                            const geoDepotsMaster = apiClusters.filter((d: any) => d.cluster_name === g);
+                            if (geoDepotsMaster.length === 0) return null;
+                            const geoDepots = geoDepotsMaster[0].depots
+                              .filter((depot: any) => depots.includes(depot.depot_code))
+                              .map((depot: any) => depot.depot_code);
+                            return geoDepots.length > 0 ? (
+                              <tr key={g} className="border-b border-border/50">
+                                <td className="py-1 pr-2 font-medium">{g.length > 16 ? g.substring(0, 14) + "..." : g}</td>
+                                <td className="py-1 pr-2 font-mono text-muted-foreground">
+                                  {geoDepots.join(", ")}
+                                </td>
+                              </tr>
+                            ) : null;
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">No sourcing data selected.</p>
+                  );
+                })()}
+              </div>
             </div>
             <DialogFooter className="gap-2">
               <Button variant="outline" onClick={() => setShowConfirmDialog(false)} data-testid="button-cancel-confirm">
                 Cancel
               </Button>
-              <Button onClick={() => handleConfirmSubmit(apiClusters)} disabled={isPending} data-testid="button-confirm-activate">
+              <Button onClick={() => handleConfirmActivate()} disabled={isPending} data-testid="button-confirm-activate">
                 {isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Check className="h-4 w-4 mr-2" />}
                 Confirm & Activate
               </Button>

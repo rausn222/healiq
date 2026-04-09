@@ -849,7 +849,9 @@ export function UserManagementContent() {
       <div className="flex items-center gap-1 border-b">
         {([
           { id: "users" as SubTab, label: "Users", icon: Users },
-          { id: "roles" as SubTab, label: "Roles & Permissions", icon: ShieldCheck },
+
+          // Hidden until confirmed...
+          // { id: "roles" as SubTab, label: "Roles & Permissions", icon: ShieldCheck },
         ]).map(({ id, label, icon: Icon }) => (
           <button
             key={id}
