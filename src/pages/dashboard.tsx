@@ -67,7 +67,6 @@ export default function Dashboard() {
   const [bgFilterDisabledByBulk, setBgFilterDisabledByBulk] = useState(false);
   const [assigneeFilterDisabledByBulk, setAssigneeFilterDisabledByBulk] = useState(false);
 
-  // Get unique BG values from selected entries
   const selectedEntriesBGs = useMemo(() => {
     const bgs = new Set<string>();
     selectedEntries.forEach(entryId => {
@@ -79,10 +78,8 @@ export default function Dashboard() {
     return Array.from(bgs);
   }, [selectedEntries, entries]);
 
-  // Filter assignees by the selected BG if all selected entries have the same BG
   const filteredAssigneeOptions = useMemo(() => {
     if (selectedEntriesBGs.length !== 1) {
-      // If multiple or no BG selected, show all network planners
       return networkPlanner.map((u: any) => u.full_name || u.azure_oid || "Unknown User");
     }
 
@@ -92,7 +89,6 @@ export default function Dashboard() {
       .map((u: any) => u.full_name || u.azure_oid || "Unknown User");
   }, [selectedEntriesBGs, networkPlanner]);
 
-  // Get current user info for bulk mode filtering
   const currentUserFromAuth = userData?.data;
   const currentUserFromList = userManagementUsers.find((u: any) =>
     u.full_name === currentUserFromAuth?.full_name ||
@@ -102,7 +98,6 @@ export default function Dashboard() {
   const currentUserName = currentUserFromAuth?.full_name || currentUserFromAuth?.azure_oid;
   const isBGLead = currentUserFromList?.bg_lead === true;
 
-  // Map BG to short_description value for filter
   const bgFilterValue = useMemo(() => {
     if (!currentUserBG || !bgData?.data) return currentUserBG;
     const bgItem = bgData.data.find((bg: any) => bg.name === currentUserBG || bg.short_description === currentUserBG);
@@ -115,10 +110,9 @@ export default function Dashboard() {
 
   const toggleBulkMode = () => {
     if (!bulkActionMode && bgFilterValue) {
-      // Enabling bulk mode
       setBgFilter(bgFilterValue);
       setBgFilterDisabledByBulk(true);
-      setShowFilters(true); // Show filters panel
+      setShowFilters(true);
 
       if (isBGLead) {
         // BG Lead: Only filter by BG, assignee filter remains free
@@ -187,7 +181,6 @@ export default function Dashboard() {
         description: `Assigned ${selectedEntries.size} entries to ${bulkAssignee}`,
       });
 
-      // Invalidate all dashboard-related APIs
       queryClient.invalidateQueries({ queryKey: ["cbu-listings"] });
       queryClient.invalidateQueries({ queryKey: ["api", "v1", "dashboard", "stats"] });
       queryClient.invalidateQueries({ queryKey: ["api", "v1", "dashboard", "summary"] });
