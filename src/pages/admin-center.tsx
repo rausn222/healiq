@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { UnileverHeader } from "@/components/unilever-header";
 import { ReferenceDataContent } from "@/pages/reference-data";
 import { UserManagementContent } from "@/pages/user-management";
@@ -10,6 +10,8 @@ import {
   Shield,
   ChevronRight,
 } from "lucide-react";
+import { useNetworkEntries } from "@/controllers/useNetworkEntries";
+import { useLocation } from "wouter";
 
 /* ── Sidebar tab definitions ──────────────────────────────────── */
 const adminTabs = [
@@ -44,6 +46,16 @@ type TabId = (typeof adminTabs)[number]["id"];
 /* ── Page ─────────────────────────────────────────────────────── */
 export default function AdminCenterPage() {
   const [activeTab, setActiveTab] = useState<TabId>("reference-data");
+  const { userData } = useNetworkEntries();
+  const [, setLocation] = useLocation();
+
+  useEffect(() => {
+    if (userData?.data.role) {
+      if (userData?.data.role !== "Admin") {
+        setLocation("/dashboard");
+      }
+    }
+  }, [userData]);
 
   return (
     <div className="min-h-screen bg-background">

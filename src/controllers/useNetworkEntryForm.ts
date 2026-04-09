@@ -558,7 +558,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     onError: (err) => {
       toast({
         title: "Activation Failed",
-        description: err.message,
+        description: JSON.parse(err.message).error.code + ": "+JSON.parse(err.message).error.message,
         variant: "destructive",
       });
     },
@@ -656,7 +656,6 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const handleConfirmSubmit = (apiClusters: any) => {
     if (!form || !id) return;
     setShowConfirmDialog(false);
-    console.log(buildPatchPayload(form, entry, apiClusters));
     transitionMutation.mutate({ form: buildPatchPayload(form, entry, apiClusters), entryId: id });
   };
 
