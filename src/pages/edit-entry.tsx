@@ -117,7 +117,8 @@ export default function EditEntry() {
     selectedGeo, selectedDepotKeys, selectedDepots, channelMapping,
     allClustersSelected, allDepotsSelected,
     selectedLeafCount,
-    computedYear
+    computedYear,
+    distributionData
   } = useNetworkEntryForm({
     geographyDepotMap: GEOGRAPHY_DEPOT_MAP,
     topChannels: TOP_CHANNELS,
@@ -132,6 +133,8 @@ export default function EditEntry() {
   const [showSourcingAllDialog, setShowSourcingAllDialog] = useState(false);
   const [distributionTab, setDistributionTab] = useState<"geo-depot" | "geo-channel" | "summary">("geo-depot");
   const [initialAssignedPerson, setInitialAssignedPerson] = useState<string | null>(null);
+  const [isSourcingMatrixInitialized, setIsSourcingMatrixInitialized] = useState(false);
+  const [isUserInitiatedChange, setIsUserInitiatedChange] = useState(false);
 
   const isAssignedPersonChanged = initialAssignedPerson !== form?.assignedPerson && form?.assignedPerson;
 
@@ -140,6 +143,73 @@ export default function EditEntry() {
       setInitialAssignedPerson(entry.assignedPerson);
     }
   }, [entry?.assignedPerson, initialAssignedPerson]);
+
+  // Initialize sourcing matrix from entry data
+  useEffect(() => {
+    if (!isSourcingMatrixInitialized && entry && selectedGeo.length > 0) {
+      try {
+        const sourcingMatrixData = (entry as any)?.sourcingMatrix;
+
+        // If sourcing_matrix field exists with data, use it for centralized selections
+        if (sourcingMatrixData && Array.isArray(sourcingMatrixData) && sourcingMatrixData.length > 0) {
+          // Extract geographies and depots from sourcing matrix
+          const geos = new Set<string>();
+          const depots = new Set<string>();
+
+          sourcingMatrixData.forEach((item: any) => {
+            const cluster = CLUSTERS.find((c: any) => c.cluster_id === item.cluster_id);
+            if (cluster && selectedGeo.includes(cluster.cluster_name)) {
+              geos.add(cluster.cluster_name);
+
+              item.depots?.forEach((depot: any) => {
+                const depotObj = cluster.depots?.find((d: any) => d.depot_id === depot.depot_id);
+                if (depotObj) {
+                  depots.add(depotObj.depot_code);
+                }
+              });
+            }
+          });
+
+          if (geos.size > 0 && depots.size > 0) {
+            // Check if ALL available depots are selected
+            const allAvailableDepots = new Set<string>();
+            selectedGeo.forEach(geoName => {
+              const cluster = CLUSTERS.find((c: any) => c.cluster_name === geoName);
+              if (cluster) {
+                cluster.depots?.forEach((d: any) => {
+                  allAvailableDepots.add(d.depot_code);
+                });
+              }
+            });
+
+            const allDepotsSelected = depots.size === allAvailableDepots.size &&
+              Array.from(depots).every(d => allAvailableDepots.has(d));
+
+            if (allDepotsSelected) {
+              // All depots selected = switch to decentralized mode
+              setSourcingMode("decentralized");
+            } else {
+              // Subset of depots = centralized mode
+              setSourcingMode("centralized");
+              setCentralizedGeo(Array.from(geos));
+              setCentralizedDepots(Array.from(depots));
+            }
+          } else {
+            // No valid sourcing matrix data, stay in decentralized
+            setSourcingMode("decentralized");
+          }
+        } else {
+          // No sourcing matrix field or empty, stay in decentralized
+          setSourcingMode("decentralized");
+        }
+
+        setIsSourcingMatrixInitialized(true);
+      } catch (error) {
+        console.error("Failed to initialize sourcing matrix:", error);
+        setIsSourcingMatrixInitialized(true);
+      }
+    }
+  }, [isSourcingMatrixInitialized, entry, selectedGeo, CLUSTERS]);
 
   const handleAssignPerson = () => {
     if (!form?.assignedPerson) {
@@ -159,18 +229,8 @@ export default function EditEntry() {
   };
 
   const handleConfirmActivate = () => {
-    // Ensure assigned_person_email is set before confirming
-    if (form?.assignedPerson) {
-      const selectedUser = userDataFinal.find((u: any) => u.full_name === form.assignedPerson);
-      const assignedPersonEmail = selectedUser?.email || "N/A";
-
-      // Update the form with the email if not already set
-      if (!form.assignedPersonEmail) {
-        updateField("assignedPersonEmail", assignedPersonEmail);
-      }
-    }
-
-    handleConfirmSubmit(apiClusters);
+    // Pass sourcing configuration to handleConfirmSubmit
+    handleConfirmSubmit(apiClusters, sourcingMode, centralizedGeo, filteredCentralizedDepots);
   };
 
   const availableDepotsForSelectedGeo = getAvailableDepots(selectedGeo, CLUSTERS);
@@ -222,13 +282,16 @@ export default function EditEntry() {
   };
 
   useEffect(() => {
+    // Only show dialog if user initiated a change (not during initialization)
+    if (!isUserInitiatedChange) return;
     if (sourcingMode !== "centralized" || selectedGeo.length === 0) return;
     const allGeosSelected = selectedGeo.every(g => centralizedGeo.includes(g));
     const allDepotsSelected = filteredSelectedDepots.length > 0 && filteredSelectedDepots.every(d => filteredCentralizedDepots.includes(d));
     if (allGeosSelected && allDepotsSelected) setShowSourcingAllDialog(true);
-  }, [centralizedGeo, filteredCentralizedDepots, sourcingMode, selectedGeo, filteredSelectedDepots]);
+  }, [centralizedGeo, filteredCentralizedDepots, sourcingMode, selectedGeo, filteredSelectedDepots, isUserInitiatedChange]);
 
   const toggleCentralizedGeo = (geoName: string) => {
+    setIsUserInitiatedChange(true);
     setCentralizedGeo(prev => {
       const next = prev.includes(geoName) ? prev.filter(g => g !== geoName) : [...prev, geoName];
       // remove depots belonging to this geo if geo was deselected
@@ -241,12 +304,14 @@ export default function EditEntry() {
   };
 
   const toggleCentralizedDepot = (depot: string) => {
+    setIsUserInitiatedChange(true);
     setCentralizedDepots(prev =>
       prev.includes(depot) ? prev.filter(d => d !== depot) : [...prev, depot]
     );
   };
 
   const handleSourcingModeChange = (mode: "decentralized" | "centralized") => {
+    setIsUserInitiatedChange(true);
     setSourcingMode(mode);
     if (mode === "centralized") {
       setCentralizedGeo([]);
@@ -424,11 +489,6 @@ export default function EditEntry() {
                         value={form.assignedPerson}
                         onChange={(val) => {
                           updateField("assignedPerson", val);
-                          if (val) {
-                            const selectedUser = userDataFinal.find((u: any) => u.full_name === val);
-                            const email = selectedUser?.email || "N/A";
-                            updateField("assignedPersonEmail", email);
-                          }
                         }}
                         testId="input-assigned-person"
                         disabled={entry.networkStatus !== "Draft"}

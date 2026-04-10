@@ -166,6 +166,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         depot: cbuIdData.data.depot,
         channel: cbuIdData.data.channel,
         networkStatus: cbuIdData.data.status,
+        sourcingMatrix: cbuIdData.data.sourcing_matrix,
       };
     },
   });
@@ -555,13 +556,16 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       queryClient.invalidateQueries({
         queryKey: ["api", "v1", "distribution", "cbu", id],
       });
+      queryClient.invalidateQueries({
+        queryKey: [`${API_BASE}/api/v1/cbu-listings/${id}`, "edit"],
+      });
       toast({ title: `${entry?.cbuCode} Entry activated successfully` });
       navigate("/dashboard");
     },
     onError: (err) => {
       toast({
         title: "Activation Failed",
-        description: JSON.parse(err.message).error.code + ": "+JSON.parse(err.message).error.message,
+        description: JSON.parse(err.message).error.code + ": " + JSON.parse(err.message).error.message,
         variant: "destructive",
       });
     },
@@ -629,9 +633,16 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       cluster_name: string;
       depots: any;
     }[],
+    sourcingMode?: string,
+    centralizedGeo?: string[],
+    centralizedDepots?: string[],
   ) => {
-    const selectedDepotKeys = depots;
-    const selectedGeoSet = new Set(geography);
+    // Determine which geography and depots to use based on sourcing mode
+    const geoToUse = sourcingMode === "centralized" && centralizedGeo?.length ? centralizedGeo : geography;
+    const depotsToUse = sourcingMode === "centralized" && centralizedDepots?.length ? centralizedDepots : depots;
+
+    const selectedDepotKeys = depotsToUse;
+    const selectedGeoSet = new Set(geoToUse);
     const selectedDepotKeysByGeo = new Map<string, Set<string>>();
 
     selectedDepotKeys.forEach(key => {
@@ -641,6 +652,11 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         const set = selectedDepotKeysByGeo.get(geo) || new Set<string>();
         set.add(depotCode);
         selectedDepotKeysByGeo.set(geo, set);
+      } else {
+        // Handle plain depot codes (from centralized mode)
+        const set = selectedDepotKeysByGeo.get("") || new Set<string>();
+        set.add(key);
+        selectedDepotKeysByGeo.set("", set);
       }
     });
 
@@ -648,7 +664,12 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       .map(cluster => {
         if (!selectedGeoSet.has(cluster.cluster_name)) return null;
 
-        const selectedDepots = selectedDepotKeys.map(getDepotCodeFromKey);
+        const selectedDepots = selectedDepotKeys.map((key: string) => {
+          if (isDepotKey(key)) {
+            return getDepotCodeFromKey(key);
+          }
+          return key; // Plain depot code
+        });
 
         const matchedDepotIds = cluster.depots
           .filter((d: any) => selectedDepots.includes(d.depot_code))
@@ -664,7 +685,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       .filter(Boolean);
   };
 
-  const buildPatchPayload = (form: any, entry: any, apiClusters: any) => ({
+  const buildPatchPayload = (form: any, entry: any, apiClusters: any, sourcingMode?: string, centralizedGeo?: string[], centralizedDepots?: string[]) => ({
     basepack_description: form.basepackDescription,
     business_group: form.bg,
     profit_centre: form.profitCentre,
@@ -701,7 +722,10 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     sourcing_matrix: buildSourcingMatrix(
       form.geography,
       form.depot,
-      apiClusters
+      apiClusters,
+      sourcingMode,
+      centralizedGeo,
+      centralizedDepots
     ),
   });
 
@@ -749,10 +773,10 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     assigneeMutation.mutate({ assignee: buildAssignee(assignedPerson, assignedPersonEmail), entryId: id });
   };
 
-  const handleConfirmSubmit = (apiClusters: any) => {
+  const handleConfirmSubmit = (apiClusters: any, sourcingMode?: string, centralizedGeo?: string[], centralizedDepots?: string[]) => {
     if (!form || !id) return;
     setShowConfirmDialog(false);
-    transitionMutation.mutate({ form: buildPatchPayload(form, entry, apiClusters), entryId: id });
+    transitionMutation.mutate({ form: buildPatchPayload(form, entry, apiClusters, sourcingMode, centralizedGeo, centralizedDepots), entryId: id });
   };
 
   const { data: distributionData, isLoading: distributionDataLoading } =
