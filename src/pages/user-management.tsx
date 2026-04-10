@@ -86,7 +86,6 @@ function availableDepts(role: string): string[] {
 
 /* ── Role definitions ──────────────────────────────────────────── */
 
-
 type RoleConfig = {
   label: Role;
   color: string;
@@ -292,6 +291,7 @@ function UserDialog({
   mode,
   existingBgLead,
   editingUserId,
+  bgDatas,
 }: {
   open: boolean;
   onClose: () => void;
@@ -300,6 +300,7 @@ function UserDialog({
   mode: "add" | "edit";
   existingBgLead: (bg: BusinessGroup) => PortalUser | undefined;
   editingUserId?: string;
+  bgDatas: any;
 }) {
   const [form, setForm] = useState<UserFormState>({ ...EMPTY_FORM, ...initial });
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -406,7 +407,7 @@ function UserDialog({
                   <SelectValue placeholder="Select business group" />
                 </SelectTrigger>
                 <SelectContent>
-                  {BUSINESS_GROUPS.map((bg) => (
+                  {bgDatas.map((bg: any) => (
                     <SelectItem key={bg} value={bg} data-testid={`option-bg-${bg}`}>{bg}</SelectItem>
                   ))}
                 </SelectContent>
@@ -564,7 +565,6 @@ type SubTab = "users" | "roles";
 
 export function UserManagementContent() {
   const { toast } = useToast();
-
   const [subTab, setSubTab] = useState<SubTab>("users");
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<Role | "All">("All");
@@ -579,6 +579,9 @@ export function UserManagementContent() {
     allEntries,
     updateUserMutation,
   } = useUserManagementEntries();
+
+  const { bgData } = useNetworkEntries();
+  const bgDatas = bgData?.data?.map((s: any) => s.short_description);
 
   const finalUsers: PortalUser[] = useMemo(() => {
     return userDataFinal.map((u: any) => ({
@@ -1036,6 +1039,7 @@ export function UserManagementContent() {
           onClose={() => setShowDialog(null)}
           onSave={handleAdd}
           existingBgLead={getExistingBgLead}
+          bgDatas={bgDatas}
         />
       )}
       {showDialog === "edit" && editTarget && (
@@ -1046,6 +1050,7 @@ export function UserManagementContent() {
           onClose={() => { setShowDialog(null); setEditTarget(null); }}
           onSave={handleEdit}
           existingBgLead={getExistingBgLead}
+          bgDatas={bgDatas}
           initial={{
             name: editTarget.name,
             email: editTarget.email,
