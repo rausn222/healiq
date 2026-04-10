@@ -3,7 +3,6 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { toast } from "@/hooks/use-toast";
 import { NetworkEntry } from "@shared/schema";
-import { AppUser } from "@/pages/user-management";
 
 export const useUserManagementEntries = () => {
     const { data: userData, isLoading: isUserDataLoading } = useQuery<any>({
@@ -56,11 +55,11 @@ export const useUserManagementEntries = () => {
 
     /* Fetch all network entries (background — used for affected-entry detection) */
     const { data: allEntries = [] } = useQuery<NetworkEntry[]>({
-        queryKey: ["/api/network-entries"],
+        queryKey: ["api/v1/cbu-listings/by-user?email=Veluthambi.S%40unilever.com"],
     });
 
     const updateUserMutation = useMutation({
-        mutationFn: ({ id, ...data }: Partial<AppUser> & { id: string }) =>
+        mutationFn: ({ id, ...data }: Partial<any> & { id: string }) =>
             apiRequest("PATCH", `/api/users/${id}`, data),
         onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/users"] }),
     });
