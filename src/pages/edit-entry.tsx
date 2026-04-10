@@ -960,7 +960,7 @@ export default function EditEntry() {
                 <p className="text-muted-foreground text-xs mb-2">Distribution Matrix Preview</p>
                 {(() => {
                   const geo = (form?.geography as string[]) || [];
-                  const dep = (form?.depot as string[]) || [];
+                  const dep = selectedDepots;
                   const mapping = (form?.channelMapping as Record<string, string[]>) || {};
                   const allCh = sortChannels(Array.from(new Set(geo.flatMap(g => (mapping[g] || []).filter(c => c !== "MT")))));
                   const mtSubCodes = MT_SUB_CHANNELS.map(c => c.code);
@@ -1025,7 +1025,7 @@ export default function EditEntry() {
                 </div>
                 {(() => {
                   const geo = sourcingMode === "centralized" ? centralizedGeo : (form?.geography as string[]) || [];
-                  const depots = sourcingMode === "centralized" ? centralizedDepots : ((form?.depot as string[]) || []).map(getDepotCodeFromKey);
+                  const depots = sourcingMode === "centralized" ? centralizedDepots : selectedDepots;
 
                   return geo.length > 0 && depots.length > 0 ? (
                     <div className="overflow-x-auto max-h-40">
