@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Eye, Pencil, ChevronLeft, ChevronRight, User } from "lucide-react";
+import { Eye, Pencil, ChevronLeft, ChevronRight } from "lucide-react";
 import type { NetworkEntry } from "@shared/schema";
 import type { LifecycleEntry } from "@/controllers/useLifecycleData";
 import { getLifecycleFlagClasses } from "@/controllers/useLifecycleData";
@@ -29,6 +29,10 @@ interface NetworkTableProps {
   lifecycleMap?: Record<string, LifecycleEntry>;
   dashboardMeta: any;
   userData: any;
+  bulkActionMode?: boolean;
+  selectedEntries?: Set<string>;
+  onToggleEntrySelection?: (entryId: string) => void;
+  onToggleSelectAll?: () => void;
 }
 
 const getDays = (cbuCreationDate: string | null | undefined): number => {
@@ -99,7 +103,20 @@ function NetworkChangeTypeCell({ code }: { code: string | null | undefined }) {
   );
 }
 
-export function NetworkTable({ page, setPage, paged, onView, onEdit, lifecycleMap = {}, dashboardMeta, userData }: NetworkTableProps) {
+export function NetworkTable({
+  page,
+  setPage,
+  paged,
+  onView,
+  onEdit,
+  lifecycleMap = {},
+  dashboardMeta,
+  userData,
+  bulkActionMode = false,
+  selectedEntries = new Set(),
+  onToggleEntrySelection,
+  onToggleSelectAll
+}: NetworkTableProps) {
 
   const totalPages = Math.max(1, Math.ceil(dashboardMeta.total / PAGE_SIZE));
   const getVisiblePages = () => {
@@ -124,6 +141,22 @@ export function NetworkTable({ page, setPage, paged, onView, onEdit, lifecycleMa
           <Table>
             <TableHeader>
               <TableRow className="bg-gradient-to-r from-[#1f36c7]/5 via-[#0d8ecf]/5 to-[#00b0d7]/5">
+                {bulkActionMode && (
+                  <TableHead className="w-[50px] font-semibold text-xs">
+                    <button
+                      onClick={onToggleSelectAll}
+                      className="flex items-center justify-center"
+                      title={selectedEntries.size === paged.length ? "Deselect all" : "Select all"}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={paged.length > 0 && selectedEntries.size === paged.length}
+                        onChange={() => { }}
+                        className="w-4 h-4 cursor-pointer"
+                      />
+                    </button>
+                  </TableHead>
+                )}
                 <TableHead className="w-[120px] font-semibold text-xs">CBU Code</TableHead>
                 <TableHead className="font-semibold text-xs">Material Description</TableHead>
                 <TableHead className="font-semibold text-xs">Brand</TableHead>
@@ -140,27 +173,38 @@ export function NetworkTable({ page, setPage, paged, onView, onEdit, lifecycleMa
             <TableBody>
               {paged.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={10} className="h-32 text-center text-muted-foreground">
+                  <TableCell colSpan={bulkActionMode ? 11 : 10} className="h-32 text-center text-muted-foreground">
                     No network entries found matching your criteria.
                   </TableCell>
                 </TableRow>
               ) : (
                 paged.map((entry: any, idx: any) => {
                   const lifecycle = lifecycleMap[entry.id];
+                  const isSelected = selectedEntries.has(entry.id);
                   return (
                     <TableRow
                       key={entry.id}
-                      className={`group transition-colors ${idx % 2 === 0 ? "" : "bg-muted/20"}`}
+                      className={`group transition-colors ${idx % 2 === 0 ? "" : "bg-muted/20"} ${isSelected ? "bg-blue-50" : ""}`}
                       data-testid={`row-entry-${entry.id}`}
                     >
+                      {bulkActionMode && (
+                        <TableCell className="w-[50px]">
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => onToggleEntrySelection?.(entry.id)}
+                            className="w-4 h-4 cursor-pointer"
+                          />
+                        </TableCell>
+                      )}
                       <TableCell className="font-mono text-sm font-medium" data-testid={`text-cbu-${entry.id}`}>
                         {entry.cbuCode || "-"}
                       </TableCell>
                       <TableCell className="max-w-[220px] truncate text-sm" data-testid={`text-desc-${entry.id}`}>
                         {entry.materialDescription || "-"}
                       </TableCell>
-                      <TableCell className="text-sm font-medium">{entry.brand || "-"}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{entry.bg || "-"}</TableCell>
+                      <TableCell className="text-sm font-medium">{entry.brand_name || "-"}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{entry.business_group_description || "-"}</TableCell>
                       <TableCell data-testid={`text-network-type-${entry.id}`}>
                         <NetworkChangeTypeCell code={entry.typeOfNetwork} />
                       </TableCell>
@@ -200,7 +244,7 @@ export function NetworkTable({ page, setPage, paged, onView, onEdit, lifecycleMa
                             <Eye className="h-4 w-4" />
                           </Button>
                           {
-                            (entry.assigned_person_email === userData?.data.email || (userData.data.bg_lead && entry.bg === userData.data.bg)) && 
+                            (entry.assigned_person_email === userData?.data.email || (userData.data.bg_lead && entry.bg === userData.data.bg)) &&
                             (
                               <Button
                                 size="icon"

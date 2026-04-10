@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { UnileverHeader } from "@/components/unilever-header";
 import { StatsCards } from "@/components/stats-cards";
 import { NetworkTable } from "@/components/network-table";
@@ -11,7 +13,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Download, Filter, Search, X, BarChart3, LayoutList, PieChart, LoaderCircle } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Download, Filter, Search, X, BarChart3, LayoutList, PieChart, LoaderCircle, Users } from "lucide-react";
 import { STATUS_FLOW, type NetworkEntry, pipelineKeyMap } from "@shared/schema";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -49,7 +52,6 @@ export default function Dashboard() {
 
   const startYear = 2025;
   const currentYear = new Date().getFullYear();
-  const BG_FLOW = bgData?.data?.map((bg: any) => bg.short_description);
   const { userDataFinal: userManagementUsers = [] } = useUserManagementEntries();
   const networkPlanner = userManagementUsers.filter((u: any) => 
     u.effective_role === "Network Planner" || u.bg_lead === true
@@ -60,8 +62,144 @@ export default function Dashboard() {
   const [detailOpen, setDetailOpen] = useState(false);
   const [viewEntry, setViewEntry] = useState<NetworkEntry | null>(null);
   const [activeTab, setActiveTab] = useState<"summary" | "entries">("summary");
+  const [bulkActionMode, setBulkActionMode] = useState(false);
+  const [selectedEntries, setSelectedEntries] = useState<Set<string>>(new Set());
+  const [bulkAssignee, setBulkAssignee] = useState<string | null>(null);
+  const [showBulkAssignDialog, setShowBulkAssignDialog] = useState(false);
+  const [bgFilterDisabledByBulk, setBgFilterDisabledByBulk] = useState(false);
+  const [assigneeFilterDisabledByBulk, setAssigneeFilterDisabledByBulk] = useState(false);
+
+  const selectedEntriesBGs = useMemo(() => {
+    const bgs = new Set<string>();
+    selectedEntries.forEach(entryId => {
+      const entry = entries.find(e => e.id === entryId);
+      if (entry?.bg) {
+        bgs.add(entry.bg);
+      }
+    });
+    return Array.from(bgs);
+  }, [selectedEntries, entries]);
+
+  const filteredAssigneeOptions = useMemo(() => {
+    if (selectedEntriesBGs.length !== 1) {
+      return networkPlanner.map((u: any) => u.full_name || u.azure_oid || "Unknown User");
+    }
+
+    const selectedBG = selectedEntriesBGs[0];
+    return networkPlanner
+      .filter((u: any) => u.bg === selectedBG)
+      .map((u: any) => u.full_name || u.azure_oid || "Unknown User");
+  }, [selectedEntriesBGs, networkPlanner]);
+
+  const currentUserFromAuth = userData?.data;
+  const currentUserFromList = userManagementUsers.find((u: any) =>
+    u.full_name === currentUserFromAuth?.full_name ||
+    u.email === currentUserFromAuth?.email
+  );
+  const currentUserBG = currentUserFromList?.bg || currentUserFromAuth?.bg;
+  const currentUserName = currentUserFromAuth?.full_name || currentUserFromAuth?.azure_oid;
+  const isBGLead = currentUserFromList?.bg_lead === true;
+
+  const bgFilterValue = useMemo(() => {
+    if (!currentUserBG || !bgData?.data) return currentUserBG;
+    const bgItem = bgData.data.find((bg: any) => bg.name === currentUserBG || bg.short_description === currentUserBG);
+    return bgItem?.short_description || currentUserBG;
+  }, [currentUserBG, bgData?.data]);
+
   const handleEdit = (entry: NetworkEntry) => {
     navigate(`/edit/${entry.id}`);
+  };
+
+  const toggleBulkMode = () => {
+    if (!bulkActionMode && bgFilterValue) {
+      setBgFilter(bgFilterValue);
+      setBgFilterDisabledByBulk(true);
+      setShowFilters(true);
+
+      if (isBGLead) {
+        // BG Lead: Only filter by BG, assignee filter remains free
+        setAssigneeFilterDisabledByBulk(false);
+      } else {
+        // Non-BG Lead: Filter by both BG and assignee
+        setAssigneeFilter(currentUserName);
+        setAssigneeFilterDisabledByBulk(true);
+      }
+    } else {
+      // Disabling bulk mode: reset filters and clear disabled state
+      setBgFilter("all");
+      setAssigneeFilter("all");
+      setBgFilterDisabledByBulk(false);
+      setAssigneeFilterDisabledByBulk(false);
+    }
+    setBulkActionMode(!bulkActionMode);
+    setSelectedEntries(new Set());
+  };
+
+  const toggleEntrySelection = (entryId: string) => {
+    setSelectedEntries(prev => {
+      const next = new Set(prev);
+      if (next.has(entryId)) {
+        next.delete(entryId);
+      } else {
+        next.add(entryId);
+      }
+      return next;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedEntries.size === entries.length) {
+      setSelectedEntries(new Set());
+    } else {
+      setSelectedEntries(new Set(entries.map(e => e.id)));
+    }
+  };
+
+  const { toast } = useToast();
+
+  const handleBulkAssign = async () => {
+    if (!bulkAssignee || selectedEntries.size === 0) {
+      toast({
+        title: "Invalid selection",
+        description: "Please select entries and an assignee",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const selectedUser = userManagementUsers.find((u: any) => u.full_name === bulkAssignee);
+      const email = selectedUser?.email || "N/A";
+
+      for (const entryId of selectedEntries) {
+        await apiRequest("PATCH", `/api/v1/cbu-listings/assign/${entryId}`, {
+          assigned_person: bulkAssignee,
+          assigned_person_email: email,
+        });
+      }
+
+      toast({
+        title: "Success",
+        description: `Assigned ${selectedEntries.size} entries to ${bulkAssignee}`,
+      });
+
+      queryClient.invalidateQueries({ queryKey: ["cbu-listings"] });
+      queryClient.invalidateQueries({ queryKey: ["api", "v1", "dashboard", "stats"] });
+      queryClient.invalidateQueries({ queryKey: ["api", "v1", "dashboard", "summary"] });
+      queryClient.invalidateQueries({ queryKey: ["api", "v1", "auth", "me"] });
+      queryClient.invalidateQueries({ queryKey: ["api", "v1", "master-data", "business-groups", "all"] });
+
+      setShowBulkAssignDialog(false);
+      setBulkAssignee(null);
+      setSelectedEntries(new Set());
+      setBulkActionMode(false);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to assign entries",
+        variant: "destructive",
+      });
+    }
   };
 
 
@@ -214,6 +352,15 @@ export default function Dashboard() {
                   </div>
                   <div className="flex items-center gap-2">
                     <Button
+                      variant={bulkActionMode ? "default" : "outline"}
+                      size="sm"
+                      onClick={toggleBulkMode}
+                      data-testid="button-bulk-action"
+                    >
+                      <Users className="h-4 w-4 mr-1.5" />
+                      Bulk Action for Assignee
+                    </Button>
+                    <Button
                       variant={showFilters ? "secondary" : "outline"}
                       size="sm"
                       onClick={() => setShowFilters(!showFilters)}
@@ -244,22 +391,24 @@ export default function Dashboard() {
                       </div>
                       <div className="space-y-1">
                         <label className="text-xs text-muted-foreground">BG</label>
-                        <Select value={bgFilter} onValueChange={setBgFilter}>
-                          <SelectTrigger className="w-[160px]" data-testid="select-bg-filter">
+                        <Select value={bgFilter} onValueChange={setBgFilter} disabled={bgFilterDisabledByBulk}>
+                          <SelectTrigger className="w-[160px]" data-testid="select-bg-filter" disabled={bgFilterDisabledByBulk}>
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="all">All BGs</SelectItem>
-                            {BG_FLOW.map((s: string) => (
-                              <SelectItem key={s} value={s}>{s}</SelectItem>
+                            {bgData?.data?.map((s: any) => (
+                              <SelectItem key={s.name} value={s.short_description}>
+                                {s.name}
+                              </SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
                       </div>
                       <div className="space-y-1">
                         <label className="text-xs text-muted-foreground">Assignee</label>
-                        <Select value={assigneeFilter} onValueChange={setAssigneeFilter}>
-                          <SelectTrigger className="w-[160px]" data-testid="select-assignee-filter">
+                        <Select value={assigneeFilter} onValueChange={setAssigneeFilter} disabled={assigneeFilterDisabledByBulk}>
+                          <SelectTrigger className="w-[160px]" data-testid="select-assignee-filter" disabled={assigneeFilterDisabledByBulk}>
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -322,6 +471,21 @@ export default function Dashboard() {
                   </div>
                 )}
 
+                {bulkActionMode && selectedEntries.size > 0 && (
+                  <div className="flex items-center gap-3 mb-4 p-4 bg-blue-50 border border-blue-200 rounded-md" data-testid="bulk-action-bar">
+                    <span className="text-sm font-medium text-blue-900">
+                      {selectedEntries.size} item{selectedEntries.size !== 1 ? "s" : ""} selected
+                    </span>
+                    <Button
+                      size="sm"
+                      onClick={() => setShowBulkAssignDialog(true)}
+                      data-testid="button-bulk-assign"
+                    >
+                      Assign to Assignee
+                    </Button>
+                  </div>
+                )}
+
                 {loadingData ? (
                   <div className="space-y-2">
                     {[1, 2, 3, 4, 5].map(i => (
@@ -337,6 +501,10 @@ export default function Dashboard() {
                     onEdit={handleEdit}
                     dashboardMeta={dashboardMeta}
                     userData={userData}
+                    bulkActionMode={bulkActionMode}
+                    selectedEntries={selectedEntries}
+                    onToggleEntrySelection={toggleEntrySelection}
+                    onToggleSelectAll={toggleSelectAll}
                   />
                 )}
               </CardContent>
@@ -622,6 +790,71 @@ export default function Dashboard() {
           </TabsContent>
         </Tabs>
       </main>
+
+      <Dialog open={showBulkAssignDialog} onOpenChange={setShowBulkAssignDialog}>
+        <DialogContent className="max-w-md" data-testid="dialog-bulk-assign">
+          <DialogHeader>
+            <DialogTitle>Assign Selected Entries</DialogTitle>
+            <DialogDescription>
+              Assign the {selectedEntries.size} selected entries to a network planner
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            {selectedEntriesBGs.length > 1 && (
+              <div className="rounded-md bg-amber-50 border border-amber-200 p-3">
+                <p className="text-sm text-amber-800">
+                  Selected entries have different Business Groups: <span className="font-semibold">{selectedEntriesBGs.join(", ")}</span>.
+                  Showing network planners from all groups.
+                </p>
+              </div>
+            )}
+            {selectedEntriesBGs.length === 1 && (
+              <div className="rounded-md bg-blue-50 border border-blue-200 p-3">
+                <p className="text-sm text-blue-800">
+                  Filtering network planners for Business Group: <span className="font-semibold">{selectedEntriesBGs[0]}</span>
+                </p>
+              </div>
+            )}
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Select Assignee</label>
+              <Select value={bulkAssignee || ""} onValueChange={setBulkAssignee}>
+                <SelectTrigger data-testid="select-bulk-assignee">
+                  <SelectValue placeholder="Choose an assignee..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {filteredAssigneeOptions.length === 0 ? (
+                    <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                      No network planners found for this BG
+                    </div>
+                  ) : (
+                    filteredAssigneeOptions.map((assignee: string) => (
+                      <SelectItem key={assignee} value={assignee}>
+                        {assignee}
+                      </SelectItem>
+                    ))
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setShowBulkAssignDialog(false)}
+              data-testid="button-cancel-bulk-assign"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleBulkAssign}
+              disabled={!bulkAssignee || selectedEntries.size === 0}
+              data-testid="button-confirm-bulk-assign"
+            >
+              Assign
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <EntryDetailDialog
         open={detailOpen}

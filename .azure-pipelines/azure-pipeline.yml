@@ -15,6 +15,29 @@ pool:
 variables:
   - group: secops-secrets
 
+parameters:
+
+- name: isRollbackDeployment
+  displayName: Is this a Rollback deployment?
+  type: string
+  default: 'false'
+  values:
+  - 'true'
+  - 'false'
+
+- name: isHotfixDeployment
+  displayName: Is this a Hotfix deployment on Prod?
+  type: string
+  default: 'false'
+  values:
+  - 'true'
+  - 'false'
+
+- name: releaseTag
+  displayName: Release Tag (For Prodution or Rollback Deployment)
+  type: string
+  default: ''
+
 resources:
   repositories:
     - repository: Automation-Hub
@@ -26,6 +49,16 @@ resources:
 extends:
   template: .azure-pipelines/templates/full-pipelines/react-azure-app-service-end-to-end-container.yml@Automation-Hub
   parameters:
+
+    isHotfixDeployment: ${{ parameters.isHotfixDeployment }}
+    isRollbackDeployment: ${{ parameters.isRollbackDeployment }}
+    releaseTag: ${{ parameters.releaseTag }}
+    ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/develop') }}:
+       isProdDeployment: false
+    ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/main') }}:
+       isProdDeployment: true
+    releaseBranch: $(Build.SourceBranchName)
+    
     # Tech Stacks
     nodeVersion: "20.x"
     projectPath: '.'

@@ -4,6 +4,7 @@ import { TOP_CHANNELS as STATIC_TOP_CHANNELS, MT_SUB_CHANNELS as STATIC_MT_SUB_C
 import { PeoplePicker } from "@/components/people-picker";
 import { useNetworkEntryForm } from "@/controllers/useNetworkEntryForm";
 import { useReferenceData, type ChannelDef } from "@/controllers/useReferenceData";
+import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
 import { addDays, formatDateDisplay } from "@/lib/date-utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,6 +35,12 @@ function getStatusVariant(status: string | null): "default" | "secondary" | "des
   }
 }
 
+function getDepotCodeFromKey(key: string): string {
+  const DEPOT_KEY_SEPARATOR = "::";
+  const parts = key.split(DEPOT_KEY_SEPARATOR);
+  return parts.length > 1 ? parts.slice(1).join(DEPOT_KEY_SEPARATOR) : key;
+}
+
 export default function EditEntry() {
   const {
     clusters: apiClusters,
@@ -45,6 +52,8 @@ export default function EditEntry() {
     isLoading: refDataLoading,
     channels: channels,
   } = useReferenceData();
+
+  const { userDataFinal } = useUserManagementEntries();
 
   const { toast } = useToast();
 
@@ -78,13 +87,33 @@ export default function EditEntry() {
     return Array.from(depotSet).sort();
   };
 
+  const sortChannels = (channels: string[]): string[] => {
+    const topChannelCodes = TOP_CHANNELS.map(c => c.code);
+    const mtSubChannelCodes = MT_SUB_CHANNELS.map(c => c.code);
+
+    const nonMtChannels = channels.filter(c => !mtSubChannelCodes.includes(c));
+    const mtChannels = channels.filter(c => mtSubChannelCodes.includes(c));
+
+    // Sort non-MT channels according to TOP_CHANNELS order
+    const sortedNonMt = nonMtChannels.sort(
+      (a, b) => topChannelCodes.indexOf(a) - topChannelCodes.indexOf(b)
+    );
+
+    // Sort MT channels according to MT_SUB_CHANNELS order
+    const sortedMt = mtChannels.sort(
+      (a, b) => mtSubChannelCodes.indexOf(a) - mtSubChannelCodes.indexOf(b)
+    );
+
+    return [...sortedNonMt, ...sortedMt];
+  };
+
   const {
     entry, form, isLoading, activeTab, setActiveTab,
     showConfirmDialog, setShowConfirmDialog,
     updateField, toggleArrayItem,
     toggleGeoChannel, toggleAllGeoChannels, toggleColumnChannel, toggleAllColumnsAllGeos,
     toggleAllClusters, toggleAllDepots,
-    handleSubmit, handleConfirmSubmit, isPending, navigate,
+    handleSubmit, handleConfirmSubmit, handleAssigneeSubmit, isPending, navigate,
     selectedGeo, selectedDepotKeys, selectedDepots, channelMapping,
     allClustersSelected, allDepotsSelected,
     selectedLeafCount,
@@ -102,6 +131,47 @@ export default function EditEntry() {
   const [centralizedDepots, setCentralizedDepots] = useState<string[]>([]);
   const [showSourcingAllDialog, setShowSourcingAllDialog] = useState(false);
   const [distributionTab, setDistributionTab] = useState<"geo-depot" | "geo-channel" | "summary">("geo-depot");
+  const [initialAssignedPerson, setInitialAssignedPerson] = useState<string | null>(null);
+
+  const isAssignedPersonChanged = initialAssignedPerson !== form?.assignedPerson && form?.assignedPerson;
+
+  useEffect(() => {
+    if (entry?.assignedPerson && initialAssignedPerson === null) {
+      setInitialAssignedPerson(entry.assignedPerson);
+    }
+  }, [entry?.assignedPerson, initialAssignedPerson]);
+
+  const handleAssignPerson = () => {
+    if (!form?.assignedPerson) {
+      toast({
+        title: "No person assigned",
+        description: "Please select a person first",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const selectedUser = userDataFinal.find((u: any) => u.full_name === form.assignedPerson);
+    const assignedPersonName = form.assignedPerson;
+    const assignedPersonEmail = selectedUser?.email || "N/A";
+
+    handleAssigneeSubmit(assignedPersonName, assignedPersonEmail);
+  };
+
+  const handleConfirmActivate = () => {
+    // Ensure assigned_person_email is set before confirming
+    if (form?.assignedPerson) {
+      const selectedUser = userDataFinal.find((u: any) => u.full_name === form.assignedPerson);
+      const assignedPersonEmail = selectedUser?.email || "N/A";
+
+      // Update the form with the email if not already set
+      if (!form.assignedPersonEmail) {
+        updateField("assignedPersonEmail", assignedPersonEmail);
+      }
+    }
+
+    handleConfirmSubmit(apiClusters);
+  };
 
   const availableDepotsForSelectedGeo = getAvailableDepots(selectedGeo, CLUSTERS);
   const filteredSelectedDepots = selectedDepots.filter(depot => availableDepotsForSelectedGeo.includes(depot));
@@ -352,10 +422,30 @@ export default function EditEntry() {
                     <FormField label="Assigned Person">
                       <PeoplePicker
                         value={form.assignedPerson}
-                        onChange={(val) => updateField("assignedPerson", val)}
+                        onChange={(val) => {
+                          updateField("assignedPerson", val);
+                          if (val) {
+                            const selectedUser = userDataFinal.find((u: any) => u.full_name === val);
+                            const email = selectedUser?.email || "N/A";
+                            updateField("assignedPersonEmail", email);
+                          }
+                        }}
                         testId="input-assigned-person"
                         disabled={entry.networkStatus !== "Draft"}
+                        businessGroup={form.bg}
                       />
+                      {isAssignedPersonChanged && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={handleAssignPerson}
+                          className="mt-2 w-full"
+                          data-testid="button-assign-person"
+                        >
+                          Assign Person
+                        </Button>
+                      )}
                     </FormField>
                     <FormField label="Network Change Date" hint={form.cbuCreatedDate ? `Auto-calculated: CBU date + 15 days. Min: ${formatDateDisplay(addDays(form.cbuCreatedDate, 1))}` : undefined}>
                       <Input
@@ -364,7 +454,7 @@ export default function EditEntry() {
                         min={form.cbuCreatedDate ? addDays(form.cbuCreatedDate, 1) : undefined}
                         onChange={e => updateField("networkChangeDate", e.target.value)}
                         data-testid="input-network-change-date"
-                        disabled = {entry.networkStatus !== "Draft"}
+                        disabled={entry.networkStatus !== "Draft"}
                       />
                     </FormField>
                     <FormField label="Start Date" hint={form.networkChangeDate ? `Must be on or after change date: ${formatDateDisplay(form.networkChangeDate)}` : undefined}>
@@ -374,7 +464,7 @@ export default function EditEntry() {
                         min={form.networkChangeDate || undefined}
                         onChange={e => updateField("startDate", e.target.value)}
                         data-testid="input-start-date"
-                        disabled = {entry.networkStatus !== "Draft"}
+                        disabled={entry.networkStatus !== "Draft"}
                       />
                     </FormField>
                     <FormField label="End Date" hint={form.startDate ? `Must be on or after start date: ${formatDateDisplay(form.startDate)}` : undefined}>
@@ -384,7 +474,7 @@ export default function EditEntry() {
                         min={form.startDate || undefined}
                         onChange={e => updateField("endDate", e.target.value)}
                         data-testid="input-end-date"
-                        disabled = {entry.networkStatus !== "Draft"}
+                        disabled={entry.networkStatus !== "Draft"}
                       />
                     </FormField>
                   </CardContent>
@@ -526,7 +616,7 @@ export default function EditEntry() {
                         </div>
                       </div>
                     </CardHeader>
-                    <GeographyDepot selectedGeo={selectedGeo} selectedDepotKeys={selectedDepotKeys} toggleArrayItem={toggleArrayItem} disabled={entry.networkStatus !== "Draft" && entry.networkStatus !== "Active"} />
+                    <GeographyDepot selectedGeo={selectedGeo} selectedDepotKeys={selectedDepotKeys} toggleArrayItem={toggleArrayItem} disabled={entry.networkStatus === "Network Transition Complete"} />
                   </Card>
                 </TabsContent>
 
@@ -722,9 +812,11 @@ export default function EditEntry() {
                     </CardHeader>
                     <CardContent>
                       {(() => {
-                        const allMatrixChannels = Array.from(new Set(
-                          selectedGeo.flatMap(g => (channelMapping[g] || []).filter(c => c !== "MT"))
-                        ));
+                        const allMatrixChannels = sortChannels(
+                          Array.from(new Set(
+                            selectedGeo.flatMap(g => (channelMapping[g] || []).filter(c => c !== "MT"))
+                          ))
+                        );
                         const mtSubCodes = MT_SUB_CHANNELS.map(c => c.code);
                         return selectedGeo.length > 0 && selectedDepots.length > 0 && allMatrixChannels.length > 0 ? (
                           <div className="overflow-x-auto">
@@ -791,9 +883,6 @@ export default function EditEntry() {
             </TabsContent>
           </Tabs>
         </form>
-
-
-
 
         {/* Sourcing Matrix — "all selected" dialog */}
         <Dialog open={showSourcingAllDialog} onOpenChange={setShowSourcingAllDialog}>
@@ -871,9 +960,9 @@ export default function EditEntry() {
                 <p className="text-muted-foreground text-xs mb-2">Distribution Matrix Preview</p>
                 {(() => {
                   const geo = (form?.geography as string[]) || [];
-                  const dep = (form?.depot as string[]) || [];
+                  const dep = selectedDepots;
                   const mapping = (form?.channelMapping as Record<string, string[]>) || {};
-                  const allCh = Array.from(new Set(geo.flatMap(g => (mapping[g] || []).filter(c => c !== "MT"))));
+                  const allCh = sortChannels(Array.from(new Set(geo.flatMap(g => (mapping[g] || []).filter(c => c !== "MT")))));
                   const mtSubCodes = MT_SUB_CHANNELS.map(c => c.code);
                   return geo.length > 0 && dep.length > 0 && allCh.length > 0 ? (
                     <div className="overflow-x-auto max-h-40">
@@ -927,12 +1016,56 @@ export default function EditEntry() {
                   );
                 })()}
               </div>
+              <div className="border-t pt-3">
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-muted-foreground text-xs">Sourcing Matrix Preview</p>
+                  <span className="text-xs font-medium px-2 py-1 rounded-full bg-[#00b0d7]/10 text-[#00b0d7]">
+                    {sourcingMode === "centralized" ? "Centralized" : "Decentralized"}
+                  </span>
+                </div>
+                {(() => {
+                  const geo = sourcingMode === "centralized" ? centralizedGeo : (form?.geography as string[]) || [];
+                  const depots = sourcingMode === "centralized" ? centralizedDepots : selectedDepots;
+
+                  return geo.length > 0 && depots.length > 0 ? (
+                    <div className="overflow-x-auto max-h-40">
+                      <table className="w-full text-xs">
+                        <thead>
+                          <tr className="border-b">
+                            <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Cluster</th>
+                            <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Depots</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {geo.map((g, i) => {
+                            const geoDepotsMaster = apiClusters.filter((d: any) => d.cluster_name === g);
+                            if (geoDepotsMaster.length === 0) return null;
+                            const geoDepots = geoDepotsMaster[0].depots
+                              .filter((depot: any) => depots.includes(depot.depot_code))
+                              .map((depot: any) => depot.depot_code);
+                            return geoDepots.length > 0 ? (
+                              <tr key={g} className="border-b border-border/50">
+                                <td className="py-1 pr-2 font-medium">{g.length > 16 ? g.substring(0, 14) + "..." : g}</td>
+                                <td className="py-1 pr-2 font-mono text-muted-foreground">
+                                  {geoDepots.join(", ")}
+                                </td>
+                              </tr>
+                            ) : null;
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">No sourcing data selected.</p>
+                  );
+                })()}
+              </div>
             </div>
             <DialogFooter className="gap-2">
               <Button variant="outline" onClick={() => setShowConfirmDialog(false)} data-testid="button-cancel-confirm">
                 Cancel
               </Button>
-              <Button onClick={() => handleConfirmSubmit(apiClusters)} disabled={isPending} data-testid="button-confirm-activate">
+              <Button onClick={() => handleConfirmActivate()} disabled={isPending} data-testid="button-confirm-activate">
                 {isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Check className="h-4 w-4 mr-2" />}
                 Confirm & Activate
               </Button>
