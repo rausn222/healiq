@@ -6,6 +6,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import type { NetworkEntry } from "@shared/schema";
 import { getLifecycleFlagClasses } from "@/controllers/useLifecycleData";
 import { useReferenceData } from "@/controllers/useReferenceData";
+import { Check } from "lucide-react";
 
 interface EntryDetailDialogProps {
   open: boolean;
@@ -34,12 +35,12 @@ function getStatusVariant(status: string | null): "default" | "secondary" | "des
 }
 
 export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDialogProps) {
-  const { networkChangeTypes } = useReferenceData();
+  const { networkChangeTypes, clusters, mtSubChannels, topChannels, channels, depots } = useReferenceData();
 
   if (!entry) return null;
 
   // Get the full name for the network change type code
-  const networkChangeTypeName = networkChangeTypes.find(nct => nct.code === entry.typeOfNetwork)?.name || entry.typeOfNetwork;
+  const networkChangeTypeName = networkChangeTypes.find((nct: any) => nct.code === entry.typeOfNetwork)?.name || entry.typeOfNetwork;
 
   const computedYear = entry.cbuCreatedDate ? new Date(entry.cbuCreatedDate).getFullYear() : "-";
 
@@ -128,32 +129,126 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDial
           <Separator />
 
           <Section title="Distribution">
-            <div className="space-y-4">
-              <DetailArrayItem label="Geography / Clusters" values={entry.geography} testId="detail-geography" />
-              <DetailArrayItem label="Depots" values={entry.depot} testId="detail-depot" />
+            <div className="pt-3">
               {(() => {
-                const mapping = (entry.channelMapping as Record<string, string[]>) || null;
-                if (mapping && Object.keys(mapping).length > 0) {
-                  return (
-                    <div data-testid="detail-channel-mapping">
-                      <p className="text-xs text-muted-foreground mb-2">Channels by Geography</p>
-                      <div className="space-y-1.5">
-                        {Object.entries(mapping).map(([geo, channels]) => (
-                          <div key={geo} className="flex items-start gap-2">
-                            <span className="text-xs font-medium min-w-[120px]">{geo.length > 20 ? geo.substring(0, 18) + "..." : geo}:</span>
-                            <div className="flex flex-wrap gap-1">
-                              {(channels as string[]).filter(c => c !== "MT").map(ch => (
-                                <Badge key={ch} variant="secondary" className="text-[10px] px-1.5 py-0">{ch}</Badge>
-                              ))}
-                              {(channels as string[]).filter(c => c !== "MT").length === 0 && <span className="text-xs text-muted-foreground">-</span>}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  );
+                const distribution = (entry.distribution as any[]) || [];
+
+                if (!distribution || distribution.length === 0) {
+                  return <p className="text-xs text-muted-foreground">No distribution data selected.</p>;
                 }
-                return <DetailArrayItem label="Channels" values={entry.channel} testId="detail-channel" />;
+
+                // Build a map of cluster_id to cluster info
+                const clusterMap = new Map<number, any>();
+                const depotCodesSet = new Set<string>();
+                const channelCodesSet = new Set<string>();
+                const channelsByCluster = new Map<number, Set<string>>();
+                const depotsByCluster = new Map<number, string[]>();
+
+                // Process distribution data
+                distribution.forEach((dist: any) => {
+                  const clusterId = dist.cluster_id;
+                  const clusterObj = clusters.find((c: any) => c.cluster_id === clusterId);
+                  if (clusterObj) {
+                    clusterMap.set(clusterId, clusterObj);
+                  }
+
+                  // Process depots
+                  if (dist.depots && Array.isArray(dist.depots)) {
+                    const depotCodes: string[] = [];
+                    dist.depots.forEach((depot: any) => {
+                      const depotObj = depots.find((d: any) => d.depot_id === depot.depot_id);
+                      if (depotObj) {
+                        depotCodes.push(depotObj.depot_code);
+                        depotCodesSet.add(depotObj.depot_code);
+                      }
+                    });
+                    depotsByCluster.set(clusterId, depotCodes);
+                  }
+
+                  // Process channels
+                  if (dist.channels && Array.isArray(dist.channels)) {
+                    const clusterChannels = new Set<string>();
+                    dist.channels.forEach((ch: any) => {
+                      const channelObj = channels.find((c: any) => c.id === ch.channel_id);
+                      if (channelObj) {
+                        clusterChannels.add(channelObj.code);
+                        channelCodesSet.add(channelObj.code);
+                      }
+                    });
+                    channelsByCluster.set(clusterId, clusterChannels);
+                  }
+                });
+
+                const mtSubCodes = mtSubChannels.map(c => c.code);
+                const topChannelCodes = topChannels.map(c => c.code);
+
+                // Sort channel codes
+                const allChannels = Array.from(channelCodesSet).sort((a, b) => {
+                  const aIsMt = mtSubCodes.includes(a);
+                  const bIsMt = mtSubCodes.includes(b);
+                  if (aIsMt !== bIsMt) return aIsMt ? 1 : -1; // top channels first
+                  if (aIsMt) {
+                    return mtSubCodes.indexOf(a) - mtSubCodes.indexOf(b);
+                  }
+                  return topChannelCodes.indexOf(a) - topChannelCodes.indexOf(b);
+                });
+
+                if (clusterMap.size === 0) {
+                  return <p className="text-xs text-muted-foreground">No distribution data selected.</p>;
+                }
+
+                return (
+                  <div className="overflow-x-auto max-h-40">
+                    <table className="w-full text-xs">
+                      <thead>
+                        <tr className="border-b">
+                          <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Cluster</th>
+                          <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Depot</th>
+                          {allChannels.map(c => (
+                            <th key={c} className="text-center py-1 px-1 text-muted-foreground font-medium">
+                              {mtSubCodes.includes(c) ? (
+                                <div className="flex flex-col items-center">
+                                  <div className="bg-[#00b0d7] text-white text-[10px] px-1.5 py-0.5 rounded mb-0.5 font-medium">MT</div>
+                                  <div className="text-xs">{c}</div>
+                                </div>
+                              ) : c}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {distribution.map((dist: any, idx: number) => {
+                          const clusterId = dist.cluster_id;
+                          const clusterObj = clusterMap.get(clusterId);
+                          const depotCodes = depotsByCluster.get(clusterId) || [];
+                          const clusterChannels = channelsByCluster.get(clusterId) || new Set();
+
+                          return clusterObj ? (
+                            <tr key={idx} className="border-b border-border/50">
+                              <td className="py-1 pr-2 font-medium">
+                                {clusterObj.cluster_name.length > 16
+                                  ? clusterObj.cluster_name.substring(0, 14) + "..."
+                                  : clusterObj.cluster_name}
+                              </td>
+                              <td className="py-1 pr-2 font-mono text-muted-foreground max-w-[160px] whitespace-normal break-words leading-snug">
+                                {depotCodes.length > 0 ? depotCodes.join(",") : "-"}
+                              </td>
+                              {allChannels.map(c => (
+                                <td key={c} className="text-center py-1 px-1">
+                                  {clusterChannels.has(c) ? (
+                                    <Check className="h-3 w-3 text-primary mx-auto" />
+                                  ) : (
+                                    <span className="text-muted-foreground">-</span>
+                                  )}
+                                </td>
+                              ))}
+                            </tr>
+                          ) : null;
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                );
               })()}
             </div>
           </Section>
