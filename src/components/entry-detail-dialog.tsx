@@ -39,6 +39,45 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDial
 
   if (!entry) return null;
 
+  // Function to determine Centralized vs Decentralized
+  const determineSourcingType = (): string | null => {
+    const sourcingMatrixData = (entry as any)?.sourcingMatrix;
+    const distribution = (entry.distribution as any[]) || [];
+
+    // If no sourcing matrix data or distribution, return null
+    if (!sourcingMatrixData || !Array.isArray(sourcingMatrixData) || sourcingMatrixData.length === 0) {
+      return null;
+    }
+
+    if (!distribution || distribution.length === 0) {
+      return null;
+    }
+
+    // Get all selected depot IDs from distribution
+    const distributionDepotIds = new Set<number>();
+    distribution.forEach((dist: any) => {
+      dist.depots?.forEach((depot: any) => {
+        distributionDepotIds.add(depot.depot_id);
+      });
+    });
+
+    // Get all selected depot IDs from sourcing matrix
+    const sourcingMatrixDepotIds = new Set<number>();
+    sourcingMatrixData.forEach((item: any) => {
+      item.depots?.forEach((d: any) => {
+        sourcingMatrixDepotIds.add(d.depot_id);
+      });
+    });
+
+    // If all depots from distribution are in sourcing matrix, it's Decentralized; otherwise, Centralized
+    if (distributionDepotIds.size === 0) {
+      return null;
+    }
+
+    const allDistributionDepotsInSourcing = Array.from(distributionDepotIds).every(id => sourcingMatrixDepotIds.has(id));
+    return allDistributionDepotsInSourcing ? "Decentralized" : "Centralized";
+  };
+
   // Get the full name for the network change type code
   const networkChangeTypeName = networkChangeTypes.find((nct: any) => nct.code === entry.typeOfNetwork)?.name || entry.typeOfNetwork;
 
@@ -255,7 +294,24 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDial
 
           <Separator />
 
-          <Section title="Sourcing Matrix">
+          <div>
+            <div className="flex items-center gap-2 mb-3">
+              <h3 className="text-sm font-semibold text-[#0d8ecf] dark:text-[#4db8e8]">Sourcing Matrix</h3>
+              {(() => {
+                const sourcingType = determineSourcingType();
+                if (sourcingType) {
+                  return (
+                    <Badge 
+                      variant="secondary"
+                      className="text-xs"
+                    >
+                      {sourcingType}
+                    </Badge>
+                  );
+                }
+                return null;
+              })()}
+            </div>
             <div className="pt-3">
               {(() => {
                 const sourcingMatrixData = (entry as any)?.sourcingMatrix;
@@ -308,7 +364,7 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDial
                 return <p className="text-xs text-muted-foreground">No sourcing matrix data selected.</p>;
               })()}
             </div>
-          </Section>
+          </div>
         </div>
       </DialogContent>
     </Dialog>
