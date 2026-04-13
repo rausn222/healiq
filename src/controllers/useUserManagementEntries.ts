@@ -5,6 +5,10 @@ import { toast } from "@/hooks/use-toast";
 import { NetworkEntry } from "@shared/schema";
 
 export const useUserManagementEntries = () => {
+    const { data: authData, isLoading: isAuthDataLoading } = useQuery<any>({
+        queryKey: ["api", "v1", "auth", "me"],
+    });
+
     const { data: userData, isLoading: isUserDataLoading } = useQuery<any>({
         queryKey: ["api", "v1", "users"],
     });
@@ -54,8 +58,8 @@ export const useUserManagementEntries = () => {
     });
 
     /* Fetch all network entries (background — used for affected-entry detection) */
-    const { data: allEntries = [] } = useQuery<NetworkEntry[]>({
-        queryKey: ["api/v1/cbu-listings/by-user?email=Veluthambi.S%40unilever.com"],
+    const { data: allEntries = [] } = useQuery<any>({
+        queryKey: [`api/v1/cbu-listings/by-user?email=${authData?.data?.email}`],
     });
 
     const updateUserMutation = useMutation({
@@ -67,7 +71,7 @@ export const useUserManagementEntries = () => {
     const userDataFinal = userData?.data || [];
     const roleDataFinal = roleData?.data || [];
 
-    const loading = isUserDataLoading || isRoleDataLoading;
+    const loading = isAuthDataLoading || isUserDataLoading || isRoleDataLoading;
 
     return {
         userDataFinal,

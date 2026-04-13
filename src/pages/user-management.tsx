@@ -580,6 +580,8 @@ export function UserManagementContent() {
     updateUserMutation,
   } = useUserManagementEntries();
 
+  console.log("User Management - final users:", userDataFinal);
+
   const { bgData } = useNetworkEntries();
   const bgDatas = bgData?.data?.map((s: any) => s.short_description);
 
@@ -656,7 +658,7 @@ export function UserManagementContent() {
 
   /** Entries assigned to a user that are NOT yet "Network transition complete" */
   const getAffectedEntries = (userName: string): NetworkEntry[] =>
-    allEntries.filter(
+    allEntries.data.filter(
       (e) =>
         e.assignedPerson === userName &&
         e.networkStatus !== "Network transition complete"
