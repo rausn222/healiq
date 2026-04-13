@@ -37,7 +37,6 @@ function getStatusVariant(status: string | null): "default" | "secondary" | "des
 export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDialogProps) {
   const { networkChangeTypes, clusters, mtSubChannels, topChannels, channels, depots } = useReferenceData();
 
-  console.log("EntryDetailDialog render", { entry });
   if (!entry) return null;
 
   // Get the full name for the network change type code
