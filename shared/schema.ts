@@ -73,7 +73,28 @@ export const insertNetworkEntrySchema = createInsertSchema(networkEntries).omit(
 });
 
 export type InsertNetworkEntry = z.infer<typeof insertNetworkEntrySchema>;
-export type NetworkEntry = typeof networkEntries.$inferSelect;
+export type NetworkEntry = typeof networkEntries.$inferSelect & {
+  distribution?: Array<{
+    cluster_id: number;
+    depots: Array<{
+      distribution_id: number;
+      depot_id: number;
+      is_active: boolean;
+      created_at: string;
+      updated_at: string;
+    }>;
+    channels: Array<{
+      distribution_id: number;
+      channel_id: number;
+      distribution_flag: string | null;
+      pc_updated: string | null;
+      mrp: string | null;
+      is_active: boolean;
+      created_at: string;
+      updated_at: string;
+    }>;
+  }>;
+};
 
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),

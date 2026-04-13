@@ -53,7 +53,9 @@ export default function Dashboard() {
   const startYear = 2025;
   const currentYear = new Date().getFullYear();
   const { userDataFinal: userManagementUsers = [] } = useUserManagementEntries();
-  const networkPlanner = userManagementUsers.filter((u: any) => u.effective_role === "Network Planner")
+  const networkPlanner = userManagementUsers.filter((u: any) =>
+    u.effective_role === "Network Planner" || u.bg_lead === true
+  );
   const assigneeOptions = useMemo(() =>
     networkPlanner.map((u: any) => u.full_name || u.azure_oid || "Unknown User"),
     [userManagementUsers]);
@@ -204,6 +206,8 @@ export default function Dashboard() {
   useEffect(() => {
     if (!cbuIdData?.data) return;
 
+    const data = cbuIdData.data;
+
     setViewEntry(prev => {
       if (!prev) return prev;
 
@@ -239,6 +243,7 @@ export default function Dashboard() {
         depot: cbuIdData.data.depot,
         channel: cbuIdData.data.channel,
         networkStatus: cbuIdData.data.status,
+        distribution: cbuIdData.data.distribution || [],
       };
     });
 
