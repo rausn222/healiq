@@ -206,8 +206,6 @@ export default function Dashboard() {
   useEffect(() => {
     if (!cbuIdData?.data) return;
 
-    const data = cbuIdData.data;
-
     setViewEntry(prev => {
       if (!prev) return prev;
 
@@ -244,6 +242,7 @@ export default function Dashboard() {
         channel: cbuIdData.data.channel,
         networkStatus: cbuIdData.data.status,
         distribution: cbuIdData.data.distribution || [],
+        sourcingMatrix: cbuIdData.data.sourcing_matrix || [],
       };
     });
 

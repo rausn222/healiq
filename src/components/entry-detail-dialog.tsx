@@ -37,6 +37,7 @@ function getStatusVariant(status: string | null): "default" | "secondary" | "des
 export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDialogProps) {
   const { networkChangeTypes, clusters, mtSubChannels, topChannels, channels, depots } = useReferenceData();
 
+  console.log("EntryDetailDialog render", { entry });
   if (!entry) return null;
 
   // Get the full name for the network change type code
@@ -249,6 +250,63 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDial
                     </table>
                   </div>
                 );
+              })()}
+            </div>
+          </Section>
+
+          <Separator />
+
+          <Section title="Sourcing Matrix">
+            <div className="pt-3">
+              {(() => {
+                const sourcingMatrixData = (entry as any)?.sourcingMatrix;
+
+                // If sourcingMatrix exists and has data, display it
+                if (sourcingMatrixData && Array.isArray(sourcingMatrixData) && sourcingMatrixData.length > 0) {
+                  // Build a map of cluster_id to cluster name
+                  const clusterMap = new Map<number, string>();
+                  clusters.forEach((c: any) => {
+                    clusterMap.set(c.cluster_id, c.cluster_name);
+                  });
+
+                  // Build a map of depot_id to depot_code
+                  const depotMap = new Map<number, string>();
+                  depots.forEach((d: any) => {
+                    depotMap.set(d.depot_id, d.depot_code);
+                  });
+
+                  return (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs">
+                        <thead>
+                          <tr className="border-b">
+                            <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Cluster</th>
+                            <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Depot</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {sourcingMatrixData.map((item: any, idx: number) => {
+                            const clusterId = item.cluster_id;
+                            const clusterName = clusterMap.get(clusterId) || `Cluster ${clusterId}`;
+                            const depotIds = item.depots?.map((d: any) => d.depot_id) || [];
+                            const depotCodes = depotIds.map((id: number) => depotMap.get(id) || `-`);
+
+                            return (
+                              <tr key={idx} className="border-b border-border/50">
+                                <td className="py-1 pr-2 font-medium">{clusterName.length > 16 ? clusterName.substring(0, 14) + "..." : clusterName}</td>
+                                <td className="py-1 pr-2 font-mono text-muted-foreground max-w-[160px] whitespace-normal break-words leading-snug">
+                                  {depotCodes.length > 0 ? depotCodes.join(",") : "-"}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  );
+                }
+
+                return <p className="text-xs text-muted-foreground">No sourcing matrix data selected.</p>;
               })()}
             </div>
           </Section>
