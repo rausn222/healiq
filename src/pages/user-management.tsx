@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -295,7 +295,7 @@ function UserDialog({
 }: {
   open: boolean;
   onClose: () => void;
-  onSave: (data: UserFormState) => void;
+  onSave: (data: UserFormState, onComplete: () => void) => void;
   initial?: Partial<UserFormState>;
   mode: "add" | "edit";
   existingBgLead: (bg: BusinessGroup) => PortalUser | undefined;
@@ -305,11 +305,12 @@ function UserDialog({
   const [form, setForm] = useState<UserFormState>({ ...EMPTY_FORM, ...initial });
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingConflict, setPendingConflict] = useState<PortalUser | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   const isValid = form.name.trim() && form.email.trim() && form.role;
 
   const handleSaveClick = () => {
-    if (!isValid) return;
+    if (!isValid || isSaving) return;
 
     // If marking as BG lead, check for existing lead in the same BG
     if (form.bg_lead && form.department) {
@@ -323,20 +324,74 @@ function UserDialog({
       }
     }
 
-    onSave(form);
-    onClose();
+    performSave();
   };
 
   const handleConfirmReplace = () => {
     setConfirmOpen(false);
     setPendingConflict(null);
-    onSave(form);
-    onClose();
+    performSave();
   };
+
+  const handleMutationComplete = () => {
+    setIsSaving(false);
+  };
+
+  const performSave = () => {
+    setIsSaving(true);
+    onSave(form, handleMutationComplete);
+  };
+
+  // Reset state and cleanup when dialog closes
+  // Cleanup when main dialog closes
+  useEffect(() => {
+    if (!open) {
+      setIsSaving(false);
+      setConfirmOpen(false);
+      setPendingConflict(null);
+
+      // Restore interaction on page
+      requestAnimationFrame(() => {
+        // Force restore pointer events on all elements
+        document.body.style.pointerEvents = 'auto';
+        document.body.style.overflow = '';
+        document.documentElement.style.pointerEvents = 'auto';
+        document.documentElement.style.overflow = '';
+        document.body.removeAttribute('aria-hidden');
+
+        // Disable all radix overlays to prevent blocking
+        document.querySelectorAll('[data-radix-dialog-overlay], [data-radix-alert-dialog-overlay]').forEach((el) => {
+          (el as HTMLElement).style.pointerEvents = 'none';
+          (el as HTMLElement).style.display = 'none';
+        });
+      });
+    }
+  }, [open]);
+
+  // Cleanup when alert dialog closes (BG Lead conflict dialog)
+  useEffect(() => {
+    if (!confirmOpen) {
+      // Restore interaction when closing the conflict confirmation
+      requestAnimationFrame(() => {
+        document.body.style.pointerEvents = 'auto';
+        document.body.style.overflow = '';
+        document.documentElement.style.pointerEvents = 'auto';
+        document.documentElement.style.overflow = '';
+
+        // Disable all radix overlays to prevent blocking
+        document.querySelectorAll('[data-radix-dialog-overlay], [data-radix-alert-dialog-overlay]').forEach((el) => {
+          (el as HTMLElement).style.pointerEvents = 'none';
+          (el as HTMLElement).style.display = 'none';
+        });
+      });
+    }
+  }, [confirmOpen]);
 
   return (
     <>
-      <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <Dialog open={open} onOpenChange={(v) => {
+        if (!v) onClose();
+      }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{mode === "add" ? "Add New User" : "Edit User"}</DialogTitle>
@@ -440,11 +495,11 @@ function UserDialog({
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={onClose} data-testid="button-user-dialog-cancel">
+            <Button variant="outline" onClick={onClose} disabled={isSaving} data-testid="button-user-dialog-cancel">
               Cancel
             </Button>
             <Button
-              disabled={!isValid}
+              disabled={!isValid || isSaving}
               onClick={handleSaveClick}
               data-testid="button-user-dialog-save"
               className="bg-gradient-to-r from-[#1f36c7] to-[#0d8ecf] text-white hover:opacity-90"
@@ -659,7 +714,7 @@ export function UserManagementContent() {
   /** Entries assigned to a user that are NOT yet "Network transition complete" */
   const getAffectedEntries = (userName: string): NetworkEntry[] =>
     allEntries.data.filter(
-      (e) =>
+      (e: NetworkEntry) =>
         e.assignedPerson === userName &&
         e.networkStatus !== "Network transition complete"
     );
@@ -683,31 +738,48 @@ export function UserManagementContent() {
         {
           onSuccess: () =>
             toast({ title: "User deactivated", description: `${user?.name ?? "User"} is now inactive.` }),
+          onError: (error: any) => {
+            toast({
+              title: "Error deactivating user",
+              description: error.response?.data?.detail || error.message || "Failed to deactivate user",
+              variant: "destructive",
+            });
+          },
         }
       );
     } else {
-      handleEditApply(pending.form);
+      handleEditApply(pending.form, () => { });
     }
   };
 
   /* Low-level apply for edit (no trigger checks) */
-  const handleEditApply = (form: UserFormState) => {
+  const handleEditApply = (form: UserFormState, onComplete: () => void) => {
     if (!editTarget) return;
     const id = editTarget.id;
     updateUserMutation.mutate(
       { id, name: form.name, email: form.email, role: form.role as Role, department: form.department as BusinessGroup | "", bg_lead: form.bg_lead },
       {
-        onSuccess: () =>
+        onSuccess: () => {
           toast({
             title: "User updated",
             description: form.bg_lead
               ? `${form.name} is now the BG Lead for ${form.department}.`
               : `${form.name}'s details have been updated.`,
-          }),
+          });
+          setEditTarget(null);
+          setShowDialog(null);
+          onComplete();
+        },
+        onError: (error: any) => {
+          toast({
+            title: "Error updating user",
+            description: error.response?.data?.detail || error.message || "Failed to update user",
+            variant: "destructive",
+          });
+          onComplete();
+        },
       }
     );
-    setEditTarget(null);
-    setShowDialog(null);
   };
 
   /* Reassignment dialog handlers */
@@ -717,10 +789,18 @@ export function UserManagementContent() {
   };
 
   const handleReassignConfirm = async (assignments: Record<string, string>) => {
-    await reassignMutation.mutateAsync(assignments);
-    const pending = reassignState.pending;
-    setReassignState((s) => ({ ...s, open: false, pending: null }));
-    if (pending) applyPendingChange(pending);
+    try {
+      await reassignMutation.mutateAsync(assignments);
+      const pending = reassignState.pending;
+      setReassignState((s) => ({ ...s, open: false, pending: null }));
+      if (pending) applyPendingChange(pending);
+    } catch (error: any) {
+      toast({
+        title: "Error reassigning entries",
+        description: error.response?.data?.detail || error.message || "Failed to reassign entries",
+        variant: "destructive",
+      });
+    }
   };
 
   /* ── Toggle active/inactive ──────────────────────────────────── */
@@ -764,7 +844,7 @@ export function UserManagementContent() {
   const getExistingBgLead = (bg: BusinessGroup): PortalUser | undefined =>
     finalUsers.find((u) => u.department === bg && u.bg_lead && u.id !== editTarget?.id);
 
-  const handleAdd = (form: UserFormState) => {
+  const handleAdd = (form: UserFormState, onComplete: () => void) => {
     addUserMutation.mutate(
       {
         data: {
@@ -777,19 +857,33 @@ export function UserManagementContent() {
         }
       },
       {
-        onSuccess: () =>
+        onSuccess: () => {
           toast({
             title: "User added",
             description: form.bg_lead
               ? `${form.name.trim()} added as ${form.role} and BG Lead for ${form.department}.`
               : `${form.name.trim()} has been added as ${form.role}.`,
-          }),
+          });
+          setShowDialog(null);
+          onComplete();
+        },
+        onError: (error) => {
+          toast({
+            title: "Error adding user",
+            description: error instanceof Error ? error.message : "An error occurred",
+            variant: "destructive",
+          });
+          onComplete();
+        }
       }
     );
   };
 
-  const handleEdit = (form: UserFormState) => {
-    if (!editTarget) return;
+  const handleEdit = (form: UserFormState, onComplete: () => void) => {
+    if (!editTarget) {
+      onComplete();
+      return;
+    }
 
     const wasNP = editTarget.role === "Network Planner";
     const roleChanged = wasNP && form.role !== "Network Planner";
@@ -814,7 +908,8 @@ export function UserManagementContent() {
       }
     }
 
-    handleEditApply(form);
+    // For direct edit (no reassignment needed), pass onComplete callback
+    handleEditApply(form, onComplete);
   };
 
   return (
