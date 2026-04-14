@@ -118,7 +118,7 @@ export default function EditEntry() {
     allClustersSelected, allDepotsSelected,
     selectedLeafCount,
     computedYear,
-    distributionData
+    distributionData,
   } = useNetworkEntryForm({
     geographyDepotMap: GEOGRAPHY_DEPOT_MAP,
     topChannels: TOP_CHANNELS,
@@ -599,20 +599,20 @@ export default function EditEntry() {
             <TabsContent value="price" className="mt-0">
               <Card>
                 <CardHeader className="pb-3">
-                  {/* <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <IndianRupee className="h-4 w-4 text-[#00b0d7]" />
                       <p className="text-sm font-semibold">Price Lots</p>
                       <Badge variant="secondary" className="text-[10px] px-2">4 lots</Badge>
                     </div>
                     <p className="text-[10px] text-muted-foreground">Click a row to see applicability details</p>
-                  </div> */}
+                  </div>
                 </CardHeader>
                 <CardContent className="pt-4">
-                  {/* <PricingData form={form} /> */}
-                  <main className="flex items-center justify-center h-[calc(100vh-120px)]">
+                  <PricingData/>
+                  {/* <main className="flex items-center justify-center h-[calc(100vh-120px)]">
                     <h1 className="text-2xl font-semibold text-muted-foreground">Coming Soon</h1>
-                  </main>
+                  </main> */}
                 </CardContent>
               </Card>
             </TabsContent>
