@@ -1,11 +1,15 @@
+import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatusFlow } from "@/components/status-flow";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Loader2 } from "lucide-react";
 import type { NetworkEntry } from "@shared/schema";
 import { getLifecycleFlagClasses } from "@/controllers/useLifecycleData";
 import { useReferenceData } from "@/controllers/useReferenceData";
+import { useAuditLogs } from "@/controllers/useAuditLogs";
 import { Check } from "lucide-react";
 
 interface EntryDetailDialogProps {
@@ -34,8 +38,53 @@ function getStatusVariant(status: string | null): "default" | "secondary" | "des
   }
 }
 
+function getActionDescription(type: string, action: string): string {
+  const descriptions: Record<string, string> = {
+    sourcing_matrix_depot_added: "added Depot to Sourcing Matrix",
+    sourcing_matrix_depot_removed: "removed Depot from Sourcing Matrix",
+    distribution_channel_added: "added Distribution Channel",
+    distribution_channel_removed: "removed Distribution Channel",
+    sourcing_matrix: "updated the Sourcing Matrix",
+    distribution: "updated the Distribution",
+    end_date: "changed the End Date",
+    start_date: "changed the Start Date",
+    network_change_date: "changed the Network Change Date",
+    status: "changed the Status",
+    assigned_person_email: "changed the Assigned Person",
+    assigned_person: "changed the Assigned Person",
+  };
+  return descriptions[type] || action || type;
+}
+
+function getRelativeTime(dateStr: string): string {
+  const date = new Date(dateStr);
+  const now = new Date();
+  const diff = now.getTime() - date.getTime();
+
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const hours = Math.floor(diff / (1000 * 60 * 60));
+  const minutes = Math.floor(diff / (1000 * 60));
+
+  if (days > 7) {
+    const options = {
+      day: "numeric" as const,
+      month: "short" as const,
+    } as any;
+    if (date.getFullYear() !== now.getFullYear()) {
+      options.year = "numeric";
+    }
+    return date.toLocaleDateString("en-GB", options);
+  }
+  if (days > 0) return days === 1 ? "yesterday" : `${days} days ago`;
+  if (hours > 0) return hours === 1 ? "an hour ago" : `${hours} hours ago`;
+  if (minutes > 0) return minutes === 1 ? "a minute ago" : `${minutes} minutes ago`;
+  return "just now";
+}
+
 export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDialogProps) {
+  const [activeTab, setActiveTab] = useState("info");
   const { networkChangeTypes, clusters, mtSubChannels, topChannels, channels, depots } = useReferenceData();
+  const { auditLogs, isLoading: auditLoading } = useAuditLogs(entry?.id || undefined);
 
   if (!entry) return null;
 
@@ -99,273 +148,347 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDial
 
         <StatusFlow currentStatus={entry.networkStatus} />
 
-        <div className="space-y-6 mt-2">
-          <Section title="Basic Information">
-            <DetailGrid>
-              <DetailItem label="CBU Code" value={entry.cbuCode} testId="detail-cbu-code" />
-              <DetailItem label="Material Description" value={entry.materialDescription} testId="detail-material-desc" />
-              <DetailItem label="Annexure Number" value={entry.annexureNumber} testId="detail-annexure" />
-              <div>
-                <p className="text-xs text-muted-foreground">Type of Network</p>
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <p className="text-sm font-medium mt-0.5 cursor-help" data-testid="detail-network-type">
-                        {entry.typeOfNetwork || "-"}
-                      </p>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>{networkChangeTypeName}</p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              </div>
-              <DetailItem label="CBU Created Date" value={formatDate(entry.cbuCreatedDate)} testId="detail-cbu-date" />
-              <DetailItem label="Year (from CBU Date)" value={String(computedYear)} testId="detail-year" />
-              <DetailItem label="Network Change Date" value={formatDate(entry.networkChangeDate)} testId="detail-change-date" />
-              <DetailItem label="Start Date" value={entry.networkStatus === "Draft" ? "-" : formatDate(entry.startDate)} testId="detail-start-date" />
-              <DetailItem label="End Date" value={formatDate(entry.endDate)} testId="detail-end-date" />
-              <DetailItem label="Copy CBU" value={entry.copyCbu} testId="detail-copy-cbu" />
-              <DetailItem label="Assigned Person" value={entry.assignedPerson} testId="detail-assigned-person" />
-            </DetailGrid>
-          </Section>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full mt-4">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="info">Info</TabsTrigger>
+            <TabsTrigger value="audit">Audit Trail</TabsTrigger>
+          </TabsList>
 
-          <Separator />
+          <TabsContent value="info" className="mt-4">
+            <div className="space-y-6 mt-2">
+              <Section title="Basic Information">
+                <DetailGrid>
+                  <DetailItem label="CBU Code" value={entry.cbuCode} testId="detail-cbu-code" />
+                  <DetailItem label="Material Description" value={entry.materialDescription} testId="detail-material-desc" />
+                  <DetailItem label="Annexure Number" value={entry.annexureNumber} testId="detail-annexure" />
+                  <div>
+                    <p className="text-xs text-muted-foreground">Type of Network</p>
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <p className="text-sm font-medium mt-0.5 cursor-help" data-testid="detail-network-type">
+                            {entry.typeOfNetwork || "-"}
+                          </p>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>{networkChangeTypeName}</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </div>
+                  <DetailItem label="CBU Created Date" value={formatDate(entry.cbuCreatedDate)} testId="detail-cbu-date" />
+                  <DetailItem label="Year (from CBU Date)" value={String(computedYear)} testId="detail-year" />
+                  <DetailItem label="Network Change Date" value={formatDate(entry.networkChangeDate)} testId="detail-change-date" />
+                  <DetailItem label="Start Date" value={entry.networkStatus === "Draft" ? "-" : formatDate(entry.startDate)} testId="detail-start-date" />
+                  <DetailItem label="End Date" value={formatDate(entry.endDate)} testId="detail-end-date" />
+                  <DetailItem label="Copy CBU" value={entry.copyCbu} testId="detail-copy-cbu" />
+                  <DetailItem label="Assigned Person" value={entry.assignedPerson} testId="detail-assigned-person" />
+                </DetailGrid>
+              </Section>
 
-          <Section title="Product Details">
-            <DetailGrid>
-              <DetailItem label="Basepack" value={entry.basepack} testId="detail-basepack" />
-              <DetailItem label="Basepack Description" value={entry.basepackDescription} testId="detail-basepack-desc" />
-              <DetailItem label="BG" value={entry.bg} testId="detail-bg" />
-              <DetailItem label="Profit Centre" value={entry.profitCentre} testId="detail-profit-centre" />
-              <DetailItem label="Sales Category" value={entry.salesCategory} testId="detail-sales-cat" />
-              <DetailItem label="Small C" value={entry.smallC} testId="detail-small-c" />
-              <DetailItem label="Brand" value={entry.brand} testId="detail-brand" />
-              <DetailItem label="Format" value={entry.format} testId="detail-format" />
-              <DetailItem label="Predecessor Code" value={entry.predecessorCode} testId="detail-predecessor" />
-              <DetailItem label="Successor Code" value={entry.cbuCode} testId="detail-successor" />
-              <DetailItem label="Header Code" value={entry.headerCode} testId="detail-header-code" />
-              <DetailItem label="CSD Index No." value={entry.csdIndexNo} testId="detail-csd-index" />
-              <DetailItem label="FTR Images Link" value={entry.ftrImagesLink} testId="detail-ftr" />
-            </DetailGrid>
-          </Section>
+              <Separator />
 
-          <Separator />
+              <Section title="Product Details">
+                <DetailGrid>
+                  <DetailItem label="Basepack" value={entry.basepack} testId="detail-basepack" />
+                  <DetailItem label="Basepack Description" value={entry.basepackDescription} testId="detail-basepack-desc" />
+                  <DetailItem label="BG" value={entry.bg} testId="detail-bg" />
+                  <DetailItem label="Profit Centre" value={entry.profitCentre} testId="detail-profit-centre" />
+                  <DetailItem label="Sales Category" value={entry.salesCategory} testId="detail-sales-cat" />
+                  <DetailItem label="Small C" value={entry.smallC} testId="detail-small-c" />
+                  <DetailItem label="Brand" value={entry.brand} testId="detail-brand" />
+                  <DetailItem label="Format" value={entry.format} testId="detail-format" />
+                  <DetailItem label="Predecessor Code" value={entry.predecessorCode} testId="detail-predecessor" />
+                  <DetailItem label="Successor Code" value={entry.cbuCode} testId="detail-successor" />
+                  <DetailItem label="Header Code" value={entry.headerCode} testId="detail-header-code" />
+                  <DetailItem label="CSD Index No." value={entry.csdIndexNo} testId="detail-csd-index" />
+                  <DetailItem label="FTR Images Link" value={entry.ftrImagesLink} testId="detail-ftr" />
+                </DetailGrid>
+              </Section>
 
-          <Section title="Dimensions & Packaging">
-            <DetailGrid>
-              <DetailItem label="Case Config" value={entry.caseConfig} testId="detail-case-config" />
-              <DetailItem label="EAN" value={entry.ean} testId="detail-ean" />
-              <DetailItem label="ITF" value={entry.itf} testId="detail-itf" />
-              <DetailItem label="Net Weight" value={entry.netWeight ? `${entry.netWeight} g` : null} testId="detail-net-weight" />
-              <DetailItem label="Gross Weight" value={entry.grossWeight ? `${entry.grossWeight} g` : null} testId="detail-gross-weight" />
-              <DetailItem label="Length" value={entry.length ? `${entry.length} mm` : null} testId="detail-length" />
-              <DetailItem label="Width" value={entry.width ? `${entry.width} mm` : null} testId="detail-width" />
-              <DetailItem label="Height" value={entry.height ? `${entry.height} mm` : null} testId="detail-height" />
-            </DetailGrid>
-          </Section>
+              <Separator />
 
-          <Separator />
+              <Section title="Dimensions & Packaging">
+                <DetailGrid>
+                  <DetailItem label="Case Config" value={entry.caseConfig} testId="detail-case-config" />
+                  <DetailItem label="EAN" value={entry.ean} testId="detail-ean" />
+                  <DetailItem label="ITF" value={entry.itf} testId="detail-itf" />
+                  <DetailItem label="Net Weight" value={entry.netWeight ? `${entry.netWeight} g` : null} testId="detail-net-weight" />
+                  <DetailItem label="Gross Weight" value={entry.grossWeight ? `${entry.grossWeight} g` : null} testId="detail-gross-weight" />
+                  <DetailItem label="Length" value={entry.length ? `${entry.length} mm` : null} testId="detail-length" />
+                  <DetailItem label="Width" value={entry.width ? `${entry.width} mm` : null} testId="detail-width" />
+                  <DetailItem label="Height" value={entry.height ? `${entry.height} mm` : null} testId="detail-height" />
+                </DetailGrid>
+              </Section>
 
-          <Section title="Distribution">
-            <div className="pt-3">
-              {(() => {
-                const distribution = (entry.distribution as any[]) || [];
+              <Separator />
 
-                if (!distribution || distribution.length === 0) {
-                  return <p className="text-xs text-muted-foreground">No distribution data selected.</p>;
-                }
+              <Section title="Distribution">
+                <div className="pt-3">
+                  {(() => {
+                    const distribution = (entry.distribution as any[]) || [];
 
-                // Build a map of cluster_id to cluster info
-                const clusterMap = new Map<number, any>();
-                const depotCodesSet = new Set<string>();
-                const channelCodesSet = new Set<string>();
-                const channelsByCluster = new Map<number, Set<string>>();
-                const depotsByCluster = new Map<number, string[]>();
+                    if (!distribution || distribution.length === 0) {
+                      return <p className="text-xs text-muted-foreground">No distribution data selected.</p>;
+                    }
 
-                // Process distribution data
-                distribution.forEach((dist: any) => {
-                  const clusterId = dist.cluster_id;
-                  const clusterObj = clusters.find((c: any) => c.cluster_id === clusterId);
-                  if (clusterObj) {
-                    clusterMap.set(clusterId, clusterObj);
-                  }
+                    // Build a map of cluster_id to cluster info
+                    const clusterMap = new Map<number, any>();
+                    const depotCodesSet = new Set<string>();
+                    const channelCodesSet = new Set<string>();
+                    const channelsByCluster = new Map<number, Set<string>>();
+                    const depotsByCluster = new Map<number, string[]>();
 
-                  // Process depots
-                  if (dist.depots && Array.isArray(dist.depots)) {
-                    const depotCodes: string[] = [];
-                    dist.depots.forEach((depot: any) => {
-                      const depotObj = depots.find((d: any) => d.depot_id === depot.depot_id);
-                      if (depotObj) {
-                        depotCodes.push(depotObj.depot_code);
-                        depotCodesSet.add(depotObj.depot_code);
+                    // Process distribution data
+                    distribution.forEach((dist: any) => {
+                      const clusterId = dist.cluster_id;
+                      const clusterObj = clusters.find((c: any) => c.cluster_id === clusterId);
+                      if (clusterObj) {
+                        clusterMap.set(clusterId, clusterObj);
+                      }
+
+                      // Process depots
+                      if (dist.depots && Array.isArray(dist.depots)) {
+                        const depotCodes: string[] = [];
+                        dist.depots.forEach((depot: any) => {
+                          const depotObj = depots.find((d: any) => d.depot_id === depot.depot_id);
+                          if (depotObj) {
+                            depotCodes.push(depotObj.depot_code);
+                            depotCodesSet.add(depotObj.depot_code);
+                          }
+                        });
+                        depotsByCluster.set(clusterId, depotCodes);
+                      }
+
+                      // Process channels
+                      if (dist.channels && Array.isArray(dist.channels)) {
+                        const clusterChannels = new Set<string>();
+                        dist.channels.forEach((ch: any) => {
+                          const channelObj = channels.find((c: any) => c.id === ch.channel_id);
+                          if (channelObj) {
+                            clusterChannels.add(channelObj.code);
+                            channelCodesSet.add(channelObj.code);
+                          }
+                        });
+                        channelsByCluster.set(clusterId, clusterChannels);
                       }
                     });
-                    depotsByCluster.set(clusterId, depotCodes);
-                  }
 
-                  // Process channels
-                  if (dist.channels && Array.isArray(dist.channels)) {
-                    const clusterChannels = new Set<string>();
-                    dist.channels.forEach((ch: any) => {
-                      const channelObj = channels.find((c: any) => c.id === ch.channel_id);
-                      if (channelObj) {
-                        clusterChannels.add(channelObj.code);
-                        channelCodesSet.add(channelObj.code);
+                    const mtSubCodes = mtSubChannels.map(c => c.code);
+                    const topChannelCodes = topChannels.map(c => c.code);
+
+                    // Sort channel codes
+                    const allChannels = Array.from(channelCodesSet).sort((a, b) => {
+                      const aIsMt = mtSubCodes.includes(a);
+                      const bIsMt = mtSubCodes.includes(b);
+                      if (aIsMt !== bIsMt) return aIsMt ? 1 : -1; // top channels first
+                      if (aIsMt) {
+                        return mtSubCodes.indexOf(a) - mtSubCodes.indexOf(b);
                       }
+                      return topChannelCodes.indexOf(a) - topChannelCodes.indexOf(b);
                     });
-                    channelsByCluster.set(clusterId, clusterChannels);
-                  }
-                });
 
-                const mtSubCodes = mtSubChannels.map(c => c.code);
-                const topChannelCodes = topChannels.map(c => c.code);
+                    if (clusterMap.size === 0) {
+                      return <p className="text-xs text-muted-foreground">No distribution data selected.</p>;
+                    }
 
-                // Sort channel codes
-                const allChannels = Array.from(channelCodesSet).sort((a, b) => {
-                  const aIsMt = mtSubCodes.includes(a);
-                  const bIsMt = mtSubCodes.includes(b);
-                  if (aIsMt !== bIsMt) return aIsMt ? 1 : -1; // top channels first
-                  if (aIsMt) {
-                    return mtSubCodes.indexOf(a) - mtSubCodes.indexOf(b);
-                  }
-                  return topChannelCodes.indexOf(a) - topChannelCodes.indexOf(b);
-                });
-
-                if (clusterMap.size === 0) {
-                  return <p className="text-xs text-muted-foreground">No distribution data selected.</p>;
-                }
-
-                return (
-                  <div className="overflow-x-auto max-h-40">
-                    <table className="w-full text-xs">
-                      <thead>
-                        <tr className="border-b">
-                          <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Cluster</th>
-                          <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Depot</th>
-                          {allChannels.map(c => (
-                            <th key={c} className="text-center py-1 px-1 text-muted-foreground font-medium">
-                              {mtSubCodes.includes(c) ? (
-                                <div className="flex flex-col items-center">
-                                  <div className="bg-[#00b0d7] text-white text-[10px] px-1.5 py-0.5 rounded mb-0.5 font-medium">MT</div>
-                                  <div className="text-xs">{c}</div>
-                                </div>
-                              ) : c}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {distribution.map((dist: any, idx: number) => {
-                          const clusterId = dist.cluster_id;
-                          const clusterObj = clusterMap.get(clusterId);
-                          const depotCodes = depotsByCluster.get(clusterId) || [];
-                          const clusterChannels = channelsByCluster.get(clusterId) || new Set();
-
-                          return clusterObj ? (
-                            <tr key={idx} className="border-b border-border/50">
-                              <td className="py-1 pr-2 font-medium">
-                                {clusterObj.cluster_name.length > 16
-                                  ? clusterObj.cluster_name.substring(0, 14) + "..."
-                                  : clusterObj.cluster_name}
-                              </td>
-                              <td className="py-1 pr-2 font-mono text-muted-foreground max-w-[160px] whitespace-normal break-words leading-snug">
-                                {depotCodes.length > 0 ? depotCodes.join(",") : "-"}
-                              </td>
+                    return (
+                      <div className="overflow-x-auto max-h-40">
+                        <table className="w-full text-xs">
+                          <thead>
+                            <tr className="border-b">
+                              <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Cluster</th>
+                              <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Depot</th>
                               {allChannels.map(c => (
-                                <td key={c} className="text-center py-1 px-1">
-                                  {clusterChannels.has(c) ? (
-                                    <Check className="h-3 w-3 text-primary mx-auto" />
-                                  ) : (
-                                    <span className="text-muted-foreground">-</span>
-                                  )}
-                                </td>
+                                <th key={c} className="text-center py-1 px-1 text-muted-foreground font-medium">
+                                  {mtSubCodes.includes(c) ? (
+                                    <div className="flex flex-col items-center">
+                                      <div className="bg-[#00b0d7] text-white text-[10px] px-1.5 py-0.5 rounded mb-0.5 font-medium">MT</div>
+                                      <div className="text-xs">{c}</div>
+                                    </div>
+                                  ) : c}
+                                </th>
                               ))}
                             </tr>
-                          ) : null;
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                );
-              })()}
-            </div>
-          </Section>
+                          </thead>
+                          <tbody>
+                            {distribution.map((dist: any, idx: number) => {
+                              const clusterId = dist.cluster_id;
+                              const clusterObj = clusterMap.get(clusterId);
+                              const depotCodes = depotsByCluster.get(clusterId) || [];
+                              const clusterChannels = channelsByCluster.get(clusterId) || new Set();
 
-          <Separator />
+                              return clusterObj ? (
+                                <tr key={idx} className="border-b border-border/50">
+                                  <td className="py-1 pr-2 font-medium">
+                                    {clusterObj.cluster_name.length > 16
+                                      ? clusterObj.cluster_name.substring(0, 14) + "..."
+                                      : clusterObj.cluster_name}
+                                  </td>
+                                  <td className="py-1 pr-2 font-mono text-muted-foreground max-w-[160px] whitespace-normal break-words leading-snug">
+                                    {depotCodes.length > 0 ? depotCodes.join(",") : "-"}
+                                  </td>
+                                  {allChannels.map(c => (
+                                    <td key={c} className="text-center py-1 px-1">
+                                      {clusterChannels.has(c) ? (
+                                        <Check className="h-3 w-3 text-primary mx-auto" />
+                                      ) : (
+                                        <span className="text-muted-foreground">-</span>
+                                      )}
+                                    </td>
+                                  ))}
+                                </tr>
+                              ) : null;
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    );
+                  })()}
+                </div>
+              </Section>
 
-          <div>
-            <div className="flex items-center gap-2 mb-3">
-              <h3 className="text-sm font-semibold text-[#0d8ecf] dark:text-[#4db8e8]">Sourcing Matrix</h3>
-              {(() => {
-                const sourcingType = determineSourcingType();
-                if (sourcingType) {
-                  return (
-                    <Badge 
-                      variant="secondary"
-                      className="text-xs"
-                    >
-                      {sourcingType}
-                    </Badge>
-                  );
-                }
-                return null;
-              })()}
-            </div>
-            <div className="pt-3">
-              {(() => {
-                const sourcingMatrixData = (entry as any)?.sourcingMatrix;
+              <Separator />
 
-                // If sourcingMatrix exists and has data, display it
-                if (sourcingMatrixData && Array.isArray(sourcingMatrixData) && sourcingMatrixData.length > 0) {
-                  // Build a map of cluster_id to cluster name
-                  const clusterMap = new Map<number, string>();
-                  clusters.forEach((c: any) => {
-                    clusterMap.set(c.cluster_id, c.cluster_name);
-                  });
+              <div>
+                <div className="flex items-center gap-2 mb-3">
+                  <h3 className="text-sm font-semibold text-[#0d8ecf] dark:text-[#4db8e8]">Sourcing Matrix</h3>
+                  {(() => {
+                    const sourcingType = determineSourcingType();
+                    if (sourcingType) {
+                      return (
+                        <Badge
+                          variant="secondary"
+                          className="text-xs"
+                        >
+                          {sourcingType}
+                        </Badge>
+                      );
+                    }
+                    return null;
+                  })()}
+                </div>
+                <div className="pt-3">
+                  {(() => {
+                    const sourcingMatrixData = (entry as any)?.sourcingMatrix;
 
-                  // Build a map of depot_id to depot_code
-                  const depotMap = new Map<number, string>();
-                  depots.forEach((d: any) => {
-                    depotMap.set(d.depot_id, d.depot_code);
-                  });
+                    // If sourcingMatrix exists and has data, display it
+                    if (sourcingMatrixData && Array.isArray(sourcingMatrixData) && sourcingMatrixData.length > 0) {
+                      // Build a map of cluster_id to cluster name
+                      const clusterMap = new Map<number, string>();
+                      clusters.forEach((c: any) => {
+                        clusterMap.set(c.cluster_id, c.cluster_name);
+                      });
 
-                  return (
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-xs">
-                        <thead>
-                          <tr className="border-b">
-                            <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Cluster</th>
-                            <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Depot</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {sourcingMatrixData.map((item: any, idx: number) => {
-                            const clusterId = item.cluster_id;
-                            const clusterName = clusterMap.get(clusterId) || `Cluster ${clusterId}`;
-                            const depotIds = item.depots?.map((d: any) => d.depot_id) || [];
-                            const depotCodes = depotIds.map((id: number) => depotMap.get(id) || `-`);
+                      // Build a map of depot_id to depot_code
+                      const depotMap = new Map<number, string>();
+                      depots.forEach((d: any) => {
+                        depotMap.set(d.depot_id, d.depot_code);
+                      });
 
-                            return (
-                              <tr key={idx} className="border-b border-border/50">
-                                <td className="py-1 pr-2 font-medium">{clusterName.length > 16 ? clusterName.substring(0, 14) + "..." : clusterName}</td>
-                                <td className="py-1 pr-2 font-mono text-muted-foreground max-w-[160px] whitespace-normal break-words leading-snug">
-                                  {depotCodes.length > 0 ? depotCodes.join(",") : "-"}
-                                </td>
+                      return (
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-xs">
+                            <thead>
+                              <tr className="border-b">
+                                <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Cluster</th>
+                                <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Depot</th>
                               </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  );
-                }
+                            </thead>
+                            <tbody>
+                              {sourcingMatrixData.map((item: any, idx: number) => {
+                                const clusterId = item.cluster_id;
+                                const clusterName = clusterMap.get(clusterId) || `Cluster ${clusterId}`;
+                                const depotIds = item.depots?.map((d: any) => d.depot_id) || [];
+                                const depotCodes = depotIds.map((id: number) => depotMap.get(id) || `-`);
 
-                return <p className="text-xs text-muted-foreground">No sourcing matrix data selected.</p>;
-              })()}
+                                return (
+                                  <tr key={idx} className="border-b border-border/50">
+                                    <td className="py-1 pr-2 font-medium">{clusterName.length > 16 ? clusterName.substring(0, 14) + "..." : clusterName}</td>
+                                    <td className="py-1 pr-2 font-mono text-muted-foreground max-w-[160px] whitespace-normal break-words leading-snug">
+                                      {depotCodes.length > 0 ? depotCodes.join(",") : "-"}
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      );
+                    }
+
+                    return <p className="text-xs text-muted-foreground">No sourcing matrix data selected.</p>;
+                  })()}
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
+          </TabsContent>
+
+          <TabsContent value="audit" className="mt-4">
+            {auditLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+              </div>
+            ) : auditLogs.length === 0 ? (
+              <p className="text-center text-muted-foreground py-8">No audit logs available</p>
+            ) : (
+              <div className="space-y-4">
+                {auditLogs.map((log) => (
+                  <div key={log.audit_id} className="border-b pb-4 last:border-b-0">
+                    <div className="flex gap-4">
+                      <div className="h-10 w-10 flex-shrink-0 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-semibold">
+                        {log.owner.split("@")[0].split(".").map((p) => p[0]?.toUpperCase()).join("").slice(0, 2)}
+                      </div>
+
+                      <div className="flex-1">
+                        <div className="flex items-baseline gap-2 mb-2">
+                          <p className="font-semibold text-sm">
+                            {log.owner.split("@")[0]}
+                          </p>
+                          <p className="text-sm text-gray-700 dark:text-gray-300">
+                            {getActionDescription(log.type, log.action)}
+                          </p>
+                        </div>
+
+                        <p className="text-xs text-muted-foreground mb-3">
+                          {getRelativeTime(log.updated_at)}
+                        </p>
+
+                        {(log.old_value || log.new_value) && (
+                          <>
+                            {log.type.includes("added") ? (
+                              <div className="bg-green-50 dark:bg-green-950/20 p-3 rounded text-sm border border-green-200 dark:border-green-900/30">
+                                <span className="text-green-700 dark:text-green-400 font-mono text-xs overflow-x-auto block">
+                                  {log.new_value || "—"}
+                                </span>
+                              </div>
+                            ) : log.type.includes("removed") ? (
+                              <div className="bg-red-50 dark:bg-red-950/20 p-3 rounded text-sm border border-red-200 dark:border-red-900/30">
+                                <span className="text-red-700 dark:text-red-400 font-mono text-xs overflow-x-auto block">
+                                  {log.old_value || "—"}
+                                </span>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-3 bg-gray-50 dark:bg-gray-900/30 p-3 rounded text-sm">
+                                <span className="text-gray-600 dark:text-gray-400 flex-1 font-mono text-xs overflow-x-auto">
+                                  {log.old_value || "—"}
+                                </span>
+                                <span className="text-gray-400 flex-shrink-0">→</span>
+                                <span className="text-gray-600 dark:text-gray-400 flex-1 font-mono text-xs overflow-x-auto">
+                                  {log.new_value || "—"}
+                                </span>
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
       </DialogContent>
     </Dialog>
   );
