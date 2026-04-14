@@ -94,12 +94,6 @@ type RoleConfig = {
 };
 
 const ROLE_CONFIG: Record<Role, RoleConfig> = {
-  Admin: {
-    label: "Admin",
-    color: "text-[#1f36c7]",
-    bg: "bg-[#1f36c7]/10",
-    description: "Full system access — users, config, all entries",
-  },
   "Network Planner": {
     label: "Network Planner",
     color: "text-[#0d8ecf]",
@@ -124,7 +118,7 @@ const ROLE_CONFIG: Record<Role, RoleConfig> = {
     bg: "bg-slate-100",
     description: "Read-only access to all data",
   },
-};
+} as Record<string, RoleConfig>;
 
 type Permission = "full" | "partial" | "none";
 
@@ -208,6 +202,13 @@ const PERMISSION_MATRIX: PermissionMatrix[] = [
 
 function RoleBadge({ role }: { role: Role }) {
   const cfg = ROLE_CONFIG[role];
+  if (!cfg) {
+    return (
+      <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium", "bg-slate-100", "text-slate-600")}>
+        {role}
+      </span>
+    );
+  }
   return (
     <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium", cfg.bg, cfg.color)}>
       {role}
@@ -277,11 +278,12 @@ type UserFormState = {
   name: string;
   email: string;
   role: Role | "";
-  department: string;
-  bg_lead: boolean;
+  departments: string[];
+  bg_lead_for: string[];
+  admin: boolean;
 };
 
-const EMPTY_FORM: UserFormState = { name: "", email: "", role: "", department: "", bg_lead: false };
+const EMPTY_FORM: UserFormState = { name: "", email: "", role: "", departments: [], bg_lead_for: [], admin: false };
 
 function UserDialog({
   open,
@@ -304,7 +306,7 @@ function UserDialog({
 }) {
   const [form, setForm] = useState<UserFormState>({ ...EMPTY_FORM, ...initial });
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [pendingConflict, setPendingConflict] = useState<PortalUser | null>(null);
+  const [pendingConflicts, setPendingConflicts] = useState<Array<{ bg: string; user: PortalUser }>>([]);
   const [isSaving, setIsSaving] = useState(false);
 
   const isValid = form.name.trim() && form.email.trim() && form.role;
@@ -312,16 +314,20 @@ function UserDialog({
   const handleSaveClick = () => {
     if (!isValid || isSaving) return;
 
-    // If marking as BG lead, check for existing lead in the same BG
-    if (form.bg_lead && form.department) {
-      const existing = existingBgLead(form.department as BusinessGroup);
-      // Conflict = existing lead exists and it's not the user being edited
-      const isConflict = existing && existing.id !== editingUserId;
-      if (isConflict) {
-        setPendingConflict(existing!);
-        setConfirmOpen(true);
-        return;
+    // Check for BG Lead conflicts in any selected BG
+    const conflicts: Array<{ bg: string; user: PortalUser }> = [];
+    form.bg_lead_for.forEach((bg) => {
+      const existing = existingBgLead(bg as BusinessGroup);
+      // Conflict if existing lead exists and it's not the user being edited
+      if (existing && existing.id !== editingUserId) {
+        conflicts.push({ bg, user: existing });
       }
+    });
+
+    if (conflicts.length > 0) {
+      setPendingConflicts(conflicts);
+      setConfirmOpen(true);
+      return;
     }
 
     performSave();
@@ -329,7 +335,7 @@ function UserDialog({
 
   const handleConfirmReplace = () => {
     setConfirmOpen(false);
-    setPendingConflict(null);
+    setPendingConflicts([]);
     performSave();
   };
 
@@ -348,7 +354,7 @@ function UserDialog({
     if (!open) {
       setIsSaving(false);
       setConfirmOpen(false);
-      setPendingConflict(null);
+      setPendingConflicts([]);
 
       // Restore interaction on page
       requestAnimationFrame(() => {
@@ -392,12 +398,12 @@ function UserDialog({
       <Dialog open={open} onOpenChange={(v) => {
         if (!v) onClose();
       }}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md max-h-[90vh] flex flex-col">
           <DialogHeader>
             <DialogTitle>{mode === "add" ? "Add New User" : "Edit User"}</DialogTitle>
           </DialogHeader>
 
-          <div className="space-y-4 py-2">
+          <div className="space-y-4 py-2 overflow-y-auto flex-1 pr-4">
             {/* Full Name */}
             <div className="space-y-1.5">
               <Label htmlFor="um-name">Full Name <span className="text-destructive">*</span></Label>
@@ -433,7 +439,6 @@ function UserDialog({
                   setForm((p) => ({
                     ...p,
                     role: newRole,
-                    bg_lead: newRole === "Network Planner" ? p.bg_lead : false,
                   }));
                 }}
               >
@@ -451,43 +456,88 @@ function UserDialog({
               )}
             </div>
 
-            {/* Business Group */}
+            {/* Business Group - Multi-select */}
             <div className="space-y-1.5">
-              <Label htmlFor="um-bg">Business Group</Label>
-              <Select
-                value={form.department}
-                onValueChange={(v) => setForm((p) => ({ ...p, department: v as BusinessGroup, bg_lead: false }))}
-              >
-                <SelectTrigger id="um-bg" data-testid="select-user-business-group">
-                  <SelectValue placeholder="Select business group" />
-                </SelectTrigger>
-                <SelectContent>
-                  {bgDatas.map((bg: any) => (
-                    <SelectItem key={bg} value={bg} data-testid={`option-bg-${bg}`}>{bg}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label>Business Groups</Label>
+              <div className="border rounded-lg p-3 space-y-2 bg-slate-50">
+                {bgDatas.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">No business groups available</p>
+                ) : (
+                  bgDatas.map((bg: string) => (
+                    <div key={bg} className="flex items-center gap-2">
+                      <Checkbox
+                        id={`bg-${bg}`}
+                        data-testid={`checkbox-bg-${bg}`}
+                        checked={form.departments.includes(bg)}
+                        onCheckedChange={(checked) => {
+                          setForm((p) => ({
+                            ...p,
+                            departments: checked
+                              ? [...p.departments, bg]
+                              : p.departments.filter((d) => d !== bg),
+                            bg_lead_for: p.bg_lead_for.filter((b) => checked || b !== bg),
+                          }));
+                        }}
+                      />
+                      <Label htmlFor={`bg-${bg}`} className="cursor-pointer font-normal">
+                        {bg}
+                      </Label>
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
 
-            {/* BG Lead checkbox — only shown for Network Planners with a BG selected */}
-            {form.role === "Network Planner" && form.department && (
-              <div className="flex items-start gap-3 rounded-lg border bg-amber-50/50 border-amber-100 px-3 py-3">
-                <Checkbox
-                  id="um-bg-lead"
-                  data-testid="checkbox-bg-lead"
-                  checked={form.bg_lead}
-                  onCheckedChange={(checked) =>
-                    setForm((p) => ({ ...p, bg_lead: checked === true }))
-                  }
-                  className="mt-0.5 border-amber-400 data-[state=checked]:bg-amber-500 data-[state=checked]:border-amber-500"
-                />
-                <div className="flex-1">
-                  <Label htmlFor="um-bg-lead" className="cursor-pointer font-medium flex items-center gap-1.5">
-                    <Crown className="h-3.5 w-3.5 text-amber-600" />
-                    BG Lead for {form.department}
-                  </Label>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Only one Network Planner can be BG Lead per Business Group.
+            {/* Admin checkbox */}
+            <div className="flex items-start gap-3 rounded-lg border bg-blue-50/50 border-blue-100 px-3 py-3">
+              <Checkbox
+                id="um-admin"
+                data-testid="checkbox-admin"
+                checked={form.admin}
+                onCheckedChange={(checked) =>
+                  setForm((p) => ({ ...p, admin: checked === true }))
+                }
+                className="mt-0.5 border-blue-400 data-[state=checked]:bg-blue-500 data-[state=checked]:border-blue-500"
+              />
+              <div className="flex-1">
+                <Label htmlFor="um-admin" className="cursor-pointer font-medium flex items-center gap-1.5">
+                  <ShieldCheck className="h-3.5 w-3.5 text-blue-600" />
+                  Admin
+                </Label>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Full system access — users, config, all entries
+                </p>
+              </div>
+            </div>
+
+            {/* BG Lead checkboxes — shown for each selected BG */}
+            {form.departments.length > 0 && (
+              <div className="space-y-1.5">
+                <Label>BG Lead For</Label>
+                <div className="border rounded-lg p-3 space-y-2 bg-amber-50/50 border-amber-100">
+                  {form.departments.map((bg) => (
+                    <div key={bg} className="flex items-center gap-2">
+                      <Checkbox
+                        id={`bg-lead-${bg}`}
+                        data-testid={`checkbox-bg-lead-${bg}`}
+                        checked={form.bg_lead_for.includes(bg)}
+                        onCheckedChange={(checked) => {
+                          setForm((p) => ({
+                            ...p,
+                            bg_lead_for: checked
+                              ? [...p.bg_lead_for, bg]
+                              : p.bg_lead_for.filter((b) => b !== bg),
+                          }));
+                        }}
+                      />
+                      <Label htmlFor={`bg-lead-${bg}`} className="cursor-pointer font-normal flex items-center gap-1.5">
+                        <Crown className="h-3.5 w-3.5 text-amber-600" />
+                        BG Lead for {bg}
+                      </Label>
+                    </div>
+                  ))}
+                  <p className="text-xs text-muted-foreground mt-2 pt-2 border-t border-amber-200">
+                    Select which Business Groups this user leads.
                   </p>
                 </div>
               </div>
@@ -519,31 +569,51 @@ function UserDialog({
               BG Lead Already Exists
             </AlertDialogTitle>
             <AlertDialogDescription asChild>
-              <div className="space-y-2 text-sm text-muted-foreground">
-                <p>
-                  <span className="font-semibold text-foreground">{pendingConflict?.name}</span> is
-                  currently the BG Lead for{" "}
-                  <span className="font-semibold text-foreground">{form.department}</span>.
-                </p>
-                <p>
-                  If you proceed, <span className="font-semibold text-foreground">{pendingConflict?.name}</span> will
-                  be demoted and <span className="font-semibold text-foreground">{form.name || "this user"}</span> will
-                  become the new BG Lead.
-                </p>
+              <div className="space-y-3 text-sm text-muted-foreground">
+                {pendingConflicts.length === 1 ? (
+                  <>
+                    <p>
+                      <span className="font-semibold text-foreground">{pendingConflicts[0].user.name}</span> is
+                      currently the BG Lead for{" "}
+                      <span className="font-semibold text-foreground">{pendingConflicts[0].bg}</span>.
+                    </p>
+                    <p>
+                      If you proceed, <span className="font-semibold text-foreground">{pendingConflicts[0].user.name}</span> will
+                      be demoted and <span className="font-semibold text-foreground">{form.name || "this user"}</span> will
+                      become the new BG Lead.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p>The following Business Groups already have BG Leads:</p>
+                    <ul className="list-disc list-inside space-y-1 ml-2">
+                      {pendingConflicts.map(({ bg, user }) => (
+                        <li key={bg}>
+                          <span className="font-semibold text-foreground">{bg}</span> - Currently led by{" "}
+                          <span className="font-semibold text-foreground">{user.name}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p>
+                      If you proceed, these users will be demoted and <span className="font-semibold text-foreground">{form.name || "this user"}</span> will
+                      become the new BG Lead for these Business Groups.
+                    </p>
+                  </>
+                )}
                 <p>Do you want to continue?</p>
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel data-testid="button-conflict-cancel">
-              No, keep existing lead
+              No, keep existing leads
             </AlertDialogCancel>
             <AlertDialogAction
               data-testid="button-conflict-confirm"
               onClick={handleConfirmReplace}
               className="bg-amber-500 hover:bg-amber-600 text-white"
             >
-              Yes, replace BG Lead
+              Yes, replace BG Leads
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -757,14 +827,13 @@ export function UserManagementContent() {
     if (!editTarget) return;
     const id = editTarget.id;
     updateUserMutation.mutate(
-      { id, name: form.name, email: form.email, role: form.role as Role, department: form.department as BusinessGroup | "", bg_lead: form.bg_lead },
+      { id, name: form.name, email: form.email, role: form.role as Role, departments: form.departments, bg_lead_for: form.bg_lead_for, admin: form.admin },
       {
         onSuccess: () => {
+          const bgText = form.bg_lead_for.length > 0 ? ` and BG Lead for ${form.bg_lead_for.join(", ")}` : "";
           toast({
             title: "User updated",
-            description: form.bg_lead
-              ? `${form.name} is now the BG Lead for ${form.department}.`
-              : `${form.name}'s details have been updated.`,
+            description: `${form.name}'s details have been updated${bgText}.`,
           });
           setEditTarget(null);
           setShowDialog(null);
@@ -851,18 +920,18 @@ export function UserManagementContent() {
           name: form.name.trim(),
           email: form.email.trim(),
           role: form.role as Role,
-          department: form.department as BusinessGroup,
-          bg_lead: form.bg_lead,
+          departments: form.departments,
+          bg_lead_for: form.bg_lead_for,
+          admin: form.admin,
           isActive: true,
         }
       },
       {
         onSuccess: () => {
+          const bgText = form.bg_lead_for.length > 0 ? ` and BG Lead for ${form.bg_lead_for.join(", ")}` : "";
           toast({
             title: "User added",
-            description: form.bg_lead
-              ? `${form.name.trim()} added as ${form.role} and BG Lead for ${form.department}.`
-              : `${form.name.trim()} has been added as ${form.role}.`,
+            description: `${form.name.trim()} added as ${form.role}${bgText}.`,
           });
           setShowDialog(null);
           onComplete();
@@ -887,14 +956,15 @@ export function UserManagementContent() {
 
     const wasNP = editTarget.role === "Network Planner";
     const roleChanged = wasNP && form.role !== "Network Planner";
-    const bgChanged = wasNP && form.department !== editTarget.department;
+    const oldDepts = editTarget.department ? [editTarget.department] : [];
+    const bgRemoved = oldDepts.some((dept) => !form.departments.includes(dept));
 
-    if (wasNP && (roleChanged || bgChanged)) {
-      /* Check for incomplete entries in the OLD BG under the user's current name */
+    if (wasNP && (roleChanged || bgRemoved)) {
+      /* Check for incomplete entries in the OLD departments under the user's current name */
       const affected = getAffectedEntries(editTarget.name);
       if (affected.length > 0) {
         const trigger: ReassignTrigger = roleChanged ? "role-change" : "bg-change";
-        /* Offer planners from the OLD BG (entries belong there) */
+        /* Offer planners from the OLD departments (entries belong there) */
         const planners = getAvailablePlanners(editTarget.department, editTarget.name);
         setReassignState({
           open: true,
@@ -1152,8 +1222,9 @@ export function UserManagementContent() {
             name: editTarget.name,
             email: editTarget.email,
             role: editTarget.role,
-            department: editTarget.department,
-            bg_lead: editTarget.bg_lead,
+            departments: editTarget.department ? [editTarget.department] : [],
+            bg_lead_for: editTarget.bg_lead && editTarget.department ? [editTarget.department] : [],
+            admin: editTarget.admin || false,
           }}
         />
       )}

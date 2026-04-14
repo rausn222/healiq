@@ -14,7 +14,6 @@ export const BUSINESS_GROUPS = [
 export type BusinessGroup = (typeof BUSINESS_GROUPS)[number];
 
 export const ROLES = [
-  "Admin",
   "Network Planner",
   // "Paid Bible Owner",
   // "Approver",
@@ -30,6 +29,7 @@ export type PortalUser = {
   role: Role;
   department: string | "";
   bg_lead: boolean;
+  admin?: boolean;
   isActive: boolean;
   createdAt: string;
 };
