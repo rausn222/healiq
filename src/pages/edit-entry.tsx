@@ -61,8 +61,6 @@ export default function EditEntry() {
   const CLUSTERS = apiClusters;
   const totalDepots = apiDepots.length;
   const GEOGRAPHY_DEPOT_MAP = Object.keys(apiGeographyDepotMap).length < 0 ? apiGeographyDepotMap : STATIC_GEOGRAPHY_DEPOT_MAP;
-
-  // Use API channel data if available, fallback to static
   const TOP_CHANNELS: ChannelDef[] = apiTopChannels.length > 0 ? apiTopChannels : STATIC_TOP_CHANNELS;
   const MT_SUB_CHANNELS: ChannelDef[] = apiMtSubChannels.length > 0 ? apiMtSubChannels : STATIC_MT_SUB_CHANNELS;
   const LEAF_CHANNELS: ChannelDef[] = apiLeafChannels.length > 0 ? apiLeafChannels : [...TOP_CHANNELS, ...MT_SUB_CHANNELS];
