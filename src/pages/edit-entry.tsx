@@ -1,6 +1,6 @@
 import { UnileverHeader } from "@/components/unilever-header";
 import { StatusFlow } from "@/components/status-flow";
-import { TOP_CHANNELS as STATIC_TOP_CHANNELS, MT_SUB_CHANNELS as STATIC_MT_SUB_CHANNELS, GEOGRAPHY_DEPOT_MAP as STATIC_GEOGRAPHY_DEPOT_MAP } from "@/lib/distribution-data";
+import { TOP_CHANNELS as STATIC_TOP_CHANNELS, MT_SUB_CHANNELS as STATIC_MT_SUB_CHANNELS } from "@/lib/distribution-data";
 import { PeoplePicker } from "@/components/people-picker";
 import { useNetworkEntryForm } from "@/controllers/useNetworkEntryForm";
 import { useReferenceData, type ChannelDef } from "@/controllers/useReferenceData";
@@ -60,7 +60,9 @@ export default function EditEntry() {
 
   const CLUSTERS = apiClusters;
   const totalDepots = apiDepots.length;
-  const GEOGRAPHY_DEPOT_MAP = Object.keys(apiGeographyDepotMap).length < 0 ? apiGeographyDepotMap : STATIC_GEOGRAPHY_DEPOT_MAP;
+  const GEOGRAPHY_DEPOT_MAP = apiGeographyDepotMap;
+
+  // Use API channel data if available, fallback to static
   const TOP_CHANNELS: ChannelDef[] = apiTopChannels.length > 0 ? apiTopChannels : STATIC_TOP_CHANNELS;
   const MT_SUB_CHANNELS: ChannelDef[] = apiMtSubChannels.length > 0 ? apiMtSubChannels : STATIC_MT_SUB_CHANNELS;
   const LEAF_CHANNELS: ChannelDef[] = apiLeafChannels.length > 0 ? apiLeafChannels : [...TOP_CHANNELS, ...MT_SUB_CHANNELS];
@@ -234,7 +236,52 @@ export default function EditEntry() {
   const availableDepotsForSelectedGeo = getAvailableDepots(selectedGeo, CLUSTERS);
   const filteredSelectedDepots = selectedDepots.filter(depot => availableDepotsForSelectedGeo.includes(depot));
   const filteredCentralizedDepots = centralizedDepots.filter(depot => availableDepotsForSelectedGeo.includes(depot));
-  const isAllAvailableDepotsSelected = availableDepotsForSelectedGeo.length > 0 && availableDepotsForSelectedGeo.every(depot => filteredSelectedDepots.includes(depot));
+
+  // Calculate all depots across all clusters
+  const allDepotsAcrossAllClusters = CLUSTERS.flatMap((cluster: any) =>
+    (cluster.depots || []).map((d: any) => `${cluster.cluster_name}::${d.depot_code}`)
+  );
+
+  // Check if ALL depots (with proper keys) are selected across all clusters
+  const areAllDepotsAcrossAllClustersSelected =
+    allDepotsAcrossAllClusters.length > 0 &&
+    allDepotsAcrossAllClusters.every((depotKey: string) =>
+      selectedDepotKeys.includes(depotKey)
+    );
+
+  // "All Depots" is checked ONLY if all clusters AND all depots are selected
+  const isAllAvailableDepotsSelected = allClustersSelected && areAllDepotsAcrossAllClustersSelected;
+
+  // Custom handler to toggle all depots across all clusters
+  const handleToggleAllDepots = () => {
+    if (isAllAvailableDepotsSelected) {
+      // Deselect all depots and all clusters
+      allDepotsAcrossAllClusters.forEach((depotKey: string) => {
+        if (selectedDepotKeys.includes(depotKey)) {
+          toggleArrayItem("depot", depotKey);
+        }
+      });
+      // Also deselect all clusters
+      CLUSTERS.forEach((cluster: any) => {
+        if (selectedGeo.includes(cluster.cluster_name)) {
+          toggleArrayItem("geography", cluster.cluster_name);
+        }
+      });
+    } else {
+      // Select all clusters first
+      CLUSTERS.forEach((cluster: any) => {
+        if (!selectedGeo.includes(cluster.cluster_name)) {
+          toggleArrayItem("geography", cluster.cluster_name);
+        }
+      });
+      // Then select all depots
+      allDepotsAcrossAllClusters.forEach((depotKey: string) => {
+        if (!selectedDepotKeys.includes(depotKey)) {
+          toggleArrayItem("depot", depotKey);
+        }
+      });
+    }
+  };
 
   const handleDistributionTabChange = (nextTab: string) => {
     if (nextTab !== "geo-depot" && nextTab !== "geo-channel" && nextTab !== "summary") {
@@ -666,8 +713,7 @@ export default function EditEntry() {
                           <label className="flex items-center gap-2 cursor-pointer" data-testid="toggle-all-depots">
                             <Checkbox
                               checked={isAllAvailableDepotsSelected}
-                              onCheckedChange={toggleAllDepots}
-                              disabled={selectedGeo.length === 0}
+                              onCheckedChange={handleToggleAllDepots}
                             />
                             <span className="text-xs font-medium">All Depots</span>
                           </label>
