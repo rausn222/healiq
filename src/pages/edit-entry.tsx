@@ -71,6 +71,7 @@ export default function EditEntry() {
   const [centralizedGeo, setCentralizedGeo] = useState<string[]>([]);
   const [centralizedDepots, setCentralizedDepots] = useState<string[]>([]);
   const [showSourcingAllDialog, setShowSourcingAllDialog] = useState(false);
+  const [lastSelectedGroup, setLastSelectedGroup] = useState<string[]>([]);
   const [distributionTab, setDistributionTab] = useState<"geo-depot" | "geo-channel" | "summary">("geo-depot");
   const [initialAssignedPerson, setInitialAssignedPerson] = useState<string | null>(null);
   const [isSourcingMatrixInitialized, setIsSourcingMatrixInitialized] = useState(false);
@@ -294,14 +295,41 @@ export default function EditEntry() {
 
   const toggleCentralizedDepot = (depot: string) => {
     setIsUserInitiatedChange(true);
-    setCentralizedDepots(prev =>
-      prev.includes(depot) ? prev.filter(d => d !== depot) : [...prev, depot]
-    );
+    setCentralizedDepots(prev => {
+      const isAdding = !prev.includes(depot);
+      if (isAdding) {
+        // Track this single depot as a group of 1
+        setLastSelectedGroup([depot]);
+      }
+      return isAdding ? [...prev, depot] : prev.filter(d => d !== depot);
+    });
+  };
+
+  // Toggle all depots for a geography at once (via "All" checkbox)
+  const toggleAllDepotsInGeo = (depots: string[]) => {
+    setIsUserInitiatedChange(true);
+    setCentralizedDepots(prev => {
+      const allSelected = depots.every(d => prev.includes(d));
+      // Track the entire group that was toggled
+      setLastSelectedGroup(depots);
+      if (allSelected) {
+        // Deselecting all - remove them
+        return prev.filter(d => !depots.includes(d));
+      } else {
+        // Selecting all - add the ones not already there
+        const newDepots = [...prev];
+        depots.forEach(d => {
+          if (!newDepots.includes(d)) newDepots.push(d);
+        });
+        return newDepots;
+      }
+    });
   };
 
   const handleSourcingModeChange = (mode: "decentralized" | "centralized") => {
     setIsUserInitiatedChange(true);
     setSourcingMode(mode);
+    setLastSelectedGroup([]);
     if (mode === "centralized") {
       setCentralizedGeo([]);
       setCentralizedDepots([]);
@@ -615,6 +643,7 @@ export default function EditEntry() {
                 centralizedDepots={filteredCentralizedDepots}
                 handleSourcingModeChange={handleSourcingModeChange}
                 toggleCentralizedDepot={toggleCentralizedDepot}
+                toggleAllDepotsInGeo={toggleAllDepotsInGeo}
                 toggleCentralizedGeo={toggleCentralizedGeo}
               />
             </TabsContent>
@@ -950,6 +979,11 @@ export default function EditEntry() {
                 data-testid="sourcing-all-keep-centralized"
                 onClick={() => {
                   setShowSourcingAllDialog(false);
+                  // Deselect the last selected group of depots
+                  if (lastSelectedGroup.length > 0) {
+                    setCentralizedDepots(prev => prev.filter(d => !lastSelectedGroup.includes(d)));
+                    setLastSelectedGroup([]);
+                  }
                   setActiveTab("sourcing");
                 }}
               >
