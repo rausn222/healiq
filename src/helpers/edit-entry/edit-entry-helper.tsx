@@ -20,7 +20,7 @@ export const getAvailableDepots = (
         }
     });
 
-    return Array.from(depotSet).sort();
+    return Array.from(depotSet).sort((a, b) => a.localeCompare(b));
 };
 
 
@@ -66,12 +66,12 @@ export const sortChannels = (channels: string[]): string[] => {
     const mtChannels = channels.filter(c => mtSubChannelCodes.includes(c));
 
     // Sort non-MT channels according to TOP_CHANNELS order
-    const sortedNonMt = nonMtChannels.sort(
+    const sortedNonMt = nonMtChannels.toSorted(
         (a, b) => topChannelCodes.indexOf(a) - topChannelCodes.indexOf(b)
     );
 
     // Sort MT channels according to MT_SUB_CHANNELS order
-    const sortedMt = mtChannels.sort(
+    const sortedMt = mtChannels.toSorted(
         (a, b) => mtSubChannelCodes.indexOf(a) - mtSubChannelCodes.indexOf(b)
     );
 
