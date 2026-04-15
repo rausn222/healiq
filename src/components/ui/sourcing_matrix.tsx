@@ -1,4 +1,3 @@
-import { GEOGRAPHY_DEPOT_MAP } from "@/lib/distribution-data";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TabsContent } from "@radix-ui/react-tabs";
 import { Badge } from "@/components/ui/badge";
