@@ -61,7 +61,9 @@ async function buildAll() {
   });
 }
 
-buildAll().catch((err) => {
+try {
+  await buildAll();
+} catch (err) {
   console.error(err);
   process.exit(1);
-});
+}

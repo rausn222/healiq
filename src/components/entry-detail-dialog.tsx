@@ -178,7 +178,6 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDial
 
                 // Build a map of cluster_id to cluster info
                 const clusterMap = new Map<number, any>();
-                const depotCodesSet = new Set<string>();
                 const channelCodesSet = new Set<string>();
                 const channelsByCluster = new Map<number, Set<string>>();
                 const depotsByCluster = new Map<number, string[]>();
@@ -198,7 +197,6 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDial
                       const depotObj = depots.find((d: any) => d.depot_id === depot.depot_id);
                       if (depotObj) {
                         depotCodes.push(depotObj.depot_code);
-                        depotCodesSet.add(depotObj.depot_code);
                       }
                     });
                     depotsByCluster.set(clusterId, depotCodes);
