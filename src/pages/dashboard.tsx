@@ -132,6 +132,7 @@ export default function Dashboard() {
       setAssigneeFilterDisabledByBulk(false);
     }
     setBulkActionMode(!bulkActionMode);
+    setPage(0);
     setSelectedEntries(new Set());
   };
 
@@ -267,7 +268,6 @@ export default function Dashboard() {
     );
   }
 
-
   return (
     <div className="min-h-screen bg-background">
       <UnileverHeader />
@@ -379,7 +379,10 @@ export default function Dashboard() {
                     <div className="flex gap-4 flex-wrap">
                       <div className="space-y-1">
                         <label className="text-xs text-muted-foreground">Status</label>
-                        <Select value={statusFilter} onValueChange={setStatusFilter}>
+                        <Select value={statusFilter} onValueChange={(e) => {
+                          setStatusFilter(e);
+                          setPage(0);
+                        }}>
                           <SelectTrigger className="w-[160px]" data-testid="select-status-filter">
                             <SelectValue />
                           </SelectTrigger>
@@ -393,7 +396,10 @@ export default function Dashboard() {
                       </div>
                       <div className="space-y-1">
                         <label className="text-xs text-muted-foreground">BG</label>
-                        <Select value={bgFilter} onValueChange={setBgFilter} disabled={bgFilterDisabledByBulk}>
+                        <Select value={bgFilter} onValueChange={(e) => {
+                          setBgFilter(e);
+                          setPage(0);
+                        }} disabled={bgFilterDisabledByBulk}>
                           <SelectTrigger className="w-[160px]" data-testid="select-bg-filter" disabled={bgFilterDisabledByBulk}>
                             <SelectValue />
                           </SelectTrigger>
@@ -409,7 +415,10 @@ export default function Dashboard() {
                       </div>
                       <div className="space-y-1">
                         <label className="text-xs text-muted-foreground">Assignee</label>
-                        <Select value={assigneeFilter} onValueChange={setAssigneeFilter} disabled={assigneeFilterDisabledByBulk}>
+                        <Select value={assigneeFilter} onValueChange={(e) => {
+                          setAssigneeFilter(e);
+                          setPage(0);
+                        }} disabled={assigneeFilterDisabledByBulk}>
                           <SelectTrigger className="w-[160px]" data-testid="select-assignee-filter" disabled={assigneeFilterDisabledByBulk}>
                             <SelectValue />
                           </SelectTrigger>
@@ -425,7 +434,10 @@ export default function Dashboard() {
                       </div>
                       <div className="space-y-1">
                         <label className="text-xs text-muted-foreground">Month</label>
-                        <Select value={monthFilter} onValueChange={setMonthFilter}>
+                        <Select value={monthFilter} onValueChange={(e) => {
+                          setMonthFilter(e);
+                          setPage(0);
+                        }}>
                           <SelectTrigger className="w-[160px]" data-testid="select-month-filter">
                             <SelectValue />
                           </SelectTrigger>
@@ -439,7 +451,10 @@ export default function Dashboard() {
                       </div>
                       <div className="space-y-1">
                         <label className="text-xs text-muted-foreground">Year</label>
-                        <Select value={yearFilter} onValueChange={setYearFilter}>
+                        <Select value={yearFilter} onValueChange={(e) => {
+                          setYearFilter(e);
+                          setPage(0);
+                        }}>
                           <SelectTrigger className="w-[160px]" data-testid="select-year-filter">
                             <SelectValue />
                           </SelectTrigger>
