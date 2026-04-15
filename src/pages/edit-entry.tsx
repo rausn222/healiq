@@ -8,14 +8,12 @@ import { useUserManagementEntries } from "@/controllers/useUserManagementEntries
 import { addDays, formatDateDisplay } from "@/lib/date-utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Boxes, LoaderCircle, Tag } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { ArrowLeft, Loader2, Save, Package, MapPin, Ruler, Info, Lock, Check, Globe, Building2, Radio, AlertTriangle, IndianRupee } from "lucide-react";
+import { ArrowLeft, Loader2, Save, Package, MapPin, Ruler, Info, Lock, Check, Globe, Building2, Radio, AlertTriangle, IndianRupee, Boxes, LoaderCircle, Tag } from "lucide-react";
 import GeographyDepot from "@/components/ui/geography_depot";
 import PricingData from "@/components/ui/pricing_tab";
 import { useEffect, useState } from "react";
@@ -61,7 +59,6 @@ export default function EditEntry() {
     allClustersSelected, allDepotsSelected,
     selectedLeafCount,
     computedYear,
-    distributionData
   } = useNetworkEntryForm({
     geographyDepotMap: GEOGRAPHY_DEPOT_MAP,
     topChannels: TOP_CHANNELS,
@@ -284,12 +281,16 @@ export default function EditEntry() {
       const next = prev.includes(geoName) ? prev.filter(g => g !== geoName) : [...prev, geoName];
       // remove depots belonging to this geo if geo was deselected
       if (prev.includes(geoName)) {
-        const geoDepots = GEOGRAPHY_DEPOT_MAP[geoName] || [];
-        setCentralizedDepots(d => d.filter(dep => !geoDepots.includes(dep)));
+        removeCentralizedDepotsForGeo(geoName);
       }
       return next;
     });
   };
+
+  const removeCentralizedDepotsForGeo = (geoName: string) => {
+  const geoDepots = GEOGRAPHY_DEPOT_MAP[geoName] || [];
+        setCentralizedDepots(d => d.filter(dep => !geoDepots.includes(dep)));
+};
 
   const toggleCentralizedDepot = (depot: string) => {
     setIsUserInitiatedChange(true);
@@ -470,7 +471,7 @@ export default function EditEntry() {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <ReadOnlyField label="CBU Created Date" value={formatDateDisplay(form.cbuCreatedDate)} testId="input-cbu-created-date" />
-                    <ReadOnlyField label="Year (auto-calculated)" value={computedYear != null ? String(computedYear) : null} testId="input-year" />
+                    <ReadOnlyField label="Year (auto-calculated)" value={computedYear == null ? null : String(computedYear)} testId="input-year" />
                     <ReadOnlyField label="Network Status (calculated)" value={form.networkStatus} testId="input-network-status" />
                     <FormField label="Assigned Person">
                       <PeoplePicker
@@ -574,11 +575,11 @@ export default function EditEntry() {
                     <ReadOnlyField label="Case Config" value={form.caseConfig} testId="input-case-config" />
                     <ReadOnlyField label="EAN" value={form.ean} testId="input-ean" />
                     <ReadOnlyField label="ITF" value={form.itf} testId="input-itf" />
-                    <ReadOnlyField label="Net Weight (g)" value={form.netWeight != null ? String(form.netWeight) : null} testId="input-net-weight" />
-                    <ReadOnlyField label="Gross Weight (g)" value={form.grossWeight != null ? String(form.grossWeight) : null} testId="input-gross-weight" />
-                    <ReadOnlyField label="Length (mm)" value={form.length != null ? String(form.length) : null} testId="input-length" />
-                    <ReadOnlyField label="Width (mm)" value={form.width != null ? String(form.width) : null} testId="input-width" />
-                    <ReadOnlyField label="Height (mm)" value={form.height != null ? String(form.height) : null} testId="input-height" />
+                    <ReadOnlyField label="Net Weight (g)" value={form.netWeight == null ? null : String(form.netWeight)} testId="input-net-weight" />
+                    <ReadOnlyField label="Gross Weight (g)" value={form.grossWeight == null ? null : String(form.grossWeight)} testId="input-gross-weight" />
+                    <ReadOnlyField label="Length (mm)" value={form.length == null ? null : String(form.length)} testId="input-length" />
+                    <ReadOnlyField label="Width (mm)" value={form.width == null ? null : String(form.width)} testId="input-width" />
+                    <ReadOnlyField label="Height (mm)" value={form.height == null ? null : String(form.height)} testId="input-height" />
                   </div>
                 </CardContent>
               </Card>
