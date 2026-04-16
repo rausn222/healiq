@@ -14,6 +14,7 @@ interface SourcingMatrixProps {
     centralizedDepots: any;
     handleSourcingModeChange: any;
     toggleCentralizedDepot: any;
+    toggleAllDepotsInGeo: any;
     toggleCentralizedGeo: any;
 }
 
@@ -25,6 +26,7 @@ export default function SourcingMatrix({
     centralizedDepots,
     handleSourcingModeChange,
     toggleCentralizedDepot,
+    toggleAllDepotsInGeo,
     toggleCentralizedGeo
 }: SourcingMatrixProps) {
 
@@ -129,13 +131,7 @@ export default function SourcingMatrix({
                                                                 <Checkbox
                                                                     checked={allGeoDepotsActive}
                                                                     disabled={isDecentralized || !isGeoActive}
-                                                                    onCheckedChange={isDecentralized ? undefined : () => {
-                                                                        depotsToDisplay.forEach((depot: any) => {
-                                                                            const isActive = centralizedDepots.includes(depot);
-                                                                            if (allGeoDepotsActive && isActive) toggleCentralizedDepot(depot);
-                                                                            else if (!allGeoDepotsActive && !isActive) toggleCentralizedDepot(depot);
-                                                                        });
-                                                                    }}
+                                                                    onCheckedChange={isDecentralized ? undefined : () => toggleAllDepotsInGeo(depotsToDisplay)}
                                                                     data-testid={`sourcing-all-depots-${geoName.toLowerCase().replace(/[\s-]+/g, "-")}`}
                                                                 />
                                                                 <span className="text-[10px] font-medium text-muted-foreground">All</span>
