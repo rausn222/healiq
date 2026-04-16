@@ -5,12 +5,10 @@ import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatusFlow } from "@/components/status-flow";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Loader2 } from "lucide-react";
+import { Loader2, Check } from "lucide-react";
 import type { NetworkEntry } from "@shared/schema";
-import { getLifecycleFlagClasses } from "@/controllers/useLifecycleData";
 import { useReferenceData } from "@/controllers/useReferenceData";
 import { useAuditLogs } from "@/controllers/useAuditLogs";
-import { Check } from "lucide-react";
 
 interface EntryDetailDialogProps {
   open: boolean;
@@ -21,7 +19,7 @@ interface EntryDetailDialogProps {
 function formatDate(dateStr: string | null | undefined): string {
   if (!dateStr) return "-";
   const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return "-";
+  if (Number.isNaN(d.getTime())) return "-";
   return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
@@ -81,7 +79,7 @@ function getRelativeTime(dateStr: string): string {
   return "just now";
 }
 
-export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDialogProps) {
+export function EntryDetailDialog({ open, onOpenChange, entry }: Readonly<EntryDetailDialogProps>) {
   const [activeTab, setActiveTab] = useState("info");
   const { networkChangeTypes, clusters, mtSubChannels, topChannels, channels, depots } = useReferenceData();
   const { auditLogs, isLoading: auditLoading } = useAuditLogs(entry?.id || undefined);
@@ -131,6 +129,95 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDial
   const networkChangeTypeName = networkChangeTypes.find((nct: any) => nct.code === entry.typeOfNetwork)?.name || entry.typeOfNetwork;
 
   const computedYear = entry.cbuCreatedDate ? new Date(entry.cbuCreatedDate).getFullYear() : "-";
+
+  function renderAuditContent() {
+    if (auditLoading) {
+      return (
+        <div className="flex items-center justify-center py-8">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      );
+    }
+
+    if (auditLogs.length === 0) {
+      return (
+        <p className="text-center text-muted-foreground py-8">
+          No audit logs available
+        </p>
+      );
+    }
+
+    return (
+      <div className="space-y-4">
+        {auditLogs.map((log) => (
+          <div key={log.audit_id} className="border-b pb-4 last:border-b-0">
+            <div className="space-y-4">
+              {auditLogs.map((log) => (
+                <div key={log.audit_id} className="border-b pb-4 last:border-b-0">
+                  <div className="flex gap-4">
+                    <div className="h-10 w-10 flex-shrink-0 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-semibold">
+                      {log.owner.split("@")[0].split(".").map((p) => p[0]?.toUpperCase()).join("").slice(0, 2)}
+                    </div>
+
+                    <div className="flex-1">
+                      <div className="flex items-baseline gap-2 mb-2">
+                        <p className="font-semibold text-sm">
+                          {log.owner.split("@")[0]}
+                        </p>
+                        <p className="text-sm text-gray-700 dark:text-gray-300">
+                          {getActionDescription(log.type, log.action)}
+                        </p>
+                      </div>
+
+                      <p className="text-xs text-muted-foreground mb-3">
+                        {getRelativeTime(log.updated_at)}
+                      </p>
+
+                      {(log.old_value || log.new_value) && renderlogType(log)}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  function renderlogType(log: any) {
+    if (log.type.includes("added")) {
+      return (
+        <div className="bg-green-50 dark:bg-green-950/20 p-3 rounded text-sm border border-green-200 dark:border-green-900/30">
+          <span className="text-green-700 dark:text-green-400 font-mono text-xs overflow-x-auto block">
+            {log.new_value || "—"}
+          </span>
+        </div>
+      )
+    }
+    if (log.type.includes("removed")) {
+      return (
+        <div className="bg-red-50 dark:bg-red-950/20 p-3 rounded text-sm border border-red-200 dark:border-red-900/30">
+          <span className="text-red-700 dark:text-red-400 font-mono text-xs overflow-x-auto block">
+            {log.old_value || "—"}
+          </span>
+        </div>
+      )
+    }
+    else {
+      return (
+        <div className="flex items-center gap-3 bg-gray-50 dark:bg-gray-900/30 p-3 rounded text-sm">
+          <span className="text-gray-600 dark:text-gray-400 flex-1 font-mono text-xs overflow-x-auto">
+            {log.old_value || "—"}
+          </span>
+          <span className="text-gray-400 flex-shrink-0">→</span>
+          <span className="text-gray-600 dark:text-gray-400 flex-1 font-mono text-xs overflow-x-auto">
+            {log.new_value || "—"}
+          </span>
+        </div>
+      )
+    }
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -317,7 +404,7 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDial
                               const clusterChannels = channelsByCluster.get(clusterId) || new Set();
 
                               return clusterObj ? (
-                                <tr key={idx} className="border-b border-border/50">
+                                <tr key={dist.cluster_id} className="border-b border-border/50">
                                   <td className="py-1 pr-2 font-medium">
                                     {clusterObj.cluster_name.length > 16
                                       ? clusterObj.cluster_name.substring(0, 14) + "..."
@@ -401,7 +488,7 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDial
                                 const depotCodes = depotIds.map((id: number) => depotMap.get(id) || `-`);
 
                                 return (
-                                  <tr key={idx} className="border-b border-border/50">
+                                  <tr key={item.cluster_id} className="border-b border-border/50">
                                     <td className="py-1 pr-2 font-medium">{clusterName.length > 16 ? clusterName.substring(0, 14) + "..." : clusterName}</td>
                                     <td className="py-1 pr-2 font-mono text-muted-foreground max-w-[160px] whitespace-normal break-words leading-snug">
                                       {depotCodes.length > 0 ? depotCodes.join(",") : "-"}
@@ -423,68 +510,7 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDial
           </TabsContent>
 
           <TabsContent value="audit" className="mt-4">
-            {auditLoading ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-              </div>
-            ) : auditLogs.length === 0 ? (
-              <p className="text-center text-muted-foreground py-8">No audit logs available</p>
-            ) : (
-              <div className="space-y-4">
-                {auditLogs.map((log) => (
-                  <div key={log.audit_id} className="border-b pb-4 last:border-b-0">
-                    <div className="flex gap-4">
-                      <div className="h-10 w-10 flex-shrink-0 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-semibold">
-                        {log.owner.split("@")[0].split(".").map((p) => p[0]?.toUpperCase()).join("").slice(0, 2)}
-                      </div>
-
-                      <div className="flex-1">
-                        <div className="flex items-baseline gap-2 mb-2">
-                          <p className="font-semibold text-sm">
-                            {log.owner.split("@")[0]}
-                          </p>
-                          <p className="text-sm text-gray-700 dark:text-gray-300">
-                            {getActionDescription(log.type, log.action)}
-                          </p>
-                        </div>
-
-                        <p className="text-xs text-muted-foreground mb-3">
-                          {getRelativeTime(log.updated_at)}
-                        </p>
-
-                        {(log.old_value || log.new_value) && (
-                          <>
-                            {log.type.includes("added") ? (
-                              <div className="bg-green-50 dark:bg-green-950/20 p-3 rounded text-sm border border-green-200 dark:border-green-900/30">
-                                <span className="text-green-700 dark:text-green-400 font-mono text-xs overflow-x-auto block">
-                                  {log.new_value || "—"}
-                                </span>
-                              </div>
-                            ) : log.type.includes("removed") ? (
-                              <div className="bg-red-50 dark:bg-red-950/20 p-3 rounded text-sm border border-red-200 dark:border-red-900/30">
-                                <span className="text-red-700 dark:text-red-400 font-mono text-xs overflow-x-auto block">
-                                  {log.old_value || "—"}
-                                </span>
-                              </div>
-                            ) : (
-                              <div className="flex items-center gap-3 bg-gray-50 dark:bg-gray-900/30 p-3 rounded text-sm">
-                                <span className="text-gray-600 dark:text-gray-400 flex-1 font-mono text-xs overflow-x-auto">
-                                  {log.old_value || "—"}
-                                </span>
-                                <span className="text-gray-400 flex-shrink-0">→</span>
-                                <span className="text-gray-600 dark:text-gray-400 flex-1 font-mono text-xs overflow-x-auto">
-                                  {log.new_value || "—"}
-                                </span>
-                              </div>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+            {renderAuditContent()}
           </TabsContent>
         </Tabs>
       </DialogContent>
@@ -492,7 +518,7 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDial
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, children }: Readonly<{ title: string; children: React.ReactNode }>) {
   return (
     <div>
       <h3 className="text-sm font-semibold text-[#0d8ecf] dark:text-[#4db8e8] mb-3">{title}</h3>
@@ -501,32 +527,15 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function DetailGrid({ children }: { children: React.ReactNode }) {
+function DetailGrid({ children }: Readonly<{ children: React.ReactNode }>) {
   return <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-3">{children}</div>;
 }
 
-function DetailItem({ label, value, testId }: { label: string; value: string | null | undefined; testId: string }) {
+function DetailItem({ label, value, testId }: Readonly<{ label: string; value: string | null | undefined; testId: string }>) {
   return (
     <div>
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="text-sm font-medium mt-0.5" data-testid={testId}>{value || "-"}</p>
-    </div>
-  );
-}
-
-function DetailArrayItem({ label, values, testId }: { label: string; values: string[] | null; testId: string }) {
-  return (
-    <div>
-      <p className="text-xs text-muted-foreground mb-1.5">{label}</p>
-      <div className="flex flex-wrap gap-1.5" data-testid={testId}>
-        {values && values.length > 0 ? (
-          values.map(v => (
-            <Badge key={v} variant="secondary" className="text-xs">{v}</Badge>
-          ))
-        ) : (
-          <span className="text-sm text-muted-foreground">-</span>
-        )}
-      </div>
     </div>
   );
 }
