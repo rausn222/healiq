@@ -71,7 +71,7 @@ extends:
     acrRepository: 'network-visibility-fe' #ask
 
     # SonarQube Variables
-    runSonarQube: 'false'
+    runSonarQube: 'true'
     sonarQubeServiceConnection: 'SonarQube Service Connection'
     sonarQubeProjectKey: 'SelfHealingO2C-FE'
     sonarQubeUrl: 'https://sonar-qa.unilever.com'
