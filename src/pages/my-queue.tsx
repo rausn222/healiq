@@ -1,12 +1,297 @@
+import { useEffect, useMemo, useState } from "react";
+import { useLocation } from "wouter";
+import { useNetworkEntries } from "@/controllers/useNetworkEntries";
+import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
 import { UnileverHeader } from "@/components/unilever-header";
+import { NetworkTable } from "@/components/network-table";
+import { EntryDetailDialog } from "@/components/entry-detail-dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Filter, Search, X, LayoutList, LoaderCircle } from "lucide-react";
+import { STATUS_FLOW, type NetworkEntry } from "@shared/schema";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 
-export default function MyQueuePage() {
+export default function MyQueue() {
+  const [, navigate] = useLocation();
+  const {
+    entries,
+    page,
+    setPage,
+    loadingData,
+    searchQuery,
+    setSearchQuery,
+    statusFilter,
+    setStatusFilter,
+    monthFilter,
+    setMonthFilter,
+    yearFilter,
+    setYearFilter,
+    showFilters,
+    setShowFilters,
+    setCbuId,
+    cbuIdData,
+    dashboardMeta,
+    userData,
+    bgData,
+    setBgFilter,
+    setAssigneeFilter,
+  } = useNetworkEntries();
+
+  const startYear = 2025;
+  const currentYear = new Date().getFullYear();
+  const { userDataFinal: userManagementUsers = [] } = useUserManagementEntries();
+
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [viewEntry, setViewEntry] = useState<NetworkEntry | null>(null);
+
+  // Get current user information.
+  const currentUserFromAuth = userData?.data;
+  const currentUserFromList = userManagementUsers.find((u: any) =>
+    u.full_name === currentUserFromAuth?.full_name ||
+    u.email === currentUserFromAuth?.email
+  );
+  const currentUserBG = currentUserFromList?.bg || currentUserFromAuth?.bg;
+  const currentUserName = currentUserFromAuth?.full_name || currentUserFromAuth?.azure_oid;
+
+  const bgFilterValue = useMemo(() => {
+    if (!currentUserBG || !bgData?.data) return currentUserBG;
+    const bgItem = bgData.data.find((bg: any) => bg.name === currentUserBG || bg.short_description === currentUserBG);
+    return bgItem?.short_description || currentUserBG;
+  }, [currentUserBG, bgData?.data]);
+
+  // Auto-set filters on component mount or when user data changes
+  useEffect(() => {
+    if (currentUserName && bgFilterValue) {
+      setAssigneeFilter(currentUserName);
+      setBgFilter(bgFilterValue);
+      setShowFilters(true);
+    }
+  }, [currentUserName, bgFilterValue, setAssigneeFilter, setBgFilter, setShowFilters]);
+
+  const handleEdit = (entry: NetworkEntry) => {
+    navigate(`/edit/${entry.id}`);
+  };
+
+  const handleView = (entry: NetworkEntry) => {
+    setCbuId(entry.id);
+    setViewEntry(entry);
+  };
+
+  useEffect(() => {
+    if (!cbuIdData?.data) return;
+
+    setViewEntry(prev => {
+      if (!prev) return prev;
+
+      return {
+        ...prev,
+        cbuCode: cbuIdData.data.cbu_code,
+        annexureNumber: cbuIdData.data.annexure_number,
+        networkChangeDate: cbuIdData.data.updated_at,
+        startDate: cbuIdData.data.created_at,
+        endDate: cbuIdData.data.deleted_at,
+        copyCbu: cbuIdData.data.copy_from_resource_code,
+        basepack: cbuIdData.data.basepack,
+        basepackDescription: cbuIdData.data.basepack_description,
+        profitCentre: cbuIdData.data.profit_centre,
+        salesCategory: cbuIdData.data.sales_category,
+        smallC: cbuIdData.data.small_c,
+        format: cbuIdData.data.format,
+        predecessorCode: cbuIdData.data.predecessor_code,
+        successorCode: cbuIdData.data.successor_code,
+        headerCode: cbuIdData.data.header_code,
+        csdIndexNo: cbuIdData.data.csd_index_no,
+        pcAtChannelState: cbuIdData.data.pc_At_Channel,
+        ftrImagesLink: cbuIdData.data.ftr_Image,
+        caseConfig: cbuIdData.data.case_config,
+        ean: cbuIdData.data.ean,
+        itf: cbuIdData.data.itf,
+        netWeight: cbuIdData.data.net_weight_g,
+        grossWeight: cbuIdData.data.gross_weight_g,
+        length: cbuIdData.data.length_mm,
+        width: cbuIdData.data.width_mm,
+        height: cbuIdData.data.height_mm,
+        geography: cbuIdData.data.geography,
+        depot: cbuIdData.data.depot,
+        channel: cbuIdData.data.channel,
+        networkStatus: cbuIdData.data.status,
+      };
+    });
+
+    setDetailOpen(true);
+  }, [cbuIdData]);
+
+  if (loadingData) {
+    return (
+      <div className="min-h-screen bg-background">
+        <UnileverHeader />
+        <main className="max-w-[1200px] mx-auto px-6 py-8">
+          <div className="flex items-center justify-center h-screen">
+            <LoaderCircle className="animate-spin w-10 h-10 text-blue-500" />
+          </div>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <UnileverHeader />
-      <main className="flex items-center justify-center h-[calc(100vh-120px)]">
-        <h1 className="text-2xl font-semibold text-muted-foreground">Coming Soon</h1>
+
+      <main className="max-w-[1400px] mx-auto px-6 py-6 space-y-6">
+        <div className="flex items-center justify-between gap-4 flex-wrap" data-testid="page-header">
+          <div className="flex items-center gap-3">
+            <div className="bg-gradient-to-br from-[#1f36c7] to-[#00b0d7] p-2.5 rounded-md">
+              <LayoutList className="h-5 w-5 text-white" />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold" data-testid="text-page-title">My Queue</h2>
+              <p className="text-sm text-muted-foreground mt-0.5">
+                Showing entries assigned to you in your business group
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <Tabs value="entries">
+          <TabsContent value="entries" className="mt-0 space-y-6">
+            <Card>
+              <CardContent className="p-5">
+                <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
+                  <div className="flex items-center gap-2 flex-1 min-w-[200px] max-w-md">
+                    <div className="relative flex-1">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        placeholder="Search by CBU code, description, or brand..."
+                        value={searchQuery}
+                        onChange={e => {
+                          setSearchQuery(e.target.value);
+                          setPage(0);
+                        }}
+                        className="pl-9"
+                        data-testid="input-table-search"
+                      />
+                      {searchQuery && (
+                        <button
+                          className="absolute right-3 top-1/2 -translate-y-1/2"
+                          onClick={() => {
+                            setSearchQuery("");
+                            setPage(0);
+                          }}
+                          data-testid="button-clear-search"
+                        >
+                          <X className="h-3.5 w-3.5 text-muted-foreground" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <Button
+                    variant={showFilters ? "outline" : "secondary"}
+                    size="sm"
+                    onClick={() => setShowFilters(!showFilters)}
+                    data-testid="button-toggle-filters"
+                  >
+                    <Filter className="h-4 w-4 mr-1.5" />
+                    Filters
+                  </Button>
+                </div>
+
+                {!showFilters && (
+                  <div className="flex items-center gap-3 mb-4 pb-4 border-b border-border flex-wrap" data-testid="filters-panel">
+                    <div className="flex gap-4 flex-wrap">
+                      <div className="space-y-1">
+                        <label htmlFor="statusselect" className="text-xs text-muted-foreground">Status</label>
+                        <Select value={statusFilter} onValueChange={setStatusFilter}>
+                          <SelectTrigger className="w-[160px]" data-testid="select-status-filter">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">All Statuses</SelectItem>
+                            {STATUS_FLOW.map(s => (
+                              <SelectItem key={s} value={s}>{s}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1">
+                        <label htmlFor="monthselect" className="text-xs text-muted-foreground">Month</label>
+                        <Select value={monthFilter} onValueChange={setMonthFilter}>
+                          <SelectTrigger className="w-[160px]" data-testid="select-month-filter">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">All Months</SelectItem>
+                            {Array.from({ length: 12 }, (_, i) => i + 1).map(month => (
+                              <SelectItem key={month} value={month.toString()}>{new Date(0, month - 1).toLocaleString('default', { month: 'long' })}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1">
+                        <label htmlFor="yearselect" className="text-xs text-muted-foreground">Year</label>
+                        <Select value={yearFilter} onValueChange={setYearFilter}>
+                          <SelectTrigger className="w-[160px]" data-testid="select-year-filter">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">All Years</SelectItem>
+                            {Array.from({ length: currentYear - startYear + 1 }, (_, i) => startYear + i).map(year => (
+                              <SelectItem key={year} value={year.toString()}>{year}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    {statusFilter !== "all" || monthFilter !== "all" || yearFilter !== "all" ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="mt-5"
+                        onClick={() => {
+                          setPage(0);
+                          setStatusFilter("all");
+                          setMonthFilter("all");
+                          setYearFilter("all");
+                        }}
+                        data-testid="button-clear-filters"
+                      >
+                        Clear filters
+                      </Button>
+                    ) : null}
+                  </div>
+                )}
+
+                {loadingData ? (
+                  <div className="space-y-2">
+                    {[1, 2, 3, 4, 5].map(i => (
+                      <Skeleton key={i} className="h-12 w-full" />
+                    ))}
+                  </div>
+                ) : (
+                  <NetworkTable
+                    page={page}
+                    setPage={setPage}
+                    paged={entries}
+                    onView={handleView}
+                    onEdit={handleEdit}
+                    dashboardMeta={dashboardMeta}
+                    userData={userData}
+                  />
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </main>
+
+      <EntryDetailDialog
+        entry={viewEntry}
+        open={detailOpen}
+        onOpenChange={setDetailOpen}
+      />
     </div>
   );
 }
