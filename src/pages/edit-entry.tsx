@@ -8,38 +8,19 @@ import { useUserManagementEntries } from "@/controllers/useUserManagementEntries
 import { addDays, formatDateDisplay } from "@/lib/date-utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Boxes, LoaderCircle, Tag } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { ArrowLeft, Loader2, Save, Package, MapPin, Ruler, Info, Lock, Check, Globe, Building2, Radio, AlertTriangle, IndianRupee } from "lucide-react";
+import { ArrowLeft, Loader2, Save, Package, MapPin, Ruler, Info, Lock, Check, Globe, Building2, Radio, AlertTriangle, IndianRupee, Boxes, LoaderCircle, Tag } from "lucide-react";
 import GeographyDepot from "@/components/ui/geography_depot";
 import PricingData from "@/components/ui/pricing_tab";
 import { useEffect, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import SourcingMatrix from "@/components/ui/sourcing_matrix";
-
-function getStatusVariant(status: string | null): "default" | "secondary" | "destructive" | "outline" {
-  switch (status) {
-    case "Active": return "default";
-    case "Draft": return "secondary";
-    case "Production Started": return "outline";
-    case "Pricing Updated": return "outline";
-    case "FTR Approved": return "default";
-    case "Stock Movement Initiated": return "default";
-    case "Network transition complete": return "default";
-    default: return "secondary";
-  }
-}
-
-function getDepotCodeFromKey(key: string): string {
-  const DEPOT_KEY_SEPARATOR = "::";
-  const parts = key.split(DEPOT_KEY_SEPARATOR);
-  return parts.length > 1 ? parts.slice(1).join(DEPOT_KEY_SEPARATOR) : key;
-}
+import { FormField, getAvailableDepots, getStatusVariant, ReadOnlyField, sortChannels } from "@/helpers/edit-entry/edit-entry-helper";
+import { ConfirmDialog } from "@/components/edit-entry/confirmDialog";
 
 export default function EditEntry() {
   const {
@@ -67,46 +48,6 @@ export default function EditEntry() {
   const MT_SUB_CHANNELS: ChannelDef[] = apiMtSubChannels.length > 0 ? apiMtSubChannels : STATIC_MT_SUB_CHANNELS;
   const LEAF_CHANNELS: ChannelDef[] = apiLeafChannels.length > 0 ? apiLeafChannels : [...TOP_CHANNELS, ...MT_SUB_CHANNELS];
 
-  // Helper to get available depots using the current map
-  const getAvailableDepots = (
-    selectedGeographies: string[],
-    clusters: any[]
-  ): string[] => {
-    if (!selectedGeographies.length || !clusters?.length) return [];
-
-    const depotSet = new Set<string>();
-
-    clusters.forEach(cluster => {
-      if (selectedGeographies.includes(cluster.cluster_name)) {
-        cluster.depots?.forEach((depot: any) => {
-          depotSet.add(depot.depot_code);
-        });
-      }
-    });
-
-    return Array.from(depotSet).sort();
-  };
-
-  const sortChannels = (channels: string[]): string[] => {
-    const topChannelCodes = TOP_CHANNELS.map(c => c.code);
-    const mtSubChannelCodes = MT_SUB_CHANNELS.map(c => c.code);
-
-    const nonMtChannels = channels.filter(c => !mtSubChannelCodes.includes(c));
-    const mtChannels = channels.filter(c => mtSubChannelCodes.includes(c));
-
-    // Sort non-MT channels according to TOP_CHANNELS order
-    const sortedNonMt = nonMtChannels.sort(
-      (a, b) => topChannelCodes.indexOf(a) - topChannelCodes.indexOf(b)
-    );
-
-    // Sort MT channels according to MT_SUB_CHANNELS order
-    const sortedMt = mtChannels.sort(
-      (a, b) => mtSubChannelCodes.indexOf(a) - mtSubChannelCodes.indexOf(b)
-    );
-
-    return [...sortedNonMt, ...sortedMt];
-  };
-
   const {
     entry, form, isLoading, activeTab, setActiveTab,
     showConfirmDialog, setShowConfirmDialog,
@@ -118,7 +59,6 @@ export default function EditEntry() {
     allClustersSelected, allDepotsSelected,
     selectedLeafCount,
     computedYear,
-    distributionData
   } = useNetworkEntryForm({
     geographyDepotMap: GEOGRAPHY_DEPOT_MAP,
     topChannels: TOP_CHANNELS,
@@ -341,12 +281,16 @@ export default function EditEntry() {
       const next = prev.includes(geoName) ? prev.filter(g => g !== geoName) : [...prev, geoName];
       // remove depots belonging to this geo if geo was deselected
       if (prev.includes(geoName)) {
-        const geoDepots = GEOGRAPHY_DEPOT_MAP[geoName] || [];
-        setCentralizedDepots(d => d.filter(dep => !geoDepots.includes(dep)));
+        removeCentralizedDepotsForGeo(geoName);
       }
       return next;
     });
   };
+
+  const removeCentralizedDepotsForGeo = (geoName: string) => {
+  const geoDepots = GEOGRAPHY_DEPOT_MAP[geoName] || [];
+        setCentralizedDepots(d => d.filter(dep => !geoDepots.includes(dep)));
+};
 
   const toggleCentralizedDepot = (depot: string) => {
     setIsUserInitiatedChange(true);
@@ -527,7 +471,7 @@ export default function EditEntry() {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <ReadOnlyField label="CBU Created Date" value={formatDateDisplay(form.cbuCreatedDate)} testId="input-cbu-created-date" />
-                    <ReadOnlyField label="Year (auto-calculated)" value={computedYear != null ? String(computedYear) : null} testId="input-year" />
+                    <ReadOnlyField label="Year (auto-calculated)" value={computedYear == null ? null : String(computedYear)} testId="input-year" />
                     <ReadOnlyField label="Network Status (calculated)" value={form.networkStatus} testId="input-network-status" />
                     <FormField label="Assigned Person">
                       <PeoplePicker
@@ -631,11 +575,11 @@ export default function EditEntry() {
                     <ReadOnlyField label="Case Config" value={form.caseConfig} testId="input-case-config" />
                     <ReadOnlyField label="EAN" value={form.ean} testId="input-ean" />
                     <ReadOnlyField label="ITF" value={form.itf} testId="input-itf" />
-                    <ReadOnlyField label="Net Weight (g)" value={form.netWeight != null ? String(form.netWeight) : null} testId="input-net-weight" />
-                    <ReadOnlyField label="Gross Weight (g)" value={form.grossWeight != null ? String(form.grossWeight) : null} testId="input-gross-weight" />
-                    <ReadOnlyField label="Length (mm)" value={form.length != null ? String(form.length) : null} testId="input-length" />
-                    <ReadOnlyField label="Width (mm)" value={form.width != null ? String(form.width) : null} testId="input-width" />
-                    <ReadOnlyField label="Height (mm)" value={form.height != null ? String(form.height) : null} testId="input-height" />
+                    <ReadOnlyField label="Net Weight (g)" value={form.netWeight == null ? null : String(form.netWeight)} testId="input-net-weight" />
+                    <ReadOnlyField label="Gross Weight (g)" value={form.grossWeight == null ? null : String(form.grossWeight)} testId="input-gross-weight" />
+                    <ReadOnlyField label="Length (mm)" value={form.length == null ? null : String(form.length)} testId="input-length" />
+                    <ReadOnlyField label="Width (mm)" value={form.width == null ? null : String(form.width)} testId="input-width" />
+                    <ReadOnlyField label="Height (mm)" value={form.height == null ? null : String(form.height)} testId="input-height" />
                   </div>
                 </CardContent>
               </Card>
@@ -1023,182 +967,20 @@ export default function EditEntry() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
-
-        <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
-          <DialogContent className="max-w-xl max-h-[80vh] overflow-y-auto" data-testid="dialog-confirm-submit">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <AlertTriangle className="h-5 w-5 text-amber-500" />
-                Confirm Activation
-              </DialogTitle>
-              <DialogDescription>
-                Review the summary below before moving this entry from Draft to Active.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 py-2">
-              <div className="grid grid-cols-2 gap-3 text-sm">
-                <div>
-                  <p className="text-muted-foreground text-xs mb-0.5">Network Change Date</p>
-                  <p className="font-medium" data-testid="summary-change-date">{formatDateDisplay(form?.networkChangeDate)}</p>
-                </div>
-                <div>
-                  <p className="text-muted-foreground text-xs mb-0.5">Start Date</p>
-                  <p className="font-medium" data-testid="summary-start-date">{formatDateDisplay(form?.startDate)}</p>
-                </div>
-                <div>
-                  <p className="text-muted-foreground text-xs mb-0.5">End Date</p>
-                  <p className="font-medium" data-testid="summary-end-date">{formatDateDisplay(form?.endDate)}</p>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3 text-sm border-t pt-3">
-                <div>
-                  <p className="text-muted-foreground text-xs mb-0.5">Predecessor CBU</p>
-                  <p className="font-mono text-xs" data-testid="summary-predecessor">{form?.predecessorCode || "-"}</p>
-                </div>
-                <div>
-                  <p className="text-muted-foreground text-xs mb-0.5">Successor CBU</p>
-                  <p className="font-mono text-xs" data-testid="summary-successor">{form?.successorCode || "-"}</p>
-                </div>
-              </div>
-              <div className="border-t pt-3">
-                <p className="text-muted-foreground text-xs mb-2">Distribution Matrix Preview</p>
-                {(() => {
-                  const geo = (form?.geography as string[]) || [];
-                  const dep = selectedDepots;
-                  const mapping = (form?.channelMapping as Record<string, string[]>) || {};
-                  const allCh = sortChannels(Array.from(new Set(geo.flatMap(g => (mapping[g] || []).filter(c => c !== "MT")))));
-                  const mtSubCodes = MT_SUB_CHANNELS.map(c => c.code);
-                  return geo.length > 0 && dep.length > 0 && allCh.length > 0 ? (
-                    <div className="overflow-x-auto max-h-40">
-                      <table className="w-full text-xs">
-                        <thead>
-                          <tr className="border-b">
-                            <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Cluster</th>
-                            <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Depot</th>
-                            {allCh.map(c => (
-                              <th key={c} className="text-center py-1 px-1 text-muted-foreground font-medium">
-                                {mtSubCodes.includes(c) ? (
-                                  <div className="flex flex-col items-center">
-                                    <div className="bg-[#00b0d7] text-white text-[10px] px-1.5 py-0.5 rounded mb-0.5 font-medium">MT</div>
-                                    <div className="text-xs">{c}</div>
-                                  </div>
-                                ) : c}</th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {geo.map((g, i) => {
-                            const geoCh = (mapping[g] || []).filter(c => c !== "MT");
-                            const geoDepotsMaster = apiClusters.filter((d: any) => d.cluster_name === g);
-                            const geoDepots = geoDepotsMaster[0].depots
-                              .filter((depot: any) => dep.includes(depot.depot_code))
-                              .map((depot: any) => depot.depot_code);
-                            return (
-                              <tr key={g} className="border-b border-border/50">
-                                <td className="py-1 pr-2 font-medium">{g.length > 16 ? g.substring(0, 14) + "..." : g}</td>
-                                <td className="py-1 pr-2 font-mono text-muted-foreground max-w-[160px]
-                                whitespace-normal break-words leading-snug">
-                                  {geoDepots.map((gd: any) => gd).join(",")}
-                                </td>
-                                {allCh.map(c => (
-                                  <td key={c} className="text-center py-1 px-1">
-                                    {geoCh.includes(c) ? (
-                                      <Check className="h-3 w-3 text-primary mx-auto" />
-                                    ) : (
-                                      <span className="text-muted-foreground">-</span>
-                                    )}
-                                  </td>
-                                ))}
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  ) : (
-                    <p className="text-xs text-muted-foreground">No distribution data selected.</p>
-                  );
-                })()}
-              </div>
-              <div className="border-t pt-3">
-                <div className="flex items-center justify-between mb-2">
-                  <p className="text-muted-foreground text-xs">Sourcing Matrix Preview</p>
-                  <span className="text-xs font-medium px-2 py-1 rounded-full bg-[#00b0d7]/10 text-[#00b0d7]">
-                    {sourcingMode === "centralized" ? "Centralized" : "Decentralized"}
-                  </span>
-                </div>
-                {(() => {
-                  const geo = sourcingMode === "centralized" ? centralizedGeo : (form?.geography as string[]) || [];
-                  const depots = sourcingMode === "centralized" ? centralizedDepots : selectedDepots;
-
-                  return geo.length > 0 && depots.length > 0 ? (
-                    <div className="overflow-x-auto max-h-40">
-                      <table className="w-full text-xs">
-                        <thead>
-                          <tr className="border-b">
-                            <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Cluster</th>
-                            <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Depots</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {geo.map((g, i) => {
-                            const geoDepotsMaster = apiClusters.filter((d: any) => d.cluster_name === g);
-                            if (geoDepotsMaster.length === 0) return null;
-                            const geoDepots = geoDepotsMaster[0].depots
-                              .filter((depot: any) => depots.includes(depot.depot_code))
-                              .map((depot: any) => depot.depot_code);
-                            return geoDepots.length > 0 ? (
-                              <tr key={g} className="border-b border-border/50">
-                                <td className="py-1 pr-2 font-medium">{g.length > 16 ? g.substring(0, 14) + "..." : g}</td>
-                                <td className="py-1 pr-2 font-mono text-muted-foreground">
-                                  {geoDepots.join(", ")}
-                                </td>
-                              </tr>
-                            ) : null;
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  ) : (
-                    <p className="text-xs text-muted-foreground">No sourcing data selected.</p>
-                  );
-                })()}
-              </div>
-            </div>
-            <DialogFooter className="gap-2">
-              <Button variant="outline" onClick={() => setShowConfirmDialog(false)} data-testid="button-cancel-confirm">
-                Cancel
-              </Button>
-              <Button onClick={() => handleConfirmActivate()} disabled={isPending} data-testid="button-confirm-activate">
-                {isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Check className="h-4 w-4 mr-2" />}
-                Confirm & Activate
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <ConfirmDialog
+          showConfirmDialog={showConfirmDialog}
+          setShowConfirmDialog={setShowConfirmDialog}
+          form={form}
+          selectedDepots={selectedDepots}
+          sortChannels={sortChannels}
+          apiClusters={apiClusters}
+          isPending={isPending}
+          sourcingMode={sourcingMode}
+          handleConfirmActivate={handleConfirmActivate}
+          centralizedGeo={centralizedGeo}
+          centralizedDepots={centralizedDepots}
+        />
       </main>
-    </div>
-  );
-}
-
-function FormField({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <div className="space-y-1.5">
-      <Label className="text-sm font-medium">{label}</Label>
-      {children}
-      {hint && <p className="text-[10px] text-muted-foreground">{hint}</p>}
-    </div>
-  );
-}
-
-function ReadOnlyField({ label, value, testId }: { label: string; value: string | null | undefined; testId: string }) {
-  return (
-    <div className="space-y-1.5">
-      <Label className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
-        <Lock className="h-3 w-3" />
-        {label}
-      </Label>
-      <Input value={value || "-"} disabled className="bg-muted/40 cursor-not-allowed" data-testid={testId} />
     </div>
   );
 }
