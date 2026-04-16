@@ -27,9 +27,12 @@ export type PortalUser = {
   name: string;
   email: string;
   role: Role;
+  roles?: Array<{ role_name: string }>;
   department: string | "";
-  bg_lead: boolean;
+  departments?: Array<string>;
+  bg_lead: boolean | string;
   admin?: boolean;
   isActive: boolean;
   createdAt: string;
+  business_groups?: Array<{ bg: string; bg_lead: boolean }>;
 };

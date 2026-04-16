@@ -58,7 +58,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
-import { BUSINESS_GROUPS, BusinessGroup, PortalUser, Role, ROLES } from "@/lib/users-data";
+import { BusinessGroup, PortalUser } from "@/lib/users-data";
 import { NetworkEntry } from "@shared/schema";
 import { ReassignmentDialog, ReassignTrigger } from "@/components/reassignment-dialog";
 
@@ -224,11 +224,11 @@ function RoleBadge({ role }: { role: Role }) {
   );
 }
 
-function BgLeadBadge() {
+function BgLeadBadge({ bgList }: { bgList?: string }) {
   return (
     <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
       <Crown className="h-3 w-3" />
-      BG Lead
+      {bgList ? `BG Lead: ${bgList}` : "BG Lead"}
     </span>
   );
 }
@@ -454,7 +454,7 @@ function UserDialog({
                   <SelectValue placeholder="Select a role" />
                 </SelectTrigger>
                 <SelectContent>
-                  {ROLES.filter((r) => ["Network Planner", "Viewer", "Admin"].includes(r)).map((r) => (
+                  {ROLES.filter((r) => ["Network Planner", "Viewer"].includes(r)).map((r) => (
                     <SelectItem key={r} value={r} data-testid={`option-role-${r}`}>{r}</SelectItem>
                   ))}
                 </SelectContent>
@@ -465,36 +465,38 @@ function UserDialog({
             </div>
 
             {/* Business Group - Multi-select */}
-            <div className="space-y-1.5">
-              <Label>Business Groups</Label>
-              <div className="border rounded-lg p-3 space-y-2 bg-slate-50">
-                {bgDatas.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">No business groups available</p>
-                ) : (
-                  bgDatas.map((bg: string) => (
-                    <div key={bg} className="flex items-center gap-2">
-                      <Checkbox
-                        id={`bg-${bg}`}
-                        data-testid={`checkbox-bg-${bg}`}
-                        checked={form.departments.includes(bg)}
-                        onCheckedChange={(checked) => {
-                          setForm((p) => ({
-                            ...p,
-                            departments: checked
-                              ? [...p.departments, bg]
-                              : p.departments.filter((d) => d !== bg),
-                            bg_lead_for: p.bg_lead_for.filter((b) => checked || b !== bg),
-                          }));
-                        }}
-                      />
-                      <Label htmlFor={`bg-${bg}`} className="cursor-pointer font-normal">
-                        {bg}
-                      </Label>
-                    </div>
-                  ))
-                )}
+            {form.role !== "Viewer" && (
+              <div className="space-y-1.5">
+                <Label>Business Groups</Label>
+                <div className="border rounded-lg p-3 space-y-2 bg-slate-50">
+                  {bgDatas.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">No business groups available</p>
+                  ) : (
+                    bgDatas.map((bg: string) => (
+                      <div key={bg} className="flex items-center gap-2">
+                        <Checkbox
+                          id={`bg-${bg}`}
+                          data-testid={`checkbox-bg-${bg}`}
+                          checked={form.departments.includes(bg)}
+                          onCheckedChange={(checked) => {
+                            setForm((p) => ({
+                              ...p,
+                              departments: checked
+                                ? [...p.departments, bg]
+                                : p.departments.filter((d) => d !== bg),
+                              bg_lead_for: p.bg_lead_for.filter((b) => checked || b !== bg),
+                            }));
+                          }}
+                        />
+                        <Label htmlFor={`bg-${bg}`} className="cursor-pointer font-normal">
+                          {bg}
+                        </Label>
+                      </div>
+                    ))
+                  )}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Admin checkbox */}
             <div className="flex items-start gap-3 rounded-lg border bg-blue-50/50 border-blue-100 px-3 py-3">
@@ -519,7 +521,7 @@ function UserDialog({
             </div>
 
             {/* BG Lead checkboxes — shown for each selected BG */}
-            {form.departments.length > 0 && (
+            {form.role !== "Viewer" && form.departments.length > 0 && (
               <div className="space-y-1.5">
                 <Label>BG Lead For</Label>
                 <div className="border rounded-lg p-3 space-y-2 bg-amber-50/50 border-amber-100">
@@ -713,7 +715,6 @@ export function UserManagementContent() {
     updateUserMutation,
   } = useUserManagementEntries();
 
-  console.log("User Management - final users:", userDataFinal);
 
   const { bgData } = useNetworkEntries();
   const bgDatas = bgData?.data?.map((s: any) => s.short_description);
@@ -724,10 +725,13 @@ export function UserManagementContent() {
       name: u.full_name || u.azure_oid || "Unknown User",
       email: u.email ?? "—",
       role: u.effective_role || u.roles?.[0]?.role_name || "Viewer",
-      department: u.bg ?? "—",
+      roles: u.roles,
+      department: (u.business_groups?.map((bg: any) => bg.bg).sort().join(", ")) || (u.bg ?? "—"),
+      departments: (u.business_groups?.map((bg: any) => bg.bg) || []).sort(),
       isActive: Boolean(u.is_active),
       createdAt: u.created_at,
-      bg_lead: u.bg_lead,
+      bg_lead: (u.business_groups?.filter((bg: any) => bg.bg_lead).map((bg: any) => bg.bg).sort().join(", ")) || u.bg_lead || "—",
+      business_groups: u.business_groups || [],
     }));
   }, [userDataFinal]);
 
@@ -834,8 +838,26 @@ export function UserManagementContent() {
   const handleEditApply = (form: UserFormState, onComplete: () => void) => {
     if (!editTarget) return;
     const id = editTarget.id;
+
+    // Build roles array
+    const roles = [form.role];
+    if (form.admin) {
+      roles.push("Admin");
+    }
+
+    // Build business_groups array
+    const businessGroups = form.departments.map((bg) => ({
+      bg,
+      bg_lead: form.bg_lead_for.includes(bg),
+    }));
+
     updateUserMutation.mutate(
-      { id, name: form.name, email: form.email, role: form.role as Role, departments: form.departments, bg_lead_for: form.bg_lead_for, admin: form.admin },
+      {
+        id,
+        full_name: form.name,
+        role: roles,
+        business_groups: businessGroups,
+      },
       {
         onSuccess: () => {
           const bgText = form.bg_lead_for.length > 0 ? ` and BG Lead for ${form.bg_lead_for.join(", ")}` : "";
@@ -919,19 +941,34 @@ export function UserManagementContent() {
   };
   /* Find existing BG lead for a given BG (excluding the user being edited) */
   const getExistingBgLead = (bg: BusinessGroup): PortalUser | undefined =>
-    finalUsers.find((u) => u.department === bg && u.bg_lead && u.id !== editTarget?.id);
+    finalUsers.find((u) => {
+      if (typeof u.bg_lead === "string") {
+        return u.bg_lead !== "—" && u.bg_lead.includes(bg as string) && u.id !== editTarget?.id;
+      }
+      return u.bg_lead && u.id !== editTarget?.id;
+    });
 
   const handleAdd = (form: UserFormState, onComplete: () => void) => {
+    // Build roles array
+    const roles = [form.role];
+    if (form.admin) {
+      roles.push("Admin");
+    }
+
+    // Build business_groups array
+    const businessGroups = form.departments.map((bg) => ({
+      bg,
+      bg_lead: form.bg_lead_for.includes(bg),
+    }));
+
     addUserMutation.mutate(
       {
         data: {
-          name: form.name.trim(),
+          azure_oid: "",
           email: form.email.trim(),
-          role: form.role as Role,
-          departments: form.departments,
-          bg_lead_for: form.bg_lead_for,
-          admin: form.admin,
-          isActive: true,
+          full_name: form.name.trim(),
+          role: roles,
+          business_groups: businessGroups,
         }
       },
       {
@@ -964,13 +1001,14 @@ export function UserManagementContent() {
 
     const wasNP = editTarget.role === "Network Planner";
     const roleChanged = wasNP && form.role !== "Network Planner";
+    const changingToViewer = wasNP && form.role === "Viewer";
     const oldDepts = editTarget.department ? [editTarget.department] : [];
     const bgRemoved = oldDepts.some((dept) => !form.departments.includes(dept));
 
     if (wasNP && (roleChanged || bgRemoved)) {
       /* Check for incomplete entries in the OLD departments under the user's current name */
       const affected = getAffectedEntries(editTarget.name);
-      if (affected.length > 0) {
+      if (affected.length > 0 || changingToViewer) {
         const trigger: ReassignTrigger = roleChanged ? "role-change" : "bg-change";
         /* Offer planners from the OLD departments (entries belong there) */
         const planners = getAvailablePlanners(editTarget.department, editTarget.name);
@@ -1020,7 +1058,7 @@ export function UserManagementContent() {
         <StatCard label="Total Users" value={stats.total} color="from-[#1f36c7] to-[#0d8ecf]" testId="stat-total-users" />
         <StatCard label="Active" value={stats.active} color="from-emerald-500 to-emerald-600" testId="stat-active-users" />
         <StatCard label="Inactive" value={stats.inactive} color="from-slate-400 to-slate-500" testId="stat-inactive-users" />
-        <StatCard label="Roles" value={ROLES.length} color="from-purple-500 to-purple-600" testId="stat-roles-count" />
+        <StatCard label="Roles" value={new Set(finalUsers.map(u => u.role)).size} color="from-purple-500 to-purple-600" testId="stat-roles-count" />
       </div>
 
       {/* Sub-tab strip */}
@@ -1151,11 +1189,19 @@ export function UserManagementContent() {
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell><RoleBadge role={user.role} /></TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap gap-1">
+                          {user.roles && user.roles.length > 0
+                            ? user.roles.map((r: any) => (
+                              <RoleBadge key={r.role_name} role={r.role_name as Role} />
+                            ))
+                            : <RoleBadge role={user.role} />}
+                        </div>
+                      </TableCell>
                       <TableCell data-testid={`text-bg-${user.id}`}>
                         <div className="flex flex-col gap-1">
                           <span className="text-sm text-muted-foreground">{user.department || "—"}</span>
-                          {user.bg_lead && <BgLeadBadge />}
+                          {typeof user.bg_lead === "string" ? (user.bg_lead !== "—" && <BgLeadBadge bgList={user.bg_lead} />) : user.bg_lead && <BgLeadBadge />}
                         </div>
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground tabular-nums">
@@ -1228,10 +1274,10 @@ export function UserManagementContent() {
           initial={{
             name: editTarget.name,
             email: editTarget.email,
-            role: editTarget.role,
-            departments: editTarget.department ? [editTarget.department] : [],
-            bg_lead_for: editTarget.bg_lead && editTarget.department ? [editTarget.department] : [],
-            admin: editTarget.admin || false,
+            role: (editTarget.roles?.find((r: any) => r.role_name !== "Admin")?.role_name as Role) || editTarget.role,
+            departments: editTarget.departments || [],
+            bg_lead_for: editTarget.business_groups?.filter((bg: any) => bg.bg_lead).map((bg: any) => bg.bg) || [],
+            admin: editTarget.roles?.some((r: any) => r.role_name === "Admin") || false,
           }}
         />
       )}

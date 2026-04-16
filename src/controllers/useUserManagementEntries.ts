@@ -64,8 +64,10 @@ export const useUserManagementEntries = () => {
 
     const updateUserMutation = useMutation({
         mutationFn: ({ id, ...data }: Partial<any> & { id: string }) =>
-            apiRequest("PATCH", `/api/users/${id}`, data),
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/users"] }),
+            apiRequest("PATCH", `/api/v1/users/${id}`, data),
+        onSuccess: () => queryClient.invalidateQueries({
+            queryKey: ["api", "v1", "users"],
+        }),
     });
 
     const userDataFinal = userData?.data || [];

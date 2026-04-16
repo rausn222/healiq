@@ -570,7 +570,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       queryClient.invalidateQueries({
         queryKey: [`${API_BASE}/api/v1/cbu-listings/${id}`, "edit"],
       });
-      toast({ title: `${entry?.cbuCode} Entry activated successfully` });
+      toast({ title: `${entry?.cbuCode} Entry activated successfully`, className: "bg-emerald-400 text-white border-emerald-500" });
       navigate("/dashboard");
     },
     onError: (err) => {
