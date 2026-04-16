@@ -39,6 +39,45 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDial
 
   if (!entry) return null;
 
+  // Function to determine Centralized vs Decentralized
+  const determineSourcingType = (): string | null => {
+    const sourcingMatrixData = (entry as any)?.sourcingMatrix;
+    const distribution = (entry.distribution as any[]) || [];
+
+    // If no sourcing matrix data or distribution, return null
+    if (!sourcingMatrixData || !Array.isArray(sourcingMatrixData) || sourcingMatrixData.length === 0) {
+      return null;
+    }
+
+    if (!distribution || distribution.length === 0) {
+      return null;
+    }
+
+    // Get all selected depot IDs from distribution
+    const distributionDepotIds = new Set<number>();
+    distribution.forEach((dist: any) => {
+      dist.depots?.forEach((depot: any) => {
+        distributionDepotIds.add(depot.depot_id);
+      });
+    });
+
+    // Get all selected depot IDs from sourcing matrix
+    const sourcingMatrixDepotIds = new Set<number>();
+    sourcingMatrixData.forEach((item: any) => {
+      item.depots?.forEach((d: any) => {
+        sourcingMatrixDepotIds.add(d.depot_id);
+      });
+    });
+
+    // If all depots from distribution are in sourcing matrix, it's Decentralized; otherwise, Centralized
+    if (distributionDepotIds.size === 0) {
+      return null;
+    }
+
+    const allDistributionDepotsInSourcing = Array.from(distributionDepotIds).every(id => sourcingMatrixDepotIds.has(id));
+    return allDistributionDepotsInSourcing ? "Decentralized" : "Centralized";
+  };
+
   // Get the full name for the network change type code
   const networkChangeTypeName = networkChangeTypes.find((nct: any) => nct.code === entry.typeOfNetwork)?.name || entry.typeOfNetwork;
 
@@ -139,7 +178,6 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDial
 
                 // Build a map of cluster_id to cluster info
                 const clusterMap = new Map<number, any>();
-                const depotCodesSet = new Set<string>();
                 const channelCodesSet = new Set<string>();
                 const channelsByCluster = new Map<number, Set<string>>();
                 const depotsByCluster = new Map<number, string[]>();
@@ -159,7 +197,6 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDial
                       const depotObj = depots.find((d: any) => d.depot_id === depot.depot_id);
                       if (depotObj) {
                         depotCodes.push(depotObj.depot_code);
-                        depotCodesSet.add(depotObj.depot_code);
                       }
                     });
                     depotsByCluster.set(clusterId, depotCodes);
@@ -252,6 +289,80 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: EntryDetailDial
               })()}
             </div>
           </Section>
+
+          <Separator />
+
+          <div>
+            <div className="flex items-center gap-2 mb-3">
+              <h3 className="text-sm font-semibold text-[#0d8ecf] dark:text-[#4db8e8]">Sourcing Matrix</h3>
+              {(() => {
+                const sourcingType = determineSourcingType();
+                if (sourcingType) {
+                  return (
+                    <Badge 
+                      variant="secondary"
+                      className="text-xs"
+                    >
+                      {sourcingType}
+                    </Badge>
+                  );
+                }
+                return null;
+              })()}
+            </div>
+            <div className="pt-3">
+              {(() => {
+                const sourcingMatrixData = (entry as any)?.sourcingMatrix;
+
+                // If sourcingMatrix exists and has data, display it
+                if (sourcingMatrixData && Array.isArray(sourcingMatrixData) && sourcingMatrixData.length > 0) {
+                  // Build a map of cluster_id to cluster name
+                  const clusterMap = new Map<number, string>();
+                  clusters.forEach((c: any) => {
+                    clusterMap.set(c.cluster_id, c.cluster_name);
+                  });
+
+                  // Build a map of depot_id to depot_code
+                  const depotMap = new Map<number, string>();
+                  depots.forEach((d: any) => {
+                    depotMap.set(d.depot_id, d.depot_code);
+                  });
+
+                  return (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs">
+                        <thead>
+                          <tr className="border-b">
+                            <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Cluster</th>
+                            <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Depot</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {sourcingMatrixData.map((item: any, idx: number) => {
+                            const clusterId = item.cluster_id;
+                            const clusterName = clusterMap.get(clusterId) || `Cluster ${clusterId}`;
+                            const depotIds = item.depots?.map((d: any) => d.depot_id) || [];
+                            const depotCodes = depotIds.map((id: number) => depotMap.get(id) || `-`);
+
+                            return (
+                              <tr key={idx} className="border-b border-border/50">
+                                <td className="py-1 pr-2 font-medium">{clusterName.length > 16 ? clusterName.substring(0, 14) + "..." : clusterName}</td>
+                                <td className="py-1 pr-2 font-mono text-muted-foreground max-w-[160px] whitespace-normal break-words leading-snug">
+                                  {depotCodes.length > 0 ? depotCodes.join(",") : "-"}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  );
+                }
+
+                return <p className="text-xs text-muted-foreground">No sourcing matrix data selected.</p>;
+              })()}
+            </div>
+          </div>
         </div>
       </DialogContent>
     </Dialog>
