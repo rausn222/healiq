@@ -12,7 +12,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Filter, Search, X, LayoutList, LoaderCircle } from "lucide-react";
 import { STATUS_FLOW, type NetworkEntry } from "@shared/schema";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 
 export default function MyQueue() {
   const [, navigate] = useLocation();
@@ -36,20 +36,16 @@ export default function MyQueue() {
     dashboardMeta,
     userData,
     bgData,
-    bgFilter,
     setBgFilter,
-    assigneeFilter,
     setAssigneeFilter,
   } = useNetworkEntries();
 
   const startYear = 2025;
   const currentYear = new Date().getFullYear();
   const { userDataFinal: userManagementUsers = [] } = useUserManagementEntries();
-  const networkPlanner = userManagementUsers.filter((u: any) => u.effective_role === "Network Planner");
 
   const [detailOpen, setDetailOpen] = useState(false);
   const [viewEntry, setViewEntry] = useState<NetworkEntry | null>(null);
-  const [activeTab, setActiveTab] = useState<"entries">("entries");
 
   // Get current user information.
   const currentUserFromAuth = userData?.data;
@@ -160,7 +156,7 @@ export default function MyQueue() {
           </div>
         </div>
 
-        <Tabs value={activeTab} onValueChange={() => { }}>
+        <Tabs onValueChange={() => { }}>
           <TabsContent value="entries" className="mt-0 space-y-6">
             <Card>
               <CardContent className="p-5">
@@ -207,7 +203,7 @@ export default function MyQueue() {
                   <div className="flex items-center gap-3 mb-4 pb-4 border-b border-border flex-wrap" data-testid="filters-panel">
                     <div className="flex gap-4 flex-wrap">
                       <div className="space-y-1">
-                        <label className="text-xs text-muted-foreground">Status</label>
+                        <label htmlFor="statusselect" className="text-xs text-muted-foreground">Status</label>
                         <Select value={statusFilter} onValueChange={setStatusFilter}>
                           <SelectTrigger className="w-[160px]" data-testid="select-status-filter">
                             <SelectValue />
@@ -221,7 +217,7 @@ export default function MyQueue() {
                         </Select>
                       </div>
                       <div className="space-y-1">
-                        <label className="text-xs text-muted-foreground">Month</label>
+                        <label htmlFor="monthselect" className="text-xs text-muted-foreground">Month</label>
                         <Select value={monthFilter} onValueChange={setMonthFilter}>
                           <SelectTrigger className="w-[160px]" data-testid="select-month-filter">
                             <SelectValue />
@@ -235,7 +231,7 @@ export default function MyQueue() {
                         </Select>
                       </div>
                       <div className="space-y-1">
-                        <label className="text-xs text-muted-foreground">Year</label>
+                        <label htmlFor="yearselect" className="text-xs text-muted-foreground">Year</label>
                         <Select value={yearFilter} onValueChange={setYearFilter}>
                           <SelectTrigger className="w-[160px]" data-testid="select-year-filter">
                             <SelectValue />
