@@ -46,6 +46,7 @@ export default function MyQueue() {
 
   const [detailOpen, setDetailOpen] = useState(false);
   const [viewEntry, setViewEntry] = useState<NetworkEntry | null>(null);
+  const [activeTab, setActiveTab] = useState<"entries">("entries");
 
   // Get current user information.
   const currentUserFromAuth = userData?.data;
@@ -156,7 +157,7 @@ export default function MyQueue() {
           </div>
         </div>
 
-        <Tabs onValueChange={() => { }}>
+        <Tabs value={activeTab} onValueChange={() => { }}>
           <TabsContent value="entries" className="mt-0 space-y-6">
             <Card>
               <CardContent className="p-5">

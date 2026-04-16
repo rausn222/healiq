@@ -53,7 +53,7 @@ import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 const DEPARTMENTS: { label: string; allowedRoles: string[] | "all" }[] = [
   { label: "Supply Chain", allowedRoles: "all" },
   { label: "Finance", allowedRoles: ["Viewer"] },
-  { label: "NCSM", allowedRoles: ["Viewer", "Approver"] },
+  { label: "NCSM", allowedRoles: ["Viewer", "Super User"] },
 ];
 
 function deptAllowed(dept: string, role: string): boolean {
@@ -73,11 +73,11 @@ function availableDepts(role: string): string[] {
 /* ── Role definitions ──────────────────────────────────────────── */
 
 const ROLES = [
-  "Admin",
-  "Network Planner",
-  // "Paid Bible",
-  // "Approver",
   "Viewer",
+  "Network Planner",
+  "BG lead",
+  "Super User",
+  "Admin",
 ] as const;
 
 export type Role = (typeof ROLES)[number];
@@ -90,11 +90,11 @@ type RoleConfig = {
 };
 
 const ROLE_CONFIG: Record<Role, RoleConfig> = {
-  Admin: {
-    label: "Admin",
-    color: "text-[#1f36c7]",
-    bg: "bg-[#1f36c7]/10",
-    description: "Full system access — users, config, all entries",
+  Viewer: {
+    label: "Viewer",
+    color: "text-slate-600",
+    bg: "bg-slate-100",
+    description: "Read-only access to all data",
   },
   "Network Planner": {
     label: "Network Planner",
@@ -102,23 +102,23 @@ const ROLE_CONFIG: Record<Role, RoleConfig> = {
     bg: "bg-[#0d8ecf]/10",
     description: "Create and manage network entries, trigger transitions",
   },
-  "Paid Bible": {
-    label: "Paid Bible Owner",
-    color: "text-purple-700",
-    bg: "bg-purple-50",
-    description: "Manage pricing updates and sourcing matrix",
-  },
-  Approver: {
-    label: "Approver",
+  "BG lead": {
+    label: "BG lead",
     color: "text-amber-700",
     bg: "bg-amber-50",
-    description: "Review and approve status transitions",
+    description: "Manage network entries and CBUs within their BG",
   },
-  Viewer: {
-    label: "Viewer",
-    color: "text-slate-600",
-    bg: "bg-slate-100",
-    description: "Read-only access to all data",
+  "Super User": {
+    label: "Super User",
+    color: "text-purple-700",
+    bg: "bg-purple-50",
+    description: "Manage all CBUs across all BGs",
+  },
+  Admin: {
+    label: "Admin",
+    color: "text-[#1f36c7]",
+    bg: "bg-[#1f36c7]/10",
+    description: "Full system access — users, config, all entries",
   },
 };
 
@@ -126,77 +126,69 @@ type Permission = "full" | "partial" | "none";
 
 type PermissionMatrix = {
   action: string;
-  Admin: Permission;
-  "Network Planner": Permission;
-  "Paid Bible Owner": Permission;
-  Approver: Permission;
   Viewer: Permission;
+  "Network Planner": Permission;
+  "BG lead": Permission;
+  "Super User": Permission;
+  Admin: Permission;
 };
 
 const PERMISSION_MATRIX: PermissionMatrix[] = [
   {
-    action: "View network entries",
-    Admin: "full",
-    "Network Planner": "full",
-    "Paid Bible Owner": "full",
-    Approver: "full",
+    action: "View CBU",
     Viewer: "full",
-  },
-  {
-    action: "Edit network entries",
-    Admin: "full",
     "Network Planner": "full",
-    "Paid Bible Owner": "partial",
-    Approver: "none",
-    Viewer: "none",
+    "BG lead": "full",
+    "Super User": "full",
+    Admin: "full",
   },
   {
-    action: "Trigger status transitions",
-    Admin: "full",
+    action: "Edit assigned CBU",
+    Viewer: "none",
     "Network Planner": "full",
-    "Paid Bible Owner": "none",
-    Approver: "partial",
-    Viewer: "none",
+    "BG lead": "full",
+    "Super User": "full",
+    Admin: "none",
   },
   {
-    action: "Approve transitions",
-    Admin: "full",
+    action: "Edit all CBUs within 1 BG",
+    Viewer: "none",
     "Network Planner": "none",
-    "Paid Bible Owner": "none",
-    Approver: "full",
-    Viewer: "none",
+    "BG lead": "full",
+    "Super User": "full",
+    Admin: "none",
   },
   {
-    action: "Manage pricing / Paid Bible",
-    Admin: "full",
+    action: "Edit all CBUs across all BGs",
+    Viewer: "none",
     "Network Planner": "none",
-    "Paid Bible Owner": "full",
-    Approver: "none",
-    Viewer: "none",
+    "BG lead": "none",
+    "Super User": "full",
+    Admin: "none",
   },
   {
-    action: "Manage reference data",
-    Admin: "full",
+    action: "Admin Center",
+    Viewer: "none",
     "Network Planner": "none",
-    "Paid Bible Owner": "none",
-    Approver: "none",
-    Viewer: "none",
+    "BG lead": "none",
+    "Super User": "none",
+    Admin: "full",
   },
   {
-    action: "User management",
-    Admin: "full",
+    action: "Re-assign admins",
+    Viewer: "none",
     "Network Planner": "none",
-    "Paid Bible Owner": "none",
-    Approver: "none",
-    Viewer: "none",
+    "BG lead": "none",
+    "Super User": "none",
+    Admin: "full",
   },
   {
-    action: "View reports & analytics",
+    action: "Re-assign roles",
+    Viewer: "none",
+    "Network Planner": "none",
+    "BG lead": "none",
+    "Super User": "none",
     Admin: "full",
-    "Network Planner": "full",
-    "Paid Bible Owner": "partial",
-    Approver: "partial",
-    Viewer: "full",
   },
 ];
 
@@ -343,7 +335,7 @@ function UserDialog({
                 <SelectValue placeholder="Select a role" />
               </SelectTrigger>
               <SelectContent>
-                {ROLES.map((r) => (
+                {ROLES.filter((r) => ["Network Planner", "Viewer", "Admin"].includes(r)).map((r) => (
                   <SelectItem key={r} value={r} data-testid={`option-role-${r}`}>
                     {r}
                   </SelectItem>
@@ -658,8 +650,7 @@ export function UserManagementContent() {
         {([
           { id: "users" as SubTab, label: "Users", icon: Users },
 
-          // Hidden until confirmed...
-          // { id: "roles" as SubTab, label: "Roles & Permissions", icon: ShieldCheck },
+          { id: "roles" as SubTab, label: "Roles & Permissions", icon: ShieldCheck },
         ]).map(({ id, label, icon: Icon }) => (
           <button
             key={id}
