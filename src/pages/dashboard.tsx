@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Download, Filter, Search, X, BarChart3, LayoutList, PieChart, LoaderCircle, Users } from "lucide-react";
+import { Filter, Search, X, BarChart3, LayoutList, PieChart, LoaderCircle, Users } from "lucide-react";
 import { STATUS_FLOW, type NetworkEntry, pipelineKeyMap } from "@shared/schema";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -200,6 +200,7 @@ export default function Dashboard() {
         description: "Failed to assign entries",
         variant: "destructive",
       });
+      throw error;
     }
   };
 
@@ -378,7 +379,7 @@ export default function Dashboard() {
                   <div className="flex items-center gap-3 mb-4 pb-4 border-b border-border flex-wrap" data-testid="filters-panel">
                     <div className="flex gap-4 flex-wrap">
                       <div className="space-y-1">
-                        <label className="text-xs text-muted-foreground">Status</label>
+                        <label htmlFor="statusselect" className="text-xs text-muted-foreground">Status</label>
                         <Select value={statusFilter} onValueChange={(e) => {
                           setStatusFilter(e);
                           setPage(0);
@@ -395,7 +396,7 @@ export default function Dashboard() {
                         </Select>
                       </div>
                       <div className="space-y-1">
-                        <label className="text-xs text-muted-foreground">BG</label>
+                        <label htmlFor="bgselect" className="text-xs text-muted-foreground">BG</label>
                         <Select value={bgFilter} onValueChange={(e) => {
                           setBgFilter(e);
                           setPage(0);
@@ -414,7 +415,7 @@ export default function Dashboard() {
                         </Select>
                       </div>
                       <div className="space-y-1">
-                        <label className="text-xs text-muted-foreground">Assignee</label>
+                        <label htmlFor="assigneeselect" className="text-xs text-muted-foreground">Assignee</label>
                         <Select value={assigneeFilter} onValueChange={(e) => {
                           setAssigneeFilter(e);
                           setPage(0);
@@ -433,7 +434,7 @@ export default function Dashboard() {
                         </Select>
                       </div>
                       <div className="space-y-1">
-                        <label className="text-xs text-muted-foreground">Month</label>
+                        <label htmlFor="monthselect" className="text-xs text-muted-foreground">Month</label>
                         <Select value={monthFilter} onValueChange={(e) => {
                           setMonthFilter(e);
                           setPage(0);
@@ -450,7 +451,7 @@ export default function Dashboard() {
                         </Select>
                       </div>
                       <div className="space-y-1">
-                        <label className="text-xs text-muted-foreground">Year</label>
+                        <label htmlFor="yearselect" className="text-xs text-muted-foreground">Year</label>
                         <Select value={yearFilter} onValueChange={(e) => {
                           setYearFilter(e);
                           setPage(0);
@@ -491,7 +492,7 @@ export default function Dashboard() {
                 {bulkActionMode && selectedEntries.size > 0 && (
                   <div className="flex items-center gap-3 mb-4 p-4 bg-blue-50 border border-blue-200 rounded-md" data-testid="bulk-action-bar">
                     <span className="text-sm font-medium text-blue-900">
-                      {selectedEntries.size} item{selectedEntries.size !== 1 ? "s" : ""} selected
+                      {selectedEntries.size} item{selectedEntries.size === 1 ? "" : "s"} selected
                     </span>
                     <Button
                       size="sm"
@@ -578,8 +579,6 @@ export default function Dashboard() {
               };
 
               const totalPendingCount = getTotalPendingCount(pendingByStatus);
-
-              const bgKeys = Array.from(new Set(entries.map(e => e.bg ?? "—"))).sort();
 
               function mapBgApiArrayToUi(
                 input: BgApiInput[],

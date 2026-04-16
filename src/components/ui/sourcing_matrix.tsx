@@ -1,9 +1,7 @@
 import { Checkbox } from "@/components/ui/checkbox";
-import { TabsContent } from "@radix-ui/react-tabs";
 import { Badge } from "@/components/ui/badge";
-import { Building2, Boxes } from "lucide-react";
+import { Building2, Boxes, Lock } from "lucide-react";
 import { Card, CardContent, CardHeader } from "./card";
-import { Lock } from "lucide-react";
 import { useReferenceData } from "@/controllers/useReferenceData";
 
 interface SourcingMatrixProps {
@@ -28,7 +26,7 @@ export default function SourcingMatrix({
     toggleCentralizedDepot,
     toggleAllDepotsInGeo,
     toggleCentralizedGeo
-}: SourcingMatrixProps) {
+}: Readonly<SourcingMatrixProps>) {
 
     const isDecentralized = sourcingMode === "decentralized";
     const activeSourcingGeo = isDecentralized ? selectedGeo : centralizedGeo;

@@ -26,7 +26,7 @@ export function AppBreadcrumb() {
 
       const label =
         BREADCRUMB_LABELS[segment] ??
-        segment.replace(/-/g, " ");
+        segment.replaceAll('-', " ");
 
       return { label, href };
     }),
