@@ -3,7 +3,7 @@ import { queryClient, apiRequest, API_BASE } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation, useParams } from "wouter";
 import { useState, useEffect } from "react";
-import { TOP_CHANNELS as STATIC_TOP_CHANNELS, MT_SUB_CHANNELS as STATIC_MT_SUB_CHANNELS, GEOGRAPHY_DEPOT_MAP as STATIC_GEOGRAPHY_DEPOT_MAP, CLUSTERS as STATIC_CLUSTERS, type ClusterDef } from "@/lib/distribution-data";
+import { TOP_CHANNELS as STATIC_TOP_CHANNELS, MT_SUB_CHANNELS as STATIC_MT_SUB_CHANNELS, type ClusterDef } from "@/lib/distribution-data";
 import { addDays, computeYear } from "@/lib/date-utils";
 import type { NetworkEntry, InsertNetworkEntry } from "@shared/schema";
 import type { GeographyDepotMap, ChannelDef } from "@/controllers/useReferenceData";
@@ -24,10 +24,10 @@ type TransitionResponse = {
 
 export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const {
-    geographyDepotMap = STATIC_GEOGRAPHY_DEPOT_MAP,
+    geographyDepotMap = {},
     topChannels = STATIC_TOP_CHANNELS,
     mtSubChannels = STATIC_MT_SUB_CHANNELS,
-    clusters = STATIC_CLUSTERS,
+    clusters = [],
     channelsData = [],
   } = options;
 
