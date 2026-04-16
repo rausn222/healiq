@@ -796,10 +796,10 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       enabled: !!id,
     });
 
-  const selectedGeo = (form?.geography || []) as string[];
-  const selectedDepotKeys = (form?.depot || []) as string[];
+  const selectedGeo = (form?.geography || []);
+  const selectedDepotKeys = (form?.depot || []);
   const selectedDepots = selectedDepotKeys.map(getDepotCodeFromKey);
-  const selectedChannels = (form?.channel || []) as string[];
+  const selectedChannels = (form?.channel || []);
   const channelMapping = ((form?.channelMapping as Record<string, string[]>) || {});
   const allClustersSelected = clusters.length > 0 && selectedGeo.length === clusters.length && clusters.every(c => selectedGeo.includes(c.cluster_name));
   const allDepots = clusters.flatMap((c: any) => c.depots?.map((d: any) => d.depot_code) || []);
@@ -882,7 +882,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   return {
     entry,
     form,
-    isLoading: isCbuIdDataLoading || isPricingDataLoading,
+    isLoading: isCbuIdDataLoading || isPricingDataLoading || distributionDataLoading,
     activeTab,
     setActiveTab,
     showConfirmDialog,
