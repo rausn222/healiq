@@ -7,6 +7,18 @@ import { buttonVariants } from "@/components/ui/button"
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>
 
+type IconProps = React.ComponentProps<"svg"> & {
+  className?: string;
+};
+
+const IconLeft = ({ className, ...props }: IconProps) => (
+  <ChevronLeft className={cn("h-4 w-4", className)} {...props} />
+);
+
+const IconRight = ({ className, ...props }: IconProps) => (
+  <ChevronRight className={cn("h-4 w-4", className)} {...props} />
+);
+
 function Calendar({
   className,
   classNames,
@@ -52,17 +64,16 @@ function Calendar({
         ...classNames,
       }}
       components={{
-        IconLeft: ({ className, ...props }) => (
-          <ChevronLeft className={cn("h-4 w-4", className)} {...props} />
-        ),
-        IconRight: ({ className, ...props }) => (
-          <ChevronRight className={cn("h-4 w-4", className)} {...props} />
-        ),
+        IconLeft,
+        IconRight,
       }}
       {...props}
     />
   )
 }
+
+
+
 Calendar.displayName = "Calendar"
 
 export { Calendar }
