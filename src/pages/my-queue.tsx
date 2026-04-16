@@ -51,7 +51,7 @@ export default function MyQueue() {
   const [viewEntry, setViewEntry] = useState<NetworkEntry | null>(null);
   const [activeTab, setActiveTab] = useState<"entries">("entries");
 
-  // Get current user info
+  // Get current user information.
   const currentUserFromAuth = userData?.data;
   const currentUserFromList = userManagementUsers.find((u: any) =>
     u.full_name === currentUserFromAuth?.full_name ||
