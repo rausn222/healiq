@@ -1,7 +1,3 @@
-import { API_BASE } from "@/lib/queryClient";
-import { useLocation } from "wouter";
-// import { loginRequest } from "./authConfig";
-
 const extractTokenFromUrl = (url:any): string | null => {
   const match = url.match(/token=([^&]+)/);
   return match ? match[1] : null;

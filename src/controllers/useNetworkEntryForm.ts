@@ -118,6 +118,17 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     return Array.from(new Set(result));
   };
 
+  const { data: pricingData, isLoading: isPricingDataLoading } = useQuery<any>({
+    queryKey: [`${API_BASE}/api/v1/price-data/cbu/${id}`, "edit"],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/api/v1/price-data/cbu/${id}`, {
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
+        },
+      });
+      return await res.json();
+    }})
+
   const { data: entry, isLoading: isCbuIdDataLoading } = useQuery<NetworkEntry>({
     queryKey: [`${API_BASE}/api/v1/cbu-listings/${id}`, "edit"],
     queryFn: async () => {
@@ -785,10 +796,10 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       enabled: !!id,
     });
 
-  const selectedGeo = (form?.geography || []) as string[];
-  const selectedDepotKeys = (form?.depot || []) as string[];
+  const selectedGeo = (form?.geography || []);
+  const selectedDepotKeys = (form?.depot || []);
   const selectedDepots = selectedDepotKeys.map(getDepotCodeFromKey);
-  const selectedChannels = (form?.channel || []) as string[];
+  const selectedChannels = (form?.channel || []);
   const channelMapping = ((form?.channelMapping as Record<string, string[]>) || {});
   const allClustersSelected = clusters.length > 0 && selectedGeo.length === clusters.length && clusters.every(c => selectedGeo.includes(c.cluster_name));
   const allDepots = clusters.flatMap((c: any) => c.depots?.map((d: any) => d.depot_code) || []);
@@ -871,7 +882,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   return {
     entry,
     form,
-    isLoading: isCbuIdDataLoading,
+    isLoading: isCbuIdDataLoading || isPricingDataLoading || distributionDataLoading,
     activeTab,
     setActiveTab,
     showConfirmDialog,
@@ -902,5 +913,6 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     selectedLeafCount,
     computedYear,
     isDraft,
+    pricingData,
   };
 }
