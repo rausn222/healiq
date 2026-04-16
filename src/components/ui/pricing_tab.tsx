@@ -37,103 +37,6 @@ type PriceLot = {
   scope_details: ScopeDetails;
 };
 
-type PricingTabData = {
-  cbu_code: string;
-  total_lots: number;
-  price_lots: PriceLot[];
-};
-
-/* =======================
-   Mock API Response
-======================= */
-
-const pricingTabData: PricingTabData = {
-  cbu_code: "50008901",
-  total_lots: 4,
-  price_lots: [
-    {
-      price_lot_id: "CBU-50008901-01",
-      lot: "01",
-      mrp: 199.0,
-      currency: "INR",
-      valid_from: "2024-01-01",
-      valid_to: "2024-06-30",
-      scopes: ["all_india"],
-      scope_details: {
-        all_india: true,
-        states: [],
-        channels: [],
-        region_channel: [],
-      },
-    },
-    {
-      price_lot_id: "CBU-50008901-02",
-      lot: "02",
-      mrp: 215.0,
-      currency: "INR",
-      valid_from: "2024-07-01",
-      valid_to: "2024-12-31",
-      scopes: ["region"],
-      scope_details: {
-        all_india: false,
-        states: [
-          "Maharashtra B",
-          "Delhi",
-          "Tamil Nadu",
-          "West Bengal",
-          "Gujarat",
-          "Chandigarh",
-        ],
-        channels: [],
-        region_channel: [],
-      },
-    },
-    {
-      price_lot_id: "CBU-50008901-03",
-      lot: "03",
-      mrp: 229.0,
-      currency: "INR",
-      valid_from: "2025-01-01",
-      valid_to: "2025-06-30",
-      scopes: ["channel"],
-      scope_details: {
-        all_india: false,
-        states: [],
-        channels: ["GT", "Ecom"],
-        region_channel: [],
-      },
-    },
-    {
-      price_lot_id: "CBU-50008901-04",
-      lot: "04",
-      mrp: 245.0,
-      currency: "INR",
-      valid_from: "2025-07-01",
-      valid_to: "2025-12-31",
-      scopes: ["region", "channel", "region_channel"],
-      scope_details: {
-        all_india: false,
-        states: [
-          "Maharashtra B",
-          "Delhi",
-          "Tamil Nadu",
-          "West Bengal",
-          "Gujarat",
-          "Chandigarh",
-        ],
-        channels: ["GT", "Ecom"],
-        region_channel: [
-          { state: "Maharashtra B", channels: ["GT", "MT Retail"] },
-          { state: "Delhi", channels: ["KA", "Ecom"] },
-          { state: "Tamil Nadu", channels: ["GT", "CSD"] },
-          { state: "West Bengal", channels: ["MT Retail"] },
-          { state: "Gujarat", channels: ["GT", "KA", "Ecom"] },
-        ],
-      },
-    },
-  ],
-};
-
 /* =======================
    Helpers
 ======================= */
@@ -184,8 +87,9 @@ const getScopePills = (lot: PriceLot) =>
    Component
 ======================= */
 
-export default function PricingData() {
+export default function PricingData(data: any) {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const pricingTabData = data.data.data;
 
   const toggle = (id: string) =>
     setExpanded(prev => {
@@ -207,7 +111,7 @@ export default function PricingData() {
         <span />
       </div>
 
-      {pricingTabData.price_lots.map((lot, idx) => {
+      {pricingTabData.price_lots.map((lot: any, idx: any) => {
         const isOpen = expanded.has(lot.price_lot_id);
         const { states, channels, region_channel, all_india } =
           lot.scope_details;
@@ -216,9 +120,9 @@ export default function PricingData() {
           <div
             key={lot.price_lot_id}
             className={
-              idx !== pricingTabData.price_lots.length - 1
-                ? "border-b border-border/50"
-                : ""
+              idx === pricingTabData.price_lots.length - 1
+                ? ""
+                : "border-b border-border/50"
             }
           >
             {/* Summary Row */}
@@ -288,7 +192,7 @@ export default function PricingData() {
                         States ({states.length})
                       </p>
                       <div className="flex flex-wrap gap-1">
-                        {states.map(s => (
+                        {states.map((s: any) => (
                           <Badge
                             key={s}
                             variant="outline"
@@ -309,7 +213,7 @@ export default function PricingData() {
                         Channels ({channels.length})
                       </p>
                       <div className="flex flex-wrap gap-1">
-                        {channels.map(c => (
+                        {channels.map((c: any) => (
                           <Badge
                             key={c}
                             variant="outline"
@@ -329,14 +233,14 @@ export default function PricingData() {
                         Region × Channel
                       </p>
                       <div className="border rounded-md">
-                        {region_channel.map((rc, i) => (
+                        {region_channel.map((rc: any, i: any) => (
                           <div
                             key={rc.state + i}
                             className="flex justify-between px-2 py-2 border-b last:border-0"
                           >
                             <span className="text-xs">{rc.state}</span>
                             <div className="flex gap-1">
-                              {rc.channels.map(ch => (
+                              {rc.channels.map((ch: any) => (
                                 <Badge
                                   key={ch}
                                   variant="outline"

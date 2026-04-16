@@ -58,7 +58,7 @@ export default function EditEntry() {
     selectedGeo, selectedDepotKeys, selectedDepots, channelMapping,
     allClustersSelected, allDepotsSelected,
     selectedLeafCount,
-    computedYear,
+    computedYear, pricingData,
   } = useNetworkEntryForm({
     geographyDepotMap: GEOGRAPHY_DEPOT_MAP,
     topChannels: TOP_CHANNELS,
@@ -289,9 +289,9 @@ export default function EditEntry() {
   };
 
   const removeCentralizedDepotsForGeo = (geoName: string) => {
-  const geoDepots = GEOGRAPHY_DEPOT_MAP[geoName] || [];
-        setCentralizedDepots(d => d.filter(dep => !geoDepots.includes(dep)));
-};
+    const geoDepots = GEOGRAPHY_DEPOT_MAP[geoName] || [];
+    setCentralizedDepots(d => d.filter(dep => !geoDepots.includes(dep)));
+  };
 
   const toggleCentralizedDepot = (depot: string) => {
     setIsUserInitiatedChange(true);
@@ -620,16 +620,19 @@ export default function EditEntry() {
                     <div className="flex items-center gap-2">
                       <IndianRupee className="h-4 w-4 text-[#00b0d7]" />
                       <p className="text-sm font-semibold">Price Lots</p>
-                      <Badge variant="secondary" className="text-[10px] px-2">4 lots</Badge>
+                      <Badge variant="secondary" className="text-[10px] px-2">{pricingData.data.price_lots.length}</Badge>
                     </div>
                     <p className="text-[10px] text-muted-foreground">Click a row to see applicability details</p>
                   </div>
                 </CardHeader>
                 <CardContent className="pt-4">
-                  <PricingData/>
-                  {/* <main className="flex items-center justify-center h-[calc(100vh-120px)]">
-                    <h1 className="text-2xl font-semibold text-muted-foreground">Coming Soon</h1>
-                  </main> */}
+                  {
+                    pricingData.data.price_lots.length > 0 ? (<PricingData data={pricingData} />) : (
+                      <main className="flex items-center justify-center h-[calc(100vh-120px)]">
+                        <h1 className="text-2xl font-semibold text-muted-foreground">Pricing data not available for this CBU</h1>
+                      </main>
+                    )
+                  }
                 </CardContent>
               </Card>
             </TabsContent>

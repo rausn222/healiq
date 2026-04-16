@@ -118,6 +118,17 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     return Array.from(new Set(result));
   };
 
+  const { data: pricingData, isLoading: isPricingDataLoading } = useQuery<any>({
+    queryKey: [`${API_BASE}/api/v1/price-data/cbu/${id}`, "edit"],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/api/v1/price-data/cbu/${id}`, {
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
+        },
+      });
+      return await res.json();
+    }})
+
   const { data: entry, isLoading: isCbuIdDataLoading } = useQuery<NetworkEntry>({
     queryKey: [`${API_BASE}/api/v1/cbu-listings/${id}`, "edit"],
     queryFn: async () => {
@@ -871,7 +882,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   return {
     entry,
     form,
-    isLoading: isCbuIdDataLoading,
+    isLoading: isCbuIdDataLoading || isPricingDataLoading,
     activeTab,
     setActiveTab,
     showConfirmDialog,
@@ -902,5 +913,6 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     selectedLeafCount,
     computedYear,
     isDraft,
+    pricingData,
   };
 }
