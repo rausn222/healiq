@@ -42,34 +42,73 @@ export default function MyQueue() {
 
   const startYear = 2025;
   const currentYear = new Date().getFullYear();
-  const { userDataFinal: userManagementUsers = [] } = useUserManagementEntries();
+
+  const { userDataFinal: userManagementUsers = [] } =
+    useUserManagementEntries();
 
   const [detailOpen, setDetailOpen] = useState(false);
   const [viewEntry, setViewEntry] = useState<NetworkEntry | null>(null);
 
-  // Get current user information.
+  /* ───────────────────── current user */
+
   const currentUserFromAuth = userData?.data;
+
   const currentUserFromList = userManagementUsers.find((u: any) =>
     u.full_name === currentUserFromAuth?.full_name ||
     u.email === currentUserFromAuth?.email
   );
-  const currentUserBG = currentUserFromList?.bg || currentUserFromAuth?.bg;
-  const currentUserName = currentUserFromAuth?.full_name || currentUserFromAuth?.azure_oid;
+
+  const currentUserName =
+    currentUserFromAuth?.full_name || currentUserFromAuth?.azure_oid;
+
+  /* ───────────────────── NEW: user BGs (array-safe) */
+
+  const currentUserBGs: string[] =
+    currentUserFromList?.business_groups?.map((bg: any) => bg.bg) ??
+    currentUserFromAuth?.business_groups?.map((bg: any) => bg.bg) ??
+    [];
+
+  /* ───────────────────── map to filter-friendly BG values */
 
   const bgFilterValue = useMemo(() => {
-    if (!currentUserBG || !bgData?.data) return currentUserBG;
-    const bgItem = bgData.data.find((bg: any) => bg.name === currentUserBG || bg.short_description === currentUserBG);
-    return bgItem?.short_description || currentUserBG;
-  }, [currentUserBG, bgData?.data]);
+    if (!bgData?.data || currentUserBGs.length === 0) return null;
 
-  // Auto-set filters on component mount or when user data changes
+    // Map user's BGs to BG dropdown values
+    const resolvedBGs = currentUserBGs
+      .map((userBg) => {
+        const bgItem = bgData.data.find(
+          (bg: any) =>
+            bg.name === userBg ||
+            bg.short_description === userBg
+        );
+        return bgItem?.short_description ?? userBg;
+      })
+      .filter(Boolean);
+
+    // ✅ choose first BG for auto-filter (or change UX if needed)
+    return resolvedBGs[0] ?? null;
+  }, [currentUserBGs, bgData?.data]);
+
+  /* ───────────────────── auto-apply filters */
+
   useEffect(() => {
-    if (currentUserName && bgFilterValue) {
+    if (currentUserName) {
       setAssigneeFilter(currentUserName);
-      setBgFilter(bgFilterValue);
       setShowFilters(true);
     }
-  }, [currentUserName, bgFilterValue, setAssigneeFilter, setBgFilter, setShowFilters]);
+
+    if (bgFilterValue) {
+      setBgFilter(bgFilterValue);
+    }
+  }, [
+    currentUserName,
+    bgFilterValue,
+    setAssigneeFilter,
+    setBgFilter,
+    setShowFilters,
+  ]);
+
+  /* ───────────────────── handlers */
 
   const handleEdit = (entry: NetworkEntry) => {
     navigate(`/edit/${entry.id}`);
@@ -79,7 +118,6 @@ export default function MyQueue() {
     setCbuId(entry.id);
     setViewEntry(entry);
   };
-
   useEffect(() => {
     if (!cbuIdData?.data) return;
 

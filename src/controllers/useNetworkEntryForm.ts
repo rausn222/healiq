@@ -740,20 +740,21 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     ),
   });
 
-  const buildAssignee = (assignedPerson: string, assignedPersonEmail: string) => ({
-    assigned_person: assignedPerson,
-    assigned_person_email: assignedPersonEmail,
-  });
+  const buildAssignee = (assignedPerson: string, assignedPersonEmail: string, cbu_id:string) => ([{
+    new_assinged_person_name: assignedPerson,
+    new_assinged_person_email: assignedPersonEmail,
+    cbu_id: Number(cbu_id),
+  }]);
 
   const assigneeMutation = useMutation<
     TransitionResponse,
     Error,
-    { assignee: any; entryId: string }
+    { assignee: any}
   >({
     mutationFn: async (data) => {
       const res = await apiRequest<TransitionResponse>(
-        "PATCH",
-        `/api/v1/cbu-listings/assign/${data.entryId}`,
+        "POST",
+        `/api/v1/cbu-listings/assign`,
         data.assignee
       );
       if (!res.success) {
@@ -781,7 +782,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
 
   const handleAssigneeSubmit = (assignedPerson: string, assignedPersonEmail: string) => {
     if (!form || !id) return;
-    assigneeMutation.mutate({ assignee: buildAssignee(assignedPerson, assignedPersonEmail), entryId: id });
+    assigneeMutation.mutate({ assignee: buildAssignee(assignedPerson, assignedPersonEmail, id) });
   };
 
   const handleConfirmSubmit = (apiClusters: any, sourcingMode?: string, centralizedGeo?: string[], centralizedDepots?: string[]) => {

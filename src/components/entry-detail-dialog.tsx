@@ -42,6 +42,8 @@ function getActionDescription(type: string, action: string): string {
     sourcing_matrix_depot_removed: "removed Depot from Sourcing Matrix",
     distribution_channel_added: "added Distribution Channel",
     distribution_channel_removed: "removed Distribution Channel",
+    distribution_depot_added: "added Distribution Depot",
+    distribution_depot_removed: "removed Distribution Depot",
     sourcing_matrix: "updated the Sourcing Matrix",
     distribution: "updated the Distribution",
     end_date: "changed the End Date",
@@ -83,6 +85,8 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: Readonly<EntryD
   const [activeTab, setActiveTab] = useState("info");
   const { networkChangeTypes, clusters, mtSubChannels, topChannels, channels, depots } = useReferenceData();
   const { auditLogs, isLoading: auditLoading } = useAuditLogs(entry?.id || undefined);
+
+  console.log(auditLogs);
 
   if (!entry) return null;
 
@@ -165,15 +169,15 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: Readonly<EntryD
                           {log.owner.split("@")[0]}
                         </p>
                         <p className="text-sm text-gray-700 dark:text-gray-300">
-                          {getActionDescription(log.type, log.action)}
+                          {getActionDescription(log.changes[0].type, log.action)}
                         </p>
                       </div>
 
                       <p className="text-xs text-muted-foreground mb-3">
-                        {getRelativeTime(log.updated_at)}
+                        {getRelativeTime(log.timestamp)}
                       </p>
 
-                      {(log.old_value || log.new_value) && renderlogType(log)}
+                      {(log.changes[0].old_value || log.changes[0].new_value) && renderlogType(log)}
                     </div>
                   </div>
                 </div>
@@ -186,20 +190,20 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: Readonly<EntryD
   }
 
   function renderlogType(log: any) {
-    if (log.type.includes("added")) {
+    if (log.changes[0].type.includes("added")) {
       return (
         <div className="bg-green-50 dark:bg-green-950/20 p-3 rounded text-sm border border-green-200 dark:border-green-900/30">
           <span className="text-green-700 dark:text-green-400 font-mono text-xs overflow-x-auto block">
-            {log.new_value || "—"}
+            {log.changes[0].new_value || "—"}
           </span>
         </div>
       )
     }
-    if (log.type.includes("removed")) {
+    if (log.changes[0].type.includes("removed")) {
       return (
         <div className="bg-red-50 dark:bg-red-950/20 p-3 rounded text-sm border border-red-200 dark:border-red-900/30">
           <span className="text-red-700 dark:text-red-400 font-mono text-xs overflow-x-auto block">
-            {log.old_value || "—"}
+            {log.changes[0].old_value || "—"}
           </span>
         </div>
       )
