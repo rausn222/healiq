@@ -1,5 +1,4 @@
 import { useState, useMemo, useEffect } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -208,7 +207,7 @@ const PERMISSION_MATRIX: PermissionMatrix[] = [
 
 /* ── Helper components ─────────────────────────────────────────── */
 
-function RoleBadge({ role }: { role: Role }) {
+function RoleBadge({ role }: Readonly<{ role: Role }>) {
   const cfg = ROLE_CONFIG[role];
   if (!cfg) {
     return (
@@ -224,7 +223,7 @@ function RoleBadge({ role }: { role: Role }) {
   );
 }
 
-function BgLeadBadge({ bgList }: { bgList?: string }) {
+function BgLeadBadge({ bgList }: Readonly<{ bgList?: string }>) {
   return (
     <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
       <Crown className="h-3 w-3" />
@@ -234,7 +233,7 @@ function BgLeadBadge({ bgList }: { bgList?: string }) {
 }
 
 
-function AvatarInitials({ name, isActive }: { name: string; isActive: boolean }) {
+function AvatarInitials({ name, isActive }: Readonly<{ name: string; isActive: boolean }>) {
   const initials = name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
   return (
     <div className={cn(
@@ -248,7 +247,7 @@ function AvatarInitials({ name, isActive }: { name: string; isActive: boolean })
   );
 }
 
-function PermIcon({ level }: { level: Permission }) {
+function PermIcon({ level }: Readonly<{ level: Permission }>) {
   if (level === "full")
     return (
       <span className="inline-flex items-center justify-center h-6 w-6 rounded-full bg-emerald-100 mx-auto">
@@ -268,7 +267,7 @@ function PermIcon({ level }: { level: Permission }) {
   );
 }
 
-function StatCard({ label, value, color, testId }: { label: string; value: number; color: string; testId: string }) {
+function StatCard({ label, value, color, testId }: Readonly<{ label: string; value: number; color: string; testId: string }>) {
   return (
     <div className="rounded-lg border bg-card p-4 flex items-center gap-3" data-testid={testId}>
       <div className={cn("w-2 self-stretch rounded-full bg-gradient-to-b", color)} />
@@ -302,7 +301,7 @@ function UserDialog({
   existingBgLead,
   editingUserId,
   bgDatas,
-}: {
+}: Readonly<{
   open: boolean;
   onClose: () => void;
   onSave: (data: UserFormState, onComplete: () => void) => void;
@@ -311,7 +310,7 @@ function UserDialog({
   existingBgLead: (bg: BusinessGroup) => PortalUser | undefined;
   editingUserId?: string;
   bgDatas: any;
-}) {
+}>) {
   const [form, setForm] = useState<UserFormState>({ ...EMPTY_FORM, ...initial });
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingConflicts, setPendingConflicts] = useState<Array<{ bg: string; user: PortalUser }>>([]);
@@ -342,6 +341,7 @@ function UserDialog({
   };
 
   const handleConfirmReplace = () => {
+    console.log("till here");
     setConfirmOpen(false);
     setPendingConflicts([]);
     performSave();
@@ -404,8 +404,8 @@ function UserDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={(v) => {
-        if (!v) onClose();
-      }}>
+          if (!v) onClose();
+        }}>
         <DialogContent className="sm:max-w-md max-h-[90vh] flex flex-col">
           <DialogHeader>
             <DialogTitle>{mode === "add" ? "Add New User" : "Edit User"}</DialogTitle>
@@ -460,7 +460,7 @@ function UserDialog({
                 </SelectContent>
               </Select>
               {form.role && (
-                <p className="text-xs text-muted-foreground">{ROLE_CONFIG[form.role as Role]?.description}</p>
+                <p className="text-xs text-muted-foreground">{ROLE_CONFIG[form.role]?.description}</p>
               )}
             </div>
 
@@ -994,6 +994,7 @@ export function UserManagementContent() {
   };
 
   const handleEdit = (form: UserFormState, onComplete: () => void) => {
+    console.log("changes implementing");
     if (!editTarget) {
       onComplete();
       return;
@@ -1274,7 +1275,11 @@ export function UserManagementContent() {
           initial={{
             name: editTarget.name,
             email: editTarget.email,
-            role: (editTarget.roles?.find((r: any) => r.role_name !== "Admin")?.role_name as Role) || editTarget.role,
+            role:
+              ((editTarget.roles
+                ?.find((r: any) => r.role_name !== "Admin")
+                ?.role_name as Role)
+                || "Viewer"),
             departments: editTarget.departments || [],
             bg_lead_for: editTarget.business_groups?.filter((bg: any) => bg.bg_lead).map((bg: any) => bg.bg) || [],
             admin: editTarget.roles?.some((r: any) => r.role_name === "Admin") || false,
