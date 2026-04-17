@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Filter, Search, X, BarChart3, LayoutList, PieChart, LoaderCircle, Users } from "lucide-react";
+import { Filter, Search, X, BarChart3, LayoutList, PieChart, LoaderCircle } from "lucide-react";
 import { STATUS_FLOW, type NetworkEntry, pipelineKeyMap } from "@shared/schema";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -53,11 +53,14 @@ export default function Dashboard() {
   const startYear = 2025;
   const currentYear = new Date().getFullYear();
   const { userDataFinal: userManagementUsers = [] } = useUserManagementEntries();
-  const networkPlanner = userManagementUsers.filter((u: any) =>
-    u.effective_role === "Network Planner" || u.bg_lead === true
+  const networkPlannerUsers = userManagementUsers.filter(
+    (user: any) =>
+      user.roles?.some(
+        (r: any) => r.role_name === "Network Planner"
+      )
   );
   const assigneeOptions = useMemo(() =>
-    networkPlanner.map((u: any) => u.full_name || u.azure_oid || "Unknown User"),
+    networkPlannerUsers.map((u: any) => u.full_name || u.azure_oid || "Unknown User"),
     [userManagementUsers]);
   const [detailOpen, setDetailOpen] = useState(false);
   const [viewEntry, setViewEntry] = useState<NetworkEntry | null>(null);
@@ -82,14 +85,14 @@ export default function Dashboard() {
 
   const filteredAssigneeOptions = useMemo(() => {
     if (selectedEntriesBGs.length !== 1) {
-      return networkPlanner.map((u: any) => u.full_name || u.azure_oid || "Unknown User");
+      return networkPlannerUsers.map((u: any) => u.full_name || u.azure_oid || "Unknown User");
     }
 
     const selectedBG = selectedEntriesBGs[0];
-    return networkPlanner
+    return networkPlannerUsers
       .filter((u: any) => u.bg === selectedBG)
       .map((u: any) => u.full_name || u.azure_oid || "Unknown User");
-  }, [selectedEntriesBGs, networkPlanner]);
+  }, [selectedEntriesBGs, networkPlannerUsers]);
 
   const currentUserFromAuth = userData?.data;
   const currentUserFromList = userManagementUsers.find((u: any) =>
@@ -354,7 +357,7 @@ export default function Dashboard() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Button
+                    {/* <Button
                       variant={bulkActionMode ? "default" : "outline"}
                       size="sm"
                       onClick={toggleBulkMode}
@@ -362,7 +365,7 @@ export default function Dashboard() {
                     >
                       <Users className="h-4 w-4 mr-1.5" />
                       Bulk Action for Assignee
-                    </Button>
+                    </Button> */}
                     <Button
                       variant={showFilters ? "secondary" : "outline"}
                       size="sm"
@@ -832,7 +835,7 @@ export default function Dashboard() {
               </div>
             )}
             <div className="space-y-2">
-              <label className="text-sm font-medium">Select Assignee</label>
+              <label htmlFor="asigneeselect" className="text-sm font-medium">Select Assignee</label>
               <Select value={bulkAssignee || ""} onValueChange={setBulkAssignee}>
                 <SelectTrigger data-testid="select-bulk-assignee">
                   <SelectValue placeholder="Choose an assignee..." />

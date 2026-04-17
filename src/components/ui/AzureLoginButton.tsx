@@ -29,7 +29,7 @@ const AzureLoginButton = () => {
         alt="Azure AD"
         style={{ width: "24px", height: "24px" }}
       />
-      <span>Sign in with Azure AD</span>
+      <span>Sign in</span>
     </button>
   );
 };

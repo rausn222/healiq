@@ -1,4 +1,4 @@
-import { Search, Bell, User, Menu } from "lucide-react";
+import { Search, Bell, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
@@ -16,7 +16,9 @@ export function UnileverHeader() {
     { label: "Dashboard", path: "/dashboard" },
     { label: "My Queue", path: "/my-queue" },
     { label: "Reports", path: "/reports" },
-    ...(userData?.data.role === "Admin"
+    ...(userData?.data.roles?.some(
+      (r: any) => r.role_name === "Admin"
+    )
       ? [{ label: "Admin Center", path: "/admin" }]
       : []),
   ];

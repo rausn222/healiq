@@ -12,7 +12,7 @@ export interface AuditLog {
     old_value: string | null;
     new_value: string | null;
     detail: any;
-    updated_at: string;
+    timestamp: string;
 }
 
 interface AuditLogsResponse {

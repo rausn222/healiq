@@ -59,11 +59,11 @@ function getStatusVariant(status: string | null): "default" | "secondary" | "des
 function formatDate(dateStr: string | null | undefined): string {
   if (!dateStr) return "-";
   const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return "-";
+  if (Number.isNaN(d.getTime())) return "-";
   return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-function LifecycleFlag({ lifecycle }: { lifecycle?: LifecycleEntry }) {
+function LifecycleFlag({ lifecycle }: Readonly<{ lifecycle?: LifecycleEntry }>) {
   if (!lifecycle?.colorFlag) return null;
 
   const flagClasses = getLifecycleFlagClasses(lifecycle.colorFlag);
@@ -86,7 +86,7 @@ function LifecycleFlag({ lifecycle }: { lifecycle?: LifecycleEntry }) {
   );
 }
 
-function NetworkChangeTypeCell({ code }: { code: string | null | undefined }) {
+function NetworkChangeTypeCell({ code }: Readonly<{ code: string | null | undefined }>) {
   if (!code) return <span className="text-muted-foreground">-</span>;
 
   const name = getNetworkChangeTypeName(code);
@@ -109,15 +109,13 @@ export function NetworkTable({
   paged,
   onView,
   onEdit,
-  lifecycleMap = {},
   dashboardMeta,
   userData,
   bulkActionMode = false,
   selectedEntries = new Set(),
   onToggleEntrySelection,
   onToggleSelectAll
-}: NetworkTableProps) {
-
+}: Readonly<NetworkTableProps>) {
   const totalPages = Math.max(1, Math.ceil(dashboardMeta.total / PAGE_SIZE));
   const getVisiblePages = () => {
     const start = Math.max(0, page - 1);
@@ -133,6 +131,20 @@ export function NetworkTable({
   };
 
   const visiblePages = getVisiblePages();
+
+  const isNetworkPlannerBgLeadMatch = (entryBg: string): boolean => {
+    const isNetworkPlanner =
+      userData?.data.roles?.some(
+        (role: any) => role.role_name === "Network Planner"
+      ) ?? false;
+
+    const isBgLeadForEntry =
+      userData?.data.business_groups?.some(
+        (group: any) => group.bg_lead === true && group.bg === entryBg
+      ) ?? false;
+
+    return isNetworkPlanner && isBgLeadForEntry;
+  };
 
   return (
     <TooltipProvider>
@@ -179,7 +191,6 @@ export function NetworkTable({
                 </TableRow>
               ) : (
                 paged.map((entry: any, idx: any) => {
-                  const lifecycle = lifecycleMap[entry.id];
                   const isSelected = selectedEntries.has(entry.id);
                   return (
                     <TableRow
@@ -228,7 +239,7 @@ export function NetworkTable({
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground" data-testid={`text-date-${entry.id}`}>
                         {entry.networkStatus === "Draft" ? (
-                          <span>{getDays(entry.cbuCreatedDate)} {getDays(entry.cbuCreatedDate) !== 1 ? "days" : "day"}</span>
+                          <span>{getDays(entry.cbuCreatedDate)} {getDays(entry.cbuCreatedDate) === 1 ? "day" : "days"}</span>
                         ) : (
                           <span className="text-xs text-muted-foreground">—</span>
                         )}
@@ -244,7 +255,7 @@ export function NetworkTable({
                             <Eye className="h-4 w-4" />
                           </Button>
                           {
-                            (entry.assigned_person_email === userData?.data.email || (userData.data.bg_lead && entry.bg === userData.data.bg)) &&
+                            (entry.assigned_person_email === userData?.data.email || isNetworkPlannerBgLeadMatch(entry.bg)) &&
                             (
                               <Button
                                 size="icon"
