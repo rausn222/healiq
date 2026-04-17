@@ -2,7 +2,6 @@ import { useState, useMemo } from "react";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
@@ -36,7 +35,7 @@ export interface ReassignmentDialogProps {
   onCancel: () => void;
   /** Confirm with the map of entryId → new assignee name */
   onConfirm: (assignments: Record<string, string>) => void;
-  affectedEntries: NetworkEntry[];
+  affectedEntries: any;
   availablePlanners: PortalUser[];
   trigger: ReassignTrigger;
   userName: string;
@@ -54,7 +53,7 @@ const STATUS_META: Record<string, { bg: string; text: string; dot: string }> = {
   "Stock Movement Initiated":  { bg: "bg-orange-50",  text: "text-orange-700", dot: "bg-orange-500" },
 };
 
-function StatusPill({ status }: { status: string | null }) {
+function StatusPill({ status }: Readonly<{ status: string | null }>) {
   const m = STATUS_META[status ?? ""] ?? { bg: "bg-slate-100", text: "text-slate-500", dot: "bg-slate-400" };
   return (
     <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold", m.bg, m.text)}>
@@ -94,14 +93,14 @@ function PlannerSelect({
   placeholder = "Select planner…",
   testId,
   size = "default",
-}: {
+}: Readonly<{
   value: string;
   onChange: (v: string) => void;
   planners: PortalUser[];
   placeholder?: string;
   testId?: string;
   size?: "default" | "sm";
-}) {
+}>) {
   return (
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger
@@ -133,7 +132,7 @@ function PlannerSelect({
 
 /* ── Assigned avatar chip ───────────────────────────────────────── */
 
-function AssignedChip({ name }: { name: string }) {
+function AssignedChip({ name }: Readonly<{ name: string }>) {
   return (
     <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5">
       <div className="h-4 w-4 rounded-full bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center text-white text-[8px] font-bold shrink-0">
@@ -156,21 +155,23 @@ export function ReassignmentDialog({
   trigger,
   userName,
   isPending,
-}: ReassignmentDialogProps) {
-  const [mode, setMode] = useState<"bulk" | "individual">("bulk");
+}: Readonly<ReassignmentDialogProps>) {
+  const [mode, setMode] = useState<"bulk" | "individual">("individual");
   const [bulkAssignee, setBulkAssignee] = useState("");
   const [individual, setIndividual] = useState<Record<string, string>>({});
 
+  console.log(affectedEntries);
+
   const assignedCount = useMemo(() => {
     if (mode === "bulk") return bulkAssignee ? affectedEntries.length : 0;
-    return affectedEntries.filter((e) => !!individual[e.id]).length;
+    return affectedEntries.filter((e:any) => !!individual[e.id]).length;
   }, [mode, bulkAssignee, individual, affectedEntries]);
 
   const allAssigned = assignedCount === affectedEntries.length;
 
   const handleConfirm = () => {
     const assignments: Record<string, string> = {};
-    affectedEntries.forEach((e) => {
+    affectedEntries.forEach((e:any) => {
       assignments[e.id] = mode === "bulk" ? bulkAssignee : (individual[e.id] ?? "");
     });
     onConfirm(assignments);
@@ -178,7 +179,7 @@ export function ReassignmentDialog({
 
   const applyToAll = (name: string) => {
     const map: Record<string, string> = {};
-    affectedEntries.forEach((e) => { map[e.id] = name; });
+    affectedEntries.forEach((e:any) => { map[e.id] = name; });
     setIndividual(map);
   };
 
@@ -223,7 +224,7 @@ export function ReassignmentDialog({
         {/* ── Body ──────────────────────────────────────────── */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5 min-h-0">
 
-          {/* Mode toggle */}
+          {/* Mode toggle
           <div className="flex items-center gap-1 bg-muted rounded-lg p-1 w-fit border">
             {(["bulk", "individual"] as const).map((m) => (
               <button
@@ -244,7 +245,7 @@ export function ReassignmentDialog({
                 {m === "bulk" ? "Bulk Assign" : "Assign Individually"}
               </button>
             ))}
-          </div>
+          </div> */}
 
           {/* ── Bulk mode ───────────────────────────────────── */}
           {mode === "bulk" && (
@@ -272,23 +273,23 @@ export function ReassignmentDialog({
                   <span className="text-xs text-muted-foreground">{affectedEntries.length} total</span>
                 </div>
                 <div className="divide-y overflow-y-auto" style={{ maxHeight: "320px" }}>
-                  {affectedEntries.map((entry, i) => (
+                  {affectedEntries.map((entry:any, i:any) => (
                     <div
-                      key={entry.id}
+                      key={entry.cbu_id}
                       className={cn("flex items-center gap-4 px-4 py-3", i % 2 === 0 ? "bg-background" : "bg-muted/20")}
-                      data-testid={`row-reassign-entry-${entry.id}`}
+                      data-testid={`row-reassign-entry-${entry.cbu_id}`}
                     >
                       <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-slate-100 to-slate-200 border flex items-center justify-center shrink-0">
                         <CircleDot className="h-3.5 w-3.5 text-slate-400" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-semibold font-mono">{entry.cbuCode ?? entry.id.slice(0, 8)}</span>
-                          <StatusPill status={entry.networkStatus} />
+                          <span className="text-sm font-semibold font-mono">{entry.cbu_code}</span>
+                          {/* <StatusPill status={entry.networkStatus} /> */}
                         </div>
-                        <p className="text-xs text-muted-foreground truncate mt-0.5">
+                        {/* <p className="text-xs text-muted-foreground truncate mt-0.5">
                           {entry.materialDescription ?? "—"}
-                        </p>
+                        </p> */}
                       </div>
                       {bulkAssignee
                         ? <AssignedChip name={bulkAssignee} />
@@ -305,7 +306,7 @@ export function ReassignmentDialog({
           {mode === "individual" && (
             <div className="space-y-3">
               {/* Quick-fill strip */}
-              <div className="flex items-center gap-3 rounded-xl border bg-blue-50/60 px-4 py-3">
+              {/* <div className="flex items-center gap-3 rounded-xl border bg-blue-50/60 px-4 py-3">
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-semibold text-blue-800">Quick-fill</p>
                   <p className="text-[11px] text-blue-600">Apply one planner to all entries, then fine-tune below</p>
@@ -320,7 +321,7 @@ export function ReassignmentDialog({
                     size="sm"
                   />
                 </div>
-              </div>
+              </div> */}
 
               {/* Entry table */}
               <div className="rounded-xl border overflow-hidden">
@@ -331,14 +332,14 @@ export function ReassignmentDialog({
                   <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Assign To</span>
                 </div>
                 <div className="divide-y overflow-y-auto" style={{ maxHeight: "360px" }}>
-                  {affectedEntries.map((entry, i) => (
+                  {affectedEntries.map((entry:any, i:any) => (
                     <div
-                      key={entry.id}
+                      key={entry.cbu_id}
                       className={cn(
                         "grid grid-cols-[auto_1fr_auto_200px] gap-3 items-center px-4 py-3",
                         i % 2 === 0 ? "bg-background" : "bg-muted/20"
                       )}
-                      data-testid={`row-reassign-entry-${entry.id}`}
+                      data-testid={`row-reassign-entry-${entry.cbu_id}`}
                     >
                       {/* Row number */}
                       <div className="h-6 w-6 rounded-md bg-muted border text-[11px] font-bold text-muted-foreground flex items-center justify-center shrink-0">
@@ -348,12 +349,12 @@ export function ReassignmentDialog({
                       {/* Entry info */}
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-semibold font-mono">{entry.cbuCode ?? entry.id.slice(0, 8)}</span>
-                          <StatusPill status={entry.networkStatus} />
+                          <span className="text-sm font-semibold font-mono">{entry.cbu_code}</span>
+                          {/* <StatusPill status={entry.networkStatus} /> */}
                         </div>
-                        <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                        {/* <p className="text-[11px] text-muted-foreground truncate mt-0.5">
                           {entry.materialDescription ?? "—"}
-                        </p>
+                        </p> */}
                       </div>
 
                       {/* Checkmark */}

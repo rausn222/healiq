@@ -315,7 +315,6 @@ function UserDialog({
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingConflicts, setPendingConflicts] = useState<Array<{ bg: string; user: PortalUser }>>([]);
   const [isSaving, setIsSaving] = useState(false);
-
   const isValid = form.name.trim() && form.email.trim() && form.role;
 
   const handleSaveClick = () => {
@@ -336,12 +335,10 @@ function UserDialog({
       setConfirmOpen(true);
       return;
     }
-
     performSave();
   };
 
   const handleConfirmReplace = () => {
-    console.log("till here");
     setConfirmOpen(false);
     setPendingConflicts([]);
     performSave();
@@ -404,14 +401,14 @@ function UserDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={(v) => {
-          if (!v) onClose();
-        }}>
+        if (!v && !confirmOpen) onClose();
+      }}>
         <DialogContent className="sm:max-w-md max-h-[90vh] flex flex-col">
           <DialogHeader>
             <DialogTitle>{mode === "add" ? "Add New User" : "Edit User"}</DialogTitle>
           </DialogHeader>
 
-          <div className="space-y-4 py-2 overflow-y-auto flex-1 pr-4">
+          <div className="space-y-4 py-2 overflow-y-auto flex-1 pr-4 pl-2">
             {/* Full Name */}
             <div className="space-y-1.5">
               <Label htmlFor="um-name">Full Name <span className="text-destructive">*</span></Label>
@@ -444,6 +441,13 @@ function UserDialog({
                 value={form.role}
                 onValueChange={(v) => {
                   const newRole = v as Role;
+                  if (newRole === "Viewer") {
+                    setForm((p) => ({
+                      ...p,
+                      departments: [],
+                      bg_lead_for: [],
+                    }));
+                  }
                   setForm((p) => ({
                     ...p,
                     role: newRole,
@@ -572,7 +576,7 @@ function UserDialog({
 
       {/* BG Lead conflict confirmation */}
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <AlertDialogContent data-testid="dialog-bg-lead-conflict">
+        <AlertDialogContent data-testid="dialog-bg-lead-conflict" onClick={(e) => e.stopPropagation()}>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
               <Crown className="h-5 w-5 text-amber-500" />
@@ -713,8 +717,8 @@ export function UserManagementContent() {
     reassignMutation,
     allEntries,
     updateUserMutation,
+    setSelectedUser,
   } = useUserManagementEntries();
-
 
   const { bgData } = useNetworkEntries();
   const bgDatas = bgData?.data?.map((s: any) => s.short_description);
@@ -778,6 +782,7 @@ export function UserManagementContent() {
 
   const openEdit = (user: PortalUser) => {
     setEditTarget(user);
+    setSelectedUser(user);
     setShowDialog("edit");
   };
 
@@ -794,12 +799,7 @@ export function UserManagementContent() {
   }
 
   /** Entries assigned to a user that are NOT yet "Network transition complete" */
-  const getAffectedEntries = (userName: string): NetworkEntry[] =>
-    allEntries.data.filter(
-      (e: NetworkEntry) =>
-        e.assignedPerson === userName &&
-        e.networkStatus !== "Network transition complete"
-    );
+  const getAffectedEntries = allEntries;
 
   /** Available planners for reassignment — same BG, active NPs, not the user themselves */
   const getAvailablePlanners = (bg: string, excludeName: string): PortalUser[] =>
@@ -994,13 +994,14 @@ export function UserManagementContent() {
   };
 
   const handleEdit = (form: UserFormState, onComplete: () => void) => {
-    console.log("changes implementing");
     if (!editTarget) {
       onComplete();
       return;
     }
 
-    const wasNP = editTarget.role === "Network Planner";
+    const wasNP = (editTarget.roles
+      ?.find((r: any) => r.role_name !== "Admin")
+      ?.role_name as Role) === "Network Planner";
     const roleChanged = wasNP && form.role !== "Network Planner";
     const changingToViewer = wasNP && form.role === "Viewer";
     const oldDepts = editTarget.department ? [editTarget.department] : [];
@@ -1008,7 +1009,7 @@ export function UserManagementContent() {
 
     if (wasNP && (roleChanged || bgRemoved)) {
       /* Check for incomplete entries in the OLD departments under the user's current name */
-      const affected = getAffectedEntries(editTarget.name);
+      const affected = allEntries;
       if (affected.length > 0 || changingToViewer) {
         const trigger: ReassignTrigger = roleChanged ? "role-change" : "bg-change";
         /* Offer planners from the OLD departments (entries belong there) */

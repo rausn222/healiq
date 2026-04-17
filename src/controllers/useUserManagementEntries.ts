@@ -1,10 +1,11 @@
-import { API_BASE } from "@/lib/queryClient";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { toast } from "@/hooks/use-toast";
-import { NetworkEntry } from "@shared/schema";
+import { useState } from "react";
+import { PortalUser } from "@/lib/users-data";
 
 export const useUserManagementEntries = () => {
+    const [selectedUser, setSelectedUser] = useState<PortalUser>();
     const { data: authData, isLoading: isAuthDataLoading } = useQuery<any>({
         queryKey: ["api", "v1", "auth", "me"],
     });
@@ -59,7 +60,7 @@ export const useUserManagementEntries = () => {
 
     /* Fetch all network entries (background — used for affected-entry detection) */
     const { data: allEntries = [] } = useQuery<any>({
-        queryKey: [`api/v1/cbu-listings/by-user?email=${authData?.data?.email}`],
+        queryKey: [`api/v1/cbu-listings/by-user?email=${selectedUser?.email}`],
     });
 
     const updateUserMutation = useMutation({
@@ -82,7 +83,9 @@ export const useUserManagementEntries = () => {
         addUserMutation,
         loading,
         reassignMutation,
-        allEntries,
+        allEntries: allEntries.data,
         updateUserMutation,
+        selectedUser,
+        setSelectedUser,
     }
 };

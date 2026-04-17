@@ -354,7 +354,7 @@ export default function Dashboard() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Button
+                    {/* <Button
                       variant={bulkActionMode ? "default" : "outline"}
                       size="sm"
                       onClick={toggleBulkMode}
@@ -362,7 +362,7 @@ export default function Dashboard() {
                     >
                       <Users className="h-4 w-4 mr-1.5" />
                       Bulk Action for Assignee
-                    </Button>
+                    </Button> */}
                     <Button
                       variant={showFilters ? "secondary" : "outline"}
                       size="sm"
