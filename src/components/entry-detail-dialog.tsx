@@ -155,33 +155,27 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: Readonly<EntryD
       <div className="space-y-4">
         {auditLogs.map((log) => (
           <div key={log.audit_id} className="border-b pb-4 last:border-b-0">
-            <div className="space-y-4">
-              {auditLogs.map((log) => (
-                <div key={log.audit_id} className="border-b pb-4 last:border-b-0">
-                  <div className="flex gap-4">
-                    <div className="h-10 w-10 flex-shrink-0 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-semibold">
-                      {log.owner.split("@")[0].split(".").map((p) => p[0]?.toUpperCase()).join("").slice(0, 2)}
-                    </div>
+            <div className="flex gap-4">
+              <div className="h-10 w-10 flex-shrink-0 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-semibold">
+                {log.owner.split("@")[0].split(".").map((p) => p[0]?.toUpperCase()).join("").slice(0, 2)}
+              </div>
 
-                    <div className="flex-1">
-                      <div className="flex items-baseline gap-2 mb-2">
-                        <p className="font-semibold text-sm">
-                          {log.owner.split("@")[0]}
-                        </p>
-                        <p className="text-sm text-gray-700 dark:text-gray-300">
-                          {getActionDescription(log.changes[0].type, log.action)}
-                        </p>
-                      </div>
-
-                      <p className="text-xs text-muted-foreground mb-3">
-                        {getRelativeTime(log.timestamp)}
-                      </p>
-
-                      {(log.changes[0].old_value || log.changes[0].new_value) && renderlogType(log)}
-                    </div>
-                  </div>
+              <div className="flex-1">
+                <div className="flex items-baseline gap-2 mb-2">
+                  <p className="font-semibold text-sm">
+                    {log.owner.split("@")[0]}
+                  </p>
+                  <p className="text-sm text-gray-700 dark:text-gray-300">
+                    {getActionDescription(log.changes[0].type, log.action)}
+                  </p>
                 </div>
-              ))}
+
+                <p className="text-xs text-muted-foreground mb-3">
+                  {getRelativeTime(log.timestamp)}
+                </p>
+
+                {(log.changes[0].old_value || log.changes[0].new_value) && renderlogType(log)}
+              </div>
             </div>
           </div>
         ))}
@@ -212,11 +206,11 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: Readonly<EntryD
       return (
         <div className="flex items-center gap-3 bg-gray-50 dark:bg-gray-900/30 p-3 rounded text-sm">
           <span className="text-gray-600 dark:text-gray-400 flex-1 font-mono text-xs overflow-x-auto">
-            {log.old_value || "—"}
+            {log.changes[0].old_value || "—"}
           </span>
           <span className="text-gray-400 flex-shrink-0">→</span>
           <span className="text-gray-600 dark:text-gray-400 flex-1 font-mono text-xs overflow-x-auto">
-            {log.new_value || "—"}
+            {log.changes[0].new_value || "—"}
           </span>
         </div>
       )
