@@ -174,7 +174,7 @@ export function ReassignmentDialog({
 
   const assignedCount = useMemo(() => {
     if (mode === "bulk") return bulkAssignee ? affectedEntries.length : 0;
-    return affectedEntries.filter((e: any) => !!individual[e.id]).length;
+    return affectedEntries.filter((e: any) => !!individual[e.cbu_id]).length;
   }, [mode, bulkAssignee, individual, affectedEntries]);
 
   const allAssigned = assignedCount === affectedEntries.length;
@@ -182,14 +182,14 @@ export function ReassignmentDialog({
   const handleConfirm = () => {
     const assignments: Record<string, string> = {};
     affectedEntries.forEach((e: any) => {
-      assignments[e.id] = mode === "bulk" ? bulkAssignee : (individual[e.id] ?? "");
+      assignments[e.cbu_id] = mode === "bulk" ? bulkAssignee : (individual[e.cbu_id] ?? "");
     });
     onConfirm(assignments);
   };
 
   const applyToAll = (name: string) => {
     const map: Record<string, string> = {};
-    affectedEntries.forEach((e: any) => { map[e.id] = name; });
+    affectedEntries.forEach((e: any) => { map[e.cbu_id] = name; });
     setIndividual(map);
   };
 
@@ -369,7 +369,7 @@ export function ReassignmentDialog({
 
                       {/* Checkmark */}
                       <div className="w-5 flex justify-center shrink-0">
-                        {individual[entry.id]
+                        {individual[entry.cbu_id]
                           ? <CheckCircle2 className="h-4 w-4 text-emerald-500" />
                           : <div className="h-4 w-4 rounded-full border-2 border-muted-foreground/30" />
                         }
@@ -377,8 +377,8 @@ export function ReassignmentDialog({
 
                       {/* Planner picker */}
                       <PlannerSelect
-                        value={individual[entry.id] ?? ""}
-                        onChange={(v) => setIndividual((p) => ({ ...p, [entry.id]: v }))}
+                        value={individual[entry.cbu_id] ?? ""}
+                        onChange={(v) => setIndividual((p) => ({ ...p, [entry.cbu_id]: v }))}
                         planners={availablePlanners}
                         testId={`select-assignee-${entry.id}`}
                         size="sm"

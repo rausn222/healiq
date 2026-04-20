@@ -39,18 +39,14 @@ export const useUserManagementEntries = () => {
     });
 
 
-    /* Reassign mutation — PATCHes each affected entry */
+    /* Reassign mutation — POSTs to /api/v1/cbu-listings/assign */
     const reassignMutation = useMutation({
-        mutationFn: async (assignments: Record<string, string>) => {
-            await Promise.all(
-                Object.entries(assignments).map(([entryId, assignedPerson]) =>
-                    apiRequest("PATCH", `/api/network-entries/${entryId}`, { assignedPerson })
-                )
-            );
+        mutationFn: async (payload: any[]) => {
+            return apiRequest("POST", `/api/v1/cbu-listings/assign`, payload);
         },
-        onSuccess: (_, assignments) => {
+        onSuccess: (_, payload) => {
             queryClient.invalidateQueries({ queryKey: ["/api/network-entries"] });
-            const count = Object.keys(assignments).length;
+            const count = payload.length;
             toast({
                 title: "Entries reassigned",
                 description: `${count} network ${count === 1 ? "entry has" : "entries have"} been reassigned successfully.`,
