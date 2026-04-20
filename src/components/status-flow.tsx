@@ -7,7 +7,7 @@ interface StatusFlowProps {
   colorFlag?: string | null;
 }
 
-export function StatusFlow({ currentStatus, colorFlag }: StatusFlowProps) {
+export function StatusFlow({ currentStatus, colorFlag }: Readonly<StatusFlowProps>) {
   const currentIndex = STATUS_FLOW.indexOf(currentStatus as any);
 
   return (
@@ -31,16 +31,34 @@ export function StatusFlow({ currentStatus, colorFlag }: StatusFlowProps) {
             const isCompleted = currentIndex > idx;
             const isCurrent = currentIndex === idx;
 
+            let stepClasses =
+              "flex items-center justify-center w-10 h-10 rounded-full border-2 shrink-0 transition-all duration-300 bg-white";
+            if (isCompleted) {
+              stepClasses +=
+                " bg-gradient-to-br from-[#0d8ecf] to-[#0a6fa3] border-[#0d8ecf] text-white shadow-md";
+            } else if (isCurrent) {
+              stepClasses +=
+                " bg-white border-[#0d8ecf] text-[#0d8ecf] ring-4 ring-[#0d8ecf]/30 shadow-lg";
+            } else {
+              stepClasses +=
+                " bg-slate-100 border-slate-300 text-slate-400";
+            }
+
+            let labelClasses = "text-[11px] leading-snug text-center w-20";
+
+            if (isCurrent) {
+              labelClasses += " font-bold text-[#0d8ecf]";
+            } else if (isCompleted) {
+              labelClasses += " font-semibold text-slate-700";
+            } else {
+              labelClasses += " font-normal text-slate-500";
+            }
+
             return (
               <div key={status} className="flex flex-col items-center">
                 <div className="relative mb-3">
                   <div
-                    className={`flex items-center justify-center w-10 h-10 rounded-full border-2 shrink-0 transition-all duration-300 bg-white ${isCompleted
-                        ? "bg-gradient-to-br from-[#0d8ecf] to-[#0a6fa3] border-[#0d8ecf] text-white shadow-md"
-                        : isCurrent
-                          ? "bg-white border-[#0d8ecf] text-[#0d8ecf] ring-4 ring-[#0d8ecf]/30 shadow-lg"
-                          : "bg-slate-100 border-slate-300 text-slate-400"
-                      }`}
+                    className={stepClasses}
                     data-testid={`status-step-${idx}`}
                   >
                     {isCompleted ? (
@@ -57,12 +75,7 @@ export function StatusFlow({ currentStatus, colorFlag }: StatusFlowProps) {
                   )}
                 </div>
                 <span
-                  className={`text-[11px] leading-snug text-center w-20 ${isCurrent
-                      ? "font-bold text-[#0d8ecf]"
-                      : isCompleted
-                        ? "font-semibold text-slate-700"
-                        : "font-normal text-slate-500"
-                    }`}
+                  className={labelClasses}
                   data-testid={`status-label-${idx}`}
                 >
                   {status}
