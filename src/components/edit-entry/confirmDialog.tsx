@@ -16,6 +16,7 @@ interface ConfirmDialogProps {
     handleConfirmActivate: any;
     centralizedGeo: string[];
     centralizedDepots: string[];
+    status: string;
 }
 
 export function ConfirmDialog({
@@ -30,18 +31,19 @@ export function ConfirmDialog({
     handleConfirmActivate,
     centralizedGeo,
     centralizedDepots,
-}: ConfirmDialogProps) {
-
+    status,
+}: Readonly<ConfirmDialogProps>) {
     return (
         <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
             <DialogContent className="max-w-xl max-h-[80vh] overflow-y-auto" data-testid="dialog-confirm-submit">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <AlertTriangle className="h-5 w-5 text-amber-500" />
-                        Confirm Activation
+                        {status === "Draft" ? "Confirm Activation" : "Confirm and Save"}
                     </DialogTitle>
                     <DialogDescription>
-                        Review the summary below before moving this entry from Draft to Active.
+                        {status === "Draft" ? "Review the summary below before moving this entry from Draft to Active." :
+                            "Review the summary before submitting this entry."}
                     </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-2">
@@ -180,7 +182,7 @@ export function ConfirmDialog({
                     </Button>
                     <Button onClick={() => handleConfirmActivate()} disabled={isPending} data-testid="button-confirm-activate">
                         {isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Check className="h-4 w-4 mr-2" />}
-                        Confirm & Activate
+                        {status === "Draft" ? "Confirm & Activate" : "Confirm & Save"}
                     </Button>
                 </DialogFooter>
             </DialogContent>

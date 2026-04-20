@@ -1016,6 +1016,7 @@ export default function EditEntry() {
           handleConfirmActivate={handleConfirmActivate}
           centralizedGeo={centralizedGeo}
           centralizedDepots={centralizedDepots}
+          status={entry.networkStatus!}
         />
       </main>
     </div>
