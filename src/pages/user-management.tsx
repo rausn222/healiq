@@ -93,6 +93,12 @@ const ROLES = [
   "Admin",
 ] as const;
 
+const FILTER_ROLES = [
+  "Viewer",
+  "Network Planner",
+  "Admin",
+] as const;
+
 export type Role = (typeof ROLES)[number];
 
 type RoleConfig = {
@@ -1145,7 +1151,7 @@ export function UserManagementContent() {
         <div className="space-y-4">
           {/* Role filter chips */}
           <div className="flex flex-wrap gap-2">
-            {ROLES.map((role) => (
+            {FILTER_ROLES.map((role) => (
               <button
                 key={role}
                 data-testid={`chip-role-${role}`}
