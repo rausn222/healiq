@@ -80,14 +80,14 @@ export function ConfirmDialog({
                             const allCh = sortChannels(Array.from(new Set(geo.flatMap(g => (mapping[g] || []).filter(c => c !== "MT")))));
                             const mtSubCodes = MT_SUB_CHANNELS.map(c => c.code);
                             return geo.length > 0 && dep.length > 0 && allCh.length > 0 ? (
-                                <div className="overflow-x-auto max-h-40">
-                                    <table className="w-full text-xs">
+                                <div className="overflow-x-auto max-h-60">
+                                    <table className="w-full text-xs border-collapse">
                                         <thead>
                                             <tr className="border-b">
-                                                <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Cluster</th>
-                                                <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Depot</th>
+                                                <th className="text-left py-1 pr-2 text-muted-foreground font-medium align-top">Cluster</th>
+                                                <th className="text-left py-1 pr-2 text-muted-foreground font-medium align-top">Depot</th>
                                                 {allCh.map((c: any) => (
-                                                    <th key={c} className="text-center py-1 px-1 text-muted-foreground font-medium">
+                                                    <th key={c} className="text-center py-1 px-1 text-muted-foreground font-medium align-top">
                                                         {mtSubCodes.includes(c) ? (
                                                             <div className="flex flex-col items-center">
                                                                 <div className="bg-[#00b0d7] text-white text-[10px] px-1.5 py-0.5 rounded mb-0.5 font-medium">MT</div>
@@ -105,14 +105,13 @@ export function ConfirmDialog({
                                                     .filter((depot: any) => dep.includes(depot.depot_code))
                                                     .map((depot: any) => depot.depot_code);
                                                 return (
-                                                    <tr key={g} className="border-b border-border/50">
-                                                        <td className="py-1 pr-2 font-medium">{g.length > 16 ? g.substring(0, 14) + "..." : g}</td>
-                                                        <td className="py-1 pr-2 font-mono text-muted-foreground max-w-[160px]
-                                    whitespace-normal break-words leading-snug">
+                                                    <tr key={g} className="border-b border-border/50 align-top">
+                                                        <td className="py-1 pr-2 font-medium text-left align-top">{g.length > 16 ? g.substring(0, 14) + "..." : g}</td>
+                                                        <td className="py-1 pr-2 font-mono text-muted-foreground text-left align-top max-w-[160px] whitespace-normal break-words leading-snug">
                                                             {geoDepots.map((gd: any) => gd).join(",")}
                                                         </td>
                                                         {allCh.map((c: any) => (
-                                                            <td key={c} className="text-center py-1 px-1">
+                                                            <td key={c} className="text-center py-1 px-1 align-top">
                                                                 {geoCh.includes(c) ? (
                                                                     <Check className="h-3 w-3 text-primary mx-auto" />
                                                                 ) : (
@@ -143,12 +142,12 @@ export function ConfirmDialog({
                             const depots = sourcingMode === "centralized" ? centralizedDepots : selectedDepots;
 
                             return geo.length > 0 && depots.length > 0 ? (
-                                <div className="overflow-x-auto max-h-40">
-                                    <table className="w-full text-xs">
+                                <div className="overflow-x-auto max-h-60">
+                                    <table className="w-full text-xs border-collapse">
                                         <thead>
                                             <tr className="border-b">
-                                                <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Cluster</th>
-                                                <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Depots</th>
+                                                <th className="text-left py-1 pr-2 text-muted-foreground font-medium align-top">Cluster</th>
+                                                <th className="text-left py-1 pr-2 text-muted-foreground font-medium align-top">Depots</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -159,9 +158,9 @@ export function ConfirmDialog({
                                                     .filter((depot: any) => depots.includes(depot.depot_code))
                                                     .map((depot: any) => depot.depot_code);
                                                 return geoDepots.length > 0 ? (
-                                                    <tr key={g} className="border-b border-border/50">
-                                                        <td className="py-1 pr-2 font-medium">{g.length > 16 ? g.substring(0, 14) + "..." : g}</td>
-                                                        <td className="py-1 pr-2 font-mono text-muted-foreground">
+                                                    <tr key={g} className="border-b border-border/50 align-top">
+                                                        <td className="py-1 pr-2 font-medium text-left align-top">{g.length > 16 ? g.substring(0, 14) + "..." : g}</td>
+                                                        <td className="py-1 pr-2 font-mono text-muted-foreground text-left align-top">
                                                             {geoDepots.join(", ")}
                                                         </td>
                                                     </tr>

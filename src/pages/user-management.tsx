@@ -307,13 +307,13 @@ function UserDialog({
   onSave: (data: UserFormState, onComplete: () => void) => void;
   initial?: Partial<UserFormState>;
   mode: "add" | "edit";
-  existingBgLead: (bg: BusinessGroup) => PortalUser | undefined;
+  existingBgLead: (bg: BusinessGroup) => PortalUser[];
   editingUserId?: string;
   bgDatas: any;
 }>) {
   const [form, setForm] = useState<UserFormState>({ ...EMPTY_FORM, ...initial });
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [pendingConflicts, setPendingConflicts] = useState<Array<{ bg: string; user: PortalUser }>>([]);
+  const [pendingConflicts, setPendingConflicts] = useState<Array<{ bg: string; users: PortalUser[] }>>([]);
   const [isSaving, setIsSaving] = useState(false);
   const isValid = form.name.trim() && form.email.trim() && form.role;
 
@@ -321,12 +321,12 @@ function UserDialog({
     if (!isValid || isSaving) return;
 
     // Check for BG Lead conflicts in any selected BG
-    const conflicts: Array<{ bg: string; user: PortalUser }> = [];
+    const conflicts: Array<{ bg: string; users: PortalUser[] }> = [];
     form.bg_lead_for.forEach((bg) => {
-      const existing = existingBgLead(bg as BusinessGroup);
-      // Conflict if existing lead exists and it's not the user being edited
-      if (existing && existing.id !== editingUserId) {
-        conflicts.push({ bg, user: existing });
+      const existingLeads = existingBgLead(bg as BusinessGroup);
+      // Conflict if existing leads exist
+      if (existingLeads.length > 0) {
+        conflicts.push({ bg, users: existingLeads });
       }
     });
 
@@ -587,30 +587,30 @@ function UserDialog({
                 {pendingConflicts.length === 1 ? (
                   <>
                     <p>
-                      <span className="font-semibold text-foreground">{pendingConflicts[0].user.name}</span> is
-                      currently the BG Lead for{" "}
+                      <span className="font-semibold text-foreground">{pendingConflicts[0].users.map((u) => u.name).join(", ")}</span> {pendingConflicts[0].users.length === 1 ? "is" : "are"}
+                      currently the BG Lead{pendingConflicts[0].users.length === 1 ? "" : "s"} for{" "}
                       <span className="font-semibold text-foreground">{pendingConflicts[0].bg}</span>.
                     </p>
                     <p>
-                      If you proceed, <span className="font-semibold text-foreground">{pendingConflicts[0].user.name}</span> will
-                      be demoted and <span className="font-semibold text-foreground">{form.name || "this user"}</span> will
-                      become the new BG Lead.
+                      If you proceed, <span className="font-semibold text-foreground">{form.name || "this user"}</span> will
+                      be added as a BG Lead along with <span className="font-semibold text-foreground">{pendingConflicts[0].users.map((u) => u.name).join(", ")}</span> for{" "}
+                      <span className="font-semibold text-foreground">{pendingConflicts[0].bg}</span>.
                     </p>
                   </>
                 ) : (
                   <>
                     <p>The following Business Groups already have BG Leads:</p>
                     <ul className="list-disc list-inside space-y-1 ml-2">
-                      {pendingConflicts.map(({ bg, user }) => (
+                      {pendingConflicts.map(({ bg, users }) => (
                         <li key={bg}>
                           <span className="font-semibold text-foreground">{bg}</span> - Currently led by{" "}
-                          <span className="font-semibold text-foreground">{user.name}</span>
+                          <span className="font-semibold text-foreground">{users.map((u) => u.name).join(", ")}</span>
                         </li>
                       ))}
                     </ul>
                     <p>
-                      If you proceed, these users will be demoted and <span className="font-semibold text-foreground">{form.name || "this user"}</span> will
-                      become the new BG Lead for these Business Groups.
+                      If you proceed, <span className="font-semibold text-foreground">{form.name || "this user"}</span> will
+                      be added as a BG Lead along with the existing BG Leads for these Business Groups.
                     </p>
                   </>
                 )}
@@ -627,7 +627,7 @@ function UserDialog({
               onClick={handleConfirmReplace}
               className="bg-amber-500 hover:bg-amber-600 text-white"
             >
-              Yes, replace BG Leads
+              Yes, Add BG Lead
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -909,7 +909,38 @@ export function UserManagementContent() {
 
   const handleReassignConfirm = async (assignments: Record<string, string>) => {
     try {
-      await reassignMutation.mutateAsync(assignments);
+      // Build payload: [{ new_assinged_person_name, new_assinged_person_email, cbu_id }]
+      const payload = reassignState.affectedEntries
+        .map((entry: any) => {
+          const cbuId = entry.cbu_id;
+          const plannerName = assignments[cbuId];
+          if (!plannerName) return null;
+
+          // Find the planner in availablePlanners to get their email
+          const planner = reassignState.availablePlanners.find((p) => p.name === plannerName);
+          if (!planner) {
+            console.error(`Planner "${plannerName}" not found in available planners`);
+            return null;
+          }
+
+          return {
+            new_assinged_person_name: planner.name,
+            new_assinged_person_email: planner.email,
+            cbu_id: cbuId,
+          };
+        })
+        .filter(Boolean);
+
+      if (payload.length === 0) {
+        toast({
+          title: "No valid assignments",
+          description: "Please check that all planners are correctly assigned.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      await reassignMutation.mutateAsync(payload);
       const pending = reassignState.pending;
       setReassignState((s) => ({ ...s, open: false, pending: null }));
       if (pending) applyPendingChange(pending);
@@ -959,13 +990,14 @@ export function UserManagementContent() {
       { onSuccess: () => toast({ title: "User deactivated", description: `${user.name} is now inactive.` }) }
     );
   };
-  /* Find existing BG lead for a given BG (excluding the user being edited) */
-  const getExistingBgLead = (bg: BusinessGroup): PortalUser | undefined =>
-    finalUsers.find((u) => {
+  /* Find all existing BG leads for a given BG (excluding the user being edited) */
+  const getExistingBgLead = (bg: BusinessGroup): PortalUser[] =>
+    finalUsers.filter((u) => {
+      if (u.id === editTarget?.id) return false;
       if (typeof u.bg_lead === "string") {
-        return u.bg_lead !== "—" && u.bg_lead.includes(bg as string) && u.id !== editTarget?.id;
+        return u.bg_lead !== "—" && u.bg_lead.includes(bg as string);
       }
-      return u.bg_lead && u.id !== editTarget?.id;
+      return u.bg_lead;
     });
 
   const handleAdd = (form: UserFormState, onComplete: () => void) => {
