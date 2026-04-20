@@ -25,6 +25,7 @@ export default function MyQueue() {
     setSearchQuery,
     statusFilter,
     setStatusFilter,
+    bgFilter,
     monthFilter,
     setMonthFilter,
     yearFilter,
@@ -129,8 +130,8 @@ export default function MyQueue() {
         cbuCode: cbuIdData.data.cbu_code,
         annexureNumber: cbuIdData.data.annexure_number,
         networkChangeDate: cbuIdData.data.updated_at,
-        startDate: cbuIdData.data.created_at,
-        endDate: cbuIdData.data.deleted_at,
+        startDate: cbuIdData.data.start_date,
+        endDate: cbuIdData.data.end_date,
         copyCbu: cbuIdData.data.copy_from_resource_code,
         basepack: cbuIdData.data.basepack,
         basepackDescription: cbuIdData.data.basepack_description,
@@ -255,6 +256,25 @@ export default function MyQueue() {
                         </Select>
                       </div>
                       <div className="space-y-1">
+                        <label htmlFor="bgselect" className="text-xs text-muted-foreground">BG</label>
+                        <Select value={bgFilter} onValueChange={(e) => {
+                          setBgFilter(e);
+                          setPage(0);
+                        }}>
+                          <SelectTrigger className="w-[160px]" data-testid="select-bg-filter">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">All BGs</SelectItem>
+                            {bgData?.data?.map((s: any) => (
+                              <SelectItem key={s.name} value={s.short_description}>
+                                {s.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1">
                         <label htmlFor="monthselect" className="text-xs text-muted-foreground">Month</label>
                         <Select value={monthFilter} onValueChange={setMonthFilter}>
                           <SelectTrigger className="w-[160px]" data-testid="select-month-filter">
@@ -283,7 +303,7 @@ export default function MyQueue() {
                         </Select>
                       </div>
                     </div>
-                    {statusFilter !== "all" || monthFilter !== "all" || yearFilter !== "all" ? (
+                    {statusFilter !== "all" || bgFilter !=="all" || monthFilter !== "all" || yearFilter !== "all" ? (
                       <Button
                         variant="ghost"
                         size="sm"
@@ -293,6 +313,7 @@ export default function MyQueue() {
                           setStatusFilter("all");
                           setMonthFilter("all");
                           setYearFilter("all");
+                          setBgFilter("all");
                         }}
                         data-testid="button-clear-filters"
                       >
