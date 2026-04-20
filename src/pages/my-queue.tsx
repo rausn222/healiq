@@ -5,6 +5,7 @@ import { useUserManagementEntries } from "@/controllers/useUserManagementEntries
 import { UnileverHeader } from "@/components/unilever-header";
 import { NetworkTable } from "@/components/network-table";
 import { EntryDetailDialog } from "@/components/entry-detail-dialog";
+import { StatsCards } from "@/components/stats-cards";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -37,6 +38,8 @@ export default function MyQueue() {
     dashboardMeta,
     userData,
     bgData,
+    userStatsData,
+    userStatsLoading,
     setBgFilter,
     setAssigneeFilter,
   } = useNetworkEntries();
@@ -53,6 +56,28 @@ export default function MyQueue() {
   /* ───────────────────── current user */
 
   const currentUserFromAuth = userData?.data;
+
+  /* ───────────────────── compute user queue stats */
+
+  const userQueueStats = useMemo(() => {
+    if (!userStatsData?.data) {
+      return {
+        total: 0,
+        active: 0,
+        draft: 0,
+        productionStarted: 0,
+      };
+    }
+
+    const { total_entries, by_status } = userStatsData.data;
+
+    return {
+      total: total_entries ?? 0,
+      active: by_status?.find((s: any) => s.status === "Active")?.count ?? 0,
+      draft: by_status?.find((s: any) => s.status === "Draft")?.count ?? 0,
+      productionStarted: by_status?.find((s: any) => s.status === "Production Started")?.count ?? 0,
+    };
+  }, [userStatsData?.data]);
 
   const currentUserFromList = userManagementUsers.find((u: any) =>
     u.full_name === currentUserFromAuth?.full_name ||
@@ -195,6 +220,9 @@ export default function MyQueue() {
           </div>
         </div>
 
+        {/* Stats Cards */}
+        <StatsCards stats={userQueueStats} />
+
         <Tabs value="entries">
           <TabsContent value="entries" className="mt-0 space-y-6">
             <Card>
@@ -303,7 +331,7 @@ export default function MyQueue() {
                         </Select>
                       </div>
                     </div>
-                    {statusFilter !== "all" || bgFilter !=="all" || monthFilter !== "all" || yearFilter !== "all" ? (
+                    {statusFilter !== "all" || bgFilter !== "all" || monthFilter !== "all" || yearFilter !== "all" ? (
                       <Button
                         variant="ghost"
                         size="sm"

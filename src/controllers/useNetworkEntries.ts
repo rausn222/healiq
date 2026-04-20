@@ -149,6 +149,29 @@ export function useNetworkEntries() {
       queryKey: ["api", "v1", "master-data", "business-groups", "all"],
     });
 
+  const { data: userStatsData, isLoading: userStatsLoading } = useQuery<any>({
+    queryKey: ["api", "v1", "dashboard", "stats", "user", userData?.data?.email],
+    queryFn: async () => {
+      const email = userData?.data?.email;
+      if (!email) return null;
+
+      const res = await fetch(
+        `${API_BASE}/api/v1/dashboard/stats/user/${encodeURIComponent(email)}`,
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("id_token")}`,
+          },
+        }
+      );
+
+      if (!res.ok) {
+        throw new Error("Failed to fetch user stats");
+      }
+
+      return res.json();
+    },
+    enabled: !!userData?.data?.email,
+  });
 
   const { data: cbuIdData, isLoading: isCbuIdDataLoading } = useQuery<any>({
     queryKey: [`${API_BASE}/api/v1/cbu-listings/${cbuId}`],
@@ -222,5 +245,7 @@ export function useNetworkEntries() {
     dashboardMeta: data?.meta,
     userData,
     bgData,
+    userStatsData,
+    userStatsLoading,
   };
 }

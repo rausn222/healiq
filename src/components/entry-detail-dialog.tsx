@@ -86,7 +86,6 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: Readonly<EntryD
   const { networkChangeTypes, clusters, mtSubChannels, topChannels, channels, depots } = useReferenceData();
   const { auditLogs, isLoading: auditLoading } = useAuditLogs(entry?.id || undefined);
 
-  console.log(auditLogs);
 
   if (!entry) return null;
 
@@ -152,30 +151,39 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: Readonly<EntryD
     }
 
     return (
-      <div className="space-y-4">
+      <div className="space-y-6">
         {auditLogs.map((log) => (
-          <div key={log.audit_id} className="border-b pb-4 last:border-b-0">
-            <div className="flex gap-4">
+          <div key={log.timestamp} className="border-b pb-6 last:border-b-0">
+            {/* Header with user info and timestamp */}
+            <div className="flex gap-4 mb-4">
               <div className="h-10 w-10 flex-shrink-0 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-semibold">
-                {log.owner.split("@")[0].split(".").map((p) => p[0]?.toUpperCase()).join("").slice(0, 2)}
+                {log.owner === "system"
+                  ? "SYS"
+                  : log.owner.split("@")[0].split(".").map((p) => p[0]?.toUpperCase()).join("").slice(0, 2)
+                }
               </div>
 
               <div className="flex-1">
-                <div className="flex items-baseline gap-2 mb-2">
-                  <p className="font-semibold text-sm">
-                    {log.owner.split("@")[0]}
-                  </p>
-                  <p className="text-sm text-gray-700 dark:text-gray-300">
-                    {getActionDescription(log.changes[0].type, log.action)}
-                  </p>
-                </div>
-
-                <p className="text-xs text-muted-foreground mb-3">
+                <p className="font-semibold text-sm">
+                  {log.owner === "system" ? "System" : log.owner.split("@")[0]}
+                </p>
+                <p className="text-xs text-muted-foreground">
                   {getRelativeTime(log.timestamp)}
                 </p>
-
-                {(log.changes[0].old_value || log.changes[0].new_value) && renderlogType(log)}
               </div>
+            </div>
+
+            {/* Changes list */}
+            <div className="ml-14 space-y-3">
+              {log.changes.map((change: any) => (
+                <div key={`${log.timestamp}-${change.audit_id}`} className="space-y-2">
+                  <p className="text-sm text-gray-700 dark:text-gray-300">
+                    {getActionDescription(change.type, "")}
+                  </p>
+
+                  {(change.old_value || change.new_value) && renderChangeDetails(change)}
+                </div>
+              ))}
             </div>
           </div>
         ))}
@@ -183,38 +191,107 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: Readonly<EntryD
     );
   }
 
-  function renderlogType(log: any) {
-    if (log.changes[0].type.includes("added")) {
+  function renderChangeDetails(change: any) {
+    if (change.type.includes("added")) {
       return (
         <div className="bg-green-50 dark:bg-green-950/20 p-3 rounded text-sm border border-green-200 dark:border-green-900/30">
-          <span className="text-green-700 dark:text-green-400 font-mono text-xs overflow-x-auto block">
-            {log.changes[0].new_value || "—"}
-          </span>
+          <p className="text-xs text-green-700 dark:text-green-400 mb-2">Added:</p>
+          <div className="text-green-700 dark:text-green-400 text-xs">
+            {renderPresentableValue(change.new_value)}
+          </div>
         </div>
-      )
+      );
     }
-    if (log.changes[0].type.includes("removed")) {
+    if (change.type.includes("removed")) {
       return (
         <div className="bg-red-50 dark:bg-red-950/20 p-3 rounded text-sm border border-red-200 dark:border-red-900/30">
-          <span className="text-red-700 dark:text-red-400 font-mono text-xs overflow-x-auto block">
-            {log.changes[0].old_value || "—"}
-          </span>
+          <p className="text-xs text-red-700 dark:text-red-400 mb-2">Removed:</p>
+          <div className="text-red-700 dark:text-red-400 text-xs">
+            {renderPresentableValue(change.old_value)}
+          </div>
         </div>
-      )
+      );
     }
     else {
       return (
-        <div className="flex items-center gap-3 bg-gray-50 dark:bg-gray-900/30 p-3 rounded text-sm">
-          <span className="text-gray-600 dark:text-gray-400 flex-1 font-mono text-xs overflow-x-auto">
-            {log.changes[0].old_value || "—"}
-          </span>
-          <span className="text-gray-400 flex-shrink-0">→</span>
-          <span className="text-gray-600 dark:text-gray-400 flex-1 font-mono text-xs overflow-x-auto">
-            {log.changes[0].new_value || "—"}
-          </span>
+        <div className="bg-gray-50 dark:bg-gray-900/30 p-3 rounded text-sm space-y-3">
+          <div className="flex gap-4">
+            <div className="flex-1">
+              <p className="text-xs text-gray-600 dark:text-gray-400 mb-2 font-semibold">From:</p>
+              <div className="text-gray-600 dark:text-gray-400 text-xs">
+                {renderPresentableValue(change.old_value)}
+              </div>
+            </div>
+            <div className="text-gray-400 text-lg flex-shrink-0 mt-4">→</div>
+            <div className="flex-1">
+              <p className="text-xs text-gray-600 dark:text-gray-400 mb-2 font-semibold">To:</p>
+              <div className="text-gray-600 dark:text-gray-400 text-xs">
+                {renderPresentableValue(change.new_value)}
+              </div>
+            </div>
+          </div>
         </div>
-      )
+      );
     }
+  }
+
+  function renderPresentableValue(value: any): React.ReactNode {
+    if (value === null || value === undefined) {
+      return "—";
+    }
+
+    // Try to parse as JSON if it looks like JSON
+    if (typeof value === "string" && (value.startsWith("[") || value.startsWith("{"))) {
+      try {
+        const parsed = JSON.parse(value);
+
+        // Handle distribution data
+        if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].cluster && parsed[0].channels) {
+          return (
+            <div className="space-y-2">
+              {parsed.map((item: any, idx: number) => (
+                <div key={idx} className="border-l-2 border-gray-300 dark:border-gray-600 pl-3">
+                  <p className="font-semibold text-xs mb-1">{item.cluster}</p>
+                  <p className="text-xs mb-1">
+                    <span className="font-semibold">Depots:</span> {Array.isArray(item.depots) ? item.depots.join(", ") : item.depots}
+                  </p>
+                  <p className="text-xs">
+                    <span className="font-semibold">Channels:</span> {Array.isArray(item.channels) ? item.channels.join(", ") : item.channels}
+                  </p>
+                </div>
+              ))}
+            </div>
+          );
+        }
+
+        // Handle sourcing matrix data
+        if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].cluster && parsed[0].depots && !parsed[0].channels) {
+          return (
+            <div className="space-y-2">
+              {parsed.map((item: any, idx: number) => (
+                <div key={idx} className="border-l-2 border-gray-300 dark:border-gray-600 pl-3">
+                  <p className="font-semibold text-xs mb-1">{item.cluster}</p>
+                  <p className="text-xs">
+                    <span className="font-semibold">Depots:</span> {Array.isArray(item.depots) ? item.depots.join(", ") : item.depots}
+                  </p>
+                </div>
+              ))}
+            </div>
+          );
+        }
+
+        // For other arrays and objects, show formatted JSON
+        return (
+          <pre className="overflow-x-auto bg-gray-100 dark:bg-gray-800 p-2 rounded text-xs whitespace-pre-wrap break-words">
+            {JSON.stringify(parsed, null, 2)}
+          </pre>
+        );
+      } catch {
+        return value;
+      }
+    }
+
+    return String(value);
   }
 
   return (
