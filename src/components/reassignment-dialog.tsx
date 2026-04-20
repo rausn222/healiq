@@ -45,12 +45,12 @@ export interface ReassignmentDialogProps {
 /* ── Status colours ─────────────────────────────────────────────── */
 
 const STATUS_META: Record<string, { bg: string; text: string; dot: string }> = {
-  Draft:                       { bg: "bg-slate-100",  text: "text-slate-600",  dot: "bg-slate-400"  },
-  Active:                      { bg: "bg-blue-50",    text: "text-blue-700",   dot: "bg-blue-500"   },
-  "Pricing Updated":           { bg: "bg-cyan-50",    text: "text-cyan-700",   dot: "bg-cyan-500"   },
-  "Production Started":        { bg: "bg-violet-50",  text: "text-violet-700", dot: "bg-violet-500" },
-  "FTR Approved":              { bg: "bg-amber-50",   text: "text-amber-700",  dot: "bg-amber-500"  },
-  "Stock Movement Initiated":  { bg: "bg-orange-50",  text: "text-orange-700", dot: "bg-orange-500" },
+  Draft: { bg: "bg-slate-100", text: "text-slate-600", dot: "bg-slate-400" },
+  Active: { bg: "bg-blue-50", text: "text-blue-700", dot: "bg-blue-500" },
+  "Pricing Updated": { bg: "bg-cyan-50", text: "text-cyan-700", dot: "bg-cyan-500" },
+  "Production Started": { bg: "bg-violet-50", text: "text-violet-700", dot: "bg-violet-500" },
+  "FTR Approved": { bg: "bg-amber-50", text: "text-amber-700", dot: "bg-amber-500" },
+  "Stock Movement Initiated": { bg: "bg-orange-50", text: "text-orange-700", dot: "bg-orange-500" },
 };
 
 function StatusPill({ status }: Readonly<{ status: string | null }>) {
@@ -67,8 +67,8 @@ function StatusPill({ status }: Readonly<{ status: string | null }>) {
 
 function triggerLabel(trigger: ReassignTrigger): string {
   switch (trigger) {
-    case "role-change":  return "Role Changed";
-    case "bg-change":    return "Business Group Changed";
+    case "role-change": return "Role Changed";
+    case "bg-change": return "Business Group Changed";
     case "deactivation": return "User Deactivated";
   }
 }
@@ -164,14 +164,14 @@ export function ReassignmentDialog({
 
   const assignedCount = useMemo(() => {
     if (mode === "bulk") return bulkAssignee ? affectedEntries.length : 0;
-    return affectedEntries.filter((e:any) => !!individual[e.id]).length;
+    return affectedEntries.filter((e: any) => !!individual[e.id]).length;
   }, [mode, bulkAssignee, individual, affectedEntries]);
 
   const allAssigned = assignedCount === affectedEntries.length;
 
   const handleConfirm = () => {
     const assignments: Record<string, string> = {};
-    affectedEntries.forEach((e:any) => {
+    affectedEntries.forEach((e: any) => {
       assignments[e.id] = mode === "bulk" ? bulkAssignee : (individual[e.id] ?? "");
     });
     onConfirm(assignments);
@@ -179,7 +179,7 @@ export function ReassignmentDialog({
 
   const applyToAll = (name: string) => {
     const map: Record<string, string> = {};
-    affectedEntries.forEach((e:any) => { map[e.id] = name; });
+    affectedEntries.forEach((e: any) => { map[e.id] = name; });
     setIndividual(map);
   };
 
@@ -273,7 +273,7 @@ export function ReassignmentDialog({
                   <span className="text-xs text-muted-foreground">{affectedEntries.length} total</span>
                 </div>
                 <div className="divide-y overflow-y-auto" style={{ maxHeight: "320px" }}>
-                  {affectedEntries.map((entry:any, i:any) => (
+                  {affectedEntries.map((entry: any, i: any) => (
                     <div
                       key={entry.cbu_id}
                       className={cn("flex items-center gap-4 px-4 py-3", i % 2 === 0 ? "bg-background" : "bg-muted/20")}
@@ -332,7 +332,7 @@ export function ReassignmentDialog({
                   <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Assign To</span>
                 </div>
                 <div className="divide-y overflow-y-auto" style={{ maxHeight: "360px" }}>
-                  {affectedEntries.map((entry:any, i:any) => (
+                  {affectedEntries.map((entry: any, i: any) => (
                     <div
                       key={entry.cbu_id}
                       className={cn(

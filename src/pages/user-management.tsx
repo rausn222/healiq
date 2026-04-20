@@ -777,6 +777,7 @@ export function UserManagementContent() {
     availablePlanners: PortalUser[];
     trigger: ReassignTrigger;
     userName: string;
+    onComplete?: () => void;
   }>({ open: false, pending: null, affectedEntries: [], availablePlanners: [], trigger: "deactivation", userName: "" });
 
 
@@ -801,15 +802,31 @@ export function UserManagementContent() {
   /** Entries assigned to a user that are NOT yet "Network transition complete" */
   const getAffectedEntries = allEntries;
 
+  console.log(finalUsers, "i")
   /** Available planners for reassignment — same BG, active NPs, not the user themselves */
-  const getAvailablePlanners = (bg: string, excludeName: string): PortalUser[] =>
-    finalUsers.filter(
-      (p) =>
-        p.role === "Network Planner" &&
-        p.isActive &&
-        p.department === bg &&
-        p.name !== excludeName
-    );
+  const getAvailablePlanners = (bg: string, excludeName: string): PortalUser[] => {
+    // Parse the bg string (could be "B&W, FOODS, OTHERS" or just "B&W")
+    const bgArray = bg.split(",").map((b) => b.trim()).filter(Boolean);
+
+    return finalUsers.filter((p) => {
+      // Must be active
+      if (!p.isActive) return false;
+
+      // Exclude the user being edited
+      if (p.name === excludeName) return false;
+
+      // Must have at least one matching BG
+      if (!p.departments || p.departments.length === 0) return false;
+      if (!bgArray.some((userBg) => p.departments?.includes(userBg))) return false;
+
+      // Must have Network Planner role (check roles array, which is more reliable for multi-role users)
+      const hasNP = p.roles && Array.isArray(p.roles) && p.roles.some((r: any) => r.role_name === "Network Planner");
+      if (hasNP) return true;
+
+      // Fallback: also check if main role is Network Planner
+      return p.role === "Network Planner";
+    });
+  };
 
   /* Apply a pending change (deactivation or edit) to users via API */
   const applyPendingChange = (pending: PendingChange) => {
@@ -884,7 +901,10 @@ export function UserManagementContent() {
   /* Reassignment dialog handlers */
   const handleReassignCancel = () => {
     /* Cancel — close the dialog; the pending user change is NOT applied */
-    setReassignState((s) => ({ ...s, open: false, pending: null }));
+    const { onComplete } = reassignState;
+    setReassignState((s) => ({ ...s, open: false, pending: null, onComplete: undefined }));
+    /* Call onComplete to reset isSaving in UserDialog */
+    if (onComplete) onComplete();
   };
 
   const handleReassignConfirm = async (assignments: Record<string, string>) => {
@@ -1021,6 +1041,7 @@ export function UserManagementContent() {
           availablePlanners: planners,
           trigger,
           userName: editTarget.name,
+          onComplete,
         });
         return;
       }
