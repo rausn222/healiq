@@ -587,7 +587,7 @@ function UserDialog({
                 {pendingConflicts.length === 1 ? (
                   <>
                     <p>
-                      <span className="font-semibold text-foreground">{pendingConflicts[0].users.map((u) => u.name).join(", ")}</span> {pendingConflicts[0].users.length === 1 ? "is" : "are"}
+                      <span className="font-semibold text-foreground">{pendingConflicts[0].users.map((u) => `"${u.name}"`).join(", ")}</span> {pendingConflicts[0].users.length === 1 ? "is" : "are"}
                       currently the BG Lead{pendingConflicts[0].users.length === 1 ? "" : "s"} for{" "}
                       <span className="font-semibold text-foreground">{pendingConflicts[0].bg}</span>.
                     </p>
@@ -604,7 +604,7 @@ function UserDialog({
                       {pendingConflicts.map(({ bg, users }) => (
                         <li key={bg}>
                           <span className="font-semibold text-foreground">{bg}</span> - Currently led by{" "}
-                          <span className="font-semibold text-foreground">{users.map((u) => u.name).join(", ")}</span>
+                          <span className="font-semibold text-foreground">{users.map((u) => `"${u.name}"`).join(", ")}</span>
                         </li>
                       ))}
                     </ul>
