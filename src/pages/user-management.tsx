@@ -323,12 +323,20 @@ function UserDialog({
   const [isSaving, setIsSaving] = useState(false);
   const isValid = form.name.trim() && form.email.trim() && form.role;
 
+  // Store initial BG leads to detect if user is already a BG lead
+  const initialBgLeadFor = initial?.bg_lead_for || [];
+
   const handleSaveClick = () => {
     if (!isValid || isSaving) return;
 
     // Check for BG Lead conflicts in any selected BG
     const conflicts: Array<{ bg: string; users: PortalUser[] }> = [];
     form.bg_lead_for.forEach((bg) => {
+      // Skip conflict check if user is already a BG lead for this BG (in edit mode)
+      if (mode === "edit" && initialBgLeadFor.includes(bg)) {
+        return;
+      }
+
       const existingLeads = existingBgLead(bg as BusinessGroup);
       // Conflict if existing leads exist
       if (existingLeads.length > 0) {
@@ -808,7 +816,6 @@ export function UserManagementContent() {
   /** Entries assigned to a user that are NOT yet "Network transition complete" */
   const getAffectedEntries = allEntries;
 
-  console.log(finalUsers, "i")
   /** Available planners for reassignment — same BG, active NPs, not the user themselves */
   const getAvailablePlanners = (bg: string, excludeName: string): PortalUser[] => {
     // Parse the bg string (could be "B&W, FOODS, OTHERS" or just "B&W")
@@ -925,7 +932,6 @@ export function UserManagementContent() {
           // Find the planner in availablePlanners to get their email
           const planner = reassignState.availablePlanners.find((p) => p.name === plannerName);
           if (!planner) {
-            console.error(`Planner "${plannerName}" not found in available planners`);
             return null;
           }
 
@@ -1067,7 +1073,7 @@ export function UserManagementContent() {
 
     if (wasNP && (roleChanged || bgRemoved)) {
       /* Check for incomplete entries in the OLD departments under the user's current name */
-      const affected = allEntries;
+      const affected = allEntries.filter((entry: { bg: string; }) => !form.departments.includes(entry.business_group));
       if (affected.length > 0 || changingToViewer) {
         const trigger: ReassignTrigger = roleChanged ? "role-change" : "bg-change";
         /* Offer planners from the OLD departments (entries belong there) */
