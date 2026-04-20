@@ -120,18 +120,14 @@ export default function MyQueue() {
   useEffect(() => {
     if (currentUserName) {
       setAssigneeFilter(currentUserName);
-      setShowFilters(true);
     }
 
-    if (bgFilterValue) {
-      setBgFilter(bgFilterValue);
-    }
+    // Show all BGs - don't filter by user's BGs
+    setBgFilter("all");
   }, [
     currentUserName,
-    bgFilterValue,
     setAssigneeFilter,
     setBgFilter,
-    setShowFilters,
   ]);
 
   /* ───────────────────── handlers */
