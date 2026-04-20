@@ -90,6 +90,7 @@ function PlannerSelect({
   value,
   onChange,
   planners,
+  businessGroup,
   placeholder = "Select planner…",
   testId,
   size = "default",
@@ -97,10 +98,19 @@ function PlannerSelect({
   value: string;
   onChange: (v: string) => void;
   planners: PortalUser[];
+  businessGroup?: string;
   placeholder?: string;
   testId?: string;
   size?: "default" | "sm";
 }>) {
+  const filteredPlanners = useMemo(() => {
+    if (!businessGroup) return planners;
+
+    return planners.filter(p =>
+      p.departments?.includes(businessGroup)
+    );
+  }, [planners, businessGroup]);
+
   return (
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger
@@ -110,10 +120,10 @@ function PlannerSelect({
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
-        {planners.length === 0 ? (
+        {filteredPlanners.length === 0 ? (
           <div className="px-3 py-2.5 text-xs text-muted-foreground italic">No planners available in this BG</div>
         ) : (
-          planners.map((p) => (
+          filteredPlanners.map((p) => (
             <SelectItem key={p.id} value={p.name} data-testid={`option-reassign-${p.id}`}>
               <div className="flex items-center gap-1.5">
                 <div className="h-5 w-5 rounded-full bg-gradient-to-br from-[#1f36c7] to-[#0d8ecf] flex items-center justify-center text-white text-[9px] font-bold shrink-0">
@@ -160,7 +170,7 @@ export function ReassignmentDialog({
   const [bulkAssignee, setBulkAssignee] = useState("");
   const [individual, setIndividual] = useState<Record<string, string>>({});
 
-  console.log(affectedEntries);
+  console.log(availablePlanners);
 
   const assignedCount = useMemo(() => {
     if (mode === "bulk") return bulkAssignee ? affectedEntries.length : 0;
@@ -372,6 +382,7 @@ export function ReassignmentDialog({
                         planners={availablePlanners}
                         testId={`select-assignee-${entry.id}`}
                         size="sm"
+                        businessGroup={entry.business_group}
                       />
                     </div>
                   ))}
