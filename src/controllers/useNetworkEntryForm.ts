@@ -3,7 +3,7 @@ import { queryClient, apiRequest, API_BASE } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation, useParams } from "wouter";
 import { useState, useEffect } from "react";
-import { TOP_CHANNELS as STATIC_TOP_CHANNELS, MT_SUB_CHANNELS as STATIC_MT_SUB_CHANNELS, type ClusterDef } from "@/lib/distribution-data";
+import { TOP_CHANNELS as STATIC_TOP_CHANNELS, MT_SUB_CHANNELS as STATIC_MT_SUB_CHANNELS } from "@/lib/distribution-data";
 import { addDays, computeYear } from "@/lib/date-utils";
 import type { NetworkEntry, InsertNetworkEntry } from "@shared/schema";
 import type { GeographyDepotMap, ChannelDef } from "@/controllers/useReferenceData";
@@ -296,7 +296,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       const depots = geographyDepotMap[geo] || [];
       depots.forEach(d => depotSet.add(d));
     });
-    return Array.from(depotSet).sort();
+    return Array.from(depotSet).sort((a, b) => a.localeCompare(b));
   };
 
   const toggleArrayItem = (field: "geography" | "depot", value: string) => {
@@ -305,7 +305,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       const arr = (prev[field] as string[]) || [];
       const updated = arr.includes(value) ? arr.filter(v => v !== value) : [...arr, value];
       if (field === "geography") {
-        const mapping = { ...((prev.channelMapping as Record<string, string[]>) || {}) };
+        const mapping = { ...(prev.channelMapping as Record<string, string[]>) };
         const isAdding = !arr.includes(value);
         if (isAdding) {
           if (!mapping[value]) mapping[value] = [];
@@ -349,7 +349,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const toggleGeoChannel = (geo: string, channelCode: string) => {
     setForm(prev => {
       if (!prev) return prev;
-      const mapping = { ...((prev.channelMapping as Record<string, string[]>) || {}) };
+      const mapping = { ...(prev.channelMapping as Record<string, string[]>) };
       const geoChannels = [...(mapping[geo] || [])];
       const mtSubCodes = mtSubChannels.map(c => c.code);
 
@@ -381,7 +381,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const toggleAllGeoChannels = (geo: string) => {
     setForm(prev => {
       if (!prev) return prev;
-      const mapping = { ...((prev.channelMapping as Record<string, string[]>) || {}) };
+      const mapping = { ...(prev.channelMapping as Record<string, string[]>) };
       const leafCodes = leafChannels.map(c => c.code);
       const allCodes = ["MT", ...leafCodes];
       const geoChannels = mapping[geo] || [];
@@ -397,7 +397,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     setForm(prev => {
       if (!prev) return prev;
       const geos = (prev.geography as string[]) || [];
-      const mapping = { ...((prev.channelMapping as Record<string, string[]>) || {}) };
+      const mapping = { ...(prev.channelMapping as Record<string, string[]>) };
       const mtSubCodes = mtSubChannels.map(c => c.code);
 
       if (channelCode === "MT") {
@@ -438,7 +438,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     setForm(prev => {
       if (!prev) return prev;
       const geos = (prev.geography as string[]) || [];
-      const mapping = { ...((prev.channelMapping as Record<string, string[]>) || {}) };
+      const mapping = { ...(prev.channelMapping as Record<string, string[]>) };
       const leafCodes = leafChannels.map(c => c.code);
       const allCodes = ["MT", ...leafCodes];
       const allSelected = geos.every(geo => leafCodes.every(c => (mapping[geo] || []).includes(c)));
@@ -450,7 +450,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const applyChannelsToAllGeos = (sourceGeo: string) => {
     setForm(prev => {
       if (!prev) return prev;
-      const mapping = { ...((prev.channelMapping as Record<string, string[]>) || {}) };
+      const mapping = { ...(prev.channelMapping as Record<string, string[]>) };
       const sourceChannels = [...(mapping[sourceGeo] || [])];
       const selectedGeos = (prev.geography as string[]) || [];
       selectedGeos.forEach(geo => { mapping[geo] = [...sourceChannels]; });
@@ -474,7 +474,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       if (isAllSelected) {
         return { ...prev, geography: [], depot: [], channelMapping: {}, channel: [] };
       }
-      const mapping = { ...((prev.channelMapping as Record<string, string[]>) || {}) };
+      const mapping = { ...(prev.channelMapping as Record<string, string[]>) };
       allNames.forEach(n => { if (!mapping[n]) mapping[n] = []; });
       return { ...prev, geography: allNames, channelMapping: mapping, channel: deriveChannelFromMapping(mapping) };
     });
