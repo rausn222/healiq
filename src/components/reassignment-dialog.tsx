@@ -130,7 +130,9 @@ function PlannerSelect({
                   {p.name.charAt(0)}
                 </div>
                 <span>{p.name}</span>
-                {p.bg_lead && <Crown className="h-3 w-3 text-amber-500 shrink-0" />}
+
+                {/* {p.bg_lead ? <Crown className="h-3 w-3 text-amber-500 shrink-0" /> : null} */}
+
               </div>
             </SelectItem>
           ))
