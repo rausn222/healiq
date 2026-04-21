@@ -86,10 +86,10 @@ function LifecycleFlag({ lifecycle }: Readonly<{ lifecycle?: LifecycleEntry }>) 
   );
 }
 
-function NetworkChangeTypeCell({ code }: Readonly<{ code: string | null | undefined }>) {
+function NetworkChangeTypeCell({ code, name }: Readonly<{ code: string | null | undefined; name?: string | null | undefined }>) {
   if (!code) return <span className="text-muted-foreground">-</span>;
 
-  const name = getNetworkChangeTypeName(code);
+  const displayName = name || getNetworkChangeTypeName(code);
 
   return (
     <Tooltip>
@@ -97,7 +97,7 @@ function NetworkChangeTypeCell({ code }: Readonly<{ code: string | null | undefi
         <span className="text-sm cursor-help">{code}</span>
       </TooltipTrigger>
       <TooltipContent side="top" className="text-xs max-w-[250px]">
-        <p>{name}</p>
+        <p>{displayName}</p>
       </TooltipContent>
     </Tooltip>
   );
@@ -217,7 +217,7 @@ export function NetworkTable({
                       <TableCell className="text-sm font-medium">{entry.brand_name || "-"}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">{entry.business_group_description || "-"}</TableCell>
                       <TableCell data-testid={`text-network-type-${entry.id}`}>
-                        <NetworkChangeTypeCell code={entry.typeOfNetwork} />
+                        <NetworkChangeTypeCell code={entry.typeOfNetwork} name={entry.typeOfNetworkName} />
                       </TableCell>
                       <TableCell className="text-sm" data-testid={`text-assigned-${entry.id}`}>
                         {entry.assignedPerson ? (
