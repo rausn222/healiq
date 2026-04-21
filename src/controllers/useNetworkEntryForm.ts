@@ -89,6 +89,10 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       .map(c => c.cluster_name);
   };
 
+  const findDepotById = (depots: any[], depotId: number) => {
+    return depots.find(cd => cd.depot_id === depotId);
+  };
+
   const getInitialSelectedDepotKeys = (
     distributionData: any,
     clusters: any[]
@@ -106,9 +110,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       const clusterName = cluster.cluster_name;
 
       dist.depots?.forEach((d: any) => {
-        const depot = cluster.depots.find(
-          (cd: any) => cd.depot_id === d.depot_id
-        );
+        const depot = findDepotById(cluster.depots, d.depot_id);
         if (!depot) return;
 
         result.push(createDepotKey(clusterName, depot.depot_code));
@@ -127,7 +129,8 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         },
       });
       return await res.json();
-    }})
+    }
+  })
 
   const { data: entry, isLoading: isCbuIdDataLoading } = useQuery<NetworkEntry>({
     queryKey: [`${API_BASE}/api/v1/cbu-listings/${id}`, "edit"],
@@ -275,6 +278,104 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
 
   const isDepotKey = (value: string) => value.includes(DEPOT_KEY_SEPARATOR);
 
+  const extractDepotCodes = (cluster: any) => {
+    return cluster.depots?.map((d: any) => d.depot_code) || [];
+  };
+
+  const getAllClusterDepotCodes = (clusterList: any[]) => {
+    return clusterList.flatMap(extractDepotCodes);
+  };
+
+  const getMtSubCodes = () => mtSubChannels.map(c => c.code);
+
+  const geoHasAllCodes = (geo: string, codes: string[], mapping: Record<string, string[]>) => {
+    return codes.every(c => (mapping[geo] || []).includes(c));
+  };
+
+  const allGeosHaveCodes = (geos: string[], codes: string[], mapping: Record<string, string[]>) => {
+    return geos.every(geo => geoHasAllCodes(geo, codes, mapping));
+  };
+
+  const isChannelMtSub = (channelCode: string, mtSubCodes: string[]) => {
+    return mtSubCodes.includes(channelCode);
+  };
+
+  const areAllCodesPresent = (codes: string[], geoChannels: string[]) => {
+    return codes.every(c => geoChannels.includes(c));
+  };
+
+  const removeAllMTChannels = (mapping: Record<string, string[]>, geo: string, cur: string[], mtSubCodes: string[]) => {
+    mapping[geo] = cur.filter(c => c !== "MT" && !mtSubCodes.includes(c));
+  };
+
+  const addAllMTChannels = (mapping: Record<string, string[]>, geo: string, cur: string[], mtSubCodes: string[]) => {
+    mapping[geo] = Array.from(new Set([...cur, "MT", ...mtSubCodes]));
+  };
+
+  const removeChannelFromGeo = (mapping: Record<string, string[]>, geo: string, cur: string[], channelCode: string, mtSubCodes: string[]) => {
+    let next = cur.filter(c => c !== channelCode);
+    if (isChannelMtSub(channelCode, mtSubCodes)) {
+      next = next.filter(c => c !== "MT");
+    }
+    mapping[geo] = next;
+  };
+
+  const addChannelToGeo = (mapping: Record<string, string[]>, geo: string, cur: string[], channelCode: string, mtSubCodes: string[]) => {
+    const next = [...cur, channelCode];
+    if (isChannelMtSub(channelCode, mtSubCodes) && areAllCodesPresent(mtSubCodes, next)) {
+      next.push("MT");
+    }
+    mapping[geo] = next;
+  };
+
+  const toggleMTChannelAcrossGeos = (geos: string[], mapping: Record<string, string[]>, mtSubCodes: string[]) => {
+    const allHave = allGeosHaveCodes(geos, mtSubCodes, mapping);
+    geos.forEach(geo => {
+      const cur = [...(mapping[geo] || [])];
+      if (allHave) {
+        removeAllMTChannels(mapping, geo, cur, mtSubCodes);
+      } else {
+        addAllMTChannels(mapping, geo, cur, mtSubCodes);
+      }
+    });
+  };
+
+  const toggleChannelAcrossGeos = (geos: string[], mapping: Record<string, string[]>, channelCode: string, mtSubCodes: string[]) => {
+    const allHave = geos.every(geo => (mapping[geo] || []).includes(channelCode));
+    geos.forEach(geo => {
+      const cur = [...(mapping[geo] || [])];
+      if (allHave) {
+        removeChannelFromGeo(mapping, geo, cur, channelCode, mtSubCodes);
+      } else if (!cur.includes(channelCode)) {
+        addChannelToGeo(mapping, geo, cur, channelCode, mtSubCodes);
+      }
+    });
+  };
+
+  const handleMTChannelToggle = (mapping: Record<string, string[]>, geo: string, geoChannels: string[], mtSubCodes: string[]) => {
+    const hasMT = mtSubCodes.every(c => geoChannels.includes(c));
+    if (hasMT) {
+      mapping[geo] = geoChannels.filter(c => c !== "MT" && !mtSubCodes.includes(c));
+    } else {
+      const merged = new Set([...geoChannels, "MT", ...mtSubCodes]);
+      mapping[geo] = Array.from(merged);
+    }
+  };
+
+  const handleNormalChannelToggle = (mapping: Record<string, string[]>, geo: string, geoChannels: string[], channelCode: string, mtSubCodes: string[]) => {
+    if (geoChannels.includes(channelCode)) {
+      mapping[geo] = geoChannels.filter(c => c !== channelCode);
+      if (isChannelMtSub(channelCode, mtSubCodes)) {
+        mapping[geo] = mapping[geo].filter(c => c !== "MT");
+      }
+    } else {
+      mapping[geo] = [...geoChannels, channelCode];
+      if (isChannelMtSub(channelCode, mtSubCodes) && mtSubCodes.every(c => c === channelCode || mapping[geo].includes(c))) {
+        mapping[geo] = [...mapping[geo], "MT"];
+      }
+    }
+  };
+
   const mapDepotsToGeoKeys = (geos: string[] = [], depots: string[] = []) => {
     return depots.flatMap(depot => {
       const matchingGeos = geos.filter(geo => (geographyDepotMap[geo] || []).includes(depot));
@@ -299,49 +400,66 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     return Array.from(depotSet).sort((a, b) => a.localeCompare(b));
   };
 
+  const cleanupDepotsOnGeoRemoval = (currentDepots: string[], value: string, updated: string[]) => {
+    const remainingGeos = updated;
+    const remainingAvailableDepots = getAvailableDepotsFromMap(remainingGeos);
+    const removedGeoDepots = geographyDepotMap[value] || [];
+    return currentDepots.filter(d =>
+      !removedGeoDepots.includes(d) || remainingAvailableDepots.includes(d)
+    );
+  };
+
+  const autoSelectDepotOnGeoAdd = (currentDepots: string[], value: string) => {
+    const geoDepots = geographyDepotMap[value] || [];
+    if (geoDepots.length === 1 && !currentDepots.includes(geoDepots[0])) {
+      return [...currentDepots, geoDepots[0]];
+    }
+    return currentDepots;
+  };
+
+  const handleGeographyChange = (value: string, arr: string[], updated: string[], prev: any) => {
+    const mapping = { ...(prev.channelMapping as Record<string, string[]>) };
+    const isAdding = !arr.includes(value);
+
+    if (isAdding) {
+      if (!mapping[value]) mapping[value] = [];
+    } else {
+      delete mapping[value];
+    }
+
+    let cleanedDepots = (prev.depot as string[]) || [];
+
+    if (isAdding) {
+      cleanedDepots = autoSelectDepotOnGeoAdd(cleanedDepots, value);
+    } else {
+      cleanedDepots = cleanupDepotsOnGeoRemoval(cleanedDepots, value, updated);
+    }
+
+    return { ...prev, geography: updated, depot: cleanedDepots, channelMapping: mapping, channel: deriveChannelFromMapping(mapping) };
+  };
+
+  const handleDepotChange = (value: string, updated: string[], prev: any) => {
+    if (isDepotKey(value)) {
+      const depotCode = getDepotCodeFromKey(value);
+      return { ...prev, depot: updated.filter(v => v !== depotCode) };
+    }
+    return { ...prev, depot: updated };
+  };
+
   const toggleArrayItem = (field: "geography" | "depot", value: string) => {
     setForm(prev => {
       if (!prev) return prev;
       const arr = (prev[field] as string[]) || [];
       const updated = arr.includes(value) ? arr.filter(v => v !== value) : [...arr, value];
+
       if (field === "geography") {
-        const mapping = { ...(prev.channelMapping as Record<string, string[]>) };
-        const isAdding = !arr.includes(value);
-        if (isAdding) {
-          if (!mapping[value]) mapping[value] = [];
-        } else {
-          delete mapping[value];
-        }
-
-        const currentDepots = (prev.depot as string[]) || [];
-        let cleanedDepots = currentDepots;
-
-        if (!isAdding) {
-          // When removing a geography, only remove depots that are exclusive to that geography
-          const remainingGeos = updated;
-          const remainingAvailableDepots = getAvailableDepotsFromMap(remainingGeos);
-          const removedGeoDepots = geographyDepotMap[value] || [];
-          cleanedDepots = currentDepots.filter(d =>
-            !removedGeoDepots.includes(d) || remainingAvailableDepots.includes(d)
-          );
-        }
-
-        // Auto-select depot if geography has only 1 depot
-        if (isAdding) {
-          const geoDepots = geographyDepotMap[value] || [];
-          if (geoDepots.length === 1 && !cleanedDepots.includes(geoDepots[0])) {
-            cleanedDepots = [...cleanedDepots, geoDepots[0]];
-          }
-        }
-
-        return { ...prev, [field]: updated, depot: cleanedDepots, channelMapping: mapping, channel: deriveChannelFromMapping(mapping) };
+        return handleGeographyChange(value, arr, updated, prev);
       }
+
       if (field === "depot") {
-        if (isDepotKey(value)) {
-          const depotCode = getDepotCodeFromKey(value);
-          return { ...prev, [field]: updated.filter(v => v !== depotCode) };
-        }
+        return handleDepotChange(value, updated, prev);
       }
+
       return { ...prev, [field]: updated };
     });
   };
@@ -351,29 +469,14 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       if (!prev) return prev;
       const mapping = { ...(prev.channelMapping as Record<string, string[]>) };
       const geoChannels = [...(mapping[geo] || [])];
-      const mtSubCodes = mtSubChannels.map(c => c.code);
+      const mtSubCodes = getMtSubCodes();
 
       if (channelCode === "MT") {
-        const hasMT = mtSubCodes.every(c => geoChannels.includes(c));
-        if (hasMT) {
-          mapping[geo] = geoChannels.filter(c => c !== "MT" && !mtSubCodes.includes(c));
-        } else {
-          const merged = new Set([...geoChannels, "MT", ...mtSubCodes]);
-          mapping[geo] = Array.from(merged);
-        }
+        handleMTChannelToggle(mapping, geo, geoChannels, mtSubCodes);
       } else {
-        if (geoChannels.includes(channelCode)) {
-          mapping[geo] = geoChannels.filter(c => c !== channelCode);
-          if (mtSubCodes.includes(channelCode)) {
-            mapping[geo] = mapping[geo].filter(c => c !== "MT");
-          }
-        } else {
-          mapping[geo] = [...geoChannels, channelCode];
-          if (mtSubCodes.includes(channelCode) && mtSubCodes.every(c => c === channelCode || mapping[geo].includes(c))) {
-            mapping[geo] = [...mapping[geo], "MT"];
-          }
-        }
+        handleNormalChannelToggle(mapping, geo, geoChannels, channelCode, mtSubCodes);
       }
+
       return { ...prev, channelMapping: mapping, channel: deriveChannelFromMapping(mapping) };
     });
   };
@@ -398,36 +501,12 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       if (!prev) return prev;
       const geos = (prev.geography as string[]) || [];
       const mapping = { ...(prev.channelMapping as Record<string, string[]>) };
-      const mtSubCodes = mtSubChannels.map(c => c.code);
+      const mtSubCodes = getMtSubCodes();
 
       if (channelCode === "MT") {
-        const allHave = geos.every(geo => mtSubCodes.every(c => (mapping[geo] || []).includes(c)));
-        geos.forEach(geo => {
-          const cur = [...(mapping[geo] || [])];
-          if (allHave) {
-            mapping[geo] = cur.filter(c => c !== "MT" && !mtSubCodes.includes(c));
-          } else {
-            mapping[geo] = Array.from(new Set([...cur, "MT", ...mtSubCodes]));
-          }
-        });
+        toggleMTChannelAcrossGeos(geos, mapping, mtSubCodes);
       } else {
-        const allHave = geos.every(geo => (mapping[geo] || []).includes(channelCode));
-        geos.forEach(geo => {
-          const cur = [...(mapping[geo] || [])];
-          if (allHave) {
-            let next = cur.filter(c => c !== channelCode);
-            if (mtSubCodes.includes(channelCode)) next = next.filter(c => c !== "MT");
-            mapping[geo] = next;
-          } else {
-            if (!cur.includes(channelCode)) {
-              const next = [...cur, channelCode];
-              if (mtSubCodes.includes(channelCode) && mtSubCodes.every(c => c === channelCode || next.includes(c))) {
-                next.push("MT");
-              }
-              mapping[geo] = next;
-            }
-          }
-        });
+        toggleChannelAcrossGeos(geos, mapping, channelCode, mtSubCodes);
       }
       return { ...prev, channelMapping: mapping, channel: deriveChannelFromMapping(mapping) };
     });
@@ -441,7 +520,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       const mapping = { ...(prev.channelMapping as Record<string, string[]>) };
       const leafCodes = leafChannels.map(c => c.code);
       const allCodes = ["MT", ...leafCodes];
-      const allSelected = geos.every(geo => leafCodes.every(c => (mapping[geo] || []).includes(c)));
+      const allSelected = allGeosHaveCodes(geos, leafCodes, mapping);
       geos.forEach(geo => { mapping[geo] = allSelected ? [] : [...allCodes]; });
       return { ...prev, channelMapping: mapping, channel: deriveChannelFromMapping(mapping) };
     });
@@ -483,11 +562,41 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const toggleAllDepots = () => {
     setForm(prev => {
       if (!prev) return prev;
-      const allDepots = clusters.flatMap((c: any) => c.depots?.map((d: any) => d.depot_code) || []);
+      const allDepots = getAllClusterDepotCodes(clusters);
       const currentDepots = (prev.depot as string[]) || [];
       const isAllSelected = allDepots.length > 0 && allDepots.every(d => currentDepots.includes(d));
       return { ...prev, depot: isAllSelected ? [] : [...allDepots] };
     });
+  };
+
+  const validateRequiredDates = (errors: string[]) => {
+    if (!form?.networkChangeDate) errors.push("Network Change Date is required");
+    if (!form?.startDate) errors.push("Start Date is required");
+    if (!form?.endDate) errors.push("End Date is required");
+  };
+
+  const validateDateSequence = (errors: string[]) => {
+    if (form?.networkChangeDate && form?.cbuCreatedDate) {
+      const minChangeDate = addDays(form.cbuCreatedDate, 1);
+      if (form.networkChangeDate < minChangeDate) {
+        errors.push("Network Change Date must be after CBU Created Date");
+      }
+    }
+    if (form?.networkChangeDate && form?.startDate && form.startDate < form.networkChangeDate) {
+      errors.push("Start Date must be on or after Network Change Date");
+    }
+    if (form?.startDate && form?.endDate && form.endDate < form.startDate) {
+      errors.push("End Date must be on or after Start Date");
+    }
+  };
+
+  const validateSelections = (errors: string[]) => {
+    const geo = (form?.geography as string[]) || [];
+    const dep = (form?.depot as string[]) || [];
+    const ch = (form?.channel as string[]) || [];
+    if (geo.length === 0) errors.push("At least one cluster must be selected");
+    if (dep.length === 0) errors.push("At least one depot must be selected");
+    if (ch.filter(c => c !== "MT").length === 0) errors.push("At least one channel must be selected");
   };
 
   const validateForActivation = (): string[] => {
@@ -496,29 +605,9 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     const isDraft = entry.networkStatus === "Draft";
     if (!isDraft) return [];
 
-    if (!form.networkChangeDate) errors.push("Network Change Date is required");
-    if (!form.startDate) errors.push("Start Date is required");
-    if (!form.endDate) errors.push("End Date is required");
-
-    if (form.networkChangeDate && form.cbuCreatedDate) {
-      const minChangeDate = addDays(form.cbuCreatedDate, 1);
-      if (form.networkChangeDate < minChangeDate) {
-        errors.push("Network Change Date must be after CBU Created Date");
-      }
-    }
-    if (form.networkChangeDate && form.startDate && form.startDate < form.networkChangeDate) {
-      errors.push("Start Date must be on or after Network Change Date");
-    }
-    if (form.startDate && form.endDate && form.endDate < form.startDate) {
-      errors.push("End Date must be on or after Start Date");
-    }
-
-    const geo = (form.geography as string[]) || [];
-    const dep = (form.depot as string[]) || [];
-    const ch = (form.channel as string[]) || [];
-    if (geo.length === 0) errors.push("At least one cluster must be selected");
-    if (dep.length === 0) errors.push("At least one depot must be selected");
-    if (ch.filter(c => c !== "MT").length === 0) errors.push("At least one channel must be selected");
+    validateRequiredDates(errors);
+    validateDateSequence(errors);
+    validateSelections(errors);
 
     return errors;
   };
@@ -618,10 +707,10 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
           }));
         if (!Array.isArray(channels) || channels.length === 0) return null;
 
-        const selectedDepots = selectedDepotKeys.map(getDepotCodeFromKey);
+        const selectedDepots = new Set(selectedDepotKeys.map(getDepotCodeFromKey));
 
         const matchedDepotIds = cluster.depots
-          .filter((d: any) => selectedDepots.includes(d.depot_code))
+          .filter((d: any) => selectedDepots.has(d.depot_code))
           .map((d: any) => ({ depot_id: d.depot_id }));
 
         if (matchedDepotIds.length === 0) return null;
@@ -675,15 +764,16 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       .map(cluster => {
         if (!selectedGeoSet.has(cluster.cluster_name)) return null;
 
-        const selectedDepots = selectedDepotKeys.map((key: string) => {
-          if (isDepotKey(key)) {
-            return getDepotCodeFromKey(key);
-          }
-          return key; // Plain depot code
-        });
+
+        const selectedDepots = new Set(
+          selectedDepotKeys.map((key: string) =>
+            isDepotKey(key) ? getDepotCodeFromKey(key) : key
+          )
+        );
+
 
         const matchedDepotIds = cluster.depots
-          .filter((d: any) => selectedDepots.includes(d.depot_code))
+          .filter((d: any) => selectedDepots.has(d.depot_code))
           .map((d: any) => ({ depot_id: d.depot_id }));
 
         if (matchedDepotIds.length === 0) return null;
@@ -740,7 +830,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     ),
   });
 
-  const buildAssignee = (assignedPerson: string, assignedPersonEmail: string, cbu_id:string) => ([{
+  const buildAssignee = (assignedPerson: string, assignedPersonEmail: string, cbu_id: string) => ([{
     new_assinged_person_name: assignedPerson,
     new_assinged_person_email: assignedPersonEmail,
     cbu_id: Number(cbu_id),
@@ -749,7 +839,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const assigneeMutation = useMutation<
     TransitionResponse,
     Error,
-    { assignee: any}
+    { assignee: any }
   >({
     mutationFn: async (data) => {
       const res = await apiRequest<TransitionResponse>(
