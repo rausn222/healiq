@@ -127,7 +127,8 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         },
       });
       return await res.json();
-    }})
+    }
+  })
 
   const { data: entry, isLoading: isCbuIdDataLoading } = useQuery<NetworkEntry>({
     queryKey: [`${API_BASE}/api/v1/cbu-listings/${id}`, "edit"],
@@ -144,8 +145,11 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         cbuCreatedDate: cbuIdData.data.cbu_created_date,
         materialDescription: cbuIdData.data.material_description,
         brand: cbuIdData.data.brand,
+        brandName: cbuIdData.data.brand_name,
         bg: cbuIdData.data.business_group,
+        bgDescription: cbuIdData.data.business_group_description,
         typeOfNetwork: cbuIdData.data.network_type_code,
+        typeOfNetworkName: cbuIdData.data.network_type_name,
         assignedPerson: cbuIdData.data.assigned_person,
         assignedPersonEmail: cbuIdData.data.assigned_person_email,
         annexureNumber: cbuIdData.data.annexure_number,
@@ -157,6 +161,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         basepackDescription: cbuIdData.data.basepack_description,
         profitCentre: cbuIdData.data.profit_centre,
         salesCategory: cbuIdData.data.sales_category,
+        salesCategoryDescription: cbuIdData.data.sales_category_description,
         smallC: cbuIdData.data.small_c,
         format: cbuIdData.data.format,
         predecessorCode: cbuIdData.data.predecessor_code,
@@ -198,10 +203,13 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         basepack: entry.basepack,
         basepackDescription: entry.basepackDescription,
         bg: entry.bg,
+        bgDescription: entry.bgDescription,
         profitCentre: entry.profitCentre,
         salesCategory: entry.salesCategory,
+        salesCategoryDescription: entry.salesCategoryDescription,
         smallC: entry.smallC,
         brand: entry.brand,
+        brandName: entry.brandName,
         format: entry.format,
         cbuCode: entry.cbuCode,
         materialDescription: entry.materialDescription,
@@ -740,7 +748,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     ),
   });
 
-  const buildAssignee = (assignedPerson: string, assignedPersonEmail: string, cbu_id:string) => ([{
+  const buildAssignee = (assignedPerson: string, assignedPersonEmail: string, cbu_id: string) => ([{
     new_assinged_person_name: assignedPerson,
     new_assinged_person_email: assignedPersonEmail,
     cbu_id: Number(cbu_id),
@@ -749,7 +757,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const assigneeMutation = useMutation<
     TransitionResponse,
     Error,
-    { assignee: any}
+    { assignee: any }
   >({
     mutationFn: async (data) => {
       const res = await apiRequest<TransitionResponse>(

@@ -120,6 +120,7 @@ export function useNetworkEntries() {
           cbuCreatedDate: item.cbu_created_date,
           materialDescription: item.material_description,
           typeOfNetwork: item.network_type_code,
+          typeOfNetworkName: item.network_type_name,
           networkStatus: item.status,
         })),
       };
