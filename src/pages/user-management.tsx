@@ -412,6 +412,41 @@ function UserDialog({
     }
   }, [confirmOpen]);
 
+  const updateDepartments = (prevForm: any, bg: string, checked: any) => {
+    const departments = checked
+      ? [...prevForm.departments, bg]
+      : prevForm.departments.filter((d: any) => d !== bg);
+
+    const bgLeadFor = checked
+      ? prevForm.bg_lead_for
+      : prevForm.bg_lead_for.filter((b: any) => b !== bg);
+
+    return {
+      ...prevForm,
+      departments,
+      bg_lead_for: bgLeadFor,
+    };
+  };
+
+  const updateBgLeadFor = (prevForm:any, bg:string, checked:any) => {
+    const bgLeadFor = checked
+      ? [...prevForm.bg_lead_for, bg]
+      : prevForm.bg_lead_for.filter((b:any) => b !== bg);
+
+    return {
+      ...prevForm,
+      bg_lead_for: bgLeadFor,
+    };
+  };
+
+  const handleBgChange = (bg: string) => (checked: any) => {
+    setForm(prev => updateDepartments(prev, bg, checked));
+  };
+
+  const handleBgLeadChange = (bg:string) => (checked:any) => {
+  setForm(prev => updateBgLeadFor(prev, bg, checked));
+};
+
   return (
     <>
       <Dialog open={open} onOpenChange={(v) => {
@@ -496,15 +531,7 @@ function UserDialog({
                           id={`bg-${bg}`}
                           data-testid={`checkbox-bg-${bg}`}
                           checked={form.departments.includes(bg)}
-                          onCheckedChange={(checked) => {
-                            setForm((p) => ({
-                              ...p,
-                              departments: checked
-                                ? [...p.departments, bg]
-                                : p.departments.filter((d) => d !== bg),
-                              bg_lead_for: p.bg_lead_for.filter((b) => checked || b !== bg),
-                            }));
-                          }}
+                          onCheckedChange={handleBgChange(bg)}
                         />
                         <Label htmlFor={`bg-${bg}`} className="cursor-pointer font-normal">
                           {bg}
@@ -549,14 +576,7 @@ function UserDialog({
                         id={`bg-lead-${bg}`}
                         data-testid={`checkbox-bg-lead-${bg}`}
                         checked={form.bg_lead_for.includes(bg)}
-                        onCheckedChange={(checked) => {
-                          setForm((p) => ({
-                            ...p,
-                            bg_lead_for: checked
-                              ? [...p.bg_lead_for, bg]
-                              : p.bg_lead_for.filter((b) => b !== bg),
-                          }));
-                        }}
+                        onCheckedChange={handleBgLeadChange(bg)}
                       />
                       <Label htmlFor={`bg-lead-${bg}`} className="cursor-pointer font-normal flex items-center gap-1.5">
                         <Crown className="h-3.5 w-3.5 text-amber-600" />
@@ -665,19 +685,19 @@ function RolesPermissionsTab() {
               <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-emerald-100">
                 <Check className="h-3 w-3 text-emerald-700" />
               </span>
-              Full
+              <span>Full</span>
             </span>
             <span className="flex items-center gap-1.5">
               <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-amber-100">
                 <Minus className="h-3 w-3 text-amber-700" />
               </span>
-              Partial
+              <span>Partial</span>
             </span>
             <span className="flex items-center gap-1.5">
               <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-slate-100">
                 <span className="text-[10px] font-bold text-slate-500 leading-none">✕</span>
               </span>
-              None
+              <span>None</span>
             </span>
           </span>
         </div>
@@ -1073,7 +1093,7 @@ export function UserManagementContent() {
 
     if (wasNP && (roleChanged || bgRemoved)) {
       /* Check for incomplete entries in the OLD departments under the user's current name */
-      const affected = allEntries.filter((entry: { bg: string; }) => !form.departments.includes(entry.business_group));
+      const affected = allEntries.filter((entry: { business_group: string; }) => !form.departments.includes(entry.business_group));
       if (affected.length > 0 || changingToViewer) {
         const trigger: ReassignTrigger = roleChanged ? "role-change" : "bg-change";
         /* Offer planners from the OLD departments (entries belong there) */

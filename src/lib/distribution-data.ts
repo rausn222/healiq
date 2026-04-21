@@ -47,16 +47,5 @@ export function getAvailableDepots(selectedGeographies: string[], geographyDepot
     const depots = geographyDepotMap[geo] || [];
     depots.forEach(d => depotSet.add(d));
   });
-  return Array.from(depotSet).sort();
-}
-
-export function getSelectedRegions(selectedClusters: string[]): string[] {
-  const stateIds = new Set<string>();
-  for (const cluster of selectedClusters) {
-    const def = CLUSTERS.find(c => c.name === cluster);
-    if (def) {
-      def.stateIds.forEach(s => stateIds.add(s));
-    }
-  }
-  return Array.from(stateIds);
+  return Array.from(depotSet).sort((a, b) => a.localeCompare(b));
 }
