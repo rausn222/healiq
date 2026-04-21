@@ -1,21 +1,20 @@
 import AzureLoginButton from "@/components/ui/AzureLoginButton";
 import { API_BASE } from "@/lib/queryClient";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useLocation } from "wouter";
 
 
 export default function LoginPage() {
   const [, setLocation] = useLocation();
-  const [error, setError] = useState("");
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    window.location.href = `${API_BASE}/api/v1/auth/login`;
+    globalThis.location.href = `${API_BASE}/api/v1/auth/login`;
   };
 
   useEffect(() => {
-    const url = window.location.href;
-    const match = url.match(/[?&]token=([^&]+)/);
+    const url = globalThis.location.href;
+    const match = new RegExp(/[?&]token=([^&]+)/).exec(url);
 
     if (match) {
       const token = decodeURIComponent(match[1]);
@@ -61,11 +60,6 @@ export default function LoginPage() {
           <p className="text-gray-500 mb-6 text-sm">
             Use your Active Directory account
           </p>
-          {error && (
-            <div className="text-red-500 text-sm mb-4">
-              {error}
-            </div>
-          )}
           <AzureLoginButton />
           <p className="text-xs text-gray-400 text-center mt-6">
             © {new Date().getFullYear()} Unilever. Internal Use Only.

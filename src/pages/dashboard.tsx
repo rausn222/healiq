@@ -583,6 +583,18 @@ export default function Dashboard() {
 
               const totalPendingCount = getTotalPendingCount(pendingByStatus);
 
+              function mapStatusCounts(
+                row: BgApiInput,
+                statusFlow: string[],
+                statusMeta: Record<string, StatusMeta>
+              ) {
+                return statusFlow.map(status => ({
+                  status,
+                  count: row[pipelineKeyMap[status]] ?? 0,
+                  meta: statusMeta[status],
+                }));
+              }
+
               function mapBgApiArrayToUi(
                 input: BgApiInput[],
                 STATUS_FLOW: string[],
@@ -591,11 +603,7 @@ export default function Dashboard() {
                 return input.map(row => ({
                   bg: row.business_group,
                   total: row.total,
-                  statusCounts: STATUS_FLOW.map(status => ({
-                    status,
-                    count: row[pipelineKeyMap[status]] ?? 0,
-                    meta: STATUS_META[status],
-                  })),
+                  statusCounts: mapStatusCounts(row, STATUS_FLOW, STATUS_META),
                 }));
               }
               const byBG = mapBgApiArrayToUi(

@@ -250,7 +250,7 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: Readonly<EntryD
           return (
             <div className="space-y-2">
               {parsed.map((item: any, idx: number) => (
-                <div key={idx} className="border-l-2 border-gray-300 dark:border-gray-600 pl-3">
+                <div key={item.cluster} className="border-l-2 border-gray-300 dark:border-gray-600 pl-3">
                   <p className="font-semibold text-xs mb-1">{item.cluster}</p>
                   <p className="text-xs mb-1">
                     <span className="font-semibold">Depots:</span> {Array.isArray(item.depots) ? item.depots.join(", ") : item.depots}
@@ -269,7 +269,7 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: Readonly<EntryD
           return (
             <div className="space-y-2">
               {parsed.map((item: any, idx: number) => (
-                <div key={idx} className="border-l-2 border-gray-300 dark:border-gray-600 pl-3">
+                <div key={item.cluster} className="border-l-2 border-gray-300 dark:border-gray-600 pl-3">
                   <p className="font-semibold text-xs mb-1">{item.cluster}</p>
                   <p className="text-xs">
                     <span className="font-semibold">Depots:</span> {Array.isArray(item.depots) ? item.depots.join(", ") : item.depots}

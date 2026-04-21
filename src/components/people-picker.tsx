@@ -22,10 +22,19 @@ function getAvatarColor(name: string): string {
     "from-[#2a4dd6] to-[#0d8ecf]",
     "from-[#0d6eb0] to-[#00b0d7]",
   ];
+
   let hash = 0;
+
   for (let i = 0; i < name.length; i++) {
-    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+    const codePoint = name.codePointAt(i);
+    if (codePoint === undefined) continue;
+
+    hash = codePoint + ((hash << 5) - hash);
+
+    // Skip extra index if this code point was a surrogate pair
+    if (codePoint > 0xffff) i++;
   }
+
   return colors[Math.abs(hash) % colors.length];
 }
 
@@ -88,7 +97,7 @@ export function PeoplePicker({
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
 
-    return finalUsers.filter((u:any) => {
+    return finalUsers.filter((u: any) => {
       return (
         u.name.toLowerCase().includes(q) ||
         u.businessGroups.some((bg: any) =>
@@ -101,7 +110,7 @@ export function PeoplePicker({
   /* ───────────────────── Network Planner + BG filter */
 
   const networkPlannerFiltered = useMemo(() => {
-    return filtered.filter((u:any) => {
+    return filtered.filter((u: any) => {
       const isNetworkPlanner = u.roles.some(
         (r: any) => r.role_name === "Network Planner"
       );
@@ -116,7 +125,7 @@ export function PeoplePicker({
     });
   }, [filtered, businessGroup]);
 
-  const selectedMember = finalUsers.find((u:any) => u.name === value);
+  const selectedMember = finalUsers.find((u: any) => u.name === value);
 
   /* ───────────────────────────────────────── UI */
 
@@ -162,9 +171,8 @@ export function PeoplePicker({
           </>
         )}
         <ChevronDown
-          className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${
-            open ? "rotate-180" : ""
-          }`}
+          className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""
+            }`}
         />
       </button>
 
@@ -203,7 +211,7 @@ export function PeoplePicker({
                 No matching team members
               </p>
             ) : (
-              networkPlannerFiltered.map((member:any) => {
+              networkPlannerFiltered.map((member: any) => {
                 const isSelected = member.name === value;
 
                 return (
@@ -217,10 +225,9 @@ export function PeoplePicker({
                     }}
                     data-testid={`option-person-${member.name
                       .toLowerCase()
-                      .replace(/\s/g, "-")}`}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2 text-left hover:bg-muted/50 transition-colors ${
-                      isSelected ? "bg-primary/5" : ""
-                    }`}
+                      .replaceAll(/\s/g, "-")}`}
+                    className={`w-full flex items-center gap-2.5 px-3 py-2 text-left hover:bg-muted/50 transition-colors ${isSelected ? "bg-primary/5" : ""
+                      }`}
                   >
                     <div
                       className={`w-8 h-8 rounded-full bg-gradient-to-br ${getAvatarColor(

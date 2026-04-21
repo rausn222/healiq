@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { API_BASE } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
 
 export interface ChannelMaster {
   id: string;
@@ -59,14 +58,15 @@ export interface NetworkChangeTypeMaster {
 
 export type GeographyDepotMap = Record<string, string[]>;
 
+export type ChannelDefType = "Core" | "Traditional" | "Modern Trade";
+
 export interface ChannelDef {
   code: string;
-  type: "Core" | "Traditional" | "Modern Trade";
+  type: ChannelDefType;
   parent?: string;
 }
 
 export function useReferenceData() {
-  const { toast } = useToast();
 
   // -----------------------
   // CHANNELS
@@ -148,26 +148,6 @@ export function useReferenceData() {
   });
 
   // -----------------------
-  // REGIONS (optional usage)
-  // -----------------------
-
-  const { data: regionsQuery, isLoading: regionsQueryLoading } = useQuery<any>({
-    queryKey: [`${API_BASE}/api/v1/master-data/regions`],
-    queryFn: async () => {
-      const res = await fetch(`${API_BASE}/api/v1/master-data/regions`, {
-        headers: {
-          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
-        },
-      });
-      const json = await res.json();
-      return (json.data).map((d: any) => ({
-        ...d,
-      }));
-    },
-    staleTime: Infinity,
-  });
-
-  // -----------------------
   // DATA
   // -----------------------
   const channels = channelsQuery ?? [];
@@ -216,8 +196,7 @@ export function useReferenceData() {
     channelsQueryLoading ||
     clustersQueryLoading ||
     depotsQueryLoading ||
-    networkChangeTypesQueryLoading ||
-    regionsQueryLoading;
+    networkChangeTypesQueryLoading;
 
   return {
     channels,
