@@ -3,6 +3,7 @@ import { useLocation } from "wouter";
 import { API_BASE } from "@/lib/queryClient";
 
 export interface AuditLog {
+    changes: any;
     audit_id: number;
     action: string;
     cbu_id: number;

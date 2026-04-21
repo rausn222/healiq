@@ -39,7 +39,6 @@ export default function MyQueue() {
     userData,
     bgData,
     userStatsData,
-    userStatsLoading,
     setBgFilter,
     setAssigneeFilter,
   } = useNetworkEntries();
@@ -79,41 +78,9 @@ export default function MyQueue() {
     };
   }, [userStatsData?.data]);
 
-  const currentUserFromList = userManagementUsers.find((u: any) =>
-    u.full_name === currentUserFromAuth?.full_name ||
-    u.email === currentUserFromAuth?.email
-  );
-
   const currentUserName =
     currentUserFromAuth?.full_name || currentUserFromAuth?.azure_oid;
 
-  /* ───────────────────── NEW: user BGs (array-safe) */
-
-  const currentUserBGs: string[] =
-    currentUserFromList?.business_groups?.map((bg: any) => bg.bg) ??
-    currentUserFromAuth?.business_groups?.map((bg: any) => bg.bg) ??
-    [];
-
-  /* ───────────────────── map to filter-friendly BG values */
-
-  const bgFilterValue = useMemo(() => {
-    if (!bgData?.data || currentUserBGs.length === 0) return null;
-
-    // Map user's BGs to BG dropdown values
-    const resolvedBGs = currentUserBGs
-      .map((userBg) => {
-        const bgItem = bgData.data.find(
-          (bg: any) =>
-            bg.name === userBg ||
-            bg.short_description === userBg
-        );
-        return bgItem?.short_description ?? userBg;
-      })
-      .filter(Boolean);
-
-    // ✅ choose first BG for auto-filter (or change UX if needed)
-    return resolvedBGs[0] ?? null;
-  }, [currentUserBGs, bgData?.data]);
 
   /* ───────────────────── auto-apply filters */
 
