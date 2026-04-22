@@ -412,12 +412,10 @@ function UserDialog({
     }
   }, [confirmOpen]);
 
-  const updateDepartments = (prevForm: any, bg: string, checked: any) => {
-    const departments = checked
-      ? [...prevForm.departments, bg]
-      : prevForm.departments.filter((d: any) => d !== bg);
+  const updateDepartments = (prevForm: any, bg: string) => {
+    const departments = bg ? [bg] : [];
 
-    const bgLeadFor = checked
+    const bgLeadFor = bg && prevForm.bg_lead_for.includes(bg)
       ? prevForm.bg_lead_for
       : prevForm.bg_lead_for.filter((b: any) => b !== bg);
 
@@ -439,8 +437,8 @@ function UserDialog({
     };
   };
 
-  const handleBgChange = (bg: string) => (checked: any) => {
-    setForm(prev => updateDepartments(prev, bg, checked));
+  const handleBgChange = (bg: string) => {
+    setForm(prev => updateDepartments(prev, bg));
   };
 
   const handleBgLeadChange = (bg: string) => (checked: any) => {
@@ -517,29 +515,31 @@ function UserDialog({
               )}
             </div>
 
-            {/* Business Group - Multi-select */}
+            {/* Business Group - Single Select Dropdown */}
             {form.role !== "Viewer" && (
               <div className="space-y-1.5">
-                <Label>Business Groups</Label>
-                <div className="border rounded-lg p-3 space-y-2 bg-slate-50">
-                  {bgDatas.length === 0 ? (
-                    <p className="text-xs text-muted-foreground">No business groups available</p>
-                  ) : (
-                    bgDatas.map((bg: string) => (
-                      <div key={bg} className="flex items-center gap-2">
-                        <Checkbox
-                          id={`bg-${bg}`}
-                          data-testid={`checkbox-bg-${bg}`}
-                          checked={form.departments.includes(bg)}
-                          onCheckedChange={handleBgChange(bg)}
-                        />
-                        <Label htmlFor={`bg-${bg}`} className="cursor-pointer font-normal">
-                          {bg}
-                        </Label>
+                <Label htmlFor="um-bg">Business Group <span className="text-destructive">*</span></Label>
+                <Select
+                  value={form.departments[0] || ""}
+                  onValueChange={(value) => handleBgChange(value)}
+                >
+                  <SelectTrigger id="um-bg" data-testid="select-user-bg">
+                    <SelectValue placeholder="Select a business group" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {bgDatas.length === 0 ? (
+                      <div className="p-2 text-xs text-muted-foreground">
+                        No business groups available
                       </div>
-                    ))
-                  )}
-                </div>
+                    ) : (
+                      bgDatas.map((bg: string) => (
+                        <SelectItem key={bg} value={bg} data-testid={`option-bg-${bg}`}>
+                          {bg}
+                        </SelectItem>
+                      ))
+                    )}
+                  </SelectContent>
+                </Select>
               </div>
             )}
 
@@ -585,7 +585,7 @@ function UserDialog({
                     </div>
                   ))}
                   <p className="text-xs text-muted-foreground mt-2 pt-2 border-t border-amber-200">
-                    Select which Business Groups this user leads.
+                    Designate this user as the BG Lead for the selected Business Group.
                   </p>
                 </div>
               </div>
@@ -622,12 +622,13 @@ function UserDialog({
                   <>
                     <p>
                       <span className="font-semibold text-foreground">{pendingConflicts[0].users.map((u) => `"${u.name}"`).join(", ")}</span> {pendingConflicts[0].users.length === 1 ? "is" : "are"}
-                      currently the BG Lead{pendingConflicts[0].users.length === 1 ? "" : "s"} for{" "}
+                      already BG Lead{pendingConflicts[0].users.length === 1 ? "" : "s"} for{" "}
                       <span className="font-semibold text-foreground">{pendingConflicts[0].bg}</span>.
                     </p>
                     <p>
-                      If you proceed, <span className="font-semibold text-foreground">{form.name || "this user"}</span> will
-                      be added as a BG Lead along with <span className="font-semibold text-foreground">{pendingConflicts[0].users.map((u) => u.name).join(", ")}</span> for{" "}
+                      If you proceed, {pendingConflicts[0].users.length === 1 ? "this user will be demoted" : "these users will be demoted"} and{" "}
+                      <span className="font-semibold text-foreground">{form.name}</span> will
+                      be the new BG Lead for{" "}
                       <span className="font-semibold text-foreground">{pendingConflicts[0].bg}</span>.
                     </p>
                   </>
@@ -643,8 +644,9 @@ function UserDialog({
                       ))}
                     </ul>
                     <p>
-                      If you proceed, <span className="font-semibold text-foreground">{form.name || "this user"}</span> will
-                      be added as a BG Lead along with the existing BG Leads for these Business Groups.
+                      If you proceed, existing BG Leads will be demoted and{" "}
+                      <span className="font-semibold text-foreground">{form.name}</span> will
+                      be the new BG Lead for these Business Groups.
                     </p>
                   </>
                 )}
@@ -661,7 +663,7 @@ function UserDialog({
               onClick={handleConfirmReplace}
               className="bg-amber-500 hover:bg-amber-600 text-white"
             >
-              Yes, Add BG Lead
+              Yes, Replace BG Lead
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
