@@ -86,7 +86,7 @@ function LifecycleFlag({ lifecycle }: Readonly<{ lifecycle?: LifecycleEntry }>) 
   );
 }
 
-function NetworkChangeTypeCell({ code, name }: Readonly<{ code: string | null | undefined; name?: string | null | undefined }>) {
+function NetworkChangeTypeCell({ code, name }: Readonly<{ code?: string | null; name?: string | null }>) {
   if (!code) return <span className="text-muted-foreground">-</span>;
 
   const displayName = name || getNetworkChangeTypeName(code);

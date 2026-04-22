@@ -428,10 +428,10 @@ function UserDialog({
     };
   };
 
-  const updateBgLeadFor = (prevForm:any, bg:string, checked:any) => {
+  const updateBgLeadFor = (prevForm: any, bg: string, checked: any) => {
     const bgLeadFor = checked
       ? [...prevForm.bg_lead_for, bg]
-      : prevForm.bg_lead_for.filter((b:any) => b !== bg);
+      : prevForm.bg_lead_for.filter((b: any) => b !== bg);
 
     return {
       ...prevForm,
@@ -443,9 +443,9 @@ function UserDialog({
     setForm(prev => updateDepartments(prev, bg, checked));
   };
 
-  const handleBgLeadChange = (bg:string) => (checked:any) => {
-  setForm(prev => updateBgLeadFor(prev, bg, checked));
-};
+  const handleBgLeadChange = (bg: string) => (checked: any) => {
+    setForm(prev => updateBgLeadFor(prev, bg, checked));
+  };
 
   return (
     <>
@@ -780,7 +780,7 @@ export function UserManagementContent() {
         !q ||
         u.name.toLowerCase().includes(q) ||
         u.email.toLowerCase().includes(q) ||
-        u.department.toLowerCase().includes(q);
+        u.department?.toLowerCase().includes(q);
       const matchRole = roleFilter === "All" || u.role === roleFilter;
       const matchStatus =
         statusFilter === "All" ||
@@ -1087,14 +1087,13 @@ export function UserManagementContent() {
       ?.find((r: any) => r.role_name !== "Admin")
       ?.role_name as Role) === "Network Planner";
     const roleChanged = wasNP && form.role !== "Network Planner";
-    const changingToViewer = wasNP && form.role === "Viewer";
     const oldDepts = editTarget.department ? [editTarget.department] : [];
     const bgRemoved = oldDepts.some((dept) => !form.departments.includes(dept));
 
     if (wasNP && (roleChanged || bgRemoved)) {
       /* Check for incomplete entries in the OLD departments under the user's current name */
       const affected = allEntries.filter((entry: { business_group: string; }) => !form.departments.includes(entry.business_group));
-      if (affected.length > 0 || changingToViewer) {
+      if (affected.length > 0) {
         const trigger: ReassignTrigger = roleChanged ? "role-change" : "bg-change";
         /* Offer planners from the OLD departments (entries belong there) */
         const planners = getAvailablePlanners(editTarget.department, editTarget.name);
