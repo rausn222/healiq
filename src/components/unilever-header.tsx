@@ -145,7 +145,7 @@ export function UnileverHeader() {
   );
 }
 
-function NavItem({ label, active = false, onClick }: { label: string; active?: boolean; onClick?: () => void }) {
+function NavItem({ label, active = false, onClick }: Readonly<{ label: string; active?: boolean; onClick?: () => void }>) {
   return (
     <button
       onClick={onClick}
@@ -153,7 +153,7 @@ function NavItem({ label, active = false, onClick }: { label: string; active?: b
         ? "bg-white text-[#0d8ecf] shadow-sm"
         : "text-white hover:text-white hover:bg-white/15"
         }`}
-      data-testid={`nav-${label.toLowerCase().replace(/\s/g, "-")}`}
+      data-testid={`nav-${label.toLowerCase().replaceAll(/\s/g, "-")}`}
     >
       {label}
     </button>

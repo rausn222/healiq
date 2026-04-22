@@ -125,7 +125,7 @@ export default function AdminCenterPage() {
 }
 
 /* ── Placeholder for future tabs ──────────────────────────────── */
-function PlaceholderPanel({ title, description }: { title: string; description: string }) {
+function PlaceholderPanel({ title, description }: Readonly<{ title: string; description: string }>) {
   return (
     <div className="flex items-center justify-center h-80 rounded-lg border border-dashed bg-muted/30">
       <div className="text-center">
