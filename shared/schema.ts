@@ -65,6 +65,9 @@ export const networkEntries = pgTable("network_entries", {
   channel: text("channel").array(),
   channelMapping: jsonb("channel_mapping").$type<Record<string, string[]>>(),
   createdAt: timestamp("created_at").defaultNow(),
+  bgDescription: text("bgDescription"),
+  salesCategoryDescription: text("salesCategoryDescription"),
+  brandName: text("brandName"),
 });
 
 export const insertNetworkEntrySchema = createInsertSchema(networkEntries).omit({
