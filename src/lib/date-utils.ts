@@ -13,5 +13,5 @@ export function formatDateDisplay(dateStr: string | null | undefined): string {
 export function computeYear(dateStr: string | null | undefined): number | null {
   if (!dateStr) return null;
   const d = new Date(dateStr);
-  return isNaN(d.getTime()) ? null : d.getFullYear();
+  return Number.isNaN(d.getTime()) ? null : d.getFullYear();
 }

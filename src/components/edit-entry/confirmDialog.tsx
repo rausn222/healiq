@@ -78,7 +78,7 @@ export function ConfirmDialog({
                             const dep = selectedDepots;
                             const mapping = (form?.channelMapping as Record<string, string[]>) || {};
                             const allCh = sortChannels(Array.from(new Set(geo.flatMap(g => (mapping[g] || []).filter(c => c !== "MT")))));
-                            const mtSubCodes = MT_SUB_CHANNELS.map(c => c.code);
+                            const mtSubCodes = new Set(MT_SUB_CHANNELS.map(c => c.code));
                             return geo.length > 0 && dep.length > 0 && allCh.length > 0 ? (
                                 <div className="overflow-x-auto max-h-60">
                                     <table className="w-full text-xs border-collapse">
@@ -88,7 +88,7 @@ export function ConfirmDialog({
                                                 <th className="text-left py-1 pr-2 text-muted-foreground font-medium align-top">Depot</th>
                                                 {allCh.map((c: any) => (
                                                     <th key={c} className="text-center py-1 px-1 text-muted-foreground font-medium align-top">
-                                                        {mtSubCodes.includes(c) ? (
+                                                        {mtSubCodes.has(c) ? (
                                                             <div className="flex flex-col items-center">
                                                                 <div className="bg-[#00b0d7] text-white text-[10px] px-1.5 py-0.5 rounded mb-0.5 font-medium">MT</div>
                                                                 <div className="text-xs">{c}</div>
@@ -99,7 +99,7 @@ export function ConfirmDialog({
                                         </thead>
                                         <tbody>
                                             {geo.map((g, i) => {
-                                                const geoCh = (mapping[g] || []).filter(c => c !== "MT");
+                                                const geoCh = new Set((mapping[g] || []).filter(c => c !== "MT"));
                                                 const geoDepotsMaster = apiClusters.filter((d: any) => d.cluster_name === g);
                                                 const geoDepots = geoDepotsMaster[0].depots
                                                     .filter((depot: any) => dep.includes(depot.depot_code))
@@ -112,7 +112,7 @@ export function ConfirmDialog({
                                                         </td>
                                                         {allCh.map((c: any) => (
                                                             <td key={c} className="text-center py-1 px-1 align-top">
-                                                                {geoCh.includes(c) ? (
+                                                                {geoCh.has(c) ? (
                                                                     <Check className="h-3 w-3 text-primary mx-auto" />
                                                                 ) : (
                                                                     <span className="text-muted-foreground">-</span>

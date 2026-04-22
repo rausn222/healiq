@@ -634,9 +634,9 @@ export default function EditEntry() {
                   <CardContent className="space-y-4">
                     <ReadOnlyField label="Basepack" value={form.basepack} testId="input-basepack" />
                     <ReadOnlyField label="Basepack Description" value={form.basepackDescription} testId="input-basepack-description" />
-                    <ReadOnlyField label="BG" value={form.bg} testId="input-bg" />
+                    <ReadOnlyField label="BG" value={form.bgDescription || form.bg} testId="input-bg" />
                     <ReadOnlyField label="Profit Centre" value={form.profitCentre} testId="input-profit-centre" />
-                    <ReadOnlyField label="Sales Category" value={form.salesCategory} testId="input-sales-category" />
+                    <ReadOnlyField label="Sales Category" value={form.salesCategoryDescription || form.salesCategory} testId="input-sales-category" />
                     <ReadOnlyField label="Small C" value={form.smallC} testId="input-small-c" />
                   </CardContent>
                 </Card>
@@ -645,7 +645,7 @@ export default function EditEntry() {
                     <h3 className="text-sm font-semibold text-[#0d8ecf] dark:text-[#4db8e8]">Brand & References</h3>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <ReadOnlyField label="Brand" value={form.brand} testId="input-brand" />
+                    <ReadOnlyField label="Brand" value={form.brandName || form.brand} testId="input-brand" />
                     <ReadOnlyField label="Format" value={form.format} testId="input-format" />
                     <ReadOnlyField label="Predecessor Code" value={form.predecessorCode} testId="input-predecessor-code" />
                     <ReadOnlyField label="Successor Code" value={form.successorCode} testId="input-successor-code" />
