@@ -10,7 +10,7 @@ interface StatsCardsProps {
   };
 }
 
-export function StatsCards({ stats }: StatsCardsProps) {
+export function StatsCards({ stats }: Readonly<StatsCardsProps>) {
   const cards = [
     {
       label: "Total Entries",
@@ -50,7 +50,7 @@ export function StatsCards({ stats }: StatsCardsProps) {
             <div className="flex items-center justify-between gap-2">
               <div>
                 <p className={`text-sm ${card.textColor} opacity-85`}>{card.label}</p>
-                <p className={`text-3xl font-bold mt-1 ${card.textColor}`} data-testid={`stat-${card.label.toLowerCase().replace(/\s/g, "-")}`}>
+                <p className={`text-3xl font-bold mt-1 ${card.textColor}`} data-testid={`stat-${card.label.toLowerCase().replaceAll(/\s/g, "-")}`}>
                   {card.value}
                 </p>
               </div>

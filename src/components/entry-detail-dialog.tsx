@@ -81,6 +81,98 @@ function getRelativeTime(dateStr: string): string {
   return "just now";
 }
 
+function processDepotsForDistribution(dist: any, depots: any[]): string[] {
+  const depotCodes: string[] = [];
+  if (dist.depots && Array.isArray(dist.depots)) {
+    dist.depots.forEach((depot: any) => {
+      const depotObj = depots.find((d: any) => d.depot_id === depot.depot_id);
+      if (depotObj) {
+        depotCodes.push(depotObj.depot_code);
+      }
+    });
+  }
+  return depotCodes;
+}
+
+function processChannelsForDistribution(dist: any, channels: any[], channelCodesSet: Set<string>): Set<string> {
+  const clusterChannels = new Set<string>();
+  if (dist.channels && Array.isArray(dist.channels)) {
+    dist.channels.forEach((ch: any) => {
+      const channelObj = channels.find((c: any) => c.id === ch.channel_id);
+      if (channelObj) {
+        clusterChannels.add(channelObj.code);
+        channelCodesSet.add(channelObj.code);
+      }
+    });
+  }
+  return clusterChannels;
+}
+
+function processDistributionData(distribution: any[], clusters: any[], depots: any[], channels: any[]) {
+  const clusterMap = new Map<number, any>();
+  const channelCodesSet = new Set<string>();
+  const channelsByCluster = new Map<number, Set<string>>();
+  const depotsByCluster = new Map<number, string[]>();
+
+  distribution.forEach((dist: any) => {
+    const clusterId = dist.cluster_id;
+    const clusterObj = clusters.find((c: any) => c.cluster_id === clusterId);
+    if (clusterObj) {
+      clusterMap.set(clusterId, clusterObj);
+    }
+
+    const depotCodes = processDepotsForDistribution(dist, depots);
+    if (depotCodes.length > 0) {
+      depotsByCluster.set(clusterId, depotCodes);
+    }
+
+    const clusterChannels = processChannelsForDistribution(dist, channels, channelCodesSet);
+    if (clusterChannels.size > 0) {
+      channelsByCluster.set(clusterId, clusterChannels);
+    }
+  });
+
+  return { clusterMap, channelCodesSet, channelsByCluster, depotsByCluster };
+}
+
+function sortChannelCodes(codes: Set<string>, mtSubChannels: any[], topChannels: any[]): string[] {
+  const mtSubCodes = mtSubChannels.map(c => c.code);
+  const topChannelCodes = topChannels.map(c => c.code);
+
+  return Array.from(codes).sort((a, b) => {
+    const aIsMt = mtSubCodes.includes(a);
+    const bIsMt = mtSubCodes.includes(b);
+    if (aIsMt !== bIsMt) return aIsMt ? 1 : -1;
+    if (aIsMt) {
+      return mtSubCodes.indexOf(a) - mtSubCodes.indexOf(b);
+    }
+    return topChannelCodes.indexOf(a) - topChannelCodes.indexOf(b);
+  });
+}
+
+function buildSourcingMatrixMaps(clusters: any[], depots: any[]) {
+  const clusterMap = new Map<number, string>();
+  const depotMap = new Map<number, string>();
+
+  clusters.forEach((c: any) => {
+    clusterMap.set(c.cluster_id, c.cluster_name);
+  });
+
+  depots.forEach((d: any) => {
+    depotMap.set(d.depot_id, d.depot_code);
+  });
+
+  return { clusterMap, depotMap };
+}
+
+function processSourcingMatrixItem(item: any, clusterMap: Map<number, string>, depotMap: Map<number, string>) {
+  const clusterId = item.cluster_id;
+  const clusterName = clusterMap.get(clusterId) || `Cluster ${clusterId}`;
+  const depotIds = item.depots?.map((d: any) => d.depot_id) || [];
+  const depotCodes = depotIds.map((id: number) => depotMap.get(id) || `-`);
+  return { clusterName, depotCodes };
+}
+
 export function EntryDetailDialog({ open, onOpenChange, entry }: Readonly<EntryDetailDialogProps>) {
   const [activeTab, setActiveTab] = useState("info");
   const { networkChangeTypes, clusters, mtSubChannels, topChannels, channels, depots } = useReferenceData();
@@ -394,59 +486,9 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: Readonly<EntryD
                       return <p className="text-xs text-muted-foreground">No distribution data selected.</p>;
                     }
 
-                    // Build a map of cluster_id to cluster info
-                    const clusterMap = new Map<number, any>();
-                    const channelCodesSet = new Set<string>();
-                    const channelsByCluster = new Map<number, Set<string>>();
-                    const depotsByCluster = new Map<number, string[]>();
-
-                    // Process distribution data
-                    distribution.forEach((dist: any) => {
-                      const clusterId = dist.cluster_id;
-                      const clusterObj = clusters.find((c: any) => c.cluster_id === clusterId);
-                      if (clusterObj) {
-                        clusterMap.set(clusterId, clusterObj);
-                      }
-
-                      // Process depots
-                      if (dist.depots && Array.isArray(dist.depots)) {
-                        const depotCodes: string[] = [];
-                        dist.depots.forEach((depot: any) => {
-                          const depotObj = depots.find((d: any) => d.depot_id === depot.depot_id);
-                          if (depotObj) {
-                            depotCodes.push(depotObj.depot_code);
-                          }
-                        });
-                        depotsByCluster.set(clusterId, depotCodes);
-                      }
-
-                      // Process channels
-                      if (dist.channels && Array.isArray(dist.channels)) {
-                        const clusterChannels = new Set<string>();
-                        dist.channels.forEach((ch: any) => {
-                          const channelObj = channels.find((c: any) => c.id === ch.channel_id);
-                          if (channelObj) {
-                            clusterChannels.add(channelObj.code);
-                            channelCodesSet.add(channelObj.code);
-                          }
-                        });
-                        channelsByCluster.set(clusterId, clusterChannels);
-                      }
-                    });
-
-                    const mtSubCodes = mtSubChannels.map(c => c.code);
-                    const topChannelCodes = topChannels.map(c => c.code);
-
-                    // Sort channel codes
-                    const allChannels = Array.from(channelCodesSet).sort((a, b) => {
-                      const aIsMt = mtSubCodes.includes(a);
-                      const bIsMt = mtSubCodes.includes(b);
-                      if (aIsMt !== bIsMt) return aIsMt ? 1 : -1; // top channels first
-                      if (aIsMt) {
-                        return mtSubCodes.indexOf(a) - mtSubCodes.indexOf(b);
-                      }
-                      return topChannelCodes.indexOf(a) - topChannelCodes.indexOf(b);
-                    });
+                    const { clusterMap, channelCodesSet, channelsByCluster, depotsByCluster } = processDistributionData(distribution, clusters, depots, channels);
+                    const mtSubCodes = new Set(mtSubChannels.map(c => c.code));
+                    const allChannels = sortChannelCodes(channelCodesSet, mtSubChannels, topChannels);
 
                     if (clusterMap.size === 0) {
                       return <p className="text-xs text-muted-foreground">No distribution data selected.</p>;
@@ -461,7 +503,7 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: Readonly<EntryD
                               <th className="text-left py-1 pr-2 text-muted-foreground font-medium">Depot</th>
                               {allChannels.map(c => (
                                 <th key={c} className="text-center py-1 px-1 text-muted-foreground font-medium">
-                                  {mtSubCodes.includes(c) ? (
+                                  {mtSubCodes.has(c) ? (
                                     <div className="flex flex-col items-center">
                                       <div className="bg-[#00b0d7] text-white text-[10px] px-1.5 py-0.5 rounded mb-0.5 font-medium">MT</div>
                                       <div className="text-xs">{c}</div>
@@ -472,7 +514,7 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: Readonly<EntryD
                             </tr>
                           </thead>
                           <tbody>
-                            {distribution.map((dist: any, idx: number) => {
+                            {distribution.map((dist: any) => {
                               const clusterId = dist.cluster_id;
                               const clusterObj = clusterMap.get(clusterId);
                               const depotCodes = depotsByCluster.get(clusterId) || [];
@@ -534,17 +576,7 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: Readonly<EntryD
 
                     // If sourcingMatrix exists and has data, display it
                     if (sourcingMatrixData && Array.isArray(sourcingMatrixData) && sourcingMatrixData.length > 0) {
-                      // Build a map of cluster_id to cluster name
-                      const clusterMap = new Map<number, string>();
-                      clusters.forEach((c: any) => {
-                        clusterMap.set(c.cluster_id, c.cluster_name);
-                      });
-
-                      // Build a map of depot_id to depot_code
-                      const depotMap = new Map<number, string>();
-                      depots.forEach((d: any) => {
-                        depotMap.set(d.depot_id, d.depot_code);
-                      });
+                      const { clusterMap, depotMap } = buildSourcingMatrixMaps(clusters, depots);
 
                       return (
                         <div className="overflow-x-auto">
@@ -556,11 +588,8 @@ export function EntryDetailDialog({ open, onOpenChange, entry }: Readonly<EntryD
                               </tr>
                             </thead>
                             <tbody>
-                              {sourcingMatrixData.map((item: any, idx: number) => {
-                                const clusterId = item.cluster_id;
-                                const clusterName = clusterMap.get(clusterId) || `Cluster ${clusterId}`;
-                                const depotIds = item.depots?.map((d: any) => d.depot_id) || [];
-                                const depotCodes = depotIds.map((id: number) => depotMap.get(id) || `-`);
+                              {sourcingMatrixData.map((item: any) => {
+                                const { clusterName, depotCodes } = processSourcingMatrixItem(item, clusterMap, depotMap);
 
                                 return (
                                   <tr key={item.cluster_id} className="border-b border-border/50">
