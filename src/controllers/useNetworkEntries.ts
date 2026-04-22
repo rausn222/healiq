@@ -17,7 +17,7 @@ export interface CbuListingResponse {
   error: any;
 };
 
-interface statusInterface {
+interface StatusCount {
   status: string;
   count: number;
 };
@@ -26,7 +26,7 @@ export interface StatsResponse {
   success: boolean;
   data: {
     total_entries: number,
-    by_status: statusInterface[];
+    by_status: StatusCount[];
   };
   error: any;
 }
@@ -130,7 +130,7 @@ export function useNetworkEntries() {
 
   const entries = data?.data ?? [];
 
-  const { data: statsData, isLoading: statsLoading, error } =
+  const { data: statsData, isLoading: statsLoading } =
     useQuery<StatsResponse>({
       queryKey: ["api", "v1", "dashboard", "stats"],
     });
@@ -140,12 +140,12 @@ export function useNetworkEntries() {
       queryKey: ["api", "v1", "dashboard", "summary"],
     });
 
-  const { data: userData, isLoading: userDataLoading } =
+  const { data: userData } =
     useQuery<any>({
       queryKey: ["api", "v1", "auth", "me"],
     });
 
-  const { data: bgData, isLoading: bgDataLoading } =
+  const { data: bgData } =
     useQuery<any>({
       queryKey: ["api", "v1", "master-data", "business-groups", "all"],
     });
@@ -238,7 +238,7 @@ export function useNetworkEntries() {
     setShowFilters,
     updateEntry: (id: string, data: InsertNetworkEntry) => updateMutation.mutate({ id, data }),
     isUpdating: updateMutation.isPending,
-    getEntryById: (id: string) => entries.find(e => e.id === id) || null,
+    getEntryById: (id: string) => entries.find(e => e.id === id) ?? null,
     cbuId,
     setCbuId,
     cbuIdData,

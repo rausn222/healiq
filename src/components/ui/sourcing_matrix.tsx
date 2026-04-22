@@ -53,7 +53,7 @@ export default function SourcingMatrix({
                             type="button"
                             data-testid="toggle-centralized"
                             onClick={() => handleSourcingModeChange("centralized")}
-                            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${!isDecentralized ? "bg-white dark:bg-background shadow text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${isDecentralized ? "text-muted-foreground hover:text-foreground" : "bg-white dark:bg-background shadow text-foreground"}`}
                         >
                             Centralized
                         </button>
@@ -107,15 +107,33 @@ export default function SourcingMatrix({
                                         const depotsToDisplay = geoDepots.filter((depot: any) => selectedDepots.includes(depot));
                                         const isGeoActive = activeSourcingGeo.includes(geoName);
                                         const allGeoDepotsActive = depotsToDisplay.length > 0 && depotsToDisplay.every((d: any) => activeSourcingDepots.includes(d));
+                                        let allCursorClass: string;
+                                        if (isDecentralized) {
+                                            allCursorClass = "cursor-default opacity-80";
+                                        } else if (isGeoActive) {
+                                            allCursorClass = "cursor-pointer";
+                                        } else {
+                                            allCursorClass = "opacity-50 cursor-not-allowed";
+                                        }
+                                        const allBgClass = allGeoDepotsActive ? "bg-primary/10 border-primary/30" : "border-transparent hover:bg-muted/50";
+                                        const geoCursorClass = isDecentralized ? "cursor-default" : "cursor-pointer";
+                                        let geoBgClass: string;
+                                        if (isGeoActive) {
+                                            geoBgClass = "bg-primary/10";
+                                        } else if (isDecentralized) {
+                                            geoBgClass = "";
+                                        } else {
+                                            geoBgClass = "hover:bg-muted/50";
+                                        }
                                         return (
                                             <tr key={geoName} className={idx % 2 === 0 ? "bg-background" : "bg-muted/20"}>
                                                 <td className="py-2 px-3 border-r font-medium text-xs whitespace-nowrap align-middle">
-                                                    <label className={`flex items-center gap-2 rounded px-1 py-0.5 ${isDecentralized ? "cursor-default" : "cursor-pointer"} ${isGeoActive ? "bg-primary/10" : isDecentralized ? "" : "hover:bg-muted/50"}`}>
+                                                    <label className={`flex items-center gap-2 rounded px-1 py-0.5 ${geoCursorClass} ${geoBgClass}`}>
                                                         <Checkbox
                                                             checked={isGeoActive}
                                                             disabled={isDecentralized}
                                                             onCheckedChange={isDecentralized ? undefined : () => toggleCentralizedGeo(geoName)}
-                                                            data-testid={`sourcing-geo-${geoName.toLowerCase().replace(/[\s-]+/g, "-")}`}
+                                                            data-testid={`sourcing-geo-${geoName.toLowerCase().replaceAll(/[\s-]+/g, "-")}`}
                                                         />
                                                         <span>{geoName}</span>
                                                     </label>
@@ -124,29 +142,45 @@ export default function SourcingMatrix({
                                                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                                                         {depotsToDisplay.length > 1 && (
                                                             <label className={`flex items-center gap-1.5 py-1 px-2 rounded border transition-colors
-                                              ${isDecentralized ? "cursor-default opacity-80" : !isGeoActive ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
-                                              ${allGeoDepotsActive ? "bg-primary/10 border-primary/30" : "border-transparent hover:bg-muted/50"}`}>
+                                              ${allCursorClass}
+                                              ${allBgClass}`}>
                                                                 <Checkbox
                                                                     checked={allGeoDepotsActive}
                                                                     disabled={isDecentralized || !isGeoActive}
                                                                     onCheckedChange={isDecentralized ? undefined : () => toggleAllDepotsInGeo(depotsToDisplay)}
-                                                                    data-testid={`sourcing-all-depots-${geoName.toLowerCase().replace(/[\s-]+/g, "-")}`}
+                                                                    data-testid={`sourcing-all-depots-${geoName.toLowerCase().replaceAll(/[\s-]+/g, "-")}`}
                                                                 />
                                                                 <span className="text-[10px] font-medium text-muted-foreground">All</span>
                                                             </label>
                                                         )}
                                                         {depotsToDisplay.map((depot: any) => {
                                                             const isActive = activeSourcingDepots.includes(depot);
+                                                            let cursorClass: string;
+                                                            if (isDecentralized) {
+                                                                cursorClass = "cursor-default opacity-80";
+                                                            } else if (isGeoActive) {
+                                                                cursorClass = "cursor-pointer";
+                                                            } else {
+                                                                cursorClass = "opacity-50 cursor-not-allowed";
+                                                            }
+                                                            let bgClass: string;
+                                                            if (isActive) {
+                                                                bgClass = "bg-primary/10";
+                                                            } else if (isDecentralized) {
+                                                                bgClass = "";
+                                                            } else {
+                                                                bgClass = "hover:bg-muted/50";
+                                                            }
                                                             return (
                                                                 <label key={depot}
                                                                     className={`flex items-center gap-1.5 py-1 px-2 rounded transition-colors
-                                                  ${isDecentralized ? "cursor-default opacity-80" : !isGeoActive ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
-                                                  ${isActive ? "bg-primary/10" : isDecentralized ? "" : "hover:bg-muted/50"}`}>
+                                                  ${cursorClass}
+                                                  ${bgClass}`}>
                                                                     <Checkbox
                                                                         checked={isActive}
                                                                         disabled={isDecentralized || !isGeoActive}
                                                                         onCheckedChange={isDecentralized ? undefined : () => toggleCentralizedDepot(depot)}
-                                                                        data-testid={`sourcing-depot-${depot.toLowerCase()}`}
+                                                                        data-testid={`sourcing-depot-${depot.toLowerCase().replaceAll(/[\s-]+/g, "-")}`}
                                                                     />
                                                                     <span className="text-xs font-mono">{depot}</span>
                                                                 </label>
