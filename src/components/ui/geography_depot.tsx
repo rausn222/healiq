@@ -116,25 +116,23 @@ const GeographyDepot = (props: GeographyDepotParams) => {
                                                                 }
                                                             }
                                                         );
-                                                    } else {
+                                                    } else if (
+                                                        hasSingleDepot &&
+                                                        !props.selectedDepotKeys.includes(
+                                                            depotKeyFor(singleDepotCode)
+                                                        ) &&
+                                                        !props.selectedDepotKeys.includes(
+                                                            singleDepotCode
+                                                        )
+                                                    ) {
                                                         /**
                                                          * ✅ SELECT geography
                                                          * - only auto‑select if it has ONE depot
                                                          */
-                                                        if (
-                                                            hasSingleDepot &&
-                                                            !props.selectedDepotKeys.includes(
-                                                                depotKeyFor(singleDepotCode)
-                                                            ) &&
-                                                            !props.selectedDepotKeys.includes(
-                                                                singleDepotCode
-                                                            )
-                                                        ) {
-                                                            props.toggleArrayItem(
-                                                                "depot",
-                                                                depotKeyFor(singleDepotCode)
-                                                            );
-                                                        }
+                                                        props.toggleArrayItem(
+                                                            "depot",
+                                                            depotKeyFor(singleDepotCode)
+                                                        );
                                                     }
                                                 }}
                                             />
@@ -149,12 +147,15 @@ const GeographyDepot = (props: GeographyDepotParams) => {
                                             {geoDepots.length > 1 && (
                                                 <label
                                                     className={`flex items-center gap-1 px-2 py-1 border rounded cursor-pointer
-                                                        ${allSelected
-                                                            ? "bg-primary/10 border-primary/30"
-                                                            : someSelected
-                                                                ? "bg-muted/50"
-                                                                : ""
-                                                        }`}
+                                                        ${(() => {
+                                                            if (allSelected) {
+                                                                return "bg-primary/10 border-primary/30";
+                                                            }
+                                                            if (someSelected) {
+                                                                return "bg-muted/50";
+                                                            }
+                                                            return "";
+                                                        })()}`}
                                                 >
                                                     <Checkbox
                                                         checked={allSelected}
@@ -175,16 +176,10 @@ const GeographyDepot = (props: GeographyDepotParams) => {
                                                                         );
 
                                                                     if (
-                                                                        allSelected &&
-                                                                        isSelected
-                                                                    ) {
-                                                                        props.toggleArrayItem(
-                                                                            "depot",
-                                                                            depotKey
-                                                                        );
-                                                                    } else if (
-                                                                        !allSelected &&
-                                                                        !isSelected
+                                                                        (allSelected &&
+                                                                            isSelected) ||
+                                                                        (!allSelected &&
+                                                                            !isSelected)
                                                                     ) {
                                                                         props.toggleArrayItem(
                                                                             "depot",

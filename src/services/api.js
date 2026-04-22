@@ -3,7 +3,7 @@ import { getAccessToken, getRefreshToken, setTokens, clearTokens } from "./authS
 export async function apiFetch(url, options = {}) {
     let accessToken = getAccessToken();
     options.headers = {
-        ...(options.headers || {}),
+        ...(options.headers),
         Authorization: `Bearer ${accessToken}`,
         "Content-Type": "application/json"
     };
@@ -25,7 +25,7 @@ export async function apiFetch(url, options = {}) {
 
         if (!refreshResponse.ok) {
             clearTokens();
-            window.location.href = "/login";
+            globalThis.location.href = "/login";
             return;
         }
 
