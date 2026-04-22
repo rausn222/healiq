@@ -36,7 +36,7 @@ export function getStatusVariant(status: string | null): "default" | "secondary"
         default: return "secondary";
     }
 }
-export function FormField({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+export function FormField({ label, hint, children }: Readonly<{ label: string; hint?: string; children: React.ReactNode }>) {
     return (
         <div className="space-y-1.5">
             <Label className="text-sm font-medium">{label}</Label>
@@ -46,7 +46,7 @@ export function FormField({ label, hint, children }: { label: string; hint?: str
     );
 }
 
-export function ReadOnlyField({ label, value, testId }: { label: string; value: string | null | undefined; testId: string }) {
+export function ReadOnlyField({ label, value, testId }: Readonly<{ label: string; value: string | null | undefined; testId: string }>) {
     return (
         <div className="space-y-1.5">
             <Label className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">

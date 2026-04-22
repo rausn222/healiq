@@ -16,13 +16,64 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { ArrowLeft, Loader2, Save, Package, MapPin, Ruler, Info, Lock, Check, Globe, Building2, Radio, AlertTriangle, IndianRupee, Boxes, LoaderCircle, Tag } from "lucide-react";
 import GeographyDepot from "@/components/ui/geography_depot";
 import PricingData from "@/components/ui/pricing_tab";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo, useCallback } from "react";
 import { useToast } from "@/hooks/use-toast";
 import SourcingMatrix from "@/components/ui/sourcing_matrix";
 import { FormField, getAvailableDepots, getStatusVariant, ReadOnlyField, sortChannels } from "@/helpers/edit-entry/edit-entry-helper";
 import { ConfirmDialog } from "@/components/edit-entry/confirmDialog";
 
+function getClusterById(clusterId: number, clusters: any[]) {
+  return clusters.find(c => c.cluster_id === clusterId);
+}
+
+function collectGeosAndDepots(
+  sourcingMatrix: any[],
+  selectedGeo: string[],
+  clusters: any[]
+) {
+  const geos = new Set<string>();
+  const depots = new Set<string>();
+
+  sourcingMatrix.forEach(item => {
+    const cluster = getClusterById(item.cluster_id, clusters);
+    if (!cluster || !selectedGeo.includes(cluster.cluster_name)) return;
+
+    geos.add(cluster.cluster_name);
+
+    item.depots?.forEach((depot: any) => {
+      const depotObj = cluster.depots?.find(
+        (d: { depot_id: any; }) => d.depot_id === depot.depot_id
+      );
+      if (depotObj) {
+        depots.add(depotObj.depot_code);
+      }
+    });
+  });
+
+  return { geos, depots };
+}
+
+function getAllAvailableDepots(selectedGeo: string[], clusters: any[]) {
+  const allDepots = new Set<string>();
+
+  selectedGeo.forEach(geoName => {
+    const cluster = clusters.find(c => c.cluster_name === geoName);
+    cluster?.depots?.forEach((d: any) => allDepots.add(d.depot_code));
+  });
+
+  return allDepots;
+}
+
+function areAllDepotsSelected(
+  selected: Set<string>,
+  available: Set<string>
+) {
+  if (selected.size !== available.size) return false;
+  return Array.from(selected).every(d => available.has(d));
+}
+
 export default function EditEntry() {
+
   const {
     clusters: apiClusters,
     geographyDepotMap: apiGeographyDepotMap,
@@ -30,8 +81,7 @@ export default function EditEntry() {
     mtSubChannels: apiMtSubChannels,
     leafChannels: apiLeafChannels,
     depots: apiDepots,
-    isLoading: refDataLoading,
-    channels: channels,
+    channels,
   } = useReferenceData();
 
   const { userDataFinal } = useUserManagementEntries();
@@ -53,10 +103,10 @@ export default function EditEntry() {
     showConfirmDialog, setShowConfirmDialog,
     updateField, toggleArrayItem,
     toggleGeoChannel, toggleAllGeoChannels, toggleColumnChannel, toggleAllColumnsAllGeos,
-    toggleAllClusters, toggleAllDepots,
+    toggleAllClusters,
     handleSubmit, handleConfirmSubmit, handleAssigneeSubmit, isPending, navigate,
     selectedGeo, selectedDepotKeys, selectedDepots, channelMapping,
-    allClustersSelected, allDepotsSelected,
+    allClustersSelected,
     selectedLeafCount,
     computedYear, pricingData,
   } = useNetworkEntryForm({
@@ -86,69 +136,47 @@ export default function EditEntry() {
   }, [entry?.assignedPerson, initialAssignedPerson]);
 
   // Initialize sourcing matrix from entry data
+
   useEffect(() => {
-    if (!isSourcingMatrixInitialized && entry && selectedGeo.length > 0) {
-      try {
-        const sourcingMatrixData = (entry as any)?.sourcingMatrix;
+    if (isSourcingMatrixInitialized || !entry || selectedGeo.length === 0) {
+      return;
+    }
 
-        // If sourcing_matrix field exists with data, use it for centralized selections
-        if (sourcingMatrixData && Array.isArray(sourcingMatrixData) && sourcingMatrixData.length > 0) {
-          // Extract geographies and depots from sourcing matrix
-          const geos = new Set<string>();
-          const depots = new Set<string>();
+    try {
+      const sourcingMatrix = (entry as any)?.sourcingMatrix;
 
-          sourcingMatrixData.forEach((item: any) => {
-            const cluster = CLUSTERS.find((c: any) => c.cluster_id === item.cluster_id);
-            if (cluster && selectedGeo.includes(cluster.cluster_name)) {
-              geos.add(cluster.cluster_name);
-
-              item.depots?.forEach((depot: any) => {
-                const depotObj = cluster.depots?.find((d: any) => d.depot_id === depot.depot_id);
-                if (depotObj) {
-                  depots.add(depotObj.depot_code);
-                }
-              });
-            }
-          });
-
-          if (geos.size > 0 && depots.size > 0) {
-            // Check if ALL available depots are selected
-            const allAvailableDepots = new Set<string>();
-            selectedGeo.forEach(geoName => {
-              const cluster = CLUSTERS.find((c: any) => c.cluster_name === geoName);
-              if (cluster) {
-                cluster.depots?.forEach((d: any) => {
-                  allAvailableDepots.add(d.depot_code);
-                });
-              }
-            });
-
-            const allDepotsSelected = depots.size === allAvailableDepots.size &&
-              Array.from(depots).every(d => allAvailableDepots.has(d));
-
-            if (allDepotsSelected) {
-              // All depots selected = switch to decentralized mode
-              setSourcingMode("decentralized");
-            } else {
-              // Subset of depots = centralized mode
-              setSourcingMode("centralized");
-              setCentralizedGeo(Array.from(geos));
-              setCentralizedDepots(Array.from(depots));
-            }
-          } else {
-            // No valid sourcing matrix data, stay in decentralized
-            setSourcingMode("decentralized");
-          }
-        } else {
-          // No sourcing matrix field or empty, stay in decentralized
-          setSourcingMode("decentralized");
-        }
-
+      if (!Array.isArray(sourcingMatrix) || sourcingMatrix.length === 0) {
+        setSourcingMode("decentralized");
         setIsSourcingMatrixInitialized(true);
-      } catch (error) {
-        console.error("Failed to initialize sourcing matrix:", error);
-        setIsSourcingMatrixInitialized(true);
+        return;
       }
+
+      const { geos, depots } = collectGeosAndDepots(
+        sourcingMatrix,
+        selectedGeo,
+        CLUSTERS
+      );
+
+      if (geos.size === 0 || depots.size === 0) {
+        setSourcingMode("decentralized");
+        setIsSourcingMatrixInitialized(true);
+        return;
+      }
+
+      const allAvailableDepots = getAllAvailableDepots(selectedGeo, CLUSTERS);
+
+      if (areAllDepotsSelected(depots, allAvailableDepots)) {
+        setSourcingMode("decentralized");
+      } else {
+        setSourcingMode("centralized");
+        setCentralizedGeo([...geos]);
+        setCentralizedDepots([...depots]);
+      }
+
+      setIsSourcingMatrixInitialized(true);
+    } catch (error) {
+      console.error("Failed to initialize sourcing matrix:", error);
+      setIsSourcingMatrixInitialized(true);
     }
   }, [isSourcingMatrixInitialized, entry, selectedGeo, CLUSTERS]);
 
@@ -378,6 +406,42 @@ export default function EditEntry() {
     handleSubmit(e as React.FormEvent);
   };
 
+  // Memoized helper for channel state calculation
+  const allMtSubCodes = useMemo(() => MT_SUB_CHANNELS.map(c => c.code), []);
+
+  const colState = useCallback((code: string): boolean | "indeterminate" => {
+    const codes = code === "MT" ? allMtSubCodes : [code];
+    const all = selectedGeo.every(g => codes.every(c => (channelMapping[g] || []).includes(c)));
+    const some = selectedGeo.some(g => codes.some(c => (channelMapping[g] || []).includes(c)));
+    const checkSelectedGeo = some ? "indeterminate" : false
+    return all ? true : checkSelectedGeo;
+  }, [selectedGeo, channelMapping, allMtSubCodes]);
+
+  const allColState = useMemo((): boolean | "indeterminate" => {
+    const leafCodes = LEAF_CHANNELS.map(c => c.code);
+    const all = selectedGeo.every(g => leafCodes.every(c => (channelMapping[g] || []).includes(c)));
+    const some = selectedGeo.some(g => leafCodes.some(c => (channelMapping[g] || []).includes(c)));
+    const checkSelectedGeo = some ? "indeterminate" : false
+    return all ? true : checkSelectedGeo;
+  }, [selectedGeo, channelMapping, LEAF_CHANNELS]);
+
+  // Pill component for column header toggles
+  const ColPill = useCallback(({ label, state }: { label: string; state: boolean | "indeterminate" }) => {
+    let stateClasses: string;
+    if (state === true) {
+      stateClasses = "bg-[#00b0d7] border-[#00b0d7] text-white";
+    } else if (state === "indeterminate") {
+      stateClasses = "bg-[#00b0d7]/10 border-[#00b0d7]/30 text-[#00b0d7]";
+    } else {
+      stateClasses = "bg-white border-border text-muted-foreground hover:border-[#00b0d7]/40";
+    }
+    return (
+      <div className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium whitespace-nowrap transition-all ${stateClasses}`}>
+        {label}
+      </div>
+    );
+  }, []);
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background">
@@ -485,11 +549,13 @@ export default function EditEntry() {
                     <ReadOnlyField label="Type of Network / Annexure" value={form.typeOfNetwork} testId="input-type-of-network" />
                     <ReadOnlyField label="Copy from Existing CBU" value={form.copyCbu} testId="input-copy-cbu" />
                     {entry.networkStatus !== "Draft" && (
-                      <span className="flex items-center gap-2 mb-5 px-1 cursor-pointer" onClick={() => setActiveTab('price')}>
-                        <p className="text-xs text-blue-700 underline">
-                          See Pricing Matrix
-                        </p>
-                      </span>
+                      <button
+                        type="button"
+                        className="flex items-center gap-2 mb-5 px-1 cursor-pointer text-xs text-blue-700 underline bg-transparent p-0"
+                        onClick={() => setActiveTab("price")}
+                      >
+                        See Pricing Matrix
+                      </button>
                     )}
                   </CardContent>
                 </Card>
@@ -720,31 +786,6 @@ export default function EditEntry() {
                           <table className="w-full text-xs border-separate border-spacing-0">
                             <thead className="sticky top-0 z-10">
                               {(() => {
-                                const allMtSubCodes = MT_SUB_CHANNELS.map(c => c.code);
-                                const colState = (code: string) => {
-                                  const codes = code === "MT" ? allMtSubCodes : [code];
-                                  const all = selectedGeo.every(g => codes.every(c => (channelMapping[g] || []).includes(c)));
-                                  const some = selectedGeo.some(g => codes.some(c => (channelMapping[g] || []).includes(c)));
-                                  return all ? true : some ? ("indeterminate" as const) : false;
-                                };
-                                const allColState = (() => {
-                                  const leafCodes = LEAF_CHANNELS.map(c => c.code);
-                                  const all = selectedGeo.every(g => leafCodes.every(c => (channelMapping[g] || []).includes(c)));
-                                  const some = selectedGeo.some(g => leafCodes.some(c => (channelMapping[g] || []).includes(c)));
-                                  return all ? true : some ? ("indeterminate" as const) : false;
-                                })();
-                                // Pill component for column header toggles
-                                const ColPill = ({ label, state }: { label: string; state: boolean | "indeterminate" }) => (
-                                  <div className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium whitespace-nowrap transition-all ${state === true
-                                    ? "bg-[#00b0d7] border-[#00b0d7] text-white"
-                                    : state === "indeterminate"
-                                      ? "bg-[#00b0d7]/10 border-[#00b0d7]/30 text-[#00b0d7]"
-                                      : "bg-white border-border text-muted-foreground hover:border-[#00b0d7]/40"
-                                    }`}>
-                                    {label}
-                                  </div>
-                                );
-
                                 return (
                                   <>
                                     {/* Row 1: Cluster label + top-level channel pills + MT group label + All pill */}
@@ -795,7 +836,7 @@ export default function EditEntry() {
                                         <th
                                           key={ch.code}
                                           onClick={() => toggleColumnChannel(ch.code)}
-                                          data-testid={`toggle-col-${ch.code.toLowerCase().replace(/\s/g, "-")}`}
+                                          data-testid={`toggle-col-${ch.code.toLowerCase().replaceAll(/\s/g, "-")}`}
                                           className="text-center py-2 px-3 bg-[#e6f7fb] border-b border-border/50 cursor-pointer select-none"
                                         >
                                           <ColPill label={ch.code} state={colState(ch.code)} />
@@ -814,7 +855,7 @@ export default function EditEntry() {
                                 const mtSubCodes = MT_SUB_CHANNELS.map(c => c.code);
                                 const geoMtAllSelected = mtSubCodes.every(c => geoChannels.includes(c));
                                 const geoMtSomeSelected = mtSubCodes.some(c => geoChannels.includes(c));
-                                const geoKey = geo.toLowerCase().replace(/[\s-]+/g, "-");
+                                const geoKey = geo.toLowerCase().replaceAll(/[\s-]+/g, "-");
                                 return (
                                   <tr
                                     key={geo}
@@ -857,7 +898,7 @@ export default function EditEntry() {
                                         <Checkbox
                                           checked={geoChannels.includes(ch.code)}
                                           onCheckedChange={() => toggleGeoChannel(geo, ch.code)}
-                                          data-testid={`checkbox-channel-${geoKey}-${ch.code.toLowerCase().replace(/\s/g, "-")}`}
+                                          data-testid={`checkbox-channel-${geoKey}-${ch.code.toLowerCase().replaceAll(/\s/g, "-")}`}
                                           className="mx-auto"
                                         />
                                       </td>
@@ -897,7 +938,7 @@ export default function EditEntry() {
                             selectedGeo.flatMap(g => (channelMapping[g] || []).filter(c => c !== "MT"))
                           ))
                         );
-                        const mtSubCodes = MT_SUB_CHANNELS.map(c => c.code);
+                        const mtSubCodes = new Set(MT_SUB_CHANNELS.map(c => c.code));
                         return selectedGeo.length > 0 && selectedDepots.length > 0 && allMatrixChannels.length > 0 ? (
                           <div className="overflow-x-auto">
                             <table className="w-full text-xs">
@@ -907,7 +948,7 @@ export default function EditEntry() {
                                   <th className="text-left py-2 pr-3 text-muted-foreground font-medium">Depot</th>
                                   {allMatrixChannels.map(ch => (
                                     <th key={ch} className="text-center py-2 px-2 text-muted-foreground font-medium">
-                                      {mtSubCodes.includes(ch) ? (
+                                      {mtSubCodes.has(ch) ? (
                                         <div className="flex flex-col items-center">
                                           <div className="bg-[#00b0d7] text-white text-[10px] px-1.5 py-0.5 rounded mb-0.5 font-medium">MT</div>
                                           <div className="text-xs">{ch}</div>
@@ -924,18 +965,23 @@ export default function EditEntry() {
                                   const matchedDepots = allowedDepots.filter((depot: any) =>
                                     selectedDepots.includes(depot)
                                   );
-                                  const geoChannels = (channelMapping[geo] || []).filter(c => c !== "MT");
+                                  const geoChannels = new Set(
+                                    (channelMapping[geo] || []).filter(c => c !== "MT")
+                                  );
+
                                   return (
                                     <tr key={geo} className="border-b border-border/50">
-                                      <td className="py-2 pr-3 font-medium">{geo.length > 22 ? geo.substring(0, 20) + "..." : geo}</td>
-                                      <td className="py-2 pr-3 font-mono text-muted-foreground">
-                                        {matchedDepots.length > 0 ? (
-                                          matchedDepots.join(", ")
-                                        ) : ("-")}
+                                      <td className="py-2 pr-3 font-medium">
+                                        {geo.length > 22 ? geo.substring(0, 20) + "..." : geo}
                                       </td>
+
+                                      <td className="py-2 pr-3 font-mono text-muted-foreground">
+                                        {matchedDepots.length > 0 ? matchedDepots.join(", ") : "-"}
+                                      </td>
+
                                       {allMatrixChannels.map(ch => (
                                         <td key={ch} className="text-center py-2 px-2">
-                                          {geoChannels.includes(ch) ? (
+                                          {geoChannels.has(ch) ? (
                                             <div className="w-5 h-5 mx-auto rounded-full bg-primary/10 flex items-center justify-center">
                                               <Check className="h-3 w-3 text-primary" />
                                             </div>

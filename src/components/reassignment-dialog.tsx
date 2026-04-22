@@ -16,13 +16,10 @@ import {
 import {
   AlertTriangle,
   Users,
-  LayoutList,
   CheckCircle2,
-  Crown,
   CircleDot,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { type NetworkEntry } from "@shared/schema";
 import { type PortalUser } from "../lib/users-data";
 
 /* ── Types ─────────────────────────────────────────────────────── */
@@ -168,7 +165,7 @@ export function ReassignmentDialog({
   userName,
   isPending,
 }: Readonly<ReassignmentDialogProps>) {
-  const [mode, setMode] = useState<"bulk" | "individual">("individual");
+  const [mode,] = useState<"bulk" | "individual">("individual");
   const [bulkAssignee, setBulkAssignee] = useState("");
   const [individual, setIndividual] = useState<Record<string, string>>({});
 

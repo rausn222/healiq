@@ -14,12 +14,9 @@ import {
 } from "@/components/ui/table";
 import {
   Database,
-  RefreshCw,
   Radio,
   MapPin,
   Warehouse,
-  CheckCircle2,
-  XCircle,
   GitBranch,
 } from "lucide-react";
 
@@ -130,12 +127,12 @@ function SummaryCard({
   title,
   count,
   loading,
-}: {
+}: Readonly<{
   icon: React.ReactNode;
   title: string;
   count: number;
   loading: boolean;
-}) {
+}>) {
   return (
     <Card>
       <CardContent className="flex items-center gap-4 p-5">
@@ -147,41 +144,6 @@ function SummaryCard({
           ) : (
             <p className="text-2xl font-bold">{count}</p>
           )}
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function SagaStatusStrip({
-  status,
-  steps,
-}: {
-  status: string;
-  steps: Array<{ name: string; status: string; error: string | null }>;
-}) {
-  const isOk = status === "completed";
-  return (
-    <Card className={isOk ? "border-green-200 bg-green-50" : "border-red-200 bg-red-50"}>
-      <CardContent className="p-4 flex items-center gap-4 flex-wrap">
-        {isOk ? (
-          <CheckCircle2 className="h-5 w-5 text-green-600 shrink-0" />
-        ) : (
-          <XCircle className="h-5 w-5 text-red-600 shrink-0" />
-        )}
-        <span className="text-sm font-medium">
-          Saga status: <span className="font-bold">{status}</span>
-        </span>
-        <div className="flex items-center gap-2 ml-auto">
-          {steps.map((s) => (
-            <Badge
-              key={s.name}
-              variant={s.status === "completed" ? "default" : "destructive"}
-              className="text-xs"
-            >
-              {s.name.replace(/_/g, " ")}
-            </Badge>
-          ))}
         </div>
       </CardContent>
     </Card>
@@ -208,7 +170,7 @@ function ActiveBadge({ active }: { active: boolean }) {
 
 /* ── Channels Table ─────────────────────────────────────────── */
 
-function ChannelsTable({ data }: { data: ChannelMaster[] }) {
+function ChannelsTable({ data }: Readonly<{ data: ChannelMaster[] }>) {
   if (!data.length) return <p className="text-muted-foreground text-sm">No channels found.</p>;
 
   const typeColor: Record<string, string> = {
@@ -249,15 +211,8 @@ function ChannelsTable({ data }: { data: ChannelMaster[] }) {
 
 /* ── Clusters Table ─────────────────────────────────────────── */
 
-function ClustersTable({ data }: { data: ClusterMaster[] }) {
+function ClustersTable({ data }: Readonly<{ data: ClusterMaster[] }>) {
   if (!data.length) return <p className="text-muted-foreground text-sm">No clusters found.</p>;
-
-  const regionColor: Record<string, string> = {
-    South: "bg-green-100 text-green-800",
-    West: "bg-orange-100 text-orange-800",
-    North: "bg-sky-100 text-sky-800",
-    East: "bg-indigo-100 text-indigo-800",
-  };
 
   return (
     <Table>
@@ -287,7 +242,7 @@ function ClustersTable({ data }: { data: ClusterMaster[] }) {
 
 /* ── Depots Table ───────────────────────────────────────────── */
 
-function DepotsTable({ data }: { data: DepotMaster[] }) {
+function DepotsTable({ data }: Readonly<{ data: DepotMaster[] }>) {
   if (!data.length) return <p className="text-muted-foreground text-sm">No depots found.</p>;
 
   return (
@@ -316,7 +271,7 @@ function DepotsTable({ data }: { data: DepotMaster[] }) {
 
 /* ── Network Change Types Table ─────────────────────────────── */
 
-function NetworkChangeTypesTable({ data }: { data: NetworkChangeTypeMaster[] }) {
+function NetworkChangeTypesTable({ data }: Readonly<{ data: NetworkChangeTypeMaster[] }>) {
   if (!data.length) return <p className="text-muted-foreground text-sm">No network change types found.</p>;
 
   const categoryColor: Record<string, string> = {

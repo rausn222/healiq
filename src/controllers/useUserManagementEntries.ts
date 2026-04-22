@@ -6,7 +6,7 @@ import { PortalUser } from "@/lib/users-data";
 
 export const useUserManagementEntries = () => {
     const [selectedUser, setSelectedUser] = useState<PortalUser>();
-    const { data: authData, isLoading: isAuthDataLoading } = useQuery<any>({
+    const { isLoading: isAuthDataLoading } = useQuery<any>({
         queryKey: ["api", "v1", "auth", "me"],
     });
 
