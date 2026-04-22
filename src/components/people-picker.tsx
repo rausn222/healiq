@@ -25,14 +25,11 @@ function getAvatarColor(name: string): string {
 
   let hash = 0;
 
-  for (let i = 0; i < name.length; i++) {
-    const codePoint = name.codePointAt(i);
+  for (const char of name) {
+    const codePoint = char.codePointAt(0);
     if (codePoint === undefined) continue;
 
     hash = codePoint + ((hash << 5) - hash);
-
-    // Skip extra index if this code point was a surrogate pair
-    if (codePoint > 0xffff) i++;
   }
 
   return colors[Math.abs(hash) % colors.length];
