@@ -77,3 +77,8 @@ export const sortChannels = (channels: string[]): string[] => {
 
     return [...sortedNonMt, ...sortedMt];
 };
+
+export interface ColPillProps {
+    label: string;
+    state: boolean | "indeterminate";
+  }

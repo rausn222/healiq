@@ -43,8 +43,9 @@ const PaginationLink = ({
   className,
   isActive,
   size = "icon",
+  children,
   ...props
-}: PaginationLinkProps) => (
+}: PaginationLinkProps & { children: React.ReactNode }) => (
   <a
     aria-current={isActive ? "page" : undefined}
     className={cn(
@@ -55,9 +56,11 @@ const PaginationLink = ({
       className
     )}
     {...props}
-  />
-)
-PaginationLink.displayName = "PaginationLink"
+  >
+    {children}
+  </a>
+);
+PaginationLink.displayName = "PaginationLink";
 
 const PaginationPrevious = ({
   className,

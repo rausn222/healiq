@@ -19,7 +19,7 @@ import PricingData from "@/components/ui/pricing_tab";
 import { useEffect, useState, useMemo, useCallback } from "react";
 import { useToast } from "@/hooks/use-toast";
 import SourcingMatrix from "@/components/ui/sourcing_matrix";
-import { FormField, getAvailableDepots, getStatusVariant, ReadOnlyField, sortChannels } from "@/helpers/edit-entry/edit-entry-helper";
+import { ColPillProps, FormField, getAvailableDepots, getStatusVariant, ReadOnlyField, sortChannels } from "@/helpers/edit-entry/edit-entry-helper";
 import { ConfirmDialog } from "@/components/edit-entry/confirmDialog";
 
 function getClusterById(clusterId: number, clusters: any[]) {
@@ -426,7 +426,7 @@ export default function EditEntry() {
   }, [selectedGeo, channelMapping, LEAF_CHANNELS]);
 
   // Pill component for column header toggles
-  const ColPill = useCallback(({ label, state }: { label: string; state: boolean | "indeterminate" }) => {
+  const ColPill = useCallback(({ label, state }: ColPillProps) => {
     let stateClasses: string;
     if (state === true) {
       stateClasses = "bg-[#00b0d7] border-[#00b0d7] text-white";
