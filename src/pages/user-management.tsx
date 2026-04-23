@@ -621,7 +621,7 @@ function UserDialog({
                 {pendingConflicts.length === 1 ? (
                   <>
                     <p>
-                      <span className="font-semibold text-foreground">{pendingConflicts[0].users.map((u) => `"${u.name}"`).join(", ")}</span> {pendingConflicts[0].users.length === 1 ? "is" : "are"}
+                      <span className="font-semibold text-foreground">{pendingConflicts[0].users.map((u) => `"${u.name}"`).join(", ")}</span> {pendingConflicts[0].users.length === 1 ? "is " : "are"}
                       already BG Lead{pendingConflicts[0].users.length === 1 ? "" : "s"} for{" "}
                       <span className="font-semibold text-foreground">{pendingConflicts[0].bg}</span>.
                     </p>
@@ -656,7 +656,7 @@ function UserDialog({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel data-testid="button-conflict-cancel">
-              No, keep existing leads
+              No, keep existing lead
             </AlertDialogCancel>
             <AlertDialogAction
               data-testid="button-conflict-confirm"
