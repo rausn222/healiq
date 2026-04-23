@@ -111,6 +111,9 @@ export function PeoplePicker({
       const isNetworkPlanner = u.roles.some(
         (r: any) => r.role_name === "Network Planner"
       );
+      const isSuperUser = u.roles.some(
+        (r: any) => r.role_name === "Super User"
+      );
 
       const matchesBG =
         !businessGroup ||
@@ -118,7 +121,7 @@ export function PeoplePicker({
           (bg: any) => bg.bg === businessGroup
         );
 
-      return isNetworkPlanner && matchesBG;
+      return (isNetworkPlanner || isSuperUser) && (isSuperUser || matchesBG);
     });
   }, [filtered, businessGroup]);
 
