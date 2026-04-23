@@ -56,7 +56,7 @@ export default function Dashboard() {
   const networkPlannerUsers = userManagementUsers.filter(
     (user: any) =>
       user.roles?.some(
-        (r: any) => r.role_name === "Network Planner"
+        (r: any) => r.role_name === "Network Planner" || r.role_name === "Super User"
       )
   );
   const assigneeOptions = useMemo(() =>
@@ -92,7 +92,11 @@ export default function Dashboard() {
 
     const selectedBG = selectedEntriesBGs[0];
     return networkPlannerUsers
-      .filter((u: any) => u?.business_groups[0]?.bg === selectedBG && u.full_name !== currentUserFromAuth?.full_name)
+      .filter((u: any) => {
+        const isSuperUser = u.roles?.some((r: any) => r.role_name === "Super User");
+        const matchesBG = u?.business_groups[0]?.bg === selectedBG;
+        return (isSuperUser || matchesBG) && u.full_name !== currentUserFromAuth?.full_name;
+      })
       .map((u: any) => u.full_name || u.azure_oid || "Unknown User");
   }, [selectedEntriesBGs, networkPlannerUsers]);
 
