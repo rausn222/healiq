@@ -18,16 +18,6 @@ export const useUserManagementEntries = () => {
         queryKey: ["api", "v1", "users", "roles"],
     });
 
-    const editUserMutation = useMutation({
-        mutationFn: ({ userId, data }: { userId: string; data: any }) =>
-            apiRequest("PATCH", `/api/v1/users/${userId}`, data),
-        onSuccess: () => {
-            queryClient.invalidateQueries({
-                queryKey: ["api", "v1", "users"],
-            });
-        },
-    });
-
     const addUserMutation = useMutation({
         mutationFn: ({ data }: { data: any }) =>
             apiRequest("POST", `/api/v1/users`, data),
@@ -62,9 +52,14 @@ export const useUserManagementEntries = () => {
     const updateUserMutation = useMutation({
         mutationFn: ({ id, ...data }: Partial<any> & { id: string }) =>
             apiRequest("PATCH", `/api/v1/users/${id}`, data),
-        onSuccess: () => queryClient.invalidateQueries({
-            queryKey: ["api", "v1", "users"],
-        }),
+        onSuccess: () => {
+            queryClient.invalidateQueries({
+                queryKey: ["api", "v1", "users"],
+            });
+            queryClient.invalidateQueries({
+                queryKey: ["api", "v1", "auth", "me"],
+            });
+        }
     });
 
     const userDataFinal = userData?.data || [];
@@ -75,7 +70,6 @@ export const useUserManagementEntries = () => {
     return {
         userDataFinal,
         roleDataFinal,
-        editUserMutation,
         addUserMutation,
         loading,
         reassignMutation,

@@ -194,6 +194,7 @@ export default function Dashboard() {
         toast({
           title: "Success",
           description: `Assigned ${selectedEntries.size} entries to ${bulkAssignee}`,
+          className: "bg-emerald-400 text-white border-emerald-500"
         });
 
         queryClient.invalidateQueries({ queryKey: ["cbu-listings"] });
