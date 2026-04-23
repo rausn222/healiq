@@ -110,8 +110,6 @@ function PlannerSelect({
     );
   }, [planners, businessGroup]);
 
-  console.log("Filtered planners for BG", filteredPlanners);
-
   return (
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger
