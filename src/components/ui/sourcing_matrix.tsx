@@ -102,8 +102,8 @@ export default function SourcingMatrix({
                                 </thead>
                                 <tbody>
                                     {selectedGeo.map((geoName: any, idx: any) => {
-                                        const geoDepotsMaster = clusters.filter((d: any) => d.cluster_name === geoName);
-                                        const geoDepots = geoDepotsMaster[0].depots.map((depot: any) => depot.depot_code);
+                                        const geoDepotsMaster = clusters.find((d: any) => d.cluster_name === geoName);
+                                        const geoDepots = geoDepotsMaster?.depots.map((depot: any) => depot.depot_code);
                                         const depotsToDisplay = geoDepots.filter((depot: any) => selectedDepots.includes(depot));
                                         const isGeoActive = activeSourcingGeo.includes(geoName);
                                         const allGeoDepotsActive = depotsToDisplay.length > 0 && depotsToDisplay.every((d: any) => activeSourcingDepots.includes(d));

@@ -495,6 +495,10 @@ export default function Dashboard() {
                           setAssigneeFilter("all");
                           setMonthFilter("all");
                           setYearFilter("all");
+                          setBulkActionMode(false);
+                          setSelectedEntries(new Set());
+                          setBgFilterDisabledByBulk(false);
+                          setAssigneeFilterDisabledByBulk(false);
                         }}
                         data-testid="button-clear-filters"
                       >
