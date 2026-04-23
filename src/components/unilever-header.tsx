@@ -35,13 +35,11 @@ export function UnileverHeader() {
       <div className="bg-gradient-to-r from-[#1f36c7] via-[#0d8ecf] to-[#00b0d7] text-white">
         <div className="flex items-center justify-between px-6 py-3 min-w-0">
           <div className="flex items-center gap-8 min-w-0 flex-1">
-            <h1
-              className="text-2xl font-bold italic tracking-wide"
-              style={{ fontFamily: "'Playfair Display', serif" }}
-              data-testid="text-logo"
-            >
-              Unilever
-            </h1>
+            <img
+              src="/top_logo.png"
+              alt="Unilever"
+              className="w-28 opacity-80"
+            />
             <nav className="hidden lg:flex items-center">
               <div className="bg-white/20 backdrop-blur-sm rounded-full px-2 py-1.5 flex items-center gap-0.5 shadow-inner shadow-black/10">
                 {navItems.map((item) => (

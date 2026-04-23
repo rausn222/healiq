@@ -32,40 +32,54 @@ export default function LoginPage() {
 
 
   return (
-    <div className="flex h-screen">
-      {/* LEFT BRAND PANEL */}
-      <div className="hidden lg:flex flex-col justify-center items-center w-1/2 bg-blue-700 text-white p-16">
+  <div className="flex h-screen w-screen">
+    {/* LEFT BRAND PANEL */}
+    <div className="hidden lg:flex w-1/2 bg-[#060b1a] text-white relative overflow-hidden">
+      {/* Subtle glow */}
+      <div className="absolute inset-0 bg-gradient-to-br from-blue-500/20 via-transparent to-transparent" />
+
+      <div className="relative z-10 flex flex-col items-center justify-center h-full px-16 text-center">
         <img
           src="/logo.png"
-          alt="Unilever"
-          className="w-56 mb-8"
+          alt="HEALIQ"
+          className="w-128 mb-8 drop-shadow-[0_0_20px_rgba(0,176,215,0.6)]"
         />
-        <h1 className="text-4xl font-bold mb-4">
-          Network Insight
-        </h1>
-        <p className="text-lg text-blue-100 text-center max-w-md">
-          Welcome to the Unilever internal digital platform.
-          Please sign in using your Active Directory credentials.
-        </p>
       </div>
-      {/* RIGHT LOGIN PANEL */}
-      <div className="flex flex-1 items-center justify-center bg-gray-50">
+    </div>
+
+    {/* RIGHT LOGIN PANEL */}
+    <div className="flex flex-1 flex-col bg-gray-50 relative">
+      {/* Top-right logo */}
+      <div className="absolute top-6 right-8">
+        <img
+          src="/unilever_logo.png"
+          alt="Unilever"
+          className="w-28 opacity-80"
+        />
+      </div>
+
+      <div className="flex flex-1 items-center justify-center">
         <form
           onSubmit={handleLogin}
-          className="bg-white w-[420px] p-10 rounded-xl shadow-lg"
+          className="bg-white w-[380px] p-10 rounded-xl shadow-md"
         >
-          <h2 className="text-2xl font-semibold mb-2 text-gray-800">
+          <h2 className="text-2xl font-semibold text-gray-800 mb-1">
             Sign in
           </h2>
-          <p className="text-gray-500 mb-6 text-sm">
+
+          <p className="text-sm text-gray-500 mb-6">
             Use your Active Directory account
           </p>
+
           <AzureLoginButton />
+
           <p className="text-xs text-gray-400 text-center mt-6">
             © {new Date().getFullYear()} Unilever. Internal Use Only.
           </p>
         </form>
       </div>
     </div>
-  );
+  </div>
+);
+
 }
