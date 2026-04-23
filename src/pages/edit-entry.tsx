@@ -364,6 +364,9 @@ export default function EditEntry() {
     }
   };
 
+  const toNullableString = (value?: number | null) =>
+  value == null ? null : String(value);
+
   const handleSubmitWithValidation = (e: React.FormEvent | React.MouseEvent) => {
     e.preventDefault();
 
@@ -565,7 +568,7 @@ export default function EditEntry() {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <ReadOnlyField label="CBU Created Date" value={formatDateDisplay(form.cbuCreatedDate)} testId="input-cbu-created-date" />
-                    <ReadOnlyField label="Year (auto-calculated)" value={computedYear == null ? null : String(computedYear)} testId="input-year" />
+                    <ReadOnlyField label="Year (auto-calculated)" value={toNullableString(computedYear)} testId="input-year" />
                     <ReadOnlyField label="Network Status (calculated)" value={form.networkStatus} testId="input-network-status" />
                     <FormField label="Assigned Person">
                       <PeoplePicker
@@ -669,11 +672,11 @@ export default function EditEntry() {
                     <ReadOnlyField label="Case Config" value={form.caseConfig} testId="input-case-config" />
                     <ReadOnlyField label="EAN" value={form.ean} testId="input-ean" />
                     <ReadOnlyField label="ITF" value={form.itf} testId="input-itf" />
-                    <ReadOnlyField label="Net Weight (g)" value={form.netWeight == null ? null : String(form.netWeight)} testId="input-net-weight" />
-                    <ReadOnlyField label="Gross Weight (g)" value={form.grossWeight == null ? null : String(form.grossWeight)} testId="input-gross-weight" />
-                    <ReadOnlyField label="Length (mm)" value={form.length == null ? null : String(form.length)} testId="input-length" />
-                    <ReadOnlyField label="Width (mm)" value={form.width == null ? null : String(form.width)} testId="input-width" />
-                    <ReadOnlyField label="Height (mm)" value={form.height == null ? null : String(form.height)} testId="input-height" />
+                    <ReadOnlyField label="Net Weight (g)" value={toNullableString(form.netWeight)} testId="input-net-weight" />
+                    <ReadOnlyField label="Gross Weight (g)" value={toNullableString(form.grossWeight)} testId="input-gross-weight" />
+                    <ReadOnlyField label="Length (mm)" value={toNullableString(form.length)} testId="input-length" />
+                    <ReadOnlyField label="Width (mm)" value={toNullableString(form.width)} testId="input-width" />
+                    <ReadOnlyField label="Height (mm)" value={toNullableString(form.height)} testId="input-height" />
                   </div>
                 </CardContent>
               </Card>
