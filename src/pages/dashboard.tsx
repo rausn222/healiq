@@ -83,6 +83,8 @@ export default function Dashboard() {
     return Array.from(bgs);
   }, [selectedEntries, entries]);
 
+  const currentUserFromAuth = userData?.data;
+
   const filteredAssigneeOptions = useMemo(() => {
     if (selectedEntriesBGs.length !== 1) {
       return networkPlannerUsers.map((u: any) => u.full_name || u.azure_oid || "Unknown User");
@@ -90,11 +92,10 @@ export default function Dashboard() {
 
     const selectedBG = selectedEntriesBGs[0];
     return networkPlannerUsers
-      .filter((u: any) => u?.business_groups[0]?.bg === selectedBG)
+      .filter((u: any) => u?.business_groups[0]?.bg === selectedBG && u.full_name !== currentUserFromAuth?.full_name)
       .map((u: any) => u.full_name || u.azure_oid || "Unknown User");
   }, [selectedEntriesBGs, networkPlannerUsers]);
 
-  const currentUserFromAuth = userData?.data;
   const currentUserFromList = userManagementUsers.find((u: any) =>
     u.full_name === currentUserFromAuth?.full_name ||
     u.email === currentUserFromAuth?.email
