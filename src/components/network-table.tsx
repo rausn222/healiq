@@ -146,6 +146,12 @@ export function NetworkTable({
     return isNetworkPlanner && isBgLeadForEntry;
   };
 
+  const isSuperUser = (): boolean => {
+    return userData?.data.roles?.some(
+      (role: any) => role.role_name === "Super User"
+    ) ?? false;
+  };
+
   return (
     <TooltipProvider>
       <div data-testid="network-table-container">
@@ -255,7 +261,7 @@ export function NetworkTable({
                             <Eye className="h-4 w-4" />
                           </Button>
                           {
-                            (entry.assigned_person_email === userData?.data.email || isNetworkPlannerBgLeadMatch(entry.bg)) &&
+                            (entry.assigned_person_email === userData?.data.email || isNetworkPlannerBgLeadMatch(entry.bg) || isSuperUser()) &&
                             (
                               <Button
                                 size="icon"

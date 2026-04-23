@@ -100,8 +100,8 @@ export function ConfirmDialog({
                                         <tbody>
                                             {geo.map((g, i) => {
                                                 const geoCh = new Set((mapping[g] || []).filter(c => c !== "MT"));
-                                                const geoDepotsMaster = apiClusters.filter((d: any) => d.cluster_name === g);
-                                                const geoDepots = geoDepotsMaster[0].depots
+                                                const geoDepotsMaster = apiClusters.find((d: any) => d.cluster_name === g);
+                                                const geoDepots = geoDepotsMaster?.depots
                                                     .filter((depot: any) => dep.includes(depot.depot_code))
                                                     .map((depot: any) => depot.depot_code);
                                                 return (

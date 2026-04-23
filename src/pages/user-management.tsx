@@ -96,6 +96,7 @@ const ROLES = [
 const FILTER_ROLES = [
   "Viewer",
   "Network Planner",
+  "Super User",
   "Admin",
 ] as const;
 
@@ -233,7 +234,7 @@ function BgLeadBadge({ bgList }: Readonly<{ bgList?: string }>) {
   return (
     <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
       <Crown className="h-3 w-3" />
-      {bgList ? `BG Lead: ${bgList}` : "BG Lead"}
+      {"BG Lead"}
     </span>
   );
 }
@@ -321,7 +322,7 @@ function UserDialog({
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingConflicts, setPendingConflicts] = useState<Array<{ bg: string; users: PortalUser[] }>>([]);
   const [isSaving, setIsSaving] = useState(false);
-  const isValid = form.name.trim() && form.email.trim() && form.role;
+  const isValid = form.name.trim() && form.email.trim() && form.role && (form.role === "Viewer" || form.role === "Super User" || form.departments.length > 0);
 
   // Store initial BG leads to detect if user is already a BG lead
   const initialBgLeadFor = initial?.bg_lead_for || [];
@@ -488,7 +489,7 @@ function UserDialog({
                 value={form.role}
                 onValueChange={(v) => {
                   const newRole = v as Role;
-                  if (newRole === "Viewer") {
+                  if (["Viewer", "Super User"].includes(newRole)) {
                     setForm((p) => ({
                       ...p,
                       departments: [],
@@ -505,7 +506,7 @@ function UserDialog({
                   <SelectValue placeholder="Select a role" />
                 </SelectTrigger>
                 <SelectContent>
-                  {ROLES.filter((r) => ["Network Planner", "Viewer"].includes(r)).map((r) => (
+                  {ROLES.filter((r) => ["Network Planner", "Viewer", "Super User"].includes(r)).map((r) => (
                     <SelectItem key={r} value={r} data-testid={`option-role-${r}`}>{r}</SelectItem>
                   ))}
                 </SelectContent>
@@ -516,7 +517,7 @@ function UserDialog({
             </div>
 
             {/* Business Group - Single Select Dropdown */}
-            {form.role !== "Viewer" && (
+            {!["Viewer", "Super User"].includes(form.role) && (
               <div className="space-y-1.5">
                 <Label htmlFor="um-bg">Business Group <span className="text-destructive">*</span></Label>
                 <Select
@@ -916,6 +917,7 @@ export function UserManagementContent() {
           toast({
             title: "User updated",
             description: `${form.name}'s details have been updated${bgText}.`,
+            className: "bg-emerald-400 text-white border-emerald-500"
           });
           setEditTarget(null);
           setShowDialog(null);

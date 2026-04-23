@@ -19,6 +19,7 @@ import {
   CheckCircle2,
   CircleDot,
   LayoutList,
+  Crown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { type PortalUser } from "../lib/users-data";
@@ -129,7 +130,7 @@ function PlannerSelect({
                 </div>
                 <span>{p.name}</span>
 
-                {/* {p.bg_lead ? <Crown className="h-3 w-3 text-amber-500 shrink-0" /> : null} */}
+                {p.business_groups?.some((bg: any) => bg.bg_lead === true) ? <Crown className="h-3 w-3 text-amber-500 shrink-0" /> : null}
 
               </div>
             </SelectItem>
