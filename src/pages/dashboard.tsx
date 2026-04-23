@@ -100,9 +100,9 @@ export default function Dashboard() {
     u.full_name === currentUserFromAuth?.full_name ||
     u.email === currentUserFromAuth?.email
   );
-  const currentUserBG = currentUserFromList?.business_groups[0].bg || currentUserFromAuth?.business_groups[0].bg;
+  const currentUserBG = currentUserFromList?.business_groups[0]?.bg || currentUserFromAuth?.business_groups[0]?.bg;
   const currentUserName = currentUserFromAuth?.full_name || currentUserFromAuth?.azure_oid;
-  const isBGLead = currentUserFromList?.business_groups[0].bg_lead === true;
+  const isBGLead = currentUserFromList?.business_groups[0]?.bg_lead === true;
   const bgFilterValue = useMemo(() => {
     if (!currentUserBG || !bgData?.data) return currentUserBG;
     const bgItem = bgData.data.find((bg: any) => bg.name === currentUserBG || bg.short_description === currentUserBG);
