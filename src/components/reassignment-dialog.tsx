@@ -18,6 +18,7 @@ import {
   Users,
   CheckCircle2,
   CircleDot,
+  LayoutList,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { type PortalUser } from "../lib/users-data";
@@ -165,11 +166,9 @@ export function ReassignmentDialog({
   userName,
   isPending,
 }: Readonly<ReassignmentDialogProps>) {
-  const [mode,] = useState<"bulk" | "individual">("individual");
+  const [mode, setMode] = useState<"bulk" | "individual">("individual");
   const [bulkAssignee, setBulkAssignee] = useState("");
   const [individual, setIndividual] = useState<Record<string, string>>({});
-
-  console.log(availablePlanners);
 
   const assignedCount = useMemo(() => {
     if (mode === "bulk") return bulkAssignee ? affectedEntries.length : 0;
@@ -233,7 +232,7 @@ export function ReassignmentDialog({
         {/* ── Body ──────────────────────────────────────────── */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5 min-h-0">
 
-          {/* Mode toggle
+          Mode toggle
           <div className="flex items-center gap-1 bg-muted rounded-lg p-1 w-fit border">
             {(["bulk", "individual"] as const).map((m) => (
               <button
@@ -254,7 +253,7 @@ export function ReassignmentDialog({
                 {m === "bulk" ? "Bulk Assign" : "Assign Individually"}
               </button>
             ))}
-          </div> */}
+          </div>
 
           {/* ── Bulk mode ───────────────────────────────────── */}
           {mode === "bulk" && (
