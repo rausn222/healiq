@@ -1094,7 +1094,7 @@ export function UserManagementContent() {
     const oldDepts = editTarget.department ? [editTarget.department] : [];
     const bgRemoved = oldDepts.some((dept) => !form.departments.includes(dept));
 
-    if (wasNP && (roleChanged || bgRemoved)) {
+    if (wasNP && (roleChanged || bgRemoved) && form.role !== "Super User") {
       /* Check for incomplete entries in the OLD departments under the user's current name */
       const affected = allEntries.filter((entry: { business_group: string; }) => !form.departments.includes(entry.business_group));
       if (affected.length > 0) {
