@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Filter, Search, X, BarChart3, LayoutList, PieChart, LoaderCircle } from "lucide-react";
+import { Filter, Search, X, BarChart3, LayoutList, PieChart, LoaderCircle, Users } from "lucide-react";
 import { STATUS_FLOW, type NetworkEntry, pipelineKeyMap } from "@shared/schema";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -83,6 +83,8 @@ export default function Dashboard() {
     return Array.from(bgs);
   }, [selectedEntries, entries]);
 
+  const currentUserFromAuth = userData?.data;
+
   const filteredAssigneeOptions = useMemo(() => {
     if (selectedEntriesBGs.length !== 1) {
       return networkPlannerUsers.map((u: any) => u.full_name || u.azure_oid || "Unknown User");
@@ -90,19 +92,17 @@ export default function Dashboard() {
 
     const selectedBG = selectedEntriesBGs[0];
     return networkPlannerUsers
-      .filter((u: any) => u.bg === selectedBG)
+      .filter((u: any) => u?.business_groups[0]?.bg === selectedBG && u.full_name !== currentUserFromAuth?.full_name)
       .map((u: any) => u.full_name || u.azure_oid || "Unknown User");
   }, [selectedEntriesBGs, networkPlannerUsers]);
 
-  const currentUserFromAuth = userData?.data;
   const currentUserFromList = userManagementUsers.find((u: any) =>
     u.full_name === currentUserFromAuth?.full_name ||
     u.email === currentUserFromAuth?.email
   );
-  const currentUserBG = currentUserFromList?.bg || currentUserFromAuth?.bg;
+  const currentUserBG = currentUserFromList?.business_groups[0].bg || currentUserFromAuth?.business_groups[0].bg;
   const currentUserName = currentUserFromAuth?.full_name || currentUserFromAuth?.azure_oid;
-  const isBGLead = currentUserFromList?.bg_lead === true;
-
+  const isBGLead = currentUserFromList?.business_groups[0].bg_lead === true;
   const bgFilterValue = useMemo(() => {
     if (!currentUserBG || !bgData?.data) return currentUserBG;
     const bgItem = bgData.data.find((bg: any) => bg.name === currentUserBG || bg.short_description === currentUserBG);
@@ -172,31 +172,43 @@ export default function Dashboard() {
     }
 
     try {
-      const selectedUser = userManagementUsers.find((u: any) => u.full_name === bulkAssignee);
+      const selectedUser = userManagementUsers.find(
+        (u: any) => u.full_name === bulkAssignee
+      );
       const email = selectedUser?.email || "N/A";
 
-      for (const entryId of selectedEntries) {
-        await apiRequest("PATCH", `/api/v1/cbu-listings/assign/${entryId}`, {
-          assigned_person: bulkAssignee,
-          assigned_person_email: email,
-        });
-      }
-
-      toast({
-        title: "Success",
-        description: `Assigned ${selectedEntries.size} entries to ${bulkAssignee}`,
+      const buildAssignee = (cbu_id: string | number) => ({
+        new_assinged_person_name: bulkAssignee,
+        new_assinged_person_email: email,
+        cbu_id: Number(cbu_id),
       });
 
-      queryClient.invalidateQueries({ queryKey: ["cbu-listings"] });
-      queryClient.invalidateQueries({ queryKey: ["api", "v1", "dashboard", "stats"] });
-      queryClient.invalidateQueries({ queryKey: ["api", "v1", "dashboard", "summary"] });
-      queryClient.invalidateQueries({ queryKey: ["api", "v1", "auth", "me"] });
-      queryClient.invalidateQueries({ queryKey: ["api", "v1", "master-data", "business-groups", "all"] });
+      const assignees = Array.from(selectedEntries).map(buildAssignee);
 
-      setShowBulkAssignDialog(false);
-      setBulkAssignee(null);
-      setSelectedEntries(new Set());
-      setBulkActionMode(false);
+      const response = await apiRequest(
+        "POST",
+        "/api/v1/cbu-listings/assign",
+        assignees
+      );
+      if (response) {
+        toast({
+          title: "Success",
+          description: `Assigned ${selectedEntries.size} entries to ${bulkAssignee}`,
+        });
+
+        queryClient.invalidateQueries({ queryKey: ["cbu-listings"] });
+        queryClient.invalidateQueries({ queryKey: ["api", "v1", "dashboard", "stats"] });
+        queryClient.invalidateQueries({ queryKey: ["api", "v1", "dashboard", "summary"] });
+        queryClient.invalidateQueries({ queryKey: ["api", "v1", "auth", "me"] });
+        queryClient.invalidateQueries({
+          queryKey: ["api", "v1", "master-data", "business-groups", "all"],
+        });
+
+        setShowBulkAssignDialog(false);
+        setBulkAssignee(null);
+        setSelectedEntries(new Set());
+        setBulkActionMode(false);
+      }
     } catch (error) {
       toast({
         title: "Error",
@@ -206,7 +218,6 @@ export default function Dashboard() {
       throw error;
     }
   };
-
 
   useEffect(() => {
     if (!cbuIdData?.data) return;
@@ -357,7 +368,7 @@ export default function Dashboard() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    {/* <Button
+                    <Button
                       variant={bulkActionMode ? "default" : "outline"}
                       size="sm"
                       onClick={toggleBulkMode}
@@ -365,7 +376,7 @@ export default function Dashboard() {
                     >
                       <Users className="h-4 w-4 mr-1.5" />
                       Bulk Action for Assignee
-                    </Button> */}
+                    </Button>
                     <Button
                       variant={showFilters ? "secondary" : "outline"}
                       size="sm"

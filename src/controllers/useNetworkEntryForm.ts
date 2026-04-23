@@ -776,13 +776,11 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       .map(cluster => {
         if (!selectedGeoSet.has(cluster.cluster_name)) return null;
 
-
         const selectedDepots = new Set(
           selectedDepotKeys.map((key: string) =>
             isDepotKey(key) ? getDepotCodeFromKey(key) : key
           )
         );
-
 
         const matchedDepotIds = cluster.depots
           .filter((d: any) => selectedDepots.has(d.depot_code))
