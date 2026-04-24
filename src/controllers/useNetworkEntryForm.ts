@@ -666,11 +666,11 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       queryClient.invalidateQueries({
         queryKey: [`${API_BASE}/api/v1/cbu-listings/${id}`, "edit"],
       });
-      toast({ 
-        title: entry?.networkStatus === "Draft" 
-          ? `${entry?.cbuCode} Entry activated successfully` 
-          : `${entry?.cbuCode} Entry updated successfully`, 
-        className: "bg-emerald-400 text-white border-emerald-500" 
+      toast({
+        title: entry?.networkStatus === "Draft"
+          ? `${entry?.cbuCode} Entry activated successfully`
+          : `${entry?.cbuCode} Entry updated successfully`,
+        className: "bg-emerald-400 text-white border-emerald-500"
       });
       navigate("/dashboard");
     },
@@ -869,7 +869,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       queryClient.invalidateQueries({
         queryKey: ["api", "v1", "dashboard", "summary"],
       });
-      toast({ title: "Person assigned successfully." });
+      toast({ title: "Person assigned successfully.", className: "bg-emerald-400 text-white border-emerald-500" });
     },
     onError: (err) => {
       toast({
