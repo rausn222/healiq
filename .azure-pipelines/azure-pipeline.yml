@@ -78,13 +78,6 @@ extends:
     sonarQubeToken: $(SonarToken)
     sonarReportArtifactName: 'SonarQube-Reports'
 
-    extraSonarProperties: |
-      sonar.sources=src
-      sonar.tests=src
-      sonar.test.inclusions=**/*.test.tsx,**/*.test.ts,**/*.spec.tsx,**/*.spec.ts
-      sonar.exclusions=**/*.test.tsx,**/*.test.ts,**/*.spec.tsx,**/*.spec.ts
-      sonar.javascript.lcov.reportPaths=coverage/lcov.info
-
     # Temp Flags
     runWiz: true
 
