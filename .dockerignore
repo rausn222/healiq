@@ -11,3 +11,9 @@ __pycache__
 .venv
 uv.lock
 attached_assets
+.env*
+.env.local
+.env.*.local
+secrets
+*.log
+.npm
