@@ -251,7 +251,6 @@ function DepotsTable({ data }: Readonly<{ data: DepotMaster[] }>) {
         <TableRow>
           <TableHead>Code</TableHead>
           <TableHead>Name</TableHead>
-          <TableHead>Cluster ID</TableHead>
           <TableHead>Status</TableHead>
         </TableRow>
       </TableHeader>
@@ -260,7 +259,6 @@ function DepotsTable({ data }: Readonly<{ data: DepotMaster[] }>) {
           <TableRow key={dp.depot_id}>
             <TableCell className="font-mono font-medium">{dp.depot_code}</TableCell>
             <TableCell>{dp.depot_name ?? "—"}</TableCell>
-            <TableCell>{dp.cluster_id ?? "—"}</TableCell>
             <TableCell><ActiveBadge active={dp.is_active} /></TableCell>
           </TableRow>
         ))}
