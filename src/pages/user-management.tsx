@@ -384,7 +384,8 @@ function UserDialog({
 
   const performSave = () => {
     setIsSaving(true);
-    onSave(form, handleMutationComplete);
+    // Pass allRemovedBgLeads and replacementBgLeads to onSave callback
+    (onSave as any)(form, handleMutationComplete, allRemovedBgLeads, replacementBgLeads);
   };
 
   // Reset state and cleanup when dialog closes
@@ -905,7 +906,7 @@ export function UserManagementContent() {
 
   type PendingChange =
     | { type: "deactivate"; userId: string }
-    | { type: "edit"; form: UserFormState };
+    | { type: "edit"; form: UserFormState; removedBgLeads?: string[]; replacementBgLeads?: Record<string, string> };
 
   const [reassignState, setReassignState] = useState<{
     open: boolean;
@@ -983,12 +984,12 @@ export function UserManagementContent() {
         }
       );
     } else {
-      handleEditApply(pending.form, () => { });
+      handleEditApply(pending.form, () => { }, pending.removedBgLeads || [], pending.replacementBgLeads || {});
     }
   };
 
   /* Low-level apply for edit (no trigger checks) */
-  const handleEditApply = (form: UserFormState, onComplete: () => void) => {
+  const handleEditApply = (form: UserFormState, onComplete: () => void, allRemovedBgLeads: string[] = [], replacementBgLeads: Record<string, string> = {}) => {
     if (!editTarget) return;
     const id = editTarget.id;
 
@@ -1004,35 +1005,123 @@ export function UserManagementContent() {
       bg_lead: form.bg_lead_for.includes(bg),
     }));
 
-    updateUserMutation.mutate(
-      {
-        id,
-        full_name: form.name,
-        role: roles,
-        business_groups: businessGroups,
-      },
-      {
-        onSuccess: () => {
-          const bgText = form.bg_lead_for.length > 0 ? ` and BG Lead for ${form.bg_lead_for.join(", ")}` : "";
-          toast({
-            title: "User updated",
-            description: `${form.name}'s details have been updated${bgText}.`,
-            className: "bg-emerald-400 text-white border-emerald-500"
-          });
-          setEditTarget(null);
-          setShowDialog(null);
-          onComplete();
+    // If BG leads are being removed, make API calls for the current user and replacement users
+    if (allRemovedBgLeads && allRemovedBgLeads.length > 0) {
+      // First call: Update current user - keep BGs but with bg_lead: false for removed ones
+      updateUserMutation.mutate(
+        {
+          id,
+          full_name: form.name,
+          role: roles,
+          business_groups: businessGroups,
         },
-        onError: (error: any) => {
-          toast({
-            title: "Error updating user",
-            description: error.response?.data?.detail || error.message || "Failed to update user",
-            variant: "destructive",
-          });
-          onComplete();
+        {
+          onSuccess: () => {
+            // Make API calls for each replacement user
+            const replacementPromises = allRemovedBgLeads.map((bg) => {
+              const replacementUserName = replacementBgLeads[bg];
+              if (!replacementUserName) return Promise.resolve();
+
+              // Find the replacement user in allUsers
+              const replacementUser = finalUsers.find((u) => u.name === replacementUserName);
+              if (!replacementUser) return Promise.resolve();
+
+              // Get the replacement user's current roles
+              const replacementRoles = replacementUser.roles?.map((r: any) => r.role_name) || [replacementUser.role] || [];
+
+              // Build the business_groups with the BG lead role for this BG
+              const replacementBusinessGroups = (replacementUser.business_groups || []).map((bg_item: any) => ({
+                bg: bg_item.bg,
+                bg_lead: bg_item.bg === bg, // Set to true only for the current BG being transferred
+              }));
+
+              // Add the BG if it's not already in the list
+              if (!replacementBusinessGroups.some((bg_item) => bg_item.bg === bg)) {
+                replacementBusinessGroups.push({ bg, bg_lead: true });
+              }
+
+              return new Promise<void>((resolve, reject) => {
+                updateUserMutation.mutate(
+                  {
+                    id: replacementUser.id,
+                    full_name: replacementUser.name,
+                    role: replacementRoles,
+                    business_groups: replacementBusinessGroups,
+                  },
+                  {
+                    onSuccess: () => resolve(),
+                    onError: () => reject(),
+                  }
+                );
+              });
+            });
+
+            // Wait for all replacement user updates to complete
+            Promise.all(replacementPromises)
+              .then(() => {
+                const bgText = form.bg_lead_for.length > 0 ? ` and BG Lead for ${form.bg_lead_for.join(", ")}` : "";
+                toast({
+                  title: "User updated",
+                  description: `${form.name}'s details have been updated${bgText}.`,
+                  className: "bg-emerald-400 text-white border-emerald-500"
+                });
+                setEditTarget(null);
+                setShowDialog(null);
+                onComplete();
+              })
+              .catch(() => {
+                toast({
+                  title: "Warning",
+                  description: "User updated but there was an issue updating BG lead assignments.",
+                  variant: "destructive",
+                });
+                setEditTarget(null);
+                setShowDialog(null);
+                onComplete();
+              });
+          },
+          onError: (error: any) => {
+            toast({
+              title: "Error updating user",
+              description: error.response?.data?.detail || error.message || "Failed to update user",
+              variant: "destructive",
+            });
+            onComplete();
+          }
+        }
+      );
+    } else {
+      // Single API call: standard behavior
+      updateUserMutation.mutate(
+        {
+          id,
+          full_name: form.name,
+          role: roles,
+          business_groups: businessGroups,
         },
-      }
-    );
+        {
+          onSuccess: () => {
+            const bgText = form.bg_lead_for.length > 0 ? ` and BG Lead for ${form.bg_lead_for.join(", ")}` : "";
+            toast({
+              title: "User updated",
+              description: `${form.name}'s details have been updated${bgText}.`,
+              className: "bg-emerald-400 text-white border-emerald-500"
+            });
+            setEditTarget(null);
+            setShowDialog(null);
+            onComplete();
+          },
+          onError: (error: any) => {
+            toast({
+              title: "Error updating user",
+              description: error.response?.data?.detail || error.message || "Failed to update user",
+              variant: "destructive",
+            });
+            onComplete();
+          },
+        }
+      );
+    }
   };
 
   /* Reassignment dialog handlers */
@@ -1181,7 +1270,7 @@ export function UserManagementContent() {
     );
   };
 
-  const handleEdit = (form: UserFormState, onComplete: () => void) => {
+  const handleEdit = (form: UserFormState, onComplete: () => void, allRemovedBgLeads?: string[], replacementBgLeads?: Record<string, string>) => {
     if (!editTarget) {
       onComplete();
       return;
@@ -1203,7 +1292,7 @@ export function UserManagementContent() {
         const planners = getAvailablePlanners(editTarget.department || "", editTarget.name);
         setReassignState({
           open: true,
-          pending: { type: "edit", form },
+          pending: { type: "edit", form, removedBgLeads: allRemovedBgLeads || [], replacementBgLeads: replacementBgLeads || {} },
           affectedEntries: affected,
           availablePlanners: planners,
           trigger,
@@ -1214,8 +1303,8 @@ export function UserManagementContent() {
       }
     }
 
-    // For direct edit (no reassignment needed), pass onComplete callback
-    handleEditApply(form, onComplete);
+    // For direct edit (no reassignment needed), pass onComplete callback and BG lead data
+    handleEditApply(form, onComplete, allRemovedBgLeads || [], replacementBgLeads || {});
   };
 
   return (
