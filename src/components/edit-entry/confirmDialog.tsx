@@ -138,7 +138,10 @@ export function ConfirmDialog({
                             </span>
                         </div>
                         {(() => {
-                            const geo = sourcingMode === "centralized" ? centralizedGeo : (form?.geography as string[]) || [];
+                            const distributionGeo = (form?.geography as string[]) || [];
+                            let geo = sourcingMode === "centralized" ? centralizedGeo : distributionGeo;
+                            // Filter sourcing matrix to only show clusters that are in the distribution matrix
+                            geo = geo.filter((g: string) => distributionGeo.includes(g));
                             const depots = sourcingMode === "centralized" ? centralizedDepots : selectedDepots;
 
                             return geo.length > 0 && depots.length > 0 ? (
