@@ -62,7 +62,7 @@ const mockEntry = {
     length: "20",
     width: "15",
     height: "10",
-    ftrImagesLink: "http://image.url",
+    ftrImagesLink: "https://image.url",
     predecessorCode: null,
     successorCode: "CBU002",
     headerCode: "HDR001",
