@@ -165,7 +165,7 @@ describe("SourcingMatrix", () => {
         // ✅ Geography checkbox should be disabled
         const geoCheckbox = screen.getByTestId(
             "sourcing-geo-north-america"
-        ) as HTMLInputElement;
+        );
         expect(geoCheckbox).toBeDisabled();
     });
 
@@ -187,7 +187,7 @@ describe("SourcingMatrix", () => {
         // ✅ Geography checkbox should be enabled
         const geoCheckbox = screen.getByTestId(
             "sourcing-geo-north-america"
-        ) as HTMLInputElement;
+        );
         expect(geoCheckbox).not.toBeDisabled();
     });
 
@@ -275,7 +275,7 @@ describe("SourcingMatrix", () => {
         // ✅ Depot checkbox should be disabled
         const depotCheckbox = screen.getByTestId(
             "sourcing-depot-na-01"
-        ) as HTMLInputElement;
+        );
         expect(depotCheckbox).toBeDisabled();
     });
 
@@ -297,7 +297,7 @@ describe("SourcingMatrix", () => {
         // ✅ Depot checkbox should be disabled
         const depotCheckbox = screen.getByTestId(
             "sourcing-depot-na-01"
-        ) as HTMLInputElement;
+        );
         expect(depotCheckbox).toBeDisabled();
     });
 
