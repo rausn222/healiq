@@ -2,12 +2,18 @@
    JSDOM / Radix FIXES
 ====================================================== */
 class ResizeObserverMock {
-    observe() { }
-    unobserve() { }
-    disconnect() { }
+    observe() {
+        /* noop - jsdom mock */
+    }
+    unobserve() {
+         /* noop - jsdom mock */
+    }
+    disconnect() {
+         /* noop - jsdom mock */
+    }
 }
 // @ts-ignore
-global.ResizeObserver = ResizeObserverMock;
+globalThis.ResizeObserver = ResizeObserverMock;
 
 /* ======================================================
    Imports
@@ -146,7 +152,7 @@ describe("UserManagementContent – high coverage suite", () => {
 
         fireEvent.mouseDown(screen.getByTestId("select-status-filter"));
         const activeOptions = screen.getAllByText("Active");
-        fireEvent.click(activeOptions[activeOptions.length - 1]);
+        fireEvent.click(activeOptions.at(-1)!);
 
         // ✅ Correct assertion (matches actual UI behavior)
         expect(screen.getByText("Alice Planner")).toBeInTheDocument();

@@ -119,7 +119,18 @@ vi.mock("@/components/ui/skeleton", () => ({
 }));
 
 vi.mock("@/components/ui/dialog", () => ({
-    Dialog: ({ open, onOpenChange, children }: any) => open ? <div data-testid="dialog" onClick={() => onOpenChange?.(false)}>{children}</div> : null,
+    Dialog: ({ open, onOpenChange, children }: any) =>
+        open ? (
+            <button
+                type="button"
+                data-testid="dialog"
+                onClick={() => onOpenChange?.(false)}
+                style={{ all: "unset" }}
+            >
+                {children}
+            </button>
+        ) : null,
+
     DialogContent: ({ children }: any) => <div>{children}</div>,
     DialogHeader: ({ children }: any) => <div>{children}</div>,
     DialogTitle: ({ children }: any) => <h1>{children}</h1>,
@@ -246,13 +257,13 @@ describe("Dashboard Component", () => {
 
         it("view buttons are button type", () => {
             render(<Dashboard />);
-            const viewBtn1 = screen.getByTestId("view-1") as HTMLButtonElement;
+            const viewBtn1 = screen.getByTestId("view-1");
             expect(viewBtn1.tagName).toBe("BUTTON");
         });
 
         it("edit buttons are button type", () => {
             render(<Dashboard />);
-            const editBtn1 = screen.getByTestId("edit-1") as HTMLButtonElement;
+            const editBtn1 = screen.getByTestId("edit-1");
             expect(editBtn1.tagName).toBe("BUTTON");
         });
     });
