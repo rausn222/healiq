@@ -11,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { NetworkEntry } from "@shared/schema";
 import type { LifecycleEntry } from "@/controllers/useLifecycleData";
-import { getLifecycleFlagClasses } from "@/controllers/useLifecycleData";
 import {
   Tooltip,
   TooltipContent,
@@ -62,29 +61,6 @@ function formatDate(dateStr: string | null | undefined): string {
   return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-function LifecycleFlag({ lifecycle }: Readonly<{ lifecycle?: LifecycleEntry }>) {
-  if (!lifecycle?.colorFlag) return null;
-
-  const flagClasses = getLifecycleFlagClasses(lifecycle.colorFlag);
-
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span
-          className={`inline-block w-2.5 h-2.5 rounded-full shrink-0 ${flagClasses}`}
-          data-testid={`flag-${lifecycle.entryId}`}
-        />
-      </TooltipTrigger>
-      <TooltipContent side="top" className="text-xs">
-        <p className="font-medium">{lifecycle.flagLabel}</p>
-        {lifecycle.doh !== null && (
-          <p className="text-muted-foreground">DOH: {lifecycle.doh} days</p>
-        )}
-      </TooltipContent>
-    </Tooltip>
-  );
-}
-
 function NetworkChangeTypeCell({ code, name }: Readonly<{ code?: string | null; name?: string | null }>) {
   if (!code) return <span className="text-muted-foreground">-</span>;
 
@@ -130,12 +106,17 @@ export function NetworkTable({
 
   const visiblePages = getVisiblePages();
 
-  const isNetworkPlannerBgLeadMatch = (entryBg: string): boolean => {
-    const isNetworkPlanner =
-      userData?.data.roles?.some(
-        (role: any) => role.role_name === "Network Planner"
-      ) ?? false;
+  const hasRole = (roleName: string): boolean => {
+    return (
+      userData?.data?.roles?.some(
+        (role: any) => role.role_name === roleName
+      ) ?? false
+    );
+  };
 
+  const isNetworkPlannerBgLeadMatch = (entryBg: string): boolean => {
+    const isNetworkPlanner = hasRole("Network Planner");
+    
     const isBgLeadForEntry =
       userData?.data.business_groups?.some(
         (group: any) => group.bg_lead === true && group.bg === entryBg
@@ -144,17 +125,8 @@ export function NetworkTable({
     return isNetworkPlanner && isBgLeadForEntry;
   };
 
-  const isSuperUser = (): boolean => {
-    return userData?.data.roles?.some(
-      (role: any) => role.role_name === "Super User"
-    ) ?? false;
-  };
-
-  const isViewer = (): boolean => {
-    return userData?.data.roles?.some(
-      (role: any) => role.role_name === "Viewer"
-    ) ?? false;
-  };
+  const isSuperUser = hasRole("Super User");
+  const isViewer = hasRole("Viewer");
 
   const isUserAssignedToCBU = (entry: NetworkEntry): boolean => {
     if (!entry.assignedPerson) return false;
@@ -172,10 +144,10 @@ export function NetworkTable({
 
   const canEditEntry = (entry: NetworkEntry): boolean => {
     // Viewers cannot edit
-    if (isViewer()) return false;
+    if (isViewer) return false;
 
     // Enable if user is assigned to CBU, BG lead, or super user
-    return isUserAssignedToCBU(entry) || isBGLeadForEntry(entry) || isSuperUser();
+    return isUserAssignedToCBU(entry) || isBGLeadForEntry(entry) || isSuperUser;
   };
 
   return (
