@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Eye, Pencil, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { NetworkEntry } from "@shared/schema";
 import type { LifecycleEntry } from "@/controllers/useLifecycleData";
 import { getLifecycleFlagClasses } from "@/controllers/useLifecycleData";
@@ -24,7 +24,6 @@ interface NetworkTableProps {
   page: any;
   setPage: any;
   paged: any;
-  onView: (entry: NetworkEntry) => void;
   onEdit: (entry: NetworkEntry) => void;
   lifecycleMap?: Record<string, LifecycleEntry>;
   dashboardMeta: any;
@@ -107,7 +106,6 @@ export function NetworkTable({
   page,
   setPage,
   paged,
-  onView,
   onEdit,
   dashboardMeta,
   userData,
@@ -152,6 +150,34 @@ export function NetworkTable({
     ) ?? false;
   };
 
+  const isViewer = (): boolean => {
+    return userData?.data.roles?.some(
+      (role: any) => role.role_name === "Viewer"
+    ) ?? false;
+  };
+
+  const isUserAssignedToCBU = (entry: NetworkEntry): boolean => {
+    if (!entry.assignedPerson) return false;
+    // Check if the entry's assigned person matches the current user's full_name
+    return entry.assignedPerson === userData?.data?.full_name;
+  };
+
+  const isBGLeadForEntry = (entry: NetworkEntry): boolean => {
+    const entryBg = entry.bg || entry.business_group;
+    if (!entryBg) return false;
+    return userData?.data.business_groups?.some(
+      (group: any) => group.bg_lead === true && group.bg === entryBg
+    ) ?? false;
+  };
+
+  const canEditEntry = (entry: NetworkEntry): boolean => {
+    // Viewers cannot edit
+    if (isViewer()) return false;
+
+    // Enable if user is assigned to CBU, BG lead, or super user
+    return isUserAssignedToCBU(entry) || isBGLeadForEntry(entry) || isSuperUser();
+  };
+
   return (
     <TooltipProvider>
       <div data-testid="network-table-container">
@@ -184,8 +210,6 @@ export function NetworkTable({
                 <TableHead className="font-semibold text-xs">CBU Created Date</TableHead>
                 <TableHead className="font-semibold text-xs">Status</TableHead>
                 <TableHead className="font-semibold text-xs">CBU Ageing</TableHead>
-
-                <TableHead className="text-right font-semibold text-xs w-[100px]">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -201,15 +225,26 @@ export function NetworkTable({
                   return (
                     <TableRow
                       key={entry.id}
-                      className={`group transition-colors ${idx % 2 === 0 ? "" : "bg-muted/20"} ${isSelected ? "bg-blue-50" : ""}`}
+                      className={`group transition-colors cursor-pointer hover:bg-blue-100/50 ${idx % 2 === 0 ? "" : "bg-muted/20"} ${isSelected ? "bg-blue-50" : ""}`}
                       data-testid={`row-entry-${entry.id}`}
+                      onClick={() => {
+                        // Only navigate if not clicking on checkbox
+                        if (bulkActionMode) {
+                          onToggleEntrySelection?.(entry.id);
+                        } else {
+                          onEdit(entry);
+                        }
+                      }}
                     >
                       {bulkActionMode && (
-                        <TableCell className="w-[50px]">
+                        <TableCell className="w-[50px]" onClick={(e) => {
+                          e.stopPropagation();
+                          onToggleEntrySelection?.(entry.id);
+                        }}>
                           <input
                             type="checkbox"
                             checked={isSelected}
-                            onChange={() => onToggleEntrySelection?.(entry.id)}
+                            onChange={() => { }}
                             className="w-4 h-4 cursor-pointer"
                           />
                         </TableCell>
@@ -249,31 +284,6 @@ export function NetworkTable({
                         ) : (
                           <span className="text-xs text-muted-foreground">—</span>
                         )}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => onView(entry)}
-                            data-testid={`button-view-${entry.id}`}
-                          >
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                          {
-                            (entry.assigned_person_email === userData?.data.email || isNetworkPlannerBgLeadMatch(entry.bg) || isSuperUser()) &&
-                            (
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                onClick={() => onEdit(entry)}
-                                data-testid={`button-edit-${entry.id}`}
-                              >
-                                <Pencil className="h-4 w-4" />
-                              </Button>
-                            )
-                          }
-                        </div>
                       </TableCell>
                     </TableRow>
                   );

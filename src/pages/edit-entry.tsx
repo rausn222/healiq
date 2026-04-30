@@ -5,6 +5,8 @@ import { PeoplePicker } from "@/components/people-picker";
 import { useNetworkEntryForm } from "@/controllers/useNetworkEntryForm";
 import { useReferenceData, type ChannelDef } from "@/controllers/useReferenceData";
 import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
+import { useNetworkEntries } from "@/controllers/useNetworkEntries";
+import { useAuditLogs } from "@/controllers/useAuditLogs";
 import { addDays, formatDateDisplay } from "@/lib/date-utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +15,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { ArrowLeft, Loader2, Save, Package, MapPin, Ruler, Info, Lock, Check, Globe, Building2, Radio, AlertTriangle, IndianRupee, Boxes, LoaderCircle, Tag } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { ArrowLeft, Loader2, Save, Package, MapPin, Ruler, Info, Lock, Check, Globe, Building2, Radio, AlertTriangle, IndianRupee, Boxes, LoaderCircle, Tag, Edit2, X } from "lucide-react";
 import GeographyDepot from "@/components/ui/geography_depot";
 import PricingData from "@/components/ui/pricing_tab";
 import { useEffect, useState, useMemo, useCallback } from "react";
@@ -21,6 +24,7 @@ import { useToast } from "@/hooks/use-toast";
 import SourcingMatrix from "@/components/ui/sourcing_matrix";
 import { ColPillProps, FormField, getAvailableDepots, getStatusVariant, ReadOnlyField, sortChannels } from "@/helpers/edit-entry/edit-entry-helper";
 import { ConfirmDialog } from "@/components/edit-entry/confirmDialog";
+import { useLocation, useParams } from "wouter";
 
 function getClusterById(clusterId: number, clusters: any[]) {
   return clusters.find(c => c.cluster_id === clusterId);
@@ -72,7 +76,158 @@ function areAllDepotsSelected(
   return Array.from(selected).every(d => available.has(d));
 }
 
+function getAuditActionDescription(type: string): string {
+  const descriptions: Record<string, string> = {
+    sourcing_matrix_depot_added: "added Depot to Sourcing Matrix",
+    sourcing_matrix_depot_removed: "removed Depot from Sourcing Matrix",
+    distribution_channel_added: "added Distribution Channel",
+    distribution_channel_removed: "removed Distribution Channel",
+    distribution_depot_added: "added Distribution Depot",
+    distribution_depot_removed: "removed Distribution Depot",
+    sourcing_matrix: "updated the Sourcing Matrix",
+    distribution: "updated the Distribution",
+    end_date: "changed the End Date",
+    start_date: "changed the Start Date",
+    network_change_date: "changed the Network Change Date",
+    status: "changed the Status",
+    assigned_person_email: "changed the Assigned Person",
+    assigned_person: "changed the Assigned Person",
+  };
+  return descriptions[type] || type;
+}
+
+function getRelativeTime(dateStr: string): string {
+  const date = new Date(dateStr);
+  const now = new Date();
+  const diff = now.getTime() - date.getTime();
+
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const hours = Math.floor(diff / (1000 * 60 * 60));
+  const minutes = Math.floor(diff / (1000 * 60));
+
+  if (days > 7) {
+    const options = {
+      day: "numeric" as const,
+      month: "short" as const,
+    } as any;
+    if (date.getFullYear() !== now.getFullYear()) {
+      options.year = "numeric";
+    }
+    return date.toLocaleDateString("en-GB", options);
+  }
+  if (days > 0) return days === 1 ? "yesterday" : `${days} days ago`;
+  if (hours > 0) return hours === 1 ? "an hour ago" : `${hours} hours ago`;
+  if (minutes > 0) return minutes === 1 ? "a minute ago" : `${minutes} minutes ago`;
+  return "just now";
+}
+
+function renderPresentableValue(value: any): React.ReactNode {
+  if (value === null || value === undefined) {
+    return "—";
+  }
+
+  // Try to parse as JSON if it looks like JSON
+  if (typeof value === "string" && (value.startsWith("[") || value.startsWith("{"))) {
+    try {
+      const parsed = JSON.parse(value);
+
+      // Handle distribution data
+      if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].cluster && parsed[0].channels) {
+        return (
+          <div className="space-y-2">
+            {parsed.map((item: any, idx: number) => (
+              <div key={item.cluster} className="border-l-2 border-gray-300 dark:border-gray-600 pl-3">
+                <p className="font-semibold text-xs mb-1">{item.cluster}</p>
+                <p className="text-xs mb-1">
+                  <span className="font-semibold">Depots:</span> {Array.isArray(item.depots) ? item.depots.join(", ") : item.depots}
+                </p>
+                <p className="text-xs">
+                  <span className="font-semibold">Channels:</span> {Array.isArray(item.channels) ? item.channels.join(", ") : item.channels}
+                </p>
+              </div>
+            ))}
+          </div>
+        );
+      }
+
+      // Handle sourcing matrix data
+      if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].cluster && parsed[0].depots && !parsed[0].channels) {
+        return (
+          <div className="space-y-2">
+            {parsed.map((item: any, idx: number) => (
+              <div key={item.cluster} className="border-l-2 border-gray-300 dark:border-gray-600 pl-3">
+                <p className="font-semibold text-xs mb-1">{item.cluster}</p>
+                <p className="text-xs">
+                  <span className="font-semibold">Depots:</span> {Array.isArray(item.depots) ? item.depots.join(", ") : item.depots}
+                </p>
+              </div>
+            ))}
+          </div>
+        );
+      }
+
+      // For other arrays and objects, show formatted JSON
+      return (
+        <pre className="overflow-x-auto bg-gray-100 dark:bg-gray-800 p-2 rounded text-xs whitespace-pre-wrap break-words">
+          {JSON.stringify(parsed, null, 2)}
+        </pre>
+      );
+    } catch {
+      return value;
+    }
+  }
+
+  return String(value);
+}
+
+function renderChangeDetails(change: any) {
+  if (change.type.includes("added")) {
+    return (
+      <div className="bg-green-50 dark:bg-green-950/20 p-3 rounded text-sm border border-green-200 dark:border-green-900/30">
+        <p className="text-xs text-green-700 dark:text-green-400 mb-2">Added:</p>
+        <div className="text-green-700 dark:text-green-400 text-xs">
+          {renderPresentableValue(change.new_value)}
+        </div>
+      </div>
+    );
+  }
+  if (change.type.includes("removed")) {
+    return (
+      <div className="bg-red-50 dark:bg-red-950/20 p-3 rounded text-sm border border-red-200 dark:border-red-900/30">
+        <p className="text-xs text-red-700 dark:text-red-400 mb-2">Removed:</p>
+        <div className="text-red-700 dark:text-red-400 text-xs">
+          {renderPresentableValue(change.old_value)}
+        </div>
+      </div>
+    );
+  }
+  else {
+    return (
+      <div className="bg-gray-50 dark:bg-gray-900/30 p-3 rounded text-sm space-y-3">
+        <div className="flex gap-4">
+          <div className="flex-1">
+            <p className="text-xs text-gray-600 dark:text-gray-400 mb-2 font-semibold">From:</p>
+            <div className="text-gray-600 dark:text-gray-400 text-xs">
+              {renderPresentableValue(change.old_value)}
+            </div>
+          </div>
+          <div className="text-gray-400 text-lg flex-shrink-0 mt-4">→</div>
+          <div className="flex-1">
+            <p className="text-xs text-gray-600 dark:text-gray-400 mb-2 font-semibold">To:</p>
+            <div className="text-gray-600 dark:text-gray-400 text-xs">
+              {renderPresentableValue(change.new_value)}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+}
+
 export default function EditEntry() {
+
+  const params = useParams<{ id: string }>();
+  const cbuId = params.id;
 
   const {
     clusters: apiClusters,
@@ -85,9 +240,9 @@ export default function EditEntry() {
   } = useReferenceData();
 
   const { userDataFinal } = useUserManagementEntries();
+  const { userData } = useNetworkEntries();
 
   const { toast } = useToast();
-
 
   const CLUSTERS = apiClusters;
   const totalDepots = apiDepots.length;
@@ -117,6 +272,8 @@ export default function EditEntry() {
     channelsData: channels,
   });
 
+  const { auditLogs, isLoading: auditLoading } = useAuditLogs(cbuId || undefined);
+
   const [sourcingMode, setSourcingMode] = useState<"decentralized" | "centralized">("decentralized");
   const [centralizedGeo, setCentralizedGeo] = useState<string[]>([]);
   const [centralizedDepots, setCentralizedDepots] = useState<string[]>([]);
@@ -126,14 +283,72 @@ export default function EditEntry() {
   const [initialAssignedPerson, setInitialAssignedPerson] = useState<string | null>(null);
   const [isSourcingMatrixInitialized, setIsSourcingMatrixInitialized] = useState(false);
   const [isUserInitiatedChange, setIsUserInitiatedChange] = useState(false);
+  const [isReadOnly, setIsReadOnly] = useState(true);
+  const [originalFormData, setOriginalFormData] = useState<any>(null);
+  const location = useLocation();
 
   const isAssignedPersonChanged = initialAssignedPerson !== form?.assignedPerson && form?.assignedPerson;
+
+  const isViewer = (): boolean => {
+    return userData?.data?.roles?.some(
+      (role: any) => role.role_name === "Viewer"
+    ) ?? false;
+  };
+
+  const isSuperUser = (): boolean => {
+    return userData?.data?.roles?.some(
+      (role: any) => role.role_name === "Super User"
+    ) ?? false;
+  };
+
+  const isUserAssignedToCBU = (): boolean => {
+    if (!entry?.assignedPerson) return false;
+    return entry.assignedPerson === userData?.data?.full_name;
+  };
+
+  const isBGLeadForEntry = (): boolean => {
+    const entryBg = entry?.bg;
+    if (!entryBg) return false;
+    return userData?.data?.business_groups?.some(
+      (group: any) => group.bg_lead === true && group.bg === entryBg
+    ) ?? false;
+  };
+
+  const canEditEntry = (): boolean => {
+    // Viewers cannot edit
+    if (isViewer()) return false;
+    // Enable if user is assigned to CBU, BG lead, or super user
+    return isUserAssignedToCBU() || isBGLeadForEntry() || isSuperUser();
+  };
 
   useEffect(() => {
     if (entry?.assignedPerson && initialAssignedPerson === null) {
       setInitialAssignedPerson(entry.assignedPerson);
     }
   }, [entry?.assignedPerson, initialAssignedPerson]);
+
+  // Store original form data for reverting changes
+  useEffect(() => {
+    if (form && !originalFormData) {
+      setOriginalFormData(JSON.parse(JSON.stringify(form)));
+    }
+  }, [form, originalFormData]);
+
+  // Handle restore on cancel
+  const handleCancel = () => {
+    if (originalFormData && form) {
+      // Restore all form fields to original values
+      (Object.keys(originalFormData) as Array<keyof typeof originalFormData>).forEach(key => {
+        updateField(key, originalFormData[key]);
+      });
+    }
+    setIsReadOnly(true);
+  };
+
+  // Handle entering edit mode
+  const handleEnterEditMode = () => {
+    setIsReadOnly(false);
+  };
 
   // Initialize sourcing matrix from entry data
 
@@ -257,6 +472,13 @@ export default function EditEntry() {
       return;
     }
 
+    // Allow tab switching in both read-only and edit modes
+    // Just skip validation in read-only mode
+    if (isReadOnly) {
+      setDistributionTab(nextTab);
+      return;
+    }
+
     if (nextTab === "geo-channel") {
       const invalidGeo = selectedGeo.find(geo => {
         const cluster = CLUSTERS.find((c: any) => (c.cluster_name ?? c.name) === geo);
@@ -365,7 +587,7 @@ export default function EditEntry() {
   };
 
   const toNullableString = (value?: number | null) =>
-  value == null ? null : String(value);
+    value == null ? null : String(value);
 
   const handleSubmitWithValidation = (e: React.FormEvent | React.MouseEvent) => {
     e.preventDefault();
@@ -501,10 +723,41 @@ export default function EditEntry() {
               </p>
             </div>
           </div>
-          <Button onClick={handleSubmitWithValidation} disabled={isPending} data-testid="button-save">
-            {isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
-            {entry.networkStatus === "Draft" ? "Submit & Activate" : "Save Changes"}
-          </Button>
+          <div className="flex items-center gap-2 flex-wrap">
+            {isReadOnly ? (
+              <TooltipProvider>
+                <Tooltip open={!canEditEntry() ? undefined : false}>
+                  <TooltipTrigger asChild>
+                    <Button
+                      onClick={handleEnterEditMode}
+                      data-testid="button-edit"
+                      className="gap-2"
+                      disabled={!canEditEntry()}
+                    >
+                      <Edit2 className="h-4 w-4" />
+                      Edit
+                    </Button>
+                  </TooltipTrigger>
+                  {!canEditEntry() && (
+                    <TooltipContent side="bottom">
+                      {isViewer() ? "Viewers cannot edit entries" : "You don't have permission to edit this entry"}
+                    </TooltipContent>
+                  )}
+                </Tooltip>
+              </TooltipProvider>
+            ) : (
+              <>
+                <Button variant="outline" onClick={handleCancel} data-testid="button-cancel" className="gap-2">
+                  <X className="h-4 w-4" />
+                  Cancel
+                </Button>
+                <Button onClick={handleSubmitWithValidation} disabled={isPending} data-testid="button-save" className="gap-2">
+                  {isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4" />}
+                  {entry.networkStatus === "Draft" ? "Submit & Activate" : "Save Changes"}
+                </Button>
+              </>
+            )}
+          </div>
         </div>
 
         <StatusFlow currentStatus={entry.networkStatus} />
@@ -512,12 +765,18 @@ export default function EditEntry() {
         <div className="flex items-center gap-2 mb-5 px-1">
           <Lock className="h-3.5 w-3.5 text-muted-foreground" />
           <p className="text-xs text-muted-foreground">
-            Fields sourced directly from data are read-only. Only manually entered fields can be edited.
+            {isReadOnly ? (
+              <>Click the <strong>Edit</strong> button to modify this entry. Fields sourced directly from data are read-only.</>
+            ) : (
+              <>Fields sourced directly from data are read-only. Only manually entered fields can be edited.</>
+            )}
           </p>
         </div>
 
         <form onSubmit={handleSubmitWithValidation}>
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <Tabs value={activeTab} onValueChange={(value) => {
+            setActiveTab(value as "basic" | "product" | "dimensions" | "distribution" | "sourcing" | "price" | "audit");
+          }} className="w-full">
             <TabsList className="w-full justify-start mb-6 bg-muted/50 p-1" data-testid="tabs-edit">
               <TabsTrigger value="basic" className="gap-2" data-testid="tab-basic">
                 <Info className="h-4 w-4" /> Basic Info
@@ -534,9 +793,12 @@ export default function EditEntry() {
               <TabsTrigger value="sourcing" className="gap-2" data-testid="tab-sourcing">
                 <Boxes className="h-4 w-4" /> Sourcing Matrix
               </TabsTrigger>
-              {entry.networkStatus !== "Draft" && (<TabsTrigger value="price" className="gap-2" data-testid="tab-distribution">
+              <TabsTrigger value="price" className="gap-2" data-testid="tab-price">
                 <Tag className="h-4 w-4" /> Pricing
-              </TabsTrigger>)}
+              </TabsTrigger>
+              <TabsTrigger value="audit" className="gap-2" data-testid="tab-audit">
+                <Info className="h-4 w-4" /> Audit Trail
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="basic" className="mt-0">
@@ -577,7 +839,7 @@ export default function EditEntry() {
                           updateField("assignedPerson", val);
                         }}
                         testId="input-assigned-person"
-                        disabled={entry.networkStatus !== "Draft"}
+                        disabled={isReadOnly || entry.networkStatus !== "Draft"}
                         businessGroup={form.bg}
                       />
                       {isAssignedPersonChanged && (
@@ -588,6 +850,7 @@ export default function EditEntry() {
                           onClick={handleAssignPerson}
                           className="mt-2 w-full"
                           data-testid="button-assign-person"
+                          disabled={isReadOnly}
                         >
                           Assign Person
                         </Button>
@@ -600,7 +863,7 @@ export default function EditEntry() {
                         min={form.cbuCreatedDate ? addDays(form.cbuCreatedDate, 1) : undefined}
                         onChange={e => updateField("networkChangeDate", e.target.value)}
                         data-testid="input-network-change-date"
-                        disabled={entry.networkStatus !== "Draft"}
+                        disabled={isReadOnly || entry.networkStatus !== "Draft"}
                       />
                     </FormField>
                     <FormField label="Start Date" hint={form.networkChangeDate ? `Must be on or after change date: ${formatDateDisplay(form.networkChangeDate)}` : undefined}>
@@ -610,7 +873,7 @@ export default function EditEntry() {
                         min={form.networkChangeDate || undefined}
                         onChange={e => updateField("startDate", e.target.value)}
                         data-testid="input-start-date"
-                        disabled={entry.networkStatus !== "Draft"}
+                        disabled={isReadOnly || entry.networkStatus !== "Draft"}
                       />
                     </FormField>
                     <FormField label="End Date" hint={form.startDate ? `Must be on or after start date: ${formatDateDisplay(form.startDate)}` : undefined}>
@@ -620,7 +883,7 @@ export default function EditEntry() {
                         min={form.startDate || undefined}
                         onChange={e => updateField("endDate", e.target.value)}
                         data-testid="input-end-date"
-                        disabled={entry.networkStatus !== "Draft"}
+                        disabled={isReadOnly || entry.networkStatus !== "Draft"}
                       />
                     </FormField>
                   </CardContent>
@@ -655,7 +918,7 @@ export default function EditEntry() {
                     <ReadOnlyField label="Header Code" value={form.headerCode} testId="input-header-code" />
                     <ReadOnlyField label="CSD Index No." value={form.csdIndexNo} testId="input-csd-index" />
                     <FormField label="FTR Images Link">
-                      <Input value={form.ftrImagesLink || ""} onChange={e => updateField("ftrImagesLink", e.target.value)} placeholder="Enter FTR images link" data-testid="input-ftr-link" disabled={entry.networkStatus === "Draft"} />
+                      <Input value={form.ftrImagesLink || ""} onChange={e => updateField("ftrImagesLink", e.target.value)} placeholder="Enter FTR images link" data-testid="input-ftr-link" disabled={isReadOnly || entry.networkStatus === "Draft"} />
                     </FormField>
                   </CardContent>
                 </Card>
@@ -717,6 +980,7 @@ export default function EditEntry() {
                 toggleCentralizedDepot={toggleCentralizedDepot}
                 toggleAllDepotsInGeo={toggleAllDepotsInGeo}
                 toggleCentralizedGeo={toggleCentralizedGeo}
+                isReadOnly={isReadOnly}
               />
             </TabsContent>
 
@@ -748,24 +1012,26 @@ export default function EditEntry() {
                           <Badge variant="outline" className="text-[10px]">{selectedDepots.length}/{totalDepots} depots</Badge>
                         </div>
                         <div className="flex items-center gap-4">
-                          <label className="flex items-center gap-2 cursor-pointer" data-testid="toggle-all-clusters">
+                          <label className={`flex items-center gap-2 ${isReadOnly ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`} data-testid="toggle-all-clusters">
                             <Checkbox
                               checked={allClustersSelected}
-                              onCheckedChange={toggleAllClusters}
+                              onCheckedChange={isReadOnly ? undefined : toggleAllClusters}
+                              disabled={isReadOnly}
                             />
                             <span className="text-xs font-medium">All Clusters</span>
                           </label>
-                          <label className="flex items-center gap-2 cursor-pointer" data-testid="toggle-all-depots">
+                          <label className={`flex items-center gap-2 ${isReadOnly ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`} data-testid="toggle-all-depots">
                             <Checkbox
                               checked={isAllAvailableDepotsSelected}
-                              onCheckedChange={handleToggleAllDepots}
+                              onCheckedChange={isReadOnly ? undefined : handleToggleAllDepots}
+                              disabled={isReadOnly}
                             />
                             <span className="text-xs font-medium">All Depots</span>
                           </label>
                         </div>
                       </div>
                     </CardHeader>
-                    <GeographyDepot selectedGeo={selectedGeo} selectedDepotKeys={selectedDepotKeys} toggleArrayItem={toggleArrayItem} disabled={entry.networkStatus === "Network Transition Complete"} />
+                    <GeographyDepot selectedGeo={selectedGeo} selectedDepotKeys={selectedDepotKeys} toggleArrayItem={toggleArrayItem} disabled={isReadOnly || entry.networkStatus === "Network Transition Complete"} />
                   </Card>
                 </TabsContent>
 
@@ -879,9 +1145,10 @@ export default function EditEntry() {
                                       <td key={ch.code} className="text-center py-3 px-4">
                                         <Checkbox
                                           checked={geoChannels.includes(ch.code)}
-                                          onCheckedChange={() => toggleGeoChannel(geo, ch.code)}
+                                          onCheckedChange={isReadOnly ? undefined : () => toggleGeoChannel(geo, ch.code)}
                                           data-testid={`checkbox-channel-${geoKey}-${ch.code.toLowerCase()}`}
                                           className="mx-auto"
+                                          disabled={isReadOnly}
                                         />
                                       </td>
                                     ))}
@@ -890,9 +1157,10 @@ export default function EditEntry() {
                                       <Checkbox
                                         checked={geoMtAllSelected}
                                         data-state={geoMtSomeSelected && !geoMtAllSelected ? "indeterminate" : undefined}
-                                        onCheckedChange={() => toggleGeoChannel(geo, "MT")}
+                                        onCheckedChange={isReadOnly ? undefined : () => toggleGeoChannel(geo, "MT")}
                                         data-testid={`checkbox-channel-${geoKey}-mt`}
                                         className="mx-auto"
+                                        disabled={isReadOnly}
                                       />
                                     </td>
                                     {/* MT sub-channels */}
@@ -900,9 +1168,10 @@ export default function EditEntry() {
                                       <td key={ch.code} className="text-center py-3 px-4 bg-[#f0fafd]">
                                         <Checkbox
                                           checked={geoChannels.includes(ch.code)}
-                                          onCheckedChange={() => toggleGeoChannel(geo, ch.code)}
+                                          onCheckedChange={isReadOnly ? undefined : () => toggleGeoChannel(geo, ch.code)}
                                           data-testid={`checkbox-channel-${geoKey}-${ch.code.toLowerCase().replaceAll(/\s/g, "-")}`}
                                           className="mx-auto"
+                                          disabled={isReadOnly}
                                         />
                                       </td>
                                     ))}
@@ -910,9 +1179,10 @@ export default function EditEntry() {
                                     <td className="text-center py-3 px-4">
                                       <Checkbox
                                         checked={allGeoSelected}
-                                        onCheckedChange={() => toggleAllGeoChannels(geo)}
+                                        onCheckedChange={isReadOnly ? undefined : () => toggleAllGeoChannels(geo)}
                                         data-testid={`toggle-all-channels-${geoKey}`}
                                         className="mx-auto"
+                                        disabled={isReadOnly}
                                       />
                                     </td>
                                   </tr>
@@ -1009,6 +1279,58 @@ export default function EditEntry() {
                   </Card>
                 </TabsContent>
               </Tabs>
+            </TabsContent>
+
+            <TabsContent value="audit" className="mt-0">
+              <Card>
+                <CardHeader className="pb-3">
+                  <h3 className="text-sm font-semibold">Audit Trail</h3>
+                </CardHeader>
+                <CardContent>
+                  {auditLoading ? (
+                    <div className="flex items-center justify-center py-8">
+                      <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                    </div>
+                  ) : auditLogs.length === 0 ? (
+                    <p className="text-center text-muted-foreground py-8">No audit logs available</p>
+                  ) : (
+                    <div className="space-y-6">
+                      {auditLogs.map((log) => (
+                        <div key={log.timestamp} className="border-b pb-6 last:border-b-0">
+                          {/* Header with user info and timestamp */}
+                          <div className="flex gap-4 mb-4">
+                            <div className="h-10 w-10 flex-shrink-0 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-semibold">
+                              {log.owner === "system"
+                                ? "SYS"
+                                : log.owner.split("@")[0].split(".").map((p) => p[0]?.toUpperCase()).join("").slice(0, 2)
+                              }
+                            </div>
+                            <div className="flex-1">
+                              <p className="font-semibold text-sm">
+                                {log.owner === "system" ? "System" : log.owner.split("@")[0]}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {getRelativeTime(log.timestamp)}
+                              </p>
+                            </div>
+                          </div>
+                          {/* Changes list */}
+                          <div className="ml-14 space-y-3">
+                            {log.changes.map((change: any) => (
+                              <div key={`${log.timestamp}-${change.audit_id}`} className="space-y-2">
+                                <p className="text-sm text-gray-700 dark:text-gray-300">
+                                  {getAuditActionDescription(change.type)}
+                                </p>
+                                {(change.old_value || change.new_value) && renderChangeDetails(change)}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
             </TabsContent>
           </Tabs>
         </form>
