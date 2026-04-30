@@ -7,14 +7,14 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { UnileverHeader } from "@/components/unilever-header";
 import { StatsCards } from "@/components/stats-cards";
 import { NetworkTable } from "@/components/network-table";
-import { EntryDetailDialog } from "@/components/entry-detail-dialog";
+import { ExportDialog } from "@/components/export-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Filter, Search, X, BarChart3, LayoutList, PieChart, LoaderCircle, Users } from "lucide-react";
+import { Filter, Search, X, BarChart3, LayoutList, PieChart, LoaderCircle, Users, Download } from "lucide-react";
 import { STATUS_FLOW, type NetworkEntry, pipelineKeyMap } from "@shared/schema";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -71,6 +71,14 @@ export default function Dashboard() {
   const [showBulkAssignDialog, setShowBulkAssignDialog] = useState(false);
   const [bgFilterDisabledByBulk, setBgFilterDisabledByBulk] = useState(false);
   const [assigneeFilterDisabledByBulk, setAssigneeFilterDisabledByBulk] = useState(false);
+  const [showExportDialog, setShowExportDialog] = useState(false);
+  const [exportFilters, setExportFilters] = useState({
+    status: "all",
+    bg: "all",
+    assignee: "all",
+    month: "all",
+    year: "all",
+  });
 
   const selectedEntriesBGs = useMemo(() => {
     const bgs = new Set<string>();
@@ -391,6 +399,15 @@ export default function Dashboard() {
                       <Filter className="h-4 w-4 mr-1.5" />
                       Filters
                     </Button>
+                    {/* <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowExportDialog(true)}
+                      data-testid="button-export"
+                    >
+                      <Download className="h-4 w-4 mr-1.5" />
+                      Export
+                    </Button> */}
                   </div>
                 </div>
 
@@ -538,7 +555,6 @@ export default function Dashboard() {
                     page={page}
                     setPage={setPage}
                     paged={entries}
-                    onView={handleView}
                     onEdit={handleEdit}
                     dashboardMeta={dashboardMeta}
                     userData={userData}
@@ -903,10 +919,15 @@ export default function Dashboard() {
         </DialogContent>
       </Dialog>
 
-      <EntryDetailDialog
-        open={detailOpen}
-        onOpenChange={setDetailOpen}
-        entry={viewEntry}
+      <ExportDialog
+        open={showExportDialog}
+        onOpenChange={setShowExportDialog}
+        exportFilters={exportFilters}
+        setExportFilters={setExportFilters}
+        startYear={startYear}
+        currentYear={currentYear}
+        bgData={bgData}
+        assigneeOptions={assigneeOptions}
       />
     </div>
   );

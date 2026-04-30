@@ -4,7 +4,6 @@ import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
 import { UnileverHeader } from "@/components/unilever-header";
 import { NetworkTable } from "@/components/network-table";
-import { EntryDetailDialog } from "@/components/entry-detail-dialog";
 import { StatsCards } from "@/components/stats-cards";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -325,7 +324,6 @@ export default function MyQueue() {
                     page={page}
                     setPage={setPage}
                     paged={entries}
-                    onView={handleView}
                     onEdit={handleEdit}
                     dashboardMeta={dashboardMeta}
                     userData={userData}
@@ -336,12 +334,6 @@ export default function MyQueue() {
           </TabsContent>
         </Tabs>
       </main>
-
-      <EntryDetailDialog
-        entry={viewEntry}
-        open={detailOpen}
-        onOpenChange={setDetailOpen}
-      />
     </div>
   );
 }

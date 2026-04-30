@@ -7,9 +7,17 @@ class ResizeObserverMock {
 globalThis.ResizeObserver = ResizeObserverMock;
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render as rtlRender, screen, fireEvent } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "@testing-library/jest-dom";
 import EditEntry from "./edit-entry";
+// Helper to wrap components in QueryClientProvider
+function render(ui: React.ReactElement) {
+    const queryClient = new QueryClient();
+    return rtlRender(
+        <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>
+    );
+}
 import { useNetworkEntryForm } from "@/controllers/useNetworkEntryForm";
 
 
@@ -64,6 +72,25 @@ vi.mock("@/controllers/useUserManagementEntries", () => ({
     }),
 }));
 
+vi.mock("@/controllers/useNetworkEntries", () => ({
+    useNetworkEntries: () => ({
+        userData: {
+            data: {
+                full_name: "John Doe",
+                roles: [{ role_name: "Super User" }],
+                business_groups: [],
+            },
+        },
+        isLoading: false,
+    }),
+}));
+
+vi.mock("@/controllers/useAuditLogs", () => ({
+    useAuditLogs: () => ({
+        auditLogs: [],
+        isLoading: false,
+    }),
+}));
 
 vi.mock("@/lib/date-utils", () => ({
     addDays: (date: string, n: number) => `${date}+${n}`,
@@ -368,6 +395,7 @@ describe("EditEntry – 95% coverage suite", () => {
         it("shows 'Submit & Activate' button when status is Draft", () => {
             mockedHook.mockReturnValue(makeState());
             render(<EditEntry />);
+            fireEvent.click(screen.getByTestId("button-edit"));
             expect(screen.getByTestId("button-save")).toHaveTextContent(
                 /submit & activate/i
             );
@@ -388,6 +416,7 @@ describe("EditEntry – 95% coverage suite", () => {
                 })
             );
             render(<EditEntry />);
+            fireEvent.click(screen.getByTestId("button-edit"));
             expect(screen.getByTestId("button-save")).toHaveTextContent(
                 /save changes/i
             );
@@ -397,6 +426,7 @@ describe("EditEntry – 95% coverage suite", () => {
         it("shows spinner on save button when isPending is true", () => {
             mockedHook.mockReturnValue(makeState({ isPending: true }));
             render(<EditEntry />);
+            fireEvent.click(screen.getByTestId("button-edit"));
             expect(
                 screen.getByTestId("button-save").querySelector(".animate-spin")
             ).toBeInTheDocument();
@@ -451,6 +481,7 @@ describe("EditEntry – 95% coverage suite", () => {
         it("shows the Network Change Date input", () => {
             mockedHook.mockReturnValue(makeState());
             render(<EditEntry />);
+            fireEvent.click(screen.getByTestId("button-edit"));
             expect(screen.getByTestId("input-network-change-date")).toBeInTheDocument();
         });
 
@@ -458,6 +489,7 @@ describe("EditEntry – 95% coverage suite", () => {
         it("calls updateField when Network Change Date changes", () => {
             mockedHook.mockReturnValue(makeState());
             render(<EditEntry />);
+            fireEvent.click(screen.getByTestId("button-edit"));
             fireEvent.change(screen.getByTestId("input-network-change-date"), {
                 target: { value: "2024-03-01" },
             });
@@ -471,6 +503,7 @@ describe("EditEntry – 95% coverage suite", () => {
         it("calls updateField when Start Date changes", () => {
             mockedHook.mockReturnValue(makeState());
             render(<EditEntry />);
+            fireEvent.click(screen.getByTestId("button-edit"));
             fireEvent.change(screen.getByTestId("input-start-date"), {
                 target: { value: "2024-03-15" },
             });
@@ -481,6 +514,7 @@ describe("EditEntry – 95% coverage suite", () => {
         it("calls updateField when End Date changes", () => {
             mockedHook.mockReturnValue(makeState());
             render(<EditEntry />);
+            fireEvent.click(screen.getByTestId("button-edit"));
             fireEvent.change(screen.getByTestId("input-end-date"), {
                 target: { value: "2024-11-30" },
             });
@@ -557,6 +591,7 @@ describe("EditEntry – 95% coverage suite", () => {
                 })
             );
             render(<EditEntry />);
+            fireEvent.click(screen.getByTestId("button-edit"));
             expect(
                 screen.getByTestId("button-assign-person")
             ).toBeInTheDocument();
@@ -577,6 +612,7 @@ describe("EditEntry – 95% coverage suite", () => {
                 })
             );
             render(<EditEntry />);
+            fireEvent.click(screen.getByTestId("button-edit"));
             fireEvent.click(screen.getByTestId("button-assign-person"));
             expect(handleAssigneeSubmitMock).toHaveBeenCalledWith(
                 "Jane Smith",
@@ -593,6 +629,7 @@ describe("EditEntry – 95% coverage suite", () => {
                 })
             );
             render(<EditEntry />);
+            fireEvent.click(screen.getByTestId("button-edit"));
             // No assign button should appear since assignedPerson is empty (isAssignedPersonChanged = false && no person)
             // Trigger directly by setting a different person then clearing it
             expect(screen.queryByTestId("button-assign-person")).not.toBeInTheDocument();
@@ -637,6 +674,7 @@ describe("EditEntry – 95% coverage suite", () => {
                 })
             );
             render(<EditEntry />);
+            fireEvent.click(screen.getByTestId("button-edit"));
             expect(screen.getByTestId("input-ftr-link")).not.toBeDisabled();
         });
 
@@ -751,6 +789,7 @@ describe("EditEntry – 95% coverage suite", () => {
 
         it("All Clusters checkbox calls toggleAllClusters", () => {
             renderDistribution();
+            fireEvent.click(screen.getByTestId("button-edit"));
             fireEvent.click(screen.getByTestId("toggle-all-clusters"));
             expect(toggleAllClustersMock).toHaveBeenCalled();
         });
@@ -763,6 +802,7 @@ describe("EditEntry – 95% coverage suite", () => {
                 selectedDepots: [],
                 selectedGeo: [],
             });
+            fireEvent.click(screen.getByTestId("button-edit"));
             fireEvent.click(screen.getByTestId("toggle-all-depots"));
             expect(toggleArrayItemMock).toHaveBeenCalled();
         });
@@ -775,6 +815,7 @@ describe("EditEntry – 95% coverage suite", () => {
                 selectedDepots: ["SG", "HK", "LON"],
                 selectedGeo: ["APAC", "EMEA"],
             });
+            fireEvent.click(screen.getByTestId("button-edit"));
             fireEvent.click(screen.getByTestId("toggle-all-depots"));
             expect(toggleArrayItemMock).toHaveBeenCalled();
         });
@@ -796,6 +837,7 @@ describe("EditEntry – 95% coverage suite", () => {
 
         it("geography-depot is not disabled when status is Draft", () => {
             renderDistribution();
+            fireEvent.click(screen.getByTestId("button-edit"));
             expect(screen.getByTestId("geography-depot")).toHaveAttribute(
                 "data-disabled",
                 "false"
@@ -965,6 +1007,7 @@ describe("EditEntry – 95% coverage suite", () => {
                 })
             );
             render(<EditEntry />);
+            fireEvent.click(screen.getByTestId("button-edit"));
             fireEvent.click(screen.getByTestId("button-save"));
             expect(mockToast).toHaveBeenCalledWith(
                 expect.objectContaining({
@@ -979,6 +1022,7 @@ describe("EditEntry – 95% coverage suite", () => {
         it("calls handleSubmit when all validations pass", () => {
             mockedHook.mockReturnValue(makeState());
             render(<EditEntry />);
+            fireEvent.click(screen.getByTestId("button-edit"));
             fireEvent.click(screen.getByTestId("button-save"));
             expect(handleSubmitMock).toHaveBeenCalled();
         });

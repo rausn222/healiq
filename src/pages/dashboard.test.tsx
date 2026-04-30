@@ -82,16 +82,6 @@ vi.mock("@/components/network-table", () => ({
     ),
 }));
 
-vi.mock("@/components/entry-detail-dialog", () => ({
-    EntryDetailDialog: ({ open, entry, onOpenChange }: any) =>
-        open && (
-            <div data-testid="entry-detail-dialog">
-                <h2>{entry?.materialDescription}</h2>
-                <button onClick={() => onOpenChange?.(false)} data-testid="close-dialog">Close</button>
-            </div>
-        ),
-}));
-
 vi.mock("@/components/ui/button", () => ({
     Button: ({ children, onClick, ...props }: any) => <button onClick={onClick} {...props}>{children}</button>,
 }));

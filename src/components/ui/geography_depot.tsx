@@ -80,7 +80,7 @@ const GeographyDepot = (props: GeographyDepotParams) => {
                                             <Checkbox
                                                 checked={isGeoSelected}
                                                 disabled={props.disabled}
-                                                onCheckedChange={() => {
+                                                onCheckedChange={props.disabled ? undefined : () => {
                                                     const wasSelected =
                                                         props.selectedGeo.includes(
                                                             geoName
@@ -163,7 +163,7 @@ const GeographyDepot = (props: GeographyDepotParams) => {
                                                             !isGeoSelected ||
                                                             props.disabled
                                                         }
-                                                        onCheckedChange={() => {
+                                                        onCheckedChange={!isGeoSelected || props.disabled ? undefined : () => {
                                                             depotCodes.forEach(
                                                                 (code: string) => {
                                                                     const depotKey = depotKeyFor(code);
@@ -223,7 +223,7 @@ const GeographyDepot = (props: GeographyDepotParams) => {
                                                                 !isGeoSelected ||
                                                                 props.disabled
                                                             }
-                                                            onCheckedChange={() => {
+                                                            onCheckedChange={!isGeoSelected || props.disabled ? undefined : () => {
                                                                 /**
                                                                  * ✅ Selecting a depot
                                                                  * keeps geography selected
