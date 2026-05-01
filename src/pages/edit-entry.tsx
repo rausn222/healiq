@@ -24,7 +24,7 @@ import { useToast } from "@/hooks/use-toast";
 import SourcingMatrix from "@/components/ui/sourcing_matrix";
 import { ColPillProps, FormField, getAvailableDepots, getStatusVariant, ReadOnlyField, sortChannels } from "@/helpers/edit-entry/edit-entry-helper";
 import { ConfirmDialog } from "@/components/edit-entry/confirmDialog";
-import { useLocation, useParams } from "wouter";
+import { useParams } from "wouter";
 
 function getClusterById(clusterId: number, clusters: any[]) {
   return clusters.find(c => c.cluster_id === clusterId);
@@ -285,7 +285,6 @@ export default function EditEntry() {
   const [isUserInitiatedChange, setIsUserInitiatedChange] = useState(false);
   const [isReadOnly, setIsReadOnly] = useState(true);
   const [originalFormData, setOriginalFormData] = useState<any>(null);
-  const location = useLocation();
 
   const isAssignedPersonChanged = initialAssignedPerson !== form?.assignedPerson && form?.assignedPerson;
 
