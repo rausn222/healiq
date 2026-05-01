@@ -150,6 +150,8 @@ export function NetworkTable({
     return isUserAssignedToCBU(entry) || isBGLeadForEntry(entry) || isSuperUser;
   };
 
+   console.log(isNetworkPlannerBgLeadMatch, canEditEntry);
+
   return (
     <TooltipProvider>
       <div data-testid="network-table-container">

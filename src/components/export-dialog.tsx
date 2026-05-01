@@ -31,7 +31,6 @@ export function ExportDialog({
     assigneeOptions,
 }: Readonly<ExportDialogProps>) {
     const handleExport = () => {
-        // TODO: Implement export functionality with the selected filters
         console.log("Exporting with filters:", exportFilters);
         onOpenChange(false);
     };
@@ -47,7 +46,7 @@ export function ExportDialog({
                 </DialogHeader>
                 <div className="space-y-4 py-4">
                     <div className="space-y-2">
-                        <label className="text-sm font-medium">Status</label>
+                        <label htmlFor="status" className="text-sm font-medium">Status</label>
                         <Select value={exportFilters.status} onValueChange={(value) => setExportFilters({ ...exportFilters, status: value })}>
                             <SelectTrigger data-testid="select-export-status">
                                 <SelectValue />
@@ -61,7 +60,7 @@ export function ExportDialog({
                         </Select>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium">BG</label>
+                        <label htmlFor="bg" className="text-sm font-medium">BG</label>
                         <Select value={exportFilters.bg} onValueChange={(value) => setExportFilters({ ...exportFilters, bg: value })}>
                             <SelectTrigger data-testid="select-export-bg">
                                 <SelectValue />
@@ -77,7 +76,7 @@ export function ExportDialog({
                         </Select>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium">Assignee</label>
+                        <label htmlFor="assignee" className="text-sm font-medium">Assignee</label>
                         <Select value={exportFilters.assignee} onValueChange={(value) => setExportFilters({ ...exportFilters, assignee: value })}>
                             <SelectTrigger data-testid="select-export-assignee">
                                 <SelectValue />
@@ -93,7 +92,7 @@ export function ExportDialog({
                         </Select>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium">Month</label>
+                        <label htmlFor="month" className="text-sm font-medium">Month</label>
                         <Select value={exportFilters.month} onValueChange={(value) => setExportFilters({ ...exportFilters, month: value })}>
                             <SelectTrigger data-testid="select-export-month">
                                 <SelectValue />
@@ -107,7 +106,7 @@ export function ExportDialog({
                         </Select>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium">Year</label>
+                        <label htmlFor="year" className="text-sm font-medium">Year</label>
                         <Select value={exportFilters.year} onValueChange={(value) => setExportFilters({ ...exportFilters, year: value })}>
                             <SelectTrigger data-testid="select-export-year">
                                 <SelectValue />

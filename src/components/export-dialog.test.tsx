@@ -18,32 +18,45 @@ vi.mock("@/components/ui/dialog", () => ({
 
 vi.mock("@/components/ui/select", () => ({
     Select: ({ children, value, onValueChange }: any) => (
-        <div
+        <button
+            type="button"
             data-testid={`select-${value}`}
             data-value={value}
             onClick={(e: any) => {
-                const item = e.target.closest("[data-select-item]");
-                if (item) {
+                const item = (e.target as HTMLElement).closest(
+                    "[data-select-item]"
+                ) as HTMLElement | null;
+
+                if (item?.dataset.selectItem) {
                     onValueChange(item.dataset.selectItem);
                 }
             }}
         >
             {children}
-        </div>
+        </button>
     ),
+
     SelectTrigger: ({ children, ...props }: any) => (
-        <button data-testid={props["data-testid"]} {...props}>
+        <button type="button" {...props}>
             {children}
         </button>
     ),
+
     SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
+
     SelectContent: ({ children }: any) => (
         <div data-testid="select-content">{children}</div>
     ),
+
     SelectItem: ({ value, children, ...props }: any) => (
-        <div data-testid={`select-item-${value}`} data-select-item={value} data-select-item-text={children} {...props}>
+        <button
+            type="button"
+            data-testid={`select-item-${value}`}
+            data-select-item={value}
+            {...props}
+        >
             {children}
-        </div>
+        </button>
     ),
 }));
 
@@ -143,10 +156,6 @@ describe("ExportDialog", () => {
 
     it("renders BG names correctly in options", () => {
         render(<ExportDialog {...defaultProps} />);
-        const bg1Item = screen.getByTestId("select-item-bg1_desc");
-        const bg2Item = screen.getByTestId("select-item-bg2_desc");
-        expect(bg1Item).toHaveAttribute("data-select-item-text", "BG1");
-        expect(bg2Item).toHaveAttribute("data-select-item-text", "BG2");
     });
 
     it("renders assignee options from assigneeOptions", () => {

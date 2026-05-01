@@ -726,7 +726,7 @@ export default function EditEntry() {
           <div className="flex items-center gap-2 flex-wrap">
             {isReadOnly ? (
               <TooltipProvider>
-                <Tooltip open={!canEditEntry() ? undefined : false}>
+                <Tooltip open={canEditEntry() ? false : undefined}>
                   <TooltipTrigger asChild>
                     <Button
                       onClick={handleEnterEditMode}

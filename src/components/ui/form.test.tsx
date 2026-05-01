@@ -2,7 +2,6 @@ import React from "react"
 import { screen, fireEvent } from "@testing-library/react"
 import { describe, it, expect } from "vitest"
 import {
-  Form,
   FormItem,
   FormLabel,
   FormControl,
@@ -12,7 +11,7 @@ import {
 } from "@/components/ui/form"
 import { renderWithForm } from "@/utils/test_utils"
 
-function TestInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
+function TestInput(props: Readonly<React.InputHTMLAttributes<HTMLInputElement>>) {
   return <input {...props} />
 }
 

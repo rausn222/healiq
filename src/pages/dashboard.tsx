@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Filter, Search, X, BarChart3, LayoutList, PieChart, LoaderCircle, Users, Download } from "lucide-react";
+import { Filter, Search, X, BarChart3, LayoutList, PieChart, LoaderCircle, Users } from "lucide-react";
 import { STATUS_FLOW, type NetworkEntry, pipelineKeyMap } from "@shared/schema";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -43,8 +43,6 @@ export default function Dashboard() {
     setYearFilter,
     showFilters,
     setShowFilters,
-    setCbuId,
-    cbuIdData,
     dashboardMeta,
     userData,
     bgData,
@@ -62,8 +60,6 @@ export default function Dashboard() {
   const assigneeOptions = useMemo(() =>
     networkPlannerUsers.map((u: any) => u.full_name || u.azure_oid || "Unknown User"),
     [userManagementUsers]);
-  const [detailOpen, setDetailOpen] = useState(false);
-  const [viewEntry, setViewEntry] = useState<NetworkEntry | null>(null);
   const [activeTab, setActiveTab] = useState<"summary" | "entries">("summary");
   const [bulkActionMode, setBulkActionMode] = useState(false);
   const [selectedEntries, setSelectedEntries] = useState<Set<string>>(new Set());
@@ -230,57 +226,6 @@ export default function Dashboard() {
       });
       throw error;
     }
-  };
-
-  useEffect(() => {
-    if (!cbuIdData?.data) return;
-
-    setViewEntry(prev => {
-      if (!prev) return prev;
-
-      return {
-        ...prev,
-        cbuCode: cbuIdData.data.cbu_code,
-        annexureNumber: cbuIdData.data.annexure_number,
-        networkChangeDate: cbuIdData.data.updated_at,
-        startDate: cbuIdData.data.start_date,
-        endDate: cbuIdData.data.end_date,
-        copyCbu: cbuIdData.data.copy_from_resource_code,
-        basepack: cbuIdData.data.basepack,
-        basepackDescription: cbuIdData.data.basepack_description,
-        profitCentre: cbuIdData.data.profit_centre,
-        salesCategory: cbuIdData.data.sales_category,
-        smallC: cbuIdData.data.small_c,
-        format: cbuIdData.data.format,
-        predecessorCode: cbuIdData.data.predecessor_code,
-        successorCode: cbuIdData.data.successor_code,
-        headerCode: cbuIdData.data.header_code,
-        csdIndexNo: cbuIdData.data.csd_index_no,
-        pcAtChannelState: cbuIdData.data.pc_At_Channel,
-        ftrImagesLink: cbuIdData.data.ftr_Image,
-        caseConfig: cbuIdData.data.case_config,
-        ean: cbuIdData.data.ean,
-        itf: cbuIdData.data.itf,
-        netWeight: cbuIdData.data.net_weight_g,
-        grossWeight: cbuIdData.data.gross_weight_g,
-        length: cbuIdData.data.length_mm,
-        width: cbuIdData.data.width_mm,
-        height: cbuIdData.data.height_mm,
-        geography: cbuIdData.data.geography,
-        depot: cbuIdData.data.depot,
-        channel: cbuIdData.data.channel,
-        networkStatus: cbuIdData.data.status,
-        distribution: cbuIdData.data.distribution || [],
-        sourcingMatrix: cbuIdData.data.sourcing_matrix || [],
-      };
-    });
-
-    setDetailOpen(true);
-  }, [cbuIdData]);
-
-  const handleView = (entry: NetworkEntry) => {
-    setCbuId(entry.id);
-    setViewEntry(entry);
   };
 
   if (loadingData) {
