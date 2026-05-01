@@ -23,9 +23,7 @@ vi.mock("@/components/ui/select", () => ({
             data-testid={`select-${value}`}
             data-value={value}
             onClick={(e: any) => {
-                const item = (e.target as HTMLElement).closest(
-                    "[data-select-item]"
-                ) as HTMLElement | null;
+                const item = (e.target as HTMLElement).closest("[data-select-item]");
 
                 if (item?.dataset.selectItem) {
                     onValueChange(item.dataset.selectItem);
