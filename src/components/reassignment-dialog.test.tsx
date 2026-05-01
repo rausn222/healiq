@@ -9,7 +9,6 @@ import { ROLES } from "@/lib/users-data"
    ───────────────────────────────────────────── */
 
 vi.mock("@/components/ui/dialog", async () => {
-  const React = await import("react")
   return {
     Dialog: ({ open, children }: any) =>
       open ? <div data-testid="dialog">{children}</div> : null,
@@ -22,27 +21,33 @@ vi.mock("@/components/ui/dialog", async () => {
 })
 
 vi.mock("@/components/ui/select", async () => {
-  const React = await import("react")
   return {
     Select: ({ children, onValueChange }: any) => (
-      <div
+      <button
+        type="button"
         data-testid="select-wrapper"
         onClick={() => onValueChange?.("Alice")}
       >
         {children}
-      </div>
+      </button>
     ),
     SelectTrigger: ({ children, ...props }: any) => (
-      <button {...props}>{children}</button>
+      <button type="button" {...props}>
+        {children}
+      </button>
     ),
     SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
     SelectContent: ({ children }: any) => <div>{children}</div>,
     SelectItem: ({ children, value, ...props }: any) => (
-      <div {...props} data-value={value}>
+      <button
+        type="button"
+        data-value={value}
+        {...props}
+      >
         {children}
-      </div>
+      </button>
     ),
-  }
+  };
 })
 
 /* ─────────────────────────────────────────────

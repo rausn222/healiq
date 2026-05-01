@@ -39,7 +39,7 @@ vi.mock("../hooks/use-toast", () => ({
 
 // -------- Query Client
 vi.mock("../lib/queryClient", () => ({
-  API_BASE: "http://test-api",
+  API_BASE: "https://test-api",
   apiRequest: vi.fn(),
   queryClient: {
     invalidateQueries: vi.fn(),
