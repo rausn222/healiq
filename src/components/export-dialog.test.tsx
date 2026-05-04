@@ -1,6 +1,23 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { ExportDialog } from "./export-dialog";
+
+// Mock the API
+vi.mock("@/services/api", () => ({
+    exportData: vi.fn(() =>
+        Promise.resolve({
+            blob: () => Promise.resolve(new Blob(['test data'])),
+            headers: new Map(),
+        })
+    ),
+}));
+
+// Mock the useToast hook
+vi.mock("@/hooks/use-toast", () => ({
+    useToast: () => ({
+        toast: vi.fn(),
+    }),
+}));
 
 // Mock the shadcn components
 vi.mock("@/components/ui/dialog", () => ({
@@ -211,7 +228,39 @@ describe("ExportDialog", () => {
         expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
-    // add test for Export button click if needed, depending on implementation
+    it("calls onOpenChange(false) when Export button is clicked", async () => {
+        const onOpenChange = vi.fn();
+        const consoleSpy = vi.spyOn(console, "log");
+        render(<ExportDialog {...defaultProps} onOpenChange={onOpenChange} />);
+        const exportButton = screen.getByTestId("button-submit-export");
+        fireEvent.click(exportButton);
+
+        await waitFor(() => {
+            expect(onOpenChange).toHaveBeenCalledWith(false);
+        });
+
+        consoleSpy.mockRestore();
+    });
+
+    it("logs export filters when Export button is clicked", async () => {
+        const consoleSpy = vi.spyOn(console, "log");
+        const exportFilters = {
+            status: "Draft",
+            bg: "bg1_desc",
+            assignee: "User1",
+            month: "5",
+            year: "2026",
+        };
+        render(<ExportDialog {...defaultProps} exportFilters={exportFilters} />);
+        const exportButton = screen.getByTestId("button-submit-export");
+        fireEvent.click(exportButton);
+
+        await waitFor(() => {
+            expect(consoleSpy).toHaveBeenCalledWith("Exporting with filters:", exportFilters);
+        });
+
+        consoleSpy.mockRestore();
+    });
 
     it("calls setExportFilters when status select value changes", () => {
         const setExportFilters = vi.fn();

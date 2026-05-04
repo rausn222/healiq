@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { exportData } from "@/services/api";
+import { API_BASE } from "@/lib/queryClient";
 import { STATUS_FLOW } from "@shared/schema";
 
 interface ExportDialogProps {
@@ -36,14 +36,63 @@ export function ExportDialog({
     const [isExporting, setIsExporting] = useState(false);
     const { toast } = useToast();
 
+    const buildQueryString = (filters: any): string => {
+        const params = new URLSearchParams();
+
+        // Add status filter
+        if (filters.status !== "all") {
+            params.append("status", filters.status);
+        }
+
+        // Add business group filter
+        if (filters.bg !== "all") {
+            params.append("business_group", filters.bg);
+        }
+
+        // Add assigned person filter
+        if (filters.assignee !== "all") {
+            params.append("assigned_person", filters.assignee);
+        }
+
+        // Add month filter
+        if (filters.month !== "all") {
+            params.append("month", filters.month);
+        }
+
+        // Add year filter
+        if (filters.year !== "all") {
+            params.append("year", filters.year);
+        }
+
+        return params.toString();
+    };
+
     const handleExport = async () => {
         try {
             setIsExporting(true);
-            const response = await exportData(exportFilters);
+            console.log("Exporting with filters:", exportFilters);
+
+            const queryString = buildQueryString(exportFilters);
+            const endpoint = queryString ? `/api/v1/cbu-listings/export-data?${queryString}` : "/api/v1/cbu-listings/export-data";
+
+            // Get the token for authorization
+            const token = localStorage.getItem("id_token");
+
+            const response = await fetch(`${API_BASE}${endpoint}`, {
+                method: "GET",
+                headers: {
+                    ...(token && { Authorization: `Bearer ${token}` }),
+                },
+            });
+
+            if (!response.ok) {
+                throw new Error(`Export failed with status ${response.status}`);
+            }
+
             const blob = await response.blob();
 
             // Create a blob URL and trigger download
-            const blobUrl = window.URL.createObjectURL(blob);
+            const blobUrl = globalThis.URL.createObjectURL(blob);
             const link = document.createElement("a");
             link.href = blobUrl;
 
@@ -51,7 +100,8 @@ export function ExportDialog({
             const contentDisposition = response.headers.get("content-disposition");
             let filename = "export.csv";
             if (contentDisposition) {
-                const filenameMatch = contentDisposition.match(/filename="(.+?)"/);
+                const filenameRegex = /filename="(.+?)"/;
+                const filenameMatch = filenameRegex.exec(contentDisposition);
                 if (filenameMatch) {
                     filename = filenameMatch[1];
                 }
@@ -60,13 +110,23 @@ export function ExportDialog({
             link.setAttribute("download", filename);
             document.body.appendChild(link);
             link.click();
-            document.body.removeChild(link);
-            window.URL.revokeObjectURL(blobUrl);
+            link.remove();
+            globalThis.URL.revokeObjectURL(blobUrl);
 
             toast({
                 title: "Export successful",
                 description: "Your data has been downloaded.",
                 variant: "default",
+                className: "bg-emerald-400 text-white border-emerald-500",
+            });
+
+            // Reset export filters
+            setExportFilters({
+                status: "all",
+                bg: "all",
+                assignee: "all",
+                month: "all",
+                year: "all",
             });
 
             onOpenChange(false);
@@ -77,6 +137,7 @@ export function ExportDialog({
                 description: error instanceof Error ? error.message : "Failed to export data. Please try again.",
                 variant: "destructive",
             });
+            onOpenChange(false);
         } finally {
             setIsExporting(false);
         }
