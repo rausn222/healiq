@@ -1,4 +1,4 @@
-import { getAccessToken, getRefreshToken, setTokens, clearTokens } from "./authService";
+import { getAccessToken, getRefreshToken, setTokens, clearTokens } from "./authServices";
 
 export async function apiFetch(url, options = {}) {
     let accessToken = getAccessToken();
@@ -35,5 +35,43 @@ export async function apiFetch(url, options = {}) {
         options.headers.Authorization = `Bearer ${data.accessToken}`;
         response = await fetch(url, options);
     }
+    return response;
+}
+
+export async function exportData(filters) {
+    const queryParams = new URLSearchParams();
+
+    // Add status filter if not "all"
+    if (filters.status && filters.status !== "all") {
+        queryParams.append("status", filters.status);
+    }
+
+    // Add business_group filter if not "all"
+    if (filters.bg && filters.bg !== "all") {
+        queryParams.append("business_group", filters.bg);
+    }
+
+    // Add assigned_person filter if not "all"
+    if (filters.assignee && filters.assignee !== "all") {
+        queryParams.append("assigned_person", filters.assignee);
+    }
+
+    // Add month filter if not "all"
+    if (filters.month && filters.month !== "all") {
+        queryParams.append("month", filters.month);
+    }
+
+    // Add year filter if not "all"
+    if (filters.year && filters.year !== "all") {
+        queryParams.append("year", filters.year);
+    }
+
+    const url = `/api/v1/cbu-listings/export-data?${queryParams.toString()}`;
+    const response = await apiFetch(url);
+
+    if (!response.ok) {
+        throw new Error(`Export failed: ${response.statusText}`);
+    }
+
     return response;
 }

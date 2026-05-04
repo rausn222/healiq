@@ -329,7 +329,7 @@ export default function EditEntry() {
   // Store original form data for reverting changes
   useEffect(() => {
     if (form && !originalFormData) {
-      setOriginalFormData(JSON.parse(JSON.stringify(form)));
+      setOriginalFormData(structuredClone(form));
     }
   }, [form, originalFormData]);
 
@@ -1286,46 +1286,51 @@ export default function EditEntry() {
                   <h3 className="text-sm font-semibold">Audit Trail</h3>
                 </CardHeader>
                 <CardContent>
-                  {auditLoading ? (
+                  {auditLoading && (
                     <div className="flex items-center justify-center py-8">
                       <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
                     </div>
-                  ) : auditLogs.length === 0 ? (
+                  )}
+                  {!auditLoading && auditLogs.length === 0 && (
                     <p className="text-center text-muted-foreground py-8">No audit logs available</p>
-                  ) : (
+                  )}
+                  {!auditLoading && auditLogs.length > 0 && (
                     <div className="space-y-6">
-                      {auditLogs.map((log) => (
-                        <div key={log.timestamp} className="border-b pb-6 last:border-b-0">
-                          {/* Header with user info and timestamp */}
-                          <div className="flex gap-4 mb-4">
-                            <div className="h-10 w-10 flex-shrink-0 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-semibold">
-                              {log.owner === "system"
-                                ? "SYS"
-                                : log.owner.split("@")[0].split(".").map((p) => p[0]?.toUpperCase()).join("").slice(0, 2)
-                              }
-                            </div>
-                            <div className="flex-1">
-                              <p className="font-semibold text-sm">
-                                {log.owner === "system" ? "System" : log.owner.split("@")[0]}
-                              </p>
-                              <p className="text-xs text-muted-foreground">
-                                {getRelativeTime(log.timestamp)}
-                              </p>
-                            </div>
-                          </div>
-                          {/* Changes list */}
-                          <div className="ml-14 space-y-3">
-                            {log.changes.map((change: any) => (
-                              <div key={`${log.timestamp}-${change.audit_id}`} className="space-y-2">
-                                <p className="text-sm text-gray-700 dark:text-gray-300">
-                                  {getAuditActionDescription(change.type)}
-                                </p>
-                                {(change.old_value || change.new_value) && renderChangeDetails(change)}
+                      {auditLogs.map((log) => {
+                        const getInitials = (owner: string) => {
+                          if (owner === "system") return "SYS";
+                          return owner.split("@")[0].split(".").map((p) => p[0]?.toUpperCase()).join("").slice(0, 2);
+                        };
+                        return (
+                          <div key={log.timestamp} className="border-b pb-6 last:border-b-0">
+                            {/* Header with user info and timestamp */}
+                            <div className="flex gap-4 mb-4">
+                              <div className="h-10 w-10 flex-shrink-0 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-semibold">
+                                {getInitials(log.owner)}
                               </div>
-                            ))}
+                              <div className="flex-1">
+                                <p className="font-semibold text-sm">
+                                  {log.owner === "system" ? "System" : log.owner.split("@")[0]}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                  {getRelativeTime(log.timestamp)}
+                                </p>
+                              </div>
+                            </div>
+                            {/* Changes list */}
+                            <div className="ml-14 space-y-3">
+                              {log.changes.map((change: any) => (
+                                <div key={`${log.timestamp}-${change.audit_id}`} className="space-y-2">
+                                  <p className="text-sm text-gray-700 dark:text-gray-300">
+                                    {getAuditActionDescription(change.type)}
+                                  </p>
+                                  {(change.old_value || change.new_value) && renderChangeDetails(change)}
+                                </div>
+                              ))}
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </CardContent>
