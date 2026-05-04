@@ -106,51 +106,7 @@ export function NetworkTable({
 
   const visiblePages = getVisiblePages();
 
-  const hasRole = (roleName: string): boolean => {
-    return (
-      userData?.data?.roles?.some(
-        (role: any) => role.role_name === roleName
-      ) ?? false
-    );
-  };
 
-  const isNetworkPlannerBgLeadMatch = (entryBg: string): boolean => {
-    const isNetworkPlanner = hasRole("Network Planner");
-    
-    const isBgLeadForEntry =
-      userData?.data.business_groups?.some(
-        (group: any) => group.bg_lead === true && group.bg === entryBg
-      ) ?? false;
-
-    return isNetworkPlanner && isBgLeadForEntry;
-  };
-
-  const isSuperUser = hasRole("Super User");
-  const isViewer = hasRole("Viewer");
-
-  const isUserAssignedToCBU = (entry: NetworkEntry): boolean => {
-    if (!entry.assignedPerson) return false;
-    // Check if the entry's assigned person matches the current user's full_name
-    return entry.assignedPerson === userData?.data?.full_name;
-  };
-
-  const isBGLeadForEntry = (entry: NetworkEntry): boolean => {
-    const entryBg = entry.bg || entry.business_group;
-    if (!entryBg) return false;
-    return userData?.data.business_groups?.some(
-      (group: any) => group.bg_lead === true && group.bg === entryBg
-    ) ?? false;
-  };
-
-  const canEditEntry = (entry: NetworkEntry): boolean => {
-    // Viewers cannot edit
-    if (isViewer) return false;
-
-    // Enable if user is assigned to CBU, BG lead, or super user
-    return isUserAssignedToCBU(entry) || isBGLeadForEntry(entry) || isSuperUser;
-  };
-
-   console.log(isNetworkPlannerBgLeadMatch, canEditEntry);
 
   return (
     <TooltipProvider>

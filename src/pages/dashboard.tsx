@@ -338,7 +338,7 @@ export default function Dashboard() {
                       <Filter className="h-4 w-4 mr-1.5" />
                       Filters
                     </Button>
-                    {/* <Button
+                    <Button
                       variant="outline"
                       size="sm"
                       onClick={() => setShowExportDialog(true)}
@@ -346,7 +346,7 @@ export default function Dashboard() {
                     >
                       <Download className="h-4 w-4 mr-1.5" />
                       Export
-                    </Button> */}
+                    </Button>
                   </div>
                 </div>
 
