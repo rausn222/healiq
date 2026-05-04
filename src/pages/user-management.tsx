@@ -308,6 +308,7 @@ function UserDialog({
   existingBgLead,
   editingUserId,
   bgDatas,
+  allUsers,
 }: Readonly<{
   open: boolean;
   onClose: () => void;
@@ -317,15 +318,33 @@ function UserDialog({
   existingBgLead: (bg: BusinessGroup) => PortalUser[];
   editingUserId?: string;
   bgDatas: any;
+  allUsers: PortalUser[];
 }>) {
   const [form, setForm] = useState<UserFormState>({ ...EMPTY_FORM, ...initial });
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingConflicts, setPendingConflicts] = useState<Array<{ bg: string; users: PortalUser[] }>>([]);
   const [isSaving, setIsSaving] = useState(false);
-  const isValid = form.name.trim() && form.email.trim() && form.role && (form.role === "Viewer" || form.role === "Super User" || form.departments.length > 0);
+  const [replacementBgLeads, setReplacementBgLeads] = useState<Record<string, string>>({});
 
   // Store initial BG leads to detect if user is already a BG lead
   const initialBgLeadFor = initial?.bg_lead_for || [];
+
+  // Detect if BG lead is being removed by unchecking the checkbox
+  const removedBgLeads = initialBgLeadFor.filter((bg) => !form.bg_lead_for.includes(bg));
+
+  // Detect BG leads being removed due to role change
+  const bgLeadsRemovedByRoleChange = (mode === "edit" && initialBgLeadFor.length > 0 && ["Viewer", "Super User"].includes(form.role)) ? initialBgLeadFor : [];
+
+  // Detect BG leads being removed due to BG change
+  const bgLeadsRemovedByBgChange = (mode === "edit" && initialBgLeadFor.length > 0 && initial?.departments && form.departments[0] !== initial.departments[0]) ? initialBgLeadFor : [];
+
+  // All BG leads being removed
+  const allRemovedBgLeads = Array.from(new Set([...removedBgLeads, ...bgLeadsRemovedByRoleChange, ...bgLeadsRemovedByBgChange]));
+
+  // Check if all removed BG leads have replacements
+  const allReplacementsSelected = allRemovedBgLeads.length === 0 || allRemovedBgLeads.every(bg => replacementBgLeads[bg]);
+
+  const isValid = form.name.trim() && form.email.trim() && form.role && (form.role === "Viewer" || form.role === "Super User" || form.departments.length > 0) && allReplacementsSelected;
 
   const handleSaveClick = () => {
     if (!isValid || isSaving) return;
@@ -365,7 +384,8 @@ function UserDialog({
 
   const performSave = () => {
     setIsSaving(true);
-    onSave(form, handleMutationComplete);
+    // Pass allRemovedBgLeads and replacementBgLeads to onSave callback
+    (onSave as any)(form, handleMutationComplete, allRemovedBgLeads, replacementBgLeads);
   };
 
   // Reset state and cleanup when dialog closes
@@ -514,6 +534,33 @@ function UserDialog({
               {form.role && (
                 <p className="text-xs text-muted-foreground">{ROLE_CONFIG[form.role]?.description}</p>
               )}
+              {mode === "edit" && initialBgLeadFor.length > 0 && ["Viewer", "Super User"].includes(form.role) && (
+                <div className="mt-2 p-3 rounded bg-red-50 border border-red-200 space-y-2">
+                  <p className="text-xs font-semibold text-red-800">
+                    ⚠️ BG Lead Removal Notice
+                  </p>
+                  <p className="text-xs text-red-700">
+                    By changing the role to {form.role}, this user will be removed as BG Lead for: <span className="font-semibold">{initialBgLeadFor.join(", ")}</span>.
+                  </p>
+                  {initialBgLeadFor.map((bg) => (
+                    <div key={bg} className="space-y-1">
+                      <label className="text-xs font-medium text-red-800">Select new BG Lead for {bg} <span className="text-red-600">*</span></label>
+                      <Select value={replacementBgLeads[bg] || ""} onValueChange={(value) => setReplacementBgLeads(prev => ({ ...prev, [bg]: value }))}>
+                        <SelectTrigger className="h-8 text-xs" data-testid={`select-replacement-bg-lead-role-${bg}`}>
+                          <SelectValue placeholder={`Choose a BG Lead for ${bg}`} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {allUsers && allUsers.filter((u: PortalUser) => u.id !== editingUserId && u.business_groups?.some((bg_item: any) => bg_item.bg === bg)).map((user: PortalUser) => (
+                            <SelectItem key={user.id} value={user.name}>
+                              {user.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Business Group - Single Select Dropdown */}
@@ -541,6 +588,33 @@ function UserDialog({
                     )}
                   </SelectContent>
                 </Select>
+                {mode === "edit" && initialBgLeadFor.length > 0 && initial?.departments && form.departments[0] !== initial.departments[0] && (
+                  <div className="mt-2 p-3 rounded bg-red-50 border border-red-200 space-y-2">
+                    <p className="text-xs font-semibold text-red-800">
+                      ⚠️ BG Lead Removal Notice
+                    </p>
+                    <p className="text-xs text-red-700">
+                      By changing the Business Group, this user will be removed as BG Lead for: <span className="font-semibold">{initialBgLeadFor.join(", ")}</span>.
+                    </p>
+                    {initialBgLeadFor.map((bg) => (
+                      <div key={bg} className="space-y-1">
+                        <label className="text-xs font-medium text-red-800">Select new BG Lead for {bg} <span className="text-red-600">*</span></label>
+                        <Select value={replacementBgLeads[bg] || ""} onValueChange={(value) => setReplacementBgLeads(prev => ({ ...prev, [bg]: value }))}>
+                          <SelectTrigger className="h-8 text-xs" data-testid={`select-replacement-bg-lead-change-${bg}`}>
+                            <SelectValue placeholder={`Choose a BG Lead for ${bg}`} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {allUsers && allUsers.filter((u: PortalUser) => u.id !== editingUserId && u.business_groups?.some((bg_item: any) => bg_item.bg === bg)).map((user: PortalUser) => (
+                              <SelectItem key={user.id} value={user.name}>
+                                {user.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -588,6 +662,33 @@ function UserDialog({
                   <p className="text-xs text-muted-foreground mt-2 pt-2 border-t border-amber-200">
                     Designate this user as the BG Lead for the selected Business Group.
                   </p>
+                  {removedBgLeads.length > 0 && (
+                    <div className="mt-3 p-3 rounded bg-red-50 border border-red-200 space-y-2">
+                      <p className="text-xs font-semibold text-red-800">
+                        ⚠️ BG Lead Removal Notice
+                      </p>
+                      <p className="text-xs text-red-700">
+                        You are removing this user as BG Lead for: <span className="font-semibold">{removedBgLeads.join(", ")}</span>.
+                      </p>
+                      {removedBgLeads.map((bg) => (
+                        <div key={bg} className="space-y-1">
+                          <label className="text-xs font-medium text-red-800">Select new BG Lead for {bg} <span className="text-red-600">*</span></label>
+                          <Select value={replacementBgLeads[bg] || ""} onValueChange={(value) => setReplacementBgLeads(prev => ({ ...prev, [bg]: value }))}>
+                            <SelectTrigger className="h-8 text-xs" data-testid={`select-replacement-bg-lead-uncheck-${bg}`}>
+                              <SelectValue placeholder={`Choose a BG Lead for ${bg}`} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {allUsers && allUsers.filter((u: PortalUser) => u.id !== editingUserId && u.business_groups?.some((bg_item: any) => bg_item.bg === bg)).map((user: PortalUser) => (
+                                <SelectItem key={user.id} value={user.name}>
+                                  {user.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -805,7 +906,7 @@ export function UserManagementContent() {
 
   type PendingChange =
     | { type: "deactivate"; userId: string }
-    | { type: "edit"; form: UserFormState };
+    | { type: "edit"; form: UserFormState; removedBgLeads?: string[]; replacementBgLeads?: Record<string, string> };
 
   const [reassignState, setReassignState] = useState<{
     open: boolean;
@@ -883,12 +984,12 @@ export function UserManagementContent() {
         }
       );
     } else {
-      handleEditApply(pending.form, () => { });
+      handleEditApply(pending.form, () => { }, pending.removedBgLeads || [], pending.replacementBgLeads || {});
     }
   };
 
   /* Low-level apply for edit (no trigger checks) */
-  const handleEditApply = (form: UserFormState, onComplete: () => void) => {
+  const handleEditApply = (form: UserFormState, onComplete: () => void, allRemovedBgLeads: string[] = [], replacementBgLeads: Record<string, string> = {}) => {
     if (!editTarget) return;
     const id = editTarget.id;
 
@@ -904,35 +1005,123 @@ export function UserManagementContent() {
       bg_lead: form.bg_lead_for.includes(bg),
     }));
 
-    updateUserMutation.mutate(
-      {
-        id,
-        full_name: form.name,
-        role: roles,
-        business_groups: businessGroups,
-      },
-      {
-        onSuccess: () => {
-          const bgText = form.bg_lead_for.length > 0 ? ` and BG Lead for ${form.bg_lead_for.join(", ")}` : "";
-          toast({
-            title: "User updated",
-            description: `${form.name}'s details have been updated${bgText}.`,
-            className: "bg-emerald-400 text-white border-emerald-500"
-          });
-          setEditTarget(null);
-          setShowDialog(null);
-          onComplete();
+    // If BG leads are being removed, make API calls for the current user and replacement users
+    if (allRemovedBgLeads && allRemovedBgLeads.length > 0) {
+      // First call: Update current user - keep BGs but with bg_lead: false for removed ones
+      updateUserMutation.mutate(
+        {
+          id,
+          full_name: form.name,
+          role: roles,
+          business_groups: businessGroups,
         },
-        onError: (error: any) => {
-          toast({
-            title: "Error updating user",
-            description: error.response?.data?.detail || error.message || "Failed to update user",
-            variant: "destructive",
-          });
-          onComplete();
+        {
+          onSuccess: () => {
+            // Make API calls for each replacement user
+            const replacementPromises = allRemovedBgLeads.map((bg) => {
+              const replacementUserName = replacementBgLeads[bg];
+              if (!replacementUserName) return Promise.resolve();
+
+              // Find the replacement user in allUsers
+              const replacementUser = finalUsers.find((u) => u.name === replacementUserName);
+              if (!replacementUser) return Promise.resolve();
+
+              // Get the replacement user's current roles
+              const replacementRoles = replacementUser.roles?.map((r: any) => r.role_name) || [replacementUser.role] || [];
+
+              // Build the business_groups with the BG lead role for this BG
+              const replacementBusinessGroups = (replacementUser.business_groups || []).map((bg_item: any) => ({
+                bg: bg_item.bg,
+                bg_lead: bg_item.bg === bg, // Set to true only for the current BG being transferred
+              }));
+
+              // Add the BG if it's not already in the list
+              if (!replacementBusinessGroups.some((bg_item) => bg_item.bg === bg)) {
+                replacementBusinessGroups.push({ bg, bg_lead: true });
+              }
+
+              return new Promise<void>((resolve, reject) => {
+                updateUserMutation.mutate(
+                  {
+                    id: replacementUser.id,
+                    full_name: replacementUser.name,
+                    role: replacementRoles,
+                    business_groups: replacementBusinessGroups,
+                  },
+                  {
+                    onSuccess: () => resolve(),
+                    onError: () => reject(),
+                  }
+                );
+              });
+            });
+
+            // Wait for all replacement user updates to complete
+            Promise.all(replacementPromises)
+              .then(() => {
+                const bgText = form.bg_lead_for.length > 0 ? ` and BG Lead for ${form.bg_lead_for.join(", ")}` : "";
+                toast({
+                  title: "User updated",
+                  description: `${form.name}'s details have been updated${bgText}.`,
+                  className: "bg-emerald-400 text-white border-emerald-500"
+                });
+                setEditTarget(null);
+                setShowDialog(null);
+                onComplete();
+              })
+              .catch(() => {
+                toast({
+                  title: "Warning",
+                  description: "User updated but there was an issue updating BG lead assignments.",
+                  variant: "destructive",
+                });
+                setEditTarget(null);
+                setShowDialog(null);
+                onComplete();
+              });
+          },
+          onError: (error: any) => {
+            toast({
+              title: "Error updating user",
+              description: error.response?.data?.detail || error.message || "Failed to update user",
+              variant: "destructive",
+            });
+            onComplete();
+          }
+        }
+      );
+    } else {
+      // Single API call: standard behavior
+      updateUserMutation.mutate(
+        {
+          id,
+          full_name: form.name,
+          role: roles,
+          business_groups: businessGroups,
         },
-      }
-    );
+        {
+          onSuccess: () => {
+            const bgText = form.bg_lead_for.length > 0 ? ` and BG Lead for ${form.bg_lead_for.join(", ")}` : "";
+            toast({
+              title: "User updated",
+              description: `${form.name}'s details have been updated${bgText}.`,
+              className: "bg-emerald-400 text-white border-emerald-500"
+            });
+            setEditTarget(null);
+            setShowDialog(null);
+            onComplete();
+          },
+          onError: (error: any) => {
+            toast({
+              title: "Error updating user",
+              description: error.response?.data?.detail || error.message || "Failed to update user",
+              variant: "destructive",
+            });
+            onComplete();
+          },
+        }
+      );
+    }
   };
 
   /* Reassignment dialog handlers */
@@ -1012,7 +1201,7 @@ export function UserManagementContent() {
           open: true,
           pending: { type: "deactivate", userId: id },
           affectedEntries: affected,
-          availablePlanners: getAvailablePlanners(user.department, user.name),
+          availablePlanners: getAvailablePlanners(user.department || "", user.name),
           trigger: "deactivation",
           userName: user.name,
         });
@@ -1081,7 +1270,7 @@ export function UserManagementContent() {
     );
   };
 
-  const handleEdit = (form: UserFormState, onComplete: () => void) => {
+  const handleEdit = (form: UserFormState, onComplete: () => void, allRemovedBgLeads?: string[], replacementBgLeads?: Record<string, string>) => {
     if (!editTarget) {
       onComplete();
       return;
@@ -1100,10 +1289,10 @@ export function UserManagementContent() {
       if (affected.length > 0) {
         const trigger: ReassignTrigger = roleChanged ? "role-change" : "bg-change";
         /* Offer planners from the OLD departments (entries belong there) */
-        const planners = getAvailablePlanners(editTarget.department, editTarget.name);
+        const planners = getAvailablePlanners(editTarget.department || "", editTarget.name);
         setReassignState({
           open: true,
-          pending: { type: "edit", form },
+          pending: { type: "edit", form, removedBgLeads: allRemovedBgLeads || [], replacementBgLeads: replacementBgLeads || {} },
           affectedEntries: affected,
           availablePlanners: planners,
           trigger,
@@ -1114,8 +1303,8 @@ export function UserManagementContent() {
       }
     }
 
-    // For direct edit (no reassignment needed), pass onComplete callback
-    handleEditApply(form, onComplete);
+    // For direct edit (no reassignment needed), pass onComplete callback and BG lead data
+    handleEditApply(form, onComplete, allRemovedBgLeads || [], replacementBgLeads || {});
   };
 
   return (
@@ -1350,6 +1539,7 @@ export function UserManagementContent() {
           onSave={handleAdd}
           existingBgLead={getExistingBgLead}
           bgDatas={bgDatas}
+          allUsers={finalUsers}
         />
       )}
       {showDialog === "edit" && editTarget && (
@@ -1361,6 +1551,7 @@ export function UserManagementContent() {
           onSave={handleEdit}
           existingBgLead={getExistingBgLead}
           bgDatas={bgDatas}
+          allUsers={finalUsers}
           initial={{
             name: editTarget.name,
             email: editTarget.email,
