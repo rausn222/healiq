@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
@@ -75,6 +75,54 @@ export default function Dashboard() {
     month: "all",
     year: "all",
   });
+
+  // Helper function to restore filters from sessionStorage
+  const restoreFiltersFromSession = () => {
+    const savedFilters = sessionStorage.getItem("dashboardFilters");
+    if (!savedFilters) return;
+
+    try {
+      const filters = JSON.parse(savedFilters);
+      const filterMap = {
+        statusFilter: { value: filters.statusFilter, setter: setStatusFilter, current: statusFilter },
+        bgFilter: { value: filters.bgFilter, setter: setBgFilter, current: bgFilter },
+        assigneeFilter: { value: filters.assigneeFilter, setter: setAssigneeFilter, current: assigneeFilter },
+        monthFilter: { value: filters.monthFilter, setter: setMonthFilter, current: monthFilter },
+        yearFilter: { value: filters.yearFilter, setter: setYearFilter, current: yearFilter },
+        searchQuery: { value: filters.searchQuery, setter: setSearchQuery, current: searchQuery },
+        showFilters: { value: filters.showFilters, setter: setShowFilters, current: showFilters },
+        activeTab: { value: filters.activeTab, setter: setActiveTab, current: activeTab },
+      };
+
+      Object.values(filterMap).forEach(({ value, setter, current }) => {
+        if (value !== undefined && value !== current) {
+          setter(value);
+        }
+      });
+    } catch (error) {
+      console.error("Failed to restore dashboard filters:", error);
+    }
+  };
+
+  // Load filters from sessionStorage on mount
+  useEffect(() => {
+    restoreFiltersFromSession();
+  }, []); // Run only on mount
+
+  // Save filters to sessionStorage whenever they change
+  useEffect(() => {
+    const filtersToSave = {
+      statusFilter,
+      bgFilter,
+      assigneeFilter,
+      monthFilter,
+      yearFilter,
+      searchQuery,
+      showFilters,
+      activeTab,
+    };
+    sessionStorage.setItem("dashboardFilters", JSON.stringify(filtersToSave));
+  }, [statusFilter, bgFilter, assigneeFilter, monthFilter, yearFilter, searchQuery, showFilters, activeTab]);
 
   const selectedEntriesBGs = useMemo(() => {
     const bgs = new Set<string>();
