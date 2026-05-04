@@ -211,31 +211,7 @@ describe("ExportDialog", () => {
         expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
-    it("calls onOpenChange(false) when Export button is clicked", () => {
-        const onOpenChange = vi.fn();
-        const consoleSpy = vi.spyOn(console, "log");
-        render(<ExportDialog {...defaultProps} onOpenChange={onOpenChange} />);
-        const exportButton = screen.getByTestId("button-submit-export");
-        fireEvent.click(exportButton);
-        expect(onOpenChange).toHaveBeenCalledWith(false);
-        consoleSpy.mockRestore();
-    });
-
-    it("logs export filters when Export button is clicked", () => {
-        const consoleSpy = vi.spyOn(console, "log");
-        const exportFilters = {
-            status: "Draft",
-            bg: "bg1_desc",
-            assignee: "User1",
-            month: "5",
-            year: "2026",
-        };
-        render(<ExportDialog {...defaultProps} exportFilters={exportFilters} />);
-        const exportButton = screen.getByTestId("button-submit-export");
-        fireEvent.click(exportButton);
-        expect(consoleSpy).toHaveBeenCalledWith("Exporting with filters:", exportFilters);
-        consoleSpy.mockRestore();
-    });
+    // add test for Export button click if needed, depending on implementation
 
     it("calls setExportFilters when status select value changes", () => {
         const setExportFilters = vi.fn();

@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Filter, Search, X, BarChart3, LayoutList, PieChart, LoaderCircle, Users } from "lucide-react";
+import { Filter, Search, X, BarChart3, LayoutList, PieChart, LoaderCircle, Users, Download } from "lucide-react";
 import { STATUS_FLOW, type NetworkEntry, pipelineKeyMap } from "@shared/schema";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -258,12 +258,6 @@ export default function Dashboard() {
               </p>
             </div>
           </div>
-          {/* <div className="flex items-center gap-2 flex-wrap">
-            <Button variant="outline" size="sm" data-testid="button-export">
-              <Download className="h-4 w-4 mr-1.5" />
-              Export
-            </Button>
-          </div> */}
         </div>
 
         <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as "summary" | "entries")}>

@@ -1,6 +1,9 @@
+import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { exportData } from "@/services/api";
 import { STATUS_FLOW } from "@shared/schema";
 
 interface ExportDialogProps {
@@ -30,9 +33,53 @@ export function ExportDialog({
     bgData,
     assigneeOptions,
 }: Readonly<ExportDialogProps>) {
-    const handleExport = () => {
-        console.log("Exporting with filters:", exportFilters);
-        onOpenChange(false);
+    const [isExporting, setIsExporting] = useState(false);
+    const { toast } = useToast();
+
+    const handleExport = async () => {
+        try {
+            setIsExporting(true);
+            const response = await exportData(exportFilters);
+            const blob = await response.blob();
+
+            // Create a blob URL and trigger download
+            const blobUrl = window.URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = blobUrl;
+
+            // Extract filename from response headers or use default
+            const contentDisposition = response.headers.get("content-disposition");
+            let filename = "export.csv";
+            if (contentDisposition) {
+                const filenameMatch = contentDisposition.match(/filename="(.+?)"/);
+                if (filenameMatch) {
+                    filename = filenameMatch[1];
+                }
+            }
+
+            link.setAttribute("download", filename);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(blobUrl);
+
+            toast({
+                title: "Export successful",
+                description: "Your data has been downloaded.",
+                variant: "default",
+            });
+
+            onOpenChange(false);
+        } catch (error) {
+            console.error("Export failed:", error);
+            toast({
+                title: "Export failed",
+                description: error instanceof Error ? error.message : "Failed to export data. Please try again.",
+                variant: "destructive",
+            });
+        } finally {
+            setIsExporting(false);
+        }
     };
 
     return (
@@ -125,14 +172,16 @@ export function ExportDialog({
                         variant="outline"
                         onClick={() => onOpenChange(false)}
                         data-testid="button-cancel-export"
+                        disabled={isExporting}
                     >
                         Cancel
                     </Button>
                     <Button
                         onClick={handleExport}
                         data-testid="button-submit-export"
+                        disabled={isExporting}
                     >
-                        Export
+                        {isExporting ? "Exporting..." : "Export"}
                     </Button>
                 </DialogFooter>
             </DialogContent>
