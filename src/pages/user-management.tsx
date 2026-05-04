@@ -329,7 +329,7 @@ function UserDialog({
   // Store initial BG leads to detect if user is already a BG lead
   const initialBgLeadFor = initial?.bg_lead_for || [];
 
-  // Detect if BG lead is being removed
+  // Detect if BG lead is being removed by unchecking the checkbox
   const removedBgLeads = initialBgLeadFor.filter((bg) => !form.bg_lead_for.includes(bg));
 
   // Detect BG leads being removed due to role change
