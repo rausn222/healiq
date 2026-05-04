@@ -1,0 +1,141 @@
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { STATUS_FLOW } from "@shared/schema";
+
+interface ExportDialogProps {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    exportFilters: {
+        status: string;
+        bg: string;
+        assignee: string;
+        month: string;
+        year: string;
+    };
+    setExportFilters: (filters: any) => void;
+    startYear: number;
+    currentYear: number;
+    bgData: any;
+    assigneeOptions: string[];
+}
+
+export function ExportDialog({
+    open,
+    onOpenChange,
+    exportFilters,
+    setExportFilters,
+    startYear,
+    currentYear,
+    bgData,
+    assigneeOptions,
+}: Readonly<ExportDialogProps>) {
+    const handleExport = () => {
+        console.log("Exporting with filters:", exportFilters);
+        onOpenChange(false);
+    };
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="max-w-md" data-testid="dialog-export">
+                <DialogHeader>
+                    <DialogTitle>Export Data</DialogTitle>
+                    <DialogDescription>
+                        Select filter options to apply for the export
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                    <div className="space-y-2">
+                        <label htmlFor="status" className="text-sm font-medium">Status</label>
+                        <Select value={exportFilters.status} onValueChange={(value) => setExportFilters({ ...exportFilters, status: value })}>
+                            <SelectTrigger data-testid="select-export-status">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Statuses</SelectItem>
+                                {STATUS_FLOW.map(s => (
+                                    <SelectItem key={s} value={s}>{s}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="space-y-2">
+                        <label htmlFor="bg" className="text-sm font-medium">BG</label>
+                        <Select value={exportFilters.bg} onValueChange={(value) => setExportFilters({ ...exportFilters, bg: value })}>
+                            <SelectTrigger data-testid="select-export-bg">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All BGs</SelectItem>
+                                {bgData?.data?.map((s: any) => (
+                                    <SelectItem key={s.name} value={s.short_description}>
+                                        {s.name}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="space-y-2">
+                        <label htmlFor="assignee" className="text-sm font-medium">Assignee</label>
+                        <Select value={exportFilters.assignee} onValueChange={(value) => setExportFilters({ ...exportFilters, assignee: value })}>
+                            <SelectTrigger data-testid="select-export-assignee">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Assignees</SelectItem>
+                                {assigneeOptions.map((s: string) => (
+                                    <SelectItem key={s} value={s}>
+                                        {s}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="space-y-2">
+                        <label htmlFor="month" className="text-sm font-medium">Month</label>
+                        <Select value={exportFilters.month} onValueChange={(value) => setExportFilters({ ...exportFilters, month: value })}>
+                            <SelectTrigger data-testid="select-export-month">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Months</SelectItem>
+                                {Array.from({ length: 12 }, (_, i) => i + 1).map(month => (
+                                    <SelectItem key={month} value={month.toString()}>{new Date(0, month - 1).toLocaleString('default', { month: 'long' })}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="space-y-2">
+                        <label htmlFor="year" className="text-sm font-medium">Year</label>
+                        <Select value={exportFilters.year} onValueChange={(value) => setExportFilters({ ...exportFilters, year: value })}>
+                            <SelectTrigger data-testid="select-export-year">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Years</SelectItem>
+                                {Array.from({ length: currentYear - startYear + 1 }, (_, i) => startYear + i).map(year => (
+                                    <SelectItem key={year} value={year.toString()}>{year}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                </div>
+                <DialogFooter className="gap-2">
+                    <Button
+                        variant="outline"
+                        onClick={() => onOpenChange(false)}
+                        data-testid="button-cancel-export"
+                    >
+                        Cancel
+                    </Button>
+                    <Button
+                        onClick={handleExport}
+                        data-testid="button-submit-export"
+                    >
+                        Export
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}

@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useLocation } from "wouter";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
 import { UnileverHeader } from "@/components/unilever-header";
 import { NetworkTable } from "@/components/network-table";
-import { EntryDetailDialog } from "@/components/entry-detail-dialog";
 import { StatsCards } from "@/components/stats-cards";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,8 +32,6 @@ export default function MyQueue() {
     setYearFilter,
     showFilters,
     setShowFilters,
-    setCbuId,
-    cbuIdData,
     dashboardMeta,
     userData,
     bgData,
@@ -49,8 +46,6 @@ export default function MyQueue() {
   const { userDataFinal: userManagementUsers = [] } =
     useUserManagementEntries();
 
-  const [detailOpen, setDetailOpen] = useState(false);
-  const [viewEntry, setViewEntry] = useState<NetworkEntry | null>(null);
 
   /* ───────────────────── current user */
 
@@ -102,54 +97,6 @@ export default function MyQueue() {
   const handleEdit = (entry: NetworkEntry) => {
     navigate(`/edit/${entry.id}`);
   };
-
-  const handleView = (entry: NetworkEntry) => {
-    setCbuId(entry.id);
-    setViewEntry(entry);
-  };
-  useEffect(() => {
-    if (!cbuIdData?.data) return;
-
-    setViewEntry(prev => {
-      if (!prev) return prev;
-
-      return {
-        ...prev,
-        cbuCode: cbuIdData.data.cbu_code,
-        annexureNumber: cbuIdData.data.annexure_number,
-        networkChangeDate: cbuIdData.data.updated_at,
-        startDate: cbuIdData.data.start_date,
-        endDate: cbuIdData.data.end_date,
-        copyCbu: cbuIdData.data.copy_from_resource_code,
-        basepack: cbuIdData.data.basepack,
-        basepackDescription: cbuIdData.data.basepack_description,
-        profitCentre: cbuIdData.data.profit_centre,
-        salesCategory: cbuIdData.data.sales_category,
-        smallC: cbuIdData.data.small_c,
-        format: cbuIdData.data.format,
-        predecessorCode: cbuIdData.data.predecessor_code,
-        successorCode: cbuIdData.data.successor_code,
-        headerCode: cbuIdData.data.header_code,
-        csdIndexNo: cbuIdData.data.csd_index_no,
-        pcAtChannelState: cbuIdData.data.pc_At_Channel,
-        ftrImagesLink: cbuIdData.data.ftr_Image,
-        caseConfig: cbuIdData.data.case_config,
-        ean: cbuIdData.data.ean,
-        itf: cbuIdData.data.itf,
-        netWeight: cbuIdData.data.net_weight_g,
-        grossWeight: cbuIdData.data.gross_weight_g,
-        length: cbuIdData.data.length_mm,
-        width: cbuIdData.data.width_mm,
-        height: cbuIdData.data.height_mm,
-        geography: cbuIdData.data.geography,
-        depot: cbuIdData.data.depot,
-        channel: cbuIdData.data.channel,
-        networkStatus: cbuIdData.data.status,
-      };
-    });
-
-    setDetailOpen(true);
-  }, [cbuIdData]);
 
   if (loadingData) {
     return (
@@ -325,7 +272,6 @@ export default function MyQueue() {
                     page={page}
                     setPage={setPage}
                     paged={entries}
-                    onView={handleView}
                     onEdit={handleEdit}
                     dashboardMeta={dashboardMeta}
                     userData={userData}
@@ -336,12 +282,6 @@ export default function MyQueue() {
           </TabsContent>
         </Tabs>
       </main>
-
-      <EntryDetailDialog
-        entry={viewEntry}
-        open={detailOpen}
-        onOpenChange={setDetailOpen}
-      />
     </div>
   );
 }

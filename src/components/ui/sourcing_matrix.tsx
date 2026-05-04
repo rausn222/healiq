@@ -14,6 +14,7 @@ interface SourcingMatrixProps {
     toggleCentralizedDepot: any;
     toggleAllDepotsInGeo: any;
     toggleCentralizedGeo: any;
+    isReadOnly?: boolean;
 }
 
 export default function SourcingMatrix({
@@ -25,7 +26,8 @@ export default function SourcingMatrix({
     handleSourcingModeChange,
     toggleCentralizedDepot,
     toggleAllDepotsInGeo,
-    toggleCentralizedGeo
+    toggleCentralizedGeo,
+    isReadOnly = false
 }: Readonly<SourcingMatrixProps>) {
 
     const isDecentralized = sourcingMode === "decentralized";
@@ -45,7 +47,8 @@ export default function SourcingMatrix({
                             type="button"
                             data-testid="toggle-decentralized"
                             onClick={() => handleSourcingModeChange("decentralized")}
-                            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${isDecentralized ? "bg-white dark:bg-background shadow text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                            disabled={isReadOnly}
+                            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${isDecentralized ? "bg-white dark:bg-background shadow text-foreground" : "text-muted-foreground hover:text-foreground"} ${isReadOnly ? "opacity-50 cursor-not-allowed" : ""}`}
                         >
                             Decentralized
                         </button>
@@ -53,7 +56,8 @@ export default function SourcingMatrix({
                             type="button"
                             data-testid="toggle-centralized"
                             onClick={() => handleSourcingModeChange("centralized")}
-                            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${isDecentralized ? "text-muted-foreground hover:text-foreground" : "bg-white dark:bg-background shadow text-foreground"}`}
+                            disabled={isReadOnly}
+                            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${isDecentralized ? "text-muted-foreground hover:text-foreground" : "bg-white dark:bg-background shadow text-foreground"} ${isReadOnly ? "opacity-50 cursor-not-allowed" : ""}`}
                         >
                             Centralized
                         </button>
@@ -131,8 +135,8 @@ export default function SourcingMatrix({
                                                     <label className={`flex items-center gap-2 rounded px-1 py-0.5 ${geoCursorClass} ${geoBgClass}`}>
                                                         <Checkbox
                                                             checked={isGeoActive}
-                                                            disabled={isDecentralized}
-                                                            onCheckedChange={isDecentralized ? undefined : () => toggleCentralizedGeo(geoName)}
+                                                            disabled={isReadOnly || isDecentralized}
+                                                            onCheckedChange={isReadOnly || isDecentralized ? undefined : () => toggleCentralizedGeo(geoName)}
                                                             data-testid={`sourcing-geo-${geoName.toLowerCase().replaceAll(/[\s-]+/g, "-")}`}
                                                         />
                                                         <span>{geoName}</span>
@@ -146,8 +150,8 @@ export default function SourcingMatrix({
                                               ${allBgClass}`}>
                                                                 <Checkbox
                                                                     checked={allGeoDepotsActive}
-                                                                    disabled={isDecentralized || !isGeoActive}
-                                                                    onCheckedChange={isDecentralized ? undefined : () => toggleAllDepotsInGeo(depotsToDisplay)}
+                                                                    disabled={isReadOnly || isDecentralized || !isGeoActive}
+                                                                    onCheckedChange={isReadOnly || isDecentralized ? undefined : () => toggleAllDepotsInGeo(depotsToDisplay)}
                                                                     data-testid={`sourcing-all-depots-${geoName.toLowerCase().replaceAll(/[\s-]+/g, "-")}`}
                                                                 />
                                                                 <span className="text-[10px] font-medium text-muted-foreground">All</span>
@@ -178,8 +182,8 @@ export default function SourcingMatrix({
                                                   ${bgClass}`}>
                                                                     <Checkbox
                                                                         checked={isActive}
-                                                                        disabled={isDecentralized || !isGeoActive}
-                                                                        onCheckedChange={isDecentralized ? undefined : () => toggleCentralizedDepot(depot)}
+                                                                        disabled={isReadOnly || isDecentralized || !isGeoActive}
+                                                                        onCheckedChange={isReadOnly || isDecentralized ? undefined : () => toggleCentralizedDepot(depot)}
                                                                         data-testid={`sourcing-depot-${depot.toLowerCase().replaceAll(/[\s-]+/g, "-")}`}
                                                                     />
                                                                     <span className="text-xs font-mono">{depot}</span>

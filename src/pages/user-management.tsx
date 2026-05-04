@@ -1581,3 +1581,8 @@ export function UserManagementContent() {
     </div>
   );
 }
+
+export const __testables__ = {
+  deptAllowed,
+  availableDepts,
+};

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
@@ -7,7 +7,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { UnileverHeader } from "@/components/unilever-header";
 import { StatsCards } from "@/components/stats-cards";
 import { NetworkTable } from "@/components/network-table";
-import { EntryDetailDialog } from "@/components/entry-detail-dialog";
+import { ExportDialog } from "@/components/export-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -43,8 +43,6 @@ export default function Dashboard() {
     setYearFilter,
     showFilters,
     setShowFilters,
-    setCbuId,
-    cbuIdData,
     dashboardMeta,
     userData,
     bgData,
@@ -62,8 +60,6 @@ export default function Dashboard() {
   const assigneeOptions = useMemo(() =>
     networkPlannerUsers.map((u: any) => u.full_name || u.azure_oid || "Unknown User"),
     [userManagementUsers]);
-  const [detailOpen, setDetailOpen] = useState(false);
-  const [viewEntry, setViewEntry] = useState<NetworkEntry | null>(null);
   const [activeTab, setActiveTab] = useState<"summary" | "entries">("summary");
   const [bulkActionMode, setBulkActionMode] = useState(false);
   const [selectedEntries, setSelectedEntries] = useState<Set<string>>(new Set());
@@ -71,6 +67,14 @@ export default function Dashboard() {
   const [showBulkAssignDialog, setShowBulkAssignDialog] = useState(false);
   const [bgFilterDisabledByBulk, setBgFilterDisabledByBulk] = useState(false);
   const [assigneeFilterDisabledByBulk, setAssigneeFilterDisabledByBulk] = useState(false);
+  const [showExportDialog, setShowExportDialog] = useState(false);
+  const [exportFilters, setExportFilters] = useState({
+    status: "all",
+    bg: "all",
+    assignee: "all",
+    month: "all",
+    year: "all",
+  });
 
   const selectedEntriesBGs = useMemo(() => {
     const bgs = new Set<string>();
@@ -224,57 +228,6 @@ export default function Dashboard() {
     }
   };
 
-  useEffect(() => {
-    if (!cbuIdData?.data) return;
-
-    setViewEntry(prev => {
-      if (!prev) return prev;
-
-      return {
-        ...prev,
-        cbuCode: cbuIdData.data.cbu_code,
-        annexureNumber: cbuIdData.data.annexure_number,
-        networkChangeDate: cbuIdData.data.updated_at,
-        startDate: cbuIdData.data.start_date,
-        endDate: cbuIdData.data.end_date,
-        copyCbu: cbuIdData.data.copy_from_resource_code,
-        basepack: cbuIdData.data.basepack,
-        basepackDescription: cbuIdData.data.basepack_description,
-        profitCentre: cbuIdData.data.profit_centre,
-        salesCategory: cbuIdData.data.sales_category,
-        smallC: cbuIdData.data.small_c,
-        format: cbuIdData.data.format,
-        predecessorCode: cbuIdData.data.predecessor_code,
-        successorCode: cbuIdData.data.successor_code,
-        headerCode: cbuIdData.data.header_code,
-        csdIndexNo: cbuIdData.data.csd_index_no,
-        pcAtChannelState: cbuIdData.data.pc_At_Channel,
-        ftrImagesLink: cbuIdData.data.ftr_Image,
-        caseConfig: cbuIdData.data.case_config,
-        ean: cbuIdData.data.ean,
-        itf: cbuIdData.data.itf,
-        netWeight: cbuIdData.data.net_weight_g,
-        grossWeight: cbuIdData.data.gross_weight_g,
-        length: cbuIdData.data.length_mm,
-        width: cbuIdData.data.width_mm,
-        height: cbuIdData.data.height_mm,
-        geography: cbuIdData.data.geography,
-        depot: cbuIdData.data.depot,
-        channel: cbuIdData.data.channel,
-        networkStatus: cbuIdData.data.status,
-        distribution: cbuIdData.data.distribution || [],
-        sourcingMatrix: cbuIdData.data.sourcing_matrix || [],
-      };
-    });
-
-    setDetailOpen(true);
-  }, [cbuIdData]);
-
-  const handleView = (entry: NetworkEntry) => {
-    setCbuId(entry.id);
-    setViewEntry(entry);
-  };
-
   if (loadingData) {
     return (
       <div className="min-h-screen bg-background">
@@ -391,6 +344,15 @@ export default function Dashboard() {
                       <Filter className="h-4 w-4 mr-1.5" />
                       Filters
                     </Button>
+                    {/* <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowExportDialog(true)}
+                      data-testid="button-export"
+                    >
+                      <Download className="h-4 w-4 mr-1.5" />
+                      Export
+                    </Button> */}
                   </div>
                 </div>
 
@@ -538,7 +500,6 @@ export default function Dashboard() {
                     page={page}
                     setPage={setPage}
                     paged={entries}
-                    onView={handleView}
                     onEdit={handleEdit}
                     dashboardMeta={dashboardMeta}
                     userData={userData}
@@ -903,10 +864,15 @@ export default function Dashboard() {
         </DialogContent>
       </Dialog>
 
-      <EntryDetailDialog
-        open={detailOpen}
-        onOpenChange={setDetailOpen}
-        entry={viewEntry}
+      <ExportDialog
+        open={showExportDialog}
+        onOpenChange={setShowExportDialog}
+        exportFilters={exportFilters}
+        setExportFilters={setExportFilters}
+        startYear={startYear}
+        currentYear={currentYear}
+        bgData={bgData}
+        assigneeOptions={assigneeOptions}
       />
     </div>
   );
