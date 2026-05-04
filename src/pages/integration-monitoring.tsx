@@ -206,7 +206,7 @@ function formatTime(iso: string) {
 
 // ─── Status Badge ─────────────────────────────────────────────────────────────
 
-function RunStatusBadge({ status }: { status: RunStatus }) {
+function RunStatusBadge({ status }: Readonly<{ status: RunStatus }>) {
   const cfg: Record<RunStatus, { icon: typeof CheckCircle2; label: string; className: string }> = {
     SUCCESS: { icon: CheckCircle2, label: "Success",  className: "bg-emerald-50 text-emerald-700 border-emerald-200" },
     PARTIAL: { icon: AlertTriangle, label: "Partial",  className: "bg-amber-50 text-amber-700 border-amber-200" },
@@ -223,7 +223,7 @@ function RunStatusBadge({ status }: { status: RunStatus }) {
 
 // ─── Error Code Badge ─────────────────────────────────────────────────────────
 
-function ErrorBadge({ code }: { code: string }) {
+function ErrorBadge({ code }: Readonly<{ code: string }>) {
   return (
     <code className="px-1.5 py-0.5 rounded bg-red-50 text-red-700 text-xs font-mono border border-red-200">
       {code}
@@ -233,7 +233,7 @@ function ErrorBadge({ code }: { code: string }) {
 
 // ─── Run Detail View ──────────────────────────────────────────────────────────
 
-function RunDetailView({ run, onBack }: { run: IntegrationRun; onBack: () => void }) {
+function RunDetailView({ run, onBack }: Readonly<{ run: IntegrationRun; onBack: () => void }>) {
   const failedRecords = run.recordsFailed > 0 ? MOCK_FAILED_RECORDS.slice(0, run.recordsFailed) : [];
   const successRate = Math.round((run.recordsSuccessful / run.recordsReceived) * 100);
 
