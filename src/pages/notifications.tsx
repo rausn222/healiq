@@ -2,8 +2,8 @@ import { useState, useMemo } from "react";
 import { UnileverHeader } from "@/components/unilever-header";
 import { Button } from "@/components/ui/button";
 import {
-    Bell, CheckCircle2, MapPin, XCircle, Clock,
-    Activity, UserCheck, Mail, Layers, Search, X, CheckCheck, Inbox, LoaderCircle,
+    Bell, CheckCircle2, XCircle, Clock,
+    UserCheck, Mail, Layers, Search, X, CheckCheck, Inbox, LoaderCircle, ChevronDown,
 } from "lucide-react";
 import { useNotifications } from "@/controllers/useNotifications";
 import type { ApproverStep } from "@/lib/sr-store";
@@ -24,26 +24,37 @@ interface SimpleNotification {
 
 // ─── Category config ─────────────────────────────────────────────────────────
 
-type Category = "all" | "status_changed" | "geo-extension" | "assignment" | "finance" | "bulk";
+type Category = "all" | "assignment" | "finance" | "bulk";
 
 const CATEGORIES: { id: Category; label: string; icon: typeof Bell }[] = [
     { id: "all", label: "All", icon: Bell },
-    { id: "status_changed", label: "Status", icon: Activity },
-    { id: "geo-extension", label: "Geo Extension", icon: MapPin },
     { id: "assignment", label: "Assignment", icon: UserCheck },
     { id: "finance", label: "Finance", icon: Mail },
     { id: "bulk", label: "Bulk", icon: Layers },
 ];
 
+// Map event_type to category
+function getEventCategory(eventType: string): Category {
+    switch (eventType) {
+        case "assignment":
+        case "planner_reassigned":
+            return "assignment";
+        case "finance":
+            return "finance";
+        case "bulk":
+            return "bulk";
+        default:
+            return "all";
+    }
+}
+
 function categoryLabel(type: string): string {
     return CATEGORIES.find(c => c.id === type as Category)?.label ?? type;
 }
 
-function typeBadgeClass(type: string): string {
-    const category = type as Category;
+function typeBadgeClass(eventType: string): string {
+    const category = getEventCategory(eventType);
     switch (category) {
-        case "status_changed": return "bg-blue-100 text-blue-700 border-blue-300";
-        case "geo-extension": return "bg-emerald-100 text-emerald-700 border-emerald-300";
         case "assignment": return "bg-violet-100 text-violet-700 border-violet-300";
         case "finance": return "bg-amber-100 text-amber-700 border-amber-300";
         case "bulk": return "bg-indigo-100 text-indigo-700 border-indigo-300";
@@ -51,11 +62,9 @@ function typeBadgeClass(type: string): string {
     }
 }
 
-function typeIconColor(type: string): string {
-    const category = type as Category;
+function typeIconColor(eventType: string): string {
+    const category = getEventCategory(eventType);
     switch (category) {
-        case "status_changed": return "bg-blue-50 border-blue-200 text-blue-600";
-        case "geo-extension": return "bg-emerald-50 border-emerald-200 text-emerald-600";
         case "assignment": return "bg-violet-50 border-violet-200 text-violet-600";
         case "finance": return "bg-amber-50 border-amber-200 text-amber-600";
         case "bulk": return "bg-indigo-50 border-indigo-200 text-indigo-600";
@@ -65,10 +74,8 @@ function typeIconColor(type: string): string {
 
 function TypeIcon({ n }: Readonly<{ n: SimpleNotification }>) {
     const cls = cn("w-8 h-8 rounded-full border flex items-center justify-center shrink-0", typeIconColor(n.event_type));
-    const category = n.event_type as Category;
+    const category = getEventCategory(n.event_type);
     switch (category) {
-        case "status_changed": return <div className={cls}><Activity className="h-4 w-4" /></div>;
-        case "geo-extension": return <div className={cls}><MapPin className="h-4 w-4" /></div>;
         case "assignment": return <div className={cls}><UserCheck className="h-4 w-4" /></div>;
         case "finance": return <div className={cls}><Mail className="h-4 w-4" /></div>;
         case "bulk": return <div className={cls}><Layers className="h-4 w-4" /></div>;
@@ -157,29 +164,50 @@ function FinanceDetail({ n }: Readonly<{ n: SimpleNotification }>) {
     return null; // Simplified - no detail panels in API version
 }
 
-// ─── Notification Row (simple, no expandable details) ──────────────────────────
+// ─── Notification Row (with expandable details for Finance and Bulk) ──────────
 
 function NotificationRow({
-    n, onMarkRead,
+    n, onMarkRead, isExpanded, onToggleExpand, isInbox,
 }: Readonly<{
     n: SimpleNotification;
     onMarkRead: (id: number) => void;
+    isExpanded: boolean;
+    onToggleExpand: () => void;
+    isInbox: boolean;
 }>) {
-    const handleMarkRead = (e: React.MouseEvent) => {
-        e.stopPropagation();
-        onMarkRead(n.notification_id);
+    // In inbox, all notifications are expandable
+    // In read tab, only finance and bulk are expandable
+    const isExpandable = isInbox || n.event_type === "finance" || n.event_type === "bulk";
+
+    const handleClick = () => {
+        if (isExpandable) {
+            onToggleExpand();
+        }
+    };
+
+    const handleKeyDown = (e: React.KeyboardEvent) => {
+        if ((e.key === "Enter" || e.key === " ") && isExpandable) {
+            e.preventDefault();
+            onToggleExpand();
+        }
     };
 
     return (
         <div
             className={cn(
                 "rounded-lg border transition-colors",
-                n.is_read ? "bg-muted/20 border-border" : "bg-card border-primary/20 shadow-sm",
+                n.is_read ? "bg-blue-50 border-blue-200" : "bg-card border-primary/20 shadow-sm",
             )}
             data-testid={`notification-row-${n.notification_id}`}
         >
-            <div
-                className="flex items-center gap-3 px-4 py-3"
+            <button
+                type="button"
+                className={cn(
+                    "w-full flex items-center gap-3 px-4 py-3 text-left transition-colors",
+                    isExpandable && "cursor-pointer hover:bg-muted/30"
+                )}
+                onClick={handleClick}
+                onKeyDown={handleKeyDown}
                 data-testid={`button-expand-${n.notification_id}`}
             >
                 {/* Unread dot */}
@@ -200,7 +228,7 @@ function NotificationRow({
                         {n.title}
                     </span>
                     <span className={cn("text-[10px] border rounded-full px-1.5 py-0.5 font-medium shrink-0", typeBadgeClass(n.event_type))}>
-                        {categoryLabel(n.event_type)}
+                        {categoryLabel(getEventCategory(n.event_type))}
                     </span>
                     <span className="text-muted-foreground text-xs shrink-0">·</span>
                     <span className="text-xs text-muted-foreground truncate" data-testid={`text-summary-${n.notification_id}`}>
@@ -208,28 +236,67 @@ function NotificationRow({
                     </span>
                 </div>
 
-                {/* Right: time + read btn */}
+                {/* Right: time + expand btn */}
                 <div className="flex items-center gap-2 shrink-0 ml-2">
                     <span className="text-[11px] text-muted-foreground whitespace-nowrap w-14 text-right" data-testid={`text-time-${n.notification_id}`}>
                         {relativeTime(n.created_at)}
                     </span>
-                    {!n.is_read && (
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-6 px-2 text-[11px] text-muted-foreground hover:text-primary gap-1"
-                            onClick={handleMarkRead}
-                            data-testid={`button-mark-read-${n.notification_id}`}
+                    {isExpandable && (
+                        <button
+                            className="shrink-0 text-muted-foreground hover:text-foreground transition-colors"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onToggleExpand();
+                            }}
                         >
-                            <CheckCheck className="h-3 w-3" />
-                            Read
-                        </Button>
+                            <ChevronDown
+                                className={cn("h-4 w-4 transition-transform", isExpanded && "rotate-180")}
+                            />
+                        </button>
                     )}
                 </div>
-            </div>
+            </button>
+
+            {/* Expandable Detail Panel */}
+            {isExpandable && isExpanded && (
+                <div className="border-t bg-muted/20 px-4 py-3 space-y-3">
+                    {n.event_type === "finance" && (
+                        <p className="text-xs text-muted-foreground">
+                            Email Status: <strong>{n.email_dispatch_status}</strong>
+                        </p>
+                    )}
+                    {n.event_type === "bulk" && (
+                        <div className="space-y-2">
+                            <p className="text-xs font-medium text-foreground"><strong>Bulk Operation Details</strong></p>
+                            <p className="text-xs text-muted-foreground">{n.body}</p>
+                        </div>
+                    )}
+                    {n.event_type === "assignment" && (
+                        <p className="text-xs text-muted-foreground">{n.body}</p>
+                    )}
+
+                    {/* Mark as read button - only in inbox */}
+                    {isInbox && (
+                        <div className="pt-2 border-t border-border/50">
+                            <Button
+                                variant="default"
+                                size="sm"
+                                className="w-full gap-1.5 text-xs h-8"
+                                onClick={() => onMarkRead(n.notification_id)}
+                                data-testid={`button-mark-read-${n.notification_id}`}
+                            >
+                                <CheckCheck className="h-3.5 w-3.5" />
+                                Mark as read
+                            </Button>
+                        </div>
+                    )}
+                </div>
+            )}
         </div>
     );
 }
+
+// ─── Old Notification Row (simple, no expandable details) ──────────────────────────
 
 // ─── Empty State ──────────────────────────────────────────────────────────────
 
@@ -271,6 +338,17 @@ export default function NotificationsPage() {
     const [tab, setTab] = useState<"inbox" | "read">("inbox");
     const [category, setCategory] = useState<Category>("all");
     const [search, setSearch] = useState("");
+    const [expandedNotifications, setExpandedNotifications] = useState<Set<number>>(new Set());
+
+    const toggleExpanded = (notificationId: number) => {
+        const newExpanded = new Set(expandedNotifications);
+        if (newExpanded.has(notificationId)) {
+            newExpanded.delete(notificationId);
+        } else {
+            newExpanded.add(notificationId);
+        }
+        setExpandedNotifications(newExpanded);
+    };
 
     const unread = notifications.filter(n => !n.is_read);
     const read = notifications.filter(n => n.is_read);
@@ -279,7 +357,7 @@ export default function NotificationsPage() {
 
     const filtered = useMemo(() => {
         return base.filter(n => {
-            if (category !== "all" && n.event_type !== category) return false;
+            if (category !== "all" && getEventCategory(n.event_type) !== category) return false;
             if (!matchesSearch(n, search)) return false;
             return true;
         });
@@ -291,7 +369,8 @@ export default function NotificationsPage() {
     const categoryCounts = useMemo(() => {
         const counts: Partial<Record<Category, number>> = { all: base.length };
         for (const n of base) {
-            counts[n.event_type as Category] = (counts[n.event_type as Category] ?? 0) + 1;
+            const eventCategory = getEventCategory(n.event_type);
+            counts[eventCategory] = (counts[eventCategory] ?? 0) + 1;
         }
         return counts;
     }, [base]);
@@ -381,13 +460,12 @@ export default function NotificationsPage() {
                         {CATEGORIES.map(cat => {
                             const cnt = categoryCounts[cat.id] ?? 0;
                             const active = category === cat.id;
-                            if (cat.id !== "all" && cnt === 0) return null;
                             return (
                                 <button
                                     key={cat.id}
                                     onClick={() => setCategory(cat.id)}
                                     className={cn(
-                                        "flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border transition-colors",
+                                        "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors whitespace-nowrap",
                                         active
                                             ? "bg-primary text-white border-primary"
                                             : "bg-background text-muted-foreground border-border hover:border-primary/50 hover:text-foreground"
@@ -396,7 +474,7 @@ export default function NotificationsPage() {
                                 >
                                     {cat.id !== "all" && <cat.icon className="h-3 w-3" />}
                                     {cat.label}
-                                    <span className={cn("ml-0.5", active ? "text-white/80" : "text-muted-foreground/70")}>
+                                    <span className={cn("ml-0.5 font-semibold", active ? "text-white/80" : "text-muted-foreground/70")}>
                                         {cnt}
                                     </span>
                                 </button>
@@ -439,7 +517,14 @@ export default function NotificationsPage() {
                     {filtered.length === 0
                         ? <EmptyState tab={tab} hasFilters={hasFilters} />
                         : filtered.map(n => (
-                            <NotificationRow key={n.notification_id} n={n} onMarkRead={handleMarkRead} />
+                            <NotificationRow
+                                key={n.notification_id}
+                                n={n}
+                                onMarkRead={handleMarkRead}
+                                isExpanded={expandedNotifications.has(n.notification_id)}
+                                onToggleExpand={() => toggleExpanded(n.notification_id)}
+                                isInbox={tab === "inbox"}
+                            />
                         ))
                     }
                 </div>
