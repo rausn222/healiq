@@ -98,7 +98,7 @@ export function ExportDialog({
 
             // Extract filename from response headers or use default
             const contentDisposition = response.headers.get("content-disposition");
-            let filename = "export.csv";
+            let filename = "export.xlsx";
             if (contentDisposition) {
                 const filenameRegex = /filename="(.+?)"/;
                 const filenameMatch = filenameRegex.exec(contentDisposition);
