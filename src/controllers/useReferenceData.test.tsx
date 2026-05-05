@@ -38,7 +38,7 @@ const mockChannels = [
         channel_code: "RETAIL",
         channel_name: "Retail",
         channel_type: "Core",
-        parent_id: null,
+        parent_code: null,
         is_active: true,
         created_at: "2024-01-01",
     },
@@ -47,7 +47,7 @@ const mockChannels = [
         channel_code: "MT-A",
         channel_name: "Modern A",
         channel_type: "Modern Trade",
-        parent_id: "MT",
+        parent_code: "MT",
         is_active: true,
         created_at: "2024-01-01",
     },
@@ -56,7 +56,7 @@ const mockChannels = [
         channel_code: "MT",
         channel_name: "Modern Trade",
         channel_type: "Modern Trade",
-        parent_id: null,
+        parent_code: null,
         is_active: true,
         created_at: "2024-01-01",
     },
@@ -114,11 +114,11 @@ function renderUseReferenceData() {
 
     return renderHook(() => useReferenceData(), {
         wrapper: ({ children }) => (
-            <QueryClientProvider client= { queryClient } >
-            { children }
+            <QueryClientProvider client={queryClient} >
+                {children}
             </QueryClientProvider>
-    ),
-  });
+        ),
+    });
 }
 
 /* ─────────────────────────────────────────────
