@@ -80,6 +80,7 @@ export function UnileverHeader() {
               size="icon"
               variant="ghost"
               className="text-white no-default-hover-elevate no-default-active-elevate relative"
+              onClick={() => navigate("/notifications")}
               data-testid="button-notifications"
             >
               <Bell className="h-4 w-4" />

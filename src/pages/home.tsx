@@ -9,7 +9,7 @@ const MODULES = [
     description:
       "Manage new launches and relaunches end-to-end. Track CBU lifecycle from creation through network transition with real-time visibility across all stakeholders.",
     icon: Network,
-    path: "/network",
+    path: "/dashboard",
     accent: "from-[#1f36c7] to-[#0d8ecf]",
     features: ["CBU Listing Master", "Status Flow Tracking", "Distribution & Sourcing Matrix", "Lifecycle Flags"],
     badge: "Active",
@@ -93,13 +93,12 @@ export default function HomePage() {
                 {/* Badge */}
                 <div className="absolute top-5 right-5">
                   <span
-                    className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
-                      mod.badge === "New"
+                    className={`text-xs font-semibold px-2.5 py-1 rounded-full ${mod.badge === "New"
                         ? "bg-emerald-400/20 text-emerald-200 border border-emerald-400/30"
                         : mod.badge === "Admin"
-                        ? "bg-violet-400/20 text-violet-200 border border-violet-400/30"
-                        : "bg-white/20 text-white/80 border border-white/25"
-                    }`}
+                          ? "bg-violet-400/20 text-violet-200 border border-violet-400/30"
+                          : "bg-white/20 text-white/80 border border-white/25"
+                      }`}
                   >
                     {mod.badge}
                   </span>

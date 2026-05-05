@@ -10,14 +10,18 @@ import AdminCenterPage from "@/pages/admin-center";
 import MyQueuePage from "@/pages/my-queue";
 import LoginPage from "./pages/login";
 import ReportsPage from "./pages/reports";
+import NotificationsPage from "@/pages/notifications";
+import HomePage from "@/pages/home";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={LoginPage} />
+      <Route path="/home" component={HomePage} />
       <Route path="/edit/:id" component={EditEntry} />
       <Route path="/my-queue" component={MyQueuePage} />
       <Route path="/reports" component={ReportsPage} />
+      <Route path="/notifications" component={NotificationsPage} />
       <Route path="/admin" component={AdminCenterPage} />
       <Route path="/dashboard" component={Dashboard} />
       <Route component={NotFound} />
