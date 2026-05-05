@@ -83,6 +83,15 @@ export default function HomePage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full max-w-6xl">
           {MODULES.map((mod) => {
             const Icon = mod.icon;
+            let badgeClassName: string;
+            if (mod.badge === "New") {
+              badgeClassName = "bg-emerald-400/20 text-emerald-200 border border-emerald-400/30";
+            } else if (mod.badge === "Admin") {
+              badgeClassName = "bg-violet-400/20 text-violet-200 border border-violet-400/30";
+            } else {
+              badgeClassName = "bg-white/20 text-white/80 border border-white/25";
+            }
+
             return (
               <button
                 key={mod.id}
@@ -93,12 +102,7 @@ export default function HomePage() {
                 {/* Badge */}
                 <div className="absolute top-5 right-5">
                   <span
-                    className={`text-xs font-semibold px-2.5 py-1 rounded-full ${mod.badge === "New"
-                        ? "bg-emerald-400/20 text-emerald-200 border border-emerald-400/30"
-                        : mod.badge === "Admin"
-                          ? "bg-violet-400/20 text-violet-200 border border-violet-400/30"
-                          : "bg-white/20 text-white/80 border border-white/25"
-                      }`}
+                    className={`text-xs font-semibold px-2.5 py-1 rounded-full ${badgeClassName}`}
                   >
                     {mod.badge}
                   </span>

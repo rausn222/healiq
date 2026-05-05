@@ -3,7 +3,7 @@ import { UnileverHeader } from "@/components/unilever-header";
 import { Button } from "@/components/ui/button";
 import {
     Bell, CheckCircle2, MapPin, XCircle, Clock,
-    Activity, UserCheck, Mail, Layers, Search, X, CheckCheck, Inbox, Package,
+    Activity, UserCheck, Mail, Layers, Search, X, CheckCheck, Inbox, LoaderCircle,
 } from "lucide-react";
 import { useNotifications } from "@/controllers/useNotifications";
 import type { ApproverStep } from "@/lib/sr-store";
@@ -105,6 +105,26 @@ function ApproverRow({ approver, index }: Readonly<{ approver: ApproverStep; ind
     const isRejected = approver.status === "rejected";
     const isPending = approver.status === "pending";
 
+    let statusColor: string;
+    if (isApproved) {
+        statusColor = "text-emerald-600";
+    } else if (isRejected) {
+        statusColor = "text-red-500";
+    } else {
+        statusColor = "text-muted-foreground/60";
+    }
+
+    let statusText: string;
+    if (isApproved) {
+        statusText = "Approved";
+    } else if (isRejected) {
+        statusText = "Rejected";
+    } else if (isPending) {
+        statusText = "Pending";
+    } else {
+        statusText = "Waiting";
+    }
+
     return (
         <div className="flex items-start gap-2.5 py-2 border-b border-border/50 last:border-0" data-testid={`approver-row-${index}`}>
             <div className="mt-0.5 shrink-0">
@@ -115,9 +135,8 @@ function ApproverRow({ approver, index }: Readonly<{ approver: ApproverStep; ind
             <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-foreground truncate">{approver.assignedTo || approver.label}</span>
-                    <span className={`text-[10px] font-semibold uppercase tracking-wide shrink-0 ${isApproved ? "text-emerald-600" : isRejected ? "text-red-500" : "text-muted-foreground/60"
-                        }`} data-testid={`approver-status-${index}`}>
-                        {isApproved ? "Approved" : isRejected ? "Rejected" : isPending ? "Pending" : "Waiting"}
+                    <span className={`text-[10px] font-semibold uppercase tracking-wide shrink-0 ${statusColor}`} data-testid={`approver-status-${index}`}>
+                        {statusText}
                     </span>
                 </div>
                 <p className="text-[10px] text-muted-foreground">{approver.label}</p>
@@ -155,7 +174,7 @@ function NotificationRow({
         <div
             className={cn(
                 "rounded-lg border transition-colors",
-                !n.is_read ? "bg-card border-primary/20 shadow-sm" : "bg-muted/20 border-border",
+                n.is_read ? "bg-muted/20 border-border" : "bg-card border-primary/20 shadow-sm",
             )}
             data-testid={`notification-row-${n.notification_id}`}
         >
@@ -165,9 +184,11 @@ function NotificationRow({
             >
                 {/* Unread dot */}
                 <div className="shrink-0">
-                    {!n.is_read
-                        ? <div className="w-2 h-2 rounded-full bg-primary" data-testid={`dot-unread-${n.notification_id}`} />
-                        : <div className="w-2 h-2 rounded-full bg-transparent" />
+                    {n.is_read
+                        ?
+                        <div className="w-2 h-2 rounded-full bg-transparent" />
+                        :
+                        <div className="w-2 h-2 rounded-full bg-primary" data-testid={`dot-unread-${n.notification_id}`} />
                     }
                 </div>
 
@@ -213,15 +234,22 @@ function NotificationRow({
 // ─── Empty State ──────────────────────────────────────────────────────────────
 
 function EmptyState({ tab, hasFilters }: Readonly<{ tab: "inbox" | "read"; hasFilters: boolean }>) {
+    let emptyMessage: string;
+    if (hasFilters) {
+        emptyMessage = "No notifications match your filters";
+    } else if (tab === "inbox") {
+        emptyMessage = "You're all caught up";
+    } else {
+        emptyMessage = "No read notifications yet";
+    }
+
     return (
         <div className="flex flex-col items-center justify-center py-16 text-center">
             {tab === "inbox"
                 ? <Inbox className="h-10 w-10 text-muted-foreground/40 mb-3" />
                 : <CheckCheck className="h-10 w-10 text-muted-foreground/40 mb-3" />}
             <p className="text-sm font-medium text-muted-foreground">
-                {hasFilters
-                    ? "No notifications match your filters"
-                    : tab === "inbox" ? "You're all caught up" : "No read notifications yet"}
+                {emptyMessage}
             </p>
             {hasFilters && (
                 <p className="text-xs text-muted-foreground/70 mt-1">Try clearing filters or switching categories</p>
@@ -235,7 +263,6 @@ function EmptyState({ tab, hasFilters }: Readonly<{ tab: "inbox" | "read"; hasFi
 export default function NotificationsPage() {
     const {
         notifications,
-        unreadCount,
         isLoading,
         handleMarkRead,
         handleMarkAllRead,
@@ -275,7 +302,7 @@ export default function NotificationsPage() {
                 <UnileverHeader />
                 <main className="max-w-[860px] mx-auto px-6 py-8">
                     <div className="flex items-center justify-center py-16">
-                        <p className="text-muted-foreground">Loading notifications...</p>
+                        <LoaderCircle className="h-8 w-8 animate-spin text-blue-500" />
                     </div>
                 </main>
             </div>
@@ -298,7 +325,10 @@ export default function NotificationsPage() {
                             <h1 className="text-xl font-bold leading-tight" data-testid="text-page-title">Notifications</h1>
                             <p className="text-xs text-muted-foreground mt-0.5">
                                 {unread.length > 0
-                                    ? `${unread.length} unread notification${unread.length !== 1 ? "s" : ""}`
+                                    ? (() => {
+                                        const pluralSuffix = unread.length === 1 ? "" : "s";
+                                        return `${unread.length} unread notification${pluralSuffix}`;
+                                    })()
                                     : "All caught up"}
                             </p>
                         </div>
