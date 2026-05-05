@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,8 @@ interface ExportDialogProps {
     currentYear: number;
     bgData: any;
     assigneeOptions: string[];
+    isMyQueuePage?: boolean;
+    currentUserName?: string;
 }
 
 export function ExportDialog({
@@ -32,9 +34,18 @@ export function ExportDialog({
     currentYear,
     bgData,
     assigneeOptions,
+    isMyQueuePage = false,
+    currentUserName = "",
 }: Readonly<ExportDialogProps>) {
     const [isExporting, setIsExporting] = useState(false);
     const { toast } = useToast();
+
+    // Set assignee to current user when opening My Queue export dialog
+    useEffect(() => {
+        if (open && isMyQueuePage && currentUserName && exportFilters.assignee !== currentUserName) {
+            setExportFilters({ ...exportFilters, assignee: currentUserName });
+        }
+    }, [open, isMyQueuePage, currentUserName]);
 
     const buildQueryString = (filters: any): string => {
         const params = new URLSearchParams();
@@ -124,7 +135,7 @@ export function ExportDialog({
             setExportFilters({
                 status: "all",
                 bg: "all",
-                assignee: "all",
+                assignee: isMyQueuePage ? currentUserName : "all",
                 month: "all",
                 year: "all",
             });
@@ -185,8 +196,8 @@ export function ExportDialog({
                     </div>
                     <div className="space-y-2">
                         <label htmlFor="assignee" className="text-sm font-medium">Assignee</label>
-                        <Select value={exportFilters.assignee} onValueChange={(value) => setExportFilters({ ...exportFilters, assignee: value })}>
-                            <SelectTrigger data-testid="select-export-assignee">
+                        <Select value={isMyQueuePage ? currentUserName : exportFilters.assignee} onValueChange={(value) => !isMyQueuePage && setExportFilters({ ...exportFilters, assignee: value })} disabled={isMyQueuePage}>
+                            <SelectTrigger data-testid="select-export-assignee" disabled={isMyQueuePage}>
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
