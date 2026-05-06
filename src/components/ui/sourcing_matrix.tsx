@@ -15,6 +15,7 @@ interface SourcingMatrixProps {
     toggleAllDepotsInGeo: any;
     toggleCentralizedGeo: any;
     isReadOnly?: boolean;
+    clusters?: any[];
 }
 
 export default function SourcingMatrix({
@@ -27,7 +28,8 @@ export default function SourcingMatrix({
     toggleCentralizedDepot,
     toggleAllDepotsInGeo,
     toggleCentralizedGeo,
-    isReadOnly = false
+    isReadOnly = false,
+    clusters: propClusters
 }: Readonly<SourcingMatrixProps>) {
 
     const isDecentralized = sourcingMode === "decentralized";
@@ -35,10 +37,11 @@ export default function SourcingMatrix({
     const activeSourcingDepots = isDecentralized ? selectedDepots : centralizedDepots;
     const selectedGeoCount = isDecentralized ? selectedGeo.length : centralizedGeo.length;
     const selectedDepotCount = isDecentralized ? selectedDepots.length : centralizedDepots.length;
-    const { clusters } = useReferenceData();
+    const { clusters: refClusters } = useReferenceData();
+    const clusters = propClusters || refClusters;
 
     return (
-        <div className="space-y-4">
+        <div className="space-y-4" data-testid="sourcing-matrix" data-mode={sourcingMode}>
             {/* Mode toggle */}
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -106,11 +109,14 @@ export default function SourcingMatrix({
                                 </thead>
                                 <tbody>
                                     {selectedGeo.map((geoName: any, idx: any) => {
+                                        const DEPOT_KEY_SEPARATOR = "::";
+                                        const createDepotKey = (geo: string, depotCode: string) => `${geo}${DEPOT_KEY_SEPARATOR}${depotCode}`;
                                         const geoDepotsMaster = clusters.find((d: any) => d.cluster_name === geoName);
                                         const geoDepots = geoDepotsMaster?.depots.map((depot: any) => depot.depot_code);
-                                        const depotsToDisplay = geoDepots.filter((depot: any) => selectedDepots.includes(depot));
+                                        // Show all available depots for this geography
+                                        const depotsToDisplay = geoDepots || [];
                                         const isGeoActive = activeSourcingGeo.includes(geoName);
-                                        const allGeoDepotsActive = depotsToDisplay.length > 0 && depotsToDisplay.every((d: any) => activeSourcingDepots.includes(d));
+                                        const allGeoDepotsActive = depotsToDisplay.length > 0 && depotsToDisplay.every((d: any) => activeSourcingDepots.includes(createDepotKey(geoName, d)));
                                         let allCursorClass: string;
                                         if (isDecentralized) {
                                             allCursorClass = "cursor-default opacity-80";
@@ -151,14 +157,15 @@ export default function SourcingMatrix({
                                                                 <Checkbox
                                                                     checked={allGeoDepotsActive}
                                                                     disabled={isReadOnly || isDecentralized || !isGeoActive}
-                                                                    onCheckedChange={isReadOnly || isDecentralized ? undefined : () => toggleAllDepotsInGeo(depotsToDisplay)}
+                                                                    onCheckedChange={isReadOnly || isDecentralized ? undefined : () => toggleAllDepotsInGeo(depotsToDisplay.map(d => createDepotKey(geoName, d)))}
                                                                     data-testid={`sourcing-all-depots-${geoName.toLowerCase().replaceAll(/[\s-]+/g, "-")}`}
                                                                 />
                                                                 <span className="text-[10px] font-medium text-muted-foreground">All</span>
                                                             </label>
                                                         )}
                                                         {depotsToDisplay.map((depot: any) => {
-                                                            const isActive = activeSourcingDepots.includes(depot);
+                                                            const depotKey = createDepotKey(geoName, depot);
+                                                            const isActive = activeSourcingDepots.includes(depotKey);
                                                             let cursorClass: string;
                                                             if (isDecentralized) {
                                                                 cursorClass = "cursor-default opacity-80";
@@ -183,7 +190,7 @@ export default function SourcingMatrix({
                                                                     <Checkbox
                                                                         checked={isActive}
                                                                         disabled={isReadOnly || isDecentralized || !isGeoActive}
-                                                                        onCheckedChange={isReadOnly || isDecentralized ? undefined : () => toggleCentralizedDepot(depot)}
+                                                                        onCheckedChange={isReadOnly || isDecentralized ? undefined : () => toggleCentralizedDepot(depotKey)}
                                                                         data-testid={`sourcing-depot-${depot.toLowerCase().replaceAll(/[\s-]+/g, "-")}`}
                                                                     />
                                                                     <span className="text-xs font-mono">{depot}</span>

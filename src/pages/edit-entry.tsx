@@ -35,6 +35,7 @@ function collectGeosAndDepots(
   selectedGeo: string[],
   clusters: any[]
 ) {
+  const DEPOT_KEY_SEPARATOR = "::";
   const geos = new Set<string>();
   const depots = new Set<string>();
 
@@ -49,7 +50,8 @@ function collectGeosAndDepots(
         (d: { depot_id: any; }) => d.depot_id === depot.depot_id
       );
       if (depotObj) {
-        depots.add(depotObj.depot_code);
+        const prefixedKey = `${cluster.cluster_name}${DEPOT_KEY_SEPARATOR}${depotObj.depot_code}`;
+        depots.add(prefixedKey);
       }
     });
   });
@@ -58,11 +60,15 @@ function collectGeosAndDepots(
 }
 
 function getAllAvailableDepots(selectedGeo: string[], clusters: any[]) {
+  const DEPOT_KEY_SEPARATOR = "::";
   const allDepots = new Set<string>();
 
   selectedGeo.forEach(geoName => {
     const cluster = clusters.find(c => c.cluster_name === geoName);
-    cluster?.depots?.forEach((d: any) => allDepots.add(d.depot_code));
+    cluster?.depots?.forEach((d: any) => {
+      const prefixedKey = `${geoName}${DEPOT_KEY_SEPARATOR}${d.depot_code}`;
+      allDepots.add(prefixedKey);
+    });
   });
 
   return allDepots;
@@ -418,7 +424,16 @@ export default function EditEntry() {
 
   const availableDepotsForSelectedGeo = getAvailableDepots(selectedGeo, CLUSTERS);
   const filteredSelectedDepots = selectedDepots.filter(depot => availableDepotsForSelectedGeo.includes(depot));
-  const filteredCentralizedDepots = centralizedDepots.filter(depot => availableDepotsForSelectedGeo.includes(depot));
+
+  // Filter centralized depots to only those from selected geographies
+  const DEPOT_KEY_SEPARATOR = "::";
+  const filteredCentralizedDepots = centralizedDepots.filter(depotKey => {
+    // Extract geography from the prefixed key
+    const parts = depotKey.split(DEPOT_KEY_SEPARATOR);
+    if (parts.length < 2) return false; // Not a prefixed key, filter out
+    const geo = parts[0];
+    return selectedGeo.includes(geo);
+  });
 
   // Calculate all depots across all clusters
   const allDepotsAcrossAllClusters = CLUSTERS.flatMap((cluster: any) =>
@@ -521,9 +536,10 @@ export default function EditEntry() {
     if (!isUserInitiatedChange) return;
     if (sourcingMode !== "centralized" || selectedGeo.length === 0) return;
     const allGeosSelected = selectedGeo.every(g => centralizedGeo.includes(g));
-    const allDepotsSelected = filteredSelectedDepots.length > 0 && filteredSelectedDepots.every(d => filteredCentralizedDepots.includes(d));
+    // Check if ALL available depots for selected geographies are selected in centralized mode
+    const allDepotsSelected = availableDepotsForSelectedGeo.length > 0 && availableDepotsForSelectedGeo.every(d => filteredCentralizedDepots.includes(d));
     if (allGeosSelected && allDepotsSelected) setShowSourcingAllDialog(true);
-  }, [centralizedGeo, filteredCentralizedDepots, sourcingMode, selectedGeo, filteredSelectedDepots, isUserInitiatedChange]);
+  }, [centralizedGeo, filteredCentralizedDepots, sourcingMode, selectedGeo, availableDepotsForSelectedGeo, isUserInitiatedChange]);
 
   const toggleCentralizedGeo = (geoName: string) => {
     setIsUserInitiatedChange(true);
@@ -538,36 +554,36 @@ export default function EditEntry() {
   };
 
   const removeCentralizedDepotsForGeo = (geoName: string) => {
-    const geoDepots = GEOGRAPHY_DEPOT_MAP[geoName] || [];
-    setCentralizedDepots(d => d.filter(dep => !geoDepots.includes(dep)));
+    const DEPOT_KEY_SEPARATOR = "::";
+    setCentralizedDepots(d => d.filter(dep => !dep.startsWith(geoName + DEPOT_KEY_SEPARATOR)));
   };
 
-  const toggleCentralizedDepot = (depot: string) => {
+  const toggleCentralizedDepot = (depotKey: string) => {
     setIsUserInitiatedChange(true);
     setCentralizedDepots(prev => {
-      const isAdding = !prev.includes(depot);
+      const isAdding = !prev.includes(depotKey);
       if (isAdding) {
         // Track this single depot as a group of 1
-        setLastSelectedGroup([depot]);
+        setLastSelectedGroup([depotKey]);
       }
-      return isAdding ? [...prev, depot] : prev.filter(d => d !== depot);
+      return isAdding ? [...prev, depotKey] : prev.filter(d => d !== depotKey);
     });
   };
 
   // Toggle all depots for a geography at once (via "All" checkbox)
-  const toggleAllDepotsInGeo = (depots: string[]) => {
+  const toggleAllDepotsInGeo = (depotKeys: string[]) => {
     setIsUserInitiatedChange(true);
     setCentralizedDepots(prev => {
-      const allSelected = depots.every(d => prev.includes(d));
+      const allSelected = depotKeys.every(d => prev.includes(d));
       // Track the entire group that was toggled
-      setLastSelectedGroup(depots);
+      setLastSelectedGroup(depotKeys);
       if (allSelected) {
         // Deselecting all - remove them
-        return prev.filter(d => !depots.includes(d));
+        return prev.filter(d => !depotKeys.includes(d));
       } else {
         // Selecting all - add the ones not already there
         const newDepots = [...prev];
-        depots.forEach(d => {
+        depotKeys.forEach(d => {
           if (!newDepots.includes(d)) newDepots.push(d);
         });
         return newDepots;
@@ -979,6 +995,7 @@ export default function EditEntry() {
                 toggleCentralizedDepot={toggleCentralizedDepot}
                 toggleAllDepotsInGeo={toggleAllDepotsInGeo}
                 toggleCentralizedGeo={toggleCentralizedGeo}
+                clusters={CLUSTERS}
                 isReadOnly={isReadOnly}
               />
             </TabsContent>

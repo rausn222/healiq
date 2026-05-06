@@ -55,14 +55,12 @@ const GeographyDepot = (props: GeographyDepotParams) => {
                                 isGeoSelected &&
                                 depotCodes.length > 0 &&
                                 depotCodes.every((code: string) =>
-                                    props.selectedDepotKeys.includes(depotKeyFor(code)) ||
-                                    props.selectedDepotKeys.includes(code)
+                                    props.selectedDepotKeys.includes(depotKeyFor(code))
                                 );
 
                             const someSelected =
                                 isGeoSelected && depotCodes.some((code: string) =>
-                                    props.selectedDepotKeys.includes(depotKeyFor(code)) ||
-                                    props.selectedDepotKeys.includes(code)
+                                    props.selectedDepotKeys.includes(depotKeyFor(code))
                                 );
 
                             return (
@@ -104,9 +102,6 @@ const GeographyDepot = (props: GeographyDepotParams) => {
                                                                 if (
                                                                     props.selectedDepotKeys.includes(
                                                                         depotKey
-                                                                    ) ||
-                                                                    props.selectedDepotKeys.includes(
-                                                                        code
                                                                     )
                                                                 ) {
                                                                     props.toggleArrayItem(
@@ -120,9 +115,6 @@ const GeographyDepot = (props: GeographyDepotParams) => {
                                                         hasSingleDepot &&
                                                         !props.selectedDepotKeys.includes(
                                                             depotKeyFor(singleDepotCode)
-                                                        ) &&
-                                                        !props.selectedDepotKeys.includes(
-                                                            singleDepotCode
                                                         )
                                                     ) {
                                                         /**
@@ -170,9 +162,6 @@ const GeographyDepot = (props: GeographyDepotParams) => {
                                                                     const isSelected =
                                                                         props.selectedDepotKeys.includes(
                                                                             depotKey
-                                                                        ) ||
-                                                                        props.selectedDepotKeys.includes(
-                                                                            code
                                                                         );
 
                                                                     if (
@@ -201,12 +190,9 @@ const GeographyDepot = (props: GeographyDepotParams) => {
                                                 const depotKey = depotKeyFor(depot.depot_code);
                                                 const isChecked =
                                                     isGeoSelected &&
-                                                    (props.selectedDepotKeys.includes(
+                                                    props.selectedDepotKeys.includes(
                                                         depotKey
-                                                    ) ||
-                                                        props.selectedDepotKeys.includes(
-                                                            depot.depot_code
-                                                        ));
+                                                    );
 
                                                 return (
                                                     <label
