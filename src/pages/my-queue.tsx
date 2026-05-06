@@ -71,6 +71,25 @@ export default function MyQueue() {
 
   const currentUserFromAuth = userData?.data;
 
+  // Get current user from management list to access roles and business_groups
+  const currentUserFromList = userManagementUsers.find((u: any) =>
+    u.full_name === currentUserFromAuth?.full_name ||
+    u.email === currentUserFromAuth?.email
+  );
+
+  // Get current user's role
+  const currentUserRoles = currentUserFromList?.roles || currentUserFromAuth?.roles || [];
+  const isNetworkPlanner = currentUserRoles.some((r: any) => r.role_name === "Network Planner");
+  const isSuperUserOrViewer = currentUserRoles.some((r: any) =>
+    r.role_name === "Super User" || r.role_name === "Viewer"
+  );
+
+  // Get current user's BG
+  const currentUserBG = currentUserFromList?.business_groups?.[0]?.bg || currentUserFromAuth?.business_groups?.[0]?.bg;
+
+  // Determine if BG filter should be disabled
+  const isBgFilterDisabled = isNetworkPlanner && currentUserBG;
+
   /* ───────────────────── compute user queue stats */
 
   const userQueueStats = useMemo(() => {
@@ -104,12 +123,22 @@ export default function MyQueue() {
       setAssigneeFilter(currentUserName);
     }
 
-    // Show all BGs - don't filter by user's BGs
-    setBgFilter("all");
+    // If Network Planner, lock BG to their own BG; otherwise show all BGs
+    if (isNetworkPlanner && currentUserBG) {
+      // Find the short_description for the user's BG
+      const userBgItem = bgData?.data?.find((bg: any) => bg.name === currentUserBG);
+      setBgFilter(userBgItem?.short_description || currentUserBG);
+    } else {
+      // Super User or Viewer - show all BGs
+      setBgFilter("all");
+    }
   }, [
     currentUserName,
     setAssigneeFilter,
     setBgFilter,
+    isNetworkPlanner,
+    currentUserBG,
+    bgData?.data,
   ]);
 
   /* ───────────────────── handlers */
@@ -226,20 +255,46 @@ export default function MyQueue() {
                       </div>
                       <div className="space-y-1">
                         <label htmlFor="bgselect" className="text-xs text-muted-foreground">BG</label>
-                        <Select value={bgFilter} onValueChange={(e) => {
-                          setBgFilter(e);
-                          setPage(0);
-                        }}>
-                          <SelectTrigger className="w-[160px]" data-testid="select-bg-filter">
+                        <Select
+                          value={bgFilter}
+                          onValueChange={(e) => {
+                            if (!isBgFilterDisabled) {
+                              setBgFilter(e);
+                              setPage(0);
+                            }
+                          }}
+                          disabled={isBgFilterDisabled}
+                        >
+                          <SelectTrigger
+                            className="w-[160px]"
+                            data-testid="select-bg-filter"
+                            disabled={isBgFilterDisabled}
+                          >
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="all">All BGs</SelectItem>
-                            {bgData?.data?.map((s: any) => (
-                              <SelectItem key={s.name} value={s.short_description}>
-                                {s.name}
-                              </SelectItem>
-                            ))}
+                            {isBgFilterDisabled ? (
+                              // For Network Planner, only show their own BG
+                              <>
+                                {bgData?.data
+                                  ?.filter((bg: any) => bg.name === currentUserBG || bg.short_description === bgFilter)
+                                  .map((s: any) => (
+                                    <SelectItem key={s.name} value={s.short_description}>
+                                      {s.name}
+                                    </SelectItem>
+                                  ))}
+                              </>
+                            ) : (
+                              // For Super User or Viewer, show all BGs
+                              <>
+                                <SelectItem value="all">All BGs</SelectItem>
+                                {bgData?.data?.map((s: any) => (
+                                  <SelectItem key={s.name} value={s.short_description}>
+                                    {s.name}
+                                  </SelectItem>
+                                ))}
+                              </>
+                            )}
                           </SelectContent>
                         </Select>
                       </div>
@@ -324,6 +379,8 @@ export default function MyQueue() {
           assigneeOptions={assigneeOptions}
           isMyQueuePage={true}
           currentUserName={currentUserName}
+          currentUserBG={currentUserBG}
+          isNetworkPlanner={isNetworkPlanner}
         />
       </main>
     </div>

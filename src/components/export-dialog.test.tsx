@@ -111,6 +111,8 @@ const defaultProps = {
     currentYear: 2026,
     bgData: mockBgData,
     assigneeOptions: mockAssigneeOptions,
+    currentUserBG: undefined,
+    isNetworkPlanner: false,
 };
 
 describe("ExportDialog", () => {
