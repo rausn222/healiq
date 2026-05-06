@@ -2,7 +2,6 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import SourcingMatrix from "./sourcing_matrix";
-import { useReferenceData } from "@/controllers/useReferenceData";
 
 // ✅ Mock the hook dependency
 const mockClusters = [

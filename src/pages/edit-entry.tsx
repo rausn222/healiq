@@ -230,6 +230,30 @@ function renderChangeDetails(change: any) {
   }
 }
 
+const getEditRestrictionMessage = (isViewer: boolean) =>
+  isViewer ? "Viewers cannot edit entries"
+    : "You don't have permission to edit this entry";
+
+const readOnlyClass = (isReadOnly: boolean) => 
+  isReadOnly ? "opacity-50 cursor-not-allowed"
+    : "cursor-pointer";
+
+const conditionString = (condition:boolean, string1: string, string2: string) => 
+  condition ? string1 : string2;
+
+const networkChangeHint = (form: any) => form.cbuCreatedDate ? `Auto-calculated: CBU date + 15 days. Min: ${formatDateDisplay(addDays(form.cbuCreatedDate, 1))}` : undefined;
+
+const startDateHint = (form:any) => form.networkChangeDate ? `Must be on or after change date: ${formatDateDisplay(form.networkChangeDate)}` : undefined;
+
+const endDateHint = (form:any) => form.startDate ? `Must be on or after start date: ${formatDateDisplay(form.startDate)}` : undefined
+
+function chooseResponse(length: any, data1: any, data2: any) {
+  if (length > 0) {
+    return data1;
+  }
+  return data2;
+}
+
 export default function EditEntry() {
 
   const params = useParams<{ id: string }>();
@@ -255,9 +279,9 @@ export default function EditEntry() {
   const GEOGRAPHY_DEPOT_MAP = apiGeographyDepotMap;
 
   // Use API channel data if available, fallback to static
-  const TOP_CHANNELS: ChannelDef[] = apiTopChannels.length > 0 ? apiTopChannels : STATIC_TOP_CHANNELS;
-  const MT_SUB_CHANNELS: ChannelDef[] = apiMtSubChannels.length > 0 ? apiMtSubChannels : STATIC_MT_SUB_CHANNELS;
-  const LEAF_CHANNELS: ChannelDef[] = apiLeafChannels.length > 0 ? apiLeafChannels : [...TOP_CHANNELS, ...MT_SUB_CHANNELS];
+  const TOP_CHANNELS: ChannelDef[] = chooseResponse(apiTopChannels.length > 0, apiTopChannels, STATIC_TOP_CHANNELS);
+  const MT_SUB_CHANNELS: ChannelDef[] = chooseResponse(apiMtSubChannels.length > 0, apiMtSubChannels, STATIC_MT_SUB_CHANNELS);
+  const LEAF_CHANNELS: ChannelDef[] = chooseResponse(apiLeafChannels.length > 0, apiLeafChannels, [...TOP_CHANNELS, ...MT_SUB_CHANNELS]);
 
   const {
     entry, form, isLoading, activeTab, setActiveTab,
@@ -755,7 +779,7 @@ export default function EditEntry() {
                   </TooltipTrigger>
                   {!canEditEntry() && (
                     <TooltipContent side="bottom">
-                      {isViewer() ? "Viewers cannot edit entries" : "You don't have permission to edit this entry"}
+                      {getEditRestrictionMessage(isViewer())}
                     </TooltipContent>
                   )}
                 </Tooltip>
@@ -768,7 +792,7 @@ export default function EditEntry() {
                 </Button>
                 <Button onClick={handleSubmitWithValidation} disabled={isPending} data-testid="button-save" className="gap-2">
                   {isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4" />}
-                  {entry.networkStatus === "Draft" ? "Submit & Activate" : "Save Changes"}
+                  {conditionString(entry.networkStatus === "Draft" , "Submit & Activate" , "Save Changes")}
                 </Button>
               </>
             )}
@@ -871,7 +895,7 @@ export default function EditEntry() {
                         </Button>
                       )}
                     </FormField>
-                    <FormField label="Network Change Date" hint={form.cbuCreatedDate ? `Auto-calculated: CBU date + 15 days. Min: ${formatDateDisplay(addDays(form.cbuCreatedDate, 1))}` : undefined}>
+                    <FormField label="Network Change Date" hint={networkChangeHint(form)}>
                       <Input
                         type="date"
                         value={form.networkChangeDate || ""}
@@ -881,7 +905,7 @@ export default function EditEntry() {
                         disabled={isReadOnly || entry.networkStatus !== "Draft"}
                       />
                     </FormField>
-                    <FormField label="Start Date" hint={form.networkChangeDate ? `Must be on or after change date: ${formatDateDisplay(form.networkChangeDate)}` : undefined}>
+                    <FormField label="Start Date" hint={startDateHint(form)}>
                       <Input
                         type="date"
                         value={form.startDate || ""}
@@ -891,7 +915,7 @@ export default function EditEntry() {
                         disabled={isReadOnly || entry.networkStatus !== "Draft"}
                       />
                     </FormField>
-                    <FormField label="End Date" hint={form.startDate ? `Must be on or after start date: ${formatDateDisplay(form.startDate)}` : undefined}>
+                    <FormField label="End Date" hint={endDateHint(form)}>
                       <Input
                         type="date"
                         value={form.endDate || ""}
@@ -1028,7 +1052,7 @@ export default function EditEntry() {
                           <Badge variant="outline" className="text-[10px]">{selectedDepots.length}/{totalDepots} depots</Badge>
                         </div>
                         <div className="flex items-center gap-4">
-                          <label className={`flex items-center gap-2 ${isReadOnly ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`} data-testid="toggle-all-clusters">
+                          <label className={`flex items-center gap-2 ${readOnlyClass(isReadOnly)}`} data-testid="toggle-all-clusters">
                             <Checkbox
                               checked={allClustersSelected}
                               onCheckedChange={isReadOnly ? undefined : toggleAllClusters}
@@ -1036,7 +1060,7 @@ export default function EditEntry() {
                             />
                             <span className="text-xs font-medium">All Clusters</span>
                           </label>
-                          <label className={`flex items-center gap-2 ${isReadOnly ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`} data-testid="toggle-all-depots">
+                          <label className={`flex items-center gap-2 ${readOnlyClass(isReadOnly)}`} data-testid="toggle-all-depots">
                             <Checkbox
                               checked={isAllAvailableDepotsSelected}
                               onCheckedChange={isReadOnly ? undefined : handleToggleAllDepots}
