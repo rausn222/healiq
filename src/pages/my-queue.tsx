@@ -80,9 +80,6 @@ export default function MyQueue() {
   // Get current user's role
   const currentUserRoles = currentUserFromList?.roles || currentUserFromAuth?.roles || [];
   const isNetworkPlanner = currentUserRoles.some((r: any) => r.role_name === "Network Planner");
-  const isSuperUserOrViewer = currentUserRoles.some((r: any) =>
-    r.role_name === "Super User" || r.role_name === "Viewer"
-  );
 
   // Get current user's BG
   const currentUserBG = currentUserFromList?.business_groups?.[0]?.bg || currentUserFromAuth?.business_groups?.[0]?.bg;
