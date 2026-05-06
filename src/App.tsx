@@ -10,6 +10,7 @@ import AdminCenterPage from "@/pages/admin-center";
 import MyQueuePage from "@/pages/my-queue";
 import LoginPage from "./pages/login";
 import ReportsPage from "./pages/reports";
+import { IntegrationMonitoringContent } from "./pages/integration-monitoring";
 
 function Router() {
   return (
@@ -20,6 +21,7 @@ function Router() {
       <Route path="/reports" component={ReportsPage} />
       <Route path="/admin" component={AdminCenterPage} />
       <Route path="/dashboard" component={Dashboard} />
+      <Route path="/integration" component={IntegrationMonitoringContent} />
       <Route component={NotFound} />
     </Switch>
   );

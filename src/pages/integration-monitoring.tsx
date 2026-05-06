@@ -355,7 +355,7 @@ function RunDetailView({ run, onBack }: Readonly<{ run: IntegrationRun; onBack: 
   );
 }
 
-function MetaRow({ label, value }: { label: string; value: string }) {
+function MetaRow({ label, value }: Readonly<{ label: string; value: string }>) {
   return (
     <div className="space-y-0.5">
       <p className="text-[11px] text-muted-foreground uppercase tracking-wide font-medium">{label}</p>
@@ -364,7 +364,7 @@ function MetaRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function CountCard({ label, value, color }: { label: string; value: number; color: "blue" | "green" | "red" }) {
+function CountCard({ label, value, color }: Readonly<{ label: string; value: number; color: "blue" | "green" | "red" }>) {
   const colorMap = {
     blue:  "text-blue-700 bg-blue-50 border-blue-200",
     green: "text-emerald-700 bg-emerald-50 border-emerald-200",
@@ -380,7 +380,7 @@ function CountCard({ label, value, color }: { label: string; value: number; colo
 
 // ─── Runs Table (List View) ───────────────────────────────────────────────────
 
-function RunsTable({ onViewDetails }: { onViewDetails: (run: IntegrationRun) => void }) {
+function RunsTable({ onViewDetails }: Readonly<{ onViewDetails: (run: IntegrationRun) => void }>) {
   const [dateFilter, setDateFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
