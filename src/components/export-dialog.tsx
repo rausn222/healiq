@@ -23,6 +23,8 @@ interface ExportDialogProps {
     assigneeOptions: string[];
     isMyQueuePage?: boolean;
     currentUserName?: string;
+    currentUserBG?: string;
+    isNetworkPlanner?: boolean;
 }
 
 export function ExportDialog({
@@ -36,16 +38,29 @@ export function ExportDialog({
     assigneeOptions,
     isMyQueuePage = false,
     currentUserName = "",
+    currentUserBG = "",
+    isNetworkPlanner = false,
 }: Readonly<ExportDialogProps>) {
     const [isExporting, setIsExporting] = useState(false);
     const { toast } = useToast();
 
     // Set assignee to current user when opening My Queue export dialog
+    // Lock BG for Network Planners
     useEffect(() => {
-        if (open && isMyQueuePage && currentUserName && exportFilters.assignee !== currentUserName) {
-            setExportFilters({ ...exportFilters, assignee: currentUserName });
+        if (open && isMyQueuePage) {
+            if (currentUserName && exportFilters.assignee !== currentUserName) {
+                setExportFilters({ ...exportFilters, assignee: currentUserName });
+            }
+
+            // Lock BG for Network Planners
+            if (isNetworkPlanner && currentUserBG && exportFilters.bg !== currentUserBG) {
+                setExportFilters((prevFilters: any) => ({
+                    ...prevFilters,
+                    bg: currentUserBG
+                }));
+            }
         }
-    }, [open, isMyQueuePage, currentUserName]);
+    }, [open, isMyQueuePage, currentUserName, currentUserBG, isNetworkPlanner]);
 
     const buildQueryString = (filters: any): string => {
         const params = new URLSearchParams();
@@ -134,7 +149,7 @@ export function ExportDialog({
             // Reset export filters
             setExportFilters({
                 status: "all",
-                bg: "all",
+                bg: isNetworkPlanner && isMyQueuePage ? currentUserBG : "all",
                 assignee: isMyQueuePage ? currentUserName : "all",
                 month: "all",
                 year: "all",
@@ -180,17 +195,44 @@ export function ExportDialog({
                     </div>
                     <div className="space-y-2">
                         <label htmlFor="bg" className="text-sm font-medium">BG</label>
-                        <Select value={exportFilters.bg} onValueChange={(value) => setExportFilters({ ...exportFilters, bg: value })}>
-                            <SelectTrigger data-testid="select-export-bg">
+                        <Select
+                            value={exportFilters.bg}
+                            onValueChange={(value) => {
+                                if (!isNetworkPlanner) {
+                                    setExportFilters({ ...exportFilters, bg: value });
+                                }
+                            }}
+                            disabled={isNetworkPlanner && isMyQueuePage}
+                        >
+                            <SelectTrigger
+                                data-testid="select-export-bg"
+                                disabled={isNetworkPlanner && isMyQueuePage}
+                            >
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="all">All BGs</SelectItem>
-                                {bgData?.data?.map((s: any) => (
-                                    <SelectItem key={s.name} value={s.short_description}>
-                                        {s.name}
-                                    </SelectItem>
-                                ))}
+                                {isNetworkPlanner && isMyQueuePage ? (
+                                    // For Network Planner, only show their own BG
+                                    <>
+                                        {bgData?.data
+                                            ?.filter((bg: any) => bg.name === currentUserBG || bg.short_description === currentUserBG)
+                                            .map((s: any) => (
+                                                <SelectItem key={s.name} value={s.short_description}>
+                                                    {s.name}
+                                                </SelectItem>
+                                            ))}
+                                    </>
+                                ) : (
+                                    // For Super User or Viewer, show all BGs
+                                    <>
+                                        <SelectItem value="all">All BGs</SelectItem>
+                                        {bgData?.data?.map((s: any) => (
+                                            <SelectItem key={s.name} value={s.short_description}>
+                                                {s.name}
+                                            </SelectItem>
+                                        ))}
+                                    </>
+                                )}
                             </SelectContent>
                         </Select>
                     </div>
