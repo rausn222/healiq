@@ -118,7 +118,12 @@ vi.mock("lucide-react", () => ({
   Search: () => <span />,
   X: () => <span />,
   LayoutList: () => <span />,
+  Download: () => <span />,
   LoaderCircle: () => <span />,
+}));
+
+vi.mock("@/components/export-dialog", () => ({
+  ExportDialog: () => <div />,
 }));
 
 /* ======================================================

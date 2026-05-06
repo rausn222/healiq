@@ -1,16 +1,17 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
 import { UnileverHeader } from "@/components/unilever-header";
 import { NetworkTable } from "@/components/network-table";
 import { StatsCards } from "@/components/stats-cards";
+import { ExportDialog } from "@/components/export-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Filter, Search, X, LayoutList, LoaderCircle } from "lucide-react";
+import { Filter, Search, X, LayoutList, LoaderCircle, Download } from "lucide-react";
 import { STATUS_FLOW, type NetworkEntry } from "@shared/schema";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 
@@ -46,10 +47,48 @@ export default function MyQueue() {
   const { userDataFinal: userManagementUsers = [] } =
     useUserManagementEntries();
 
+  const [showExportDialog, setShowExportDialog] = useState(false);
+  const [exportFilters, setExportFilters] = useState({
+    status: "all",
+    bg: "all",
+    assignee: "all",
+    month: "all",
+    year: "all",
+  });
+
+  const networkPlannerUsers = userManagementUsers.filter(
+    (user: any) =>
+      user.roles?.some(
+        (r: any) => r.role_name === "Network Planner" || r.role_name === "Super User"
+      )
+  );
+  const assigneeOptions = useMemo(() =>
+    networkPlannerUsers.map((u: any) => u.full_name || u.azure_oid || "Unknown User"),
+    [userManagementUsers]);
+
 
   /* ───────────────────── current user */
 
   const currentUserFromAuth = userData?.data;
+
+  // Get current user from management list to access roles and business_groups
+  const currentUserFromList = userManagementUsers.find((u: any) =>
+    u.full_name === currentUserFromAuth?.full_name ||
+    u.email === currentUserFromAuth?.email
+  );
+
+  // Get current user's role
+  const currentUserRoles = currentUserFromList?.roles || currentUserFromAuth?.roles || [];
+  const isNetworkPlanner = currentUserRoles.some((r: any) => r.role_name === "Network Planner");
+  const isSuperUserOrViewer = currentUserRoles.some((r: any) =>
+    r.role_name === "Super User" || r.role_name === "Viewer"
+  );
+
+  // Get current user's BG
+  const currentUserBG = currentUserFromList?.business_groups?.[0]?.bg || currentUserFromAuth?.business_groups?.[0]?.bg;
+
+  // Determine if BG filter should be disabled
+  const isBgFilterDisabled = isNetworkPlanner && currentUserBG;
 
   /* ───────────────────── compute user queue stats */
 
@@ -84,12 +123,22 @@ export default function MyQueue() {
       setAssigneeFilter(currentUserName);
     }
 
-    // Show all BGs - don't filter by user's BGs
-    setBgFilter("all");
+    // If Network Planner, lock BG to their own BG; otherwise show all BGs
+    if (isNetworkPlanner && currentUserBG) {
+      // Find the short_description for the user's BG
+      const userBgItem = bgData?.data?.find((bg: any) => bg.name === currentUserBG);
+      setBgFilter(userBgItem?.short_description || currentUserBG);
+    } else {
+      // Super User or Viewer - show all BGs
+      setBgFilter("all");
+    }
   }, [
     currentUserName,
     setAssigneeFilter,
     setBgFilter,
+    isNetworkPlanner,
+    currentUserBG,
+    bgData?.data,
   ]);
 
   /* ───────────────────── handlers */
@@ -165,15 +214,26 @@ export default function MyQueue() {
                       )}
                     </div>
                   </div>
-                  <Button
-                    variant={showFilters ? "outline" : "secondary"}
-                    size="sm"
-                    onClick={() => setShowFilters(!showFilters)}
-                    data-testid="button-toggle-filters"
-                  >
-                    <Filter className="h-4 w-4 mr-1.5" />
-                    Filters
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant={showFilters ? "outline" : "secondary"}
+                      size="sm"
+                      onClick={() => setShowFilters(!showFilters)}
+                      data-testid="button-toggle-filters"
+                    >
+                      <Filter className="h-4 w-4 mr-1.5" />
+                      Filters
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowExportDialog(true)}
+                      data-testid="button-export"
+                    >
+                      <Download className="h-4 w-4 mr-1.5" />
+                      Export
+                    </Button>
+                  </div>
                 </div>
 
                 {!showFilters && (
@@ -195,20 +255,46 @@ export default function MyQueue() {
                       </div>
                       <div className="space-y-1">
                         <label htmlFor="bgselect" className="text-xs text-muted-foreground">BG</label>
-                        <Select value={bgFilter} onValueChange={(e) => {
-                          setBgFilter(e);
-                          setPage(0);
-                        }}>
-                          <SelectTrigger className="w-[160px]" data-testid="select-bg-filter">
+                        <Select
+                          value={bgFilter}
+                          onValueChange={(e) => {
+                            if (!isBgFilterDisabled) {
+                              setBgFilter(e);
+                              setPage(0);
+                            }
+                          }}
+                          disabled={isBgFilterDisabled}
+                        >
+                          <SelectTrigger
+                            className="w-[160px]"
+                            data-testid="select-bg-filter"
+                            disabled={isBgFilterDisabled}
+                          >
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="all">All BGs</SelectItem>
-                            {bgData?.data?.map((s: any) => (
-                              <SelectItem key={s.name} value={s.short_description}>
-                                {s.name}
-                              </SelectItem>
-                            ))}
+                            {isBgFilterDisabled ? (
+                              // For Network Planner, only show their own BG
+                              <>
+                                {bgData?.data
+                                  ?.filter((bg: any) => bg.name === currentUserBG || bg.short_description === bgFilter)
+                                  .map((s: any) => (
+                                    <SelectItem key={s.name} value={s.short_description}>
+                                      {s.name}
+                                    </SelectItem>
+                                  ))}
+                              </>
+                            ) : (
+                              // For Super User or Viewer, show all BGs
+                              <>
+                                <SelectItem value="all">All BGs</SelectItem>
+                                {bgData?.data?.map((s: any) => (
+                                  <SelectItem key={s.name} value={s.short_description}>
+                                    {s.name}
+                                  </SelectItem>
+                                ))}
+                              </>
+                            )}
                           </SelectContent>
                         </Select>
                       </div>
@@ -281,6 +367,21 @@ export default function MyQueue() {
             </Card>
           </TabsContent>
         </Tabs>
+
+        <ExportDialog
+          open={showExportDialog}
+          onOpenChange={setShowExportDialog}
+          exportFilters={exportFilters}
+          setExportFilters={setExportFilters}
+          startYear={startYear}
+          currentYear={currentYear}
+          bgData={bgData}
+          assigneeOptions={assigneeOptions}
+          isMyQueuePage={true}
+          currentUserName={currentUserName}
+          currentUserBG={currentUserBG}
+          isNetworkPlanner={isNetworkPlanner}
+        />
       </main>
     </div>
   );

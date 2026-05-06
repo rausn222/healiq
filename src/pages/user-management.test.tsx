@@ -952,8 +952,6 @@ describe("UserManagementContent — extended coverage suite", () => {
             "Edit all CBUs within 1 BG",
             "Edit all CBUs across all BGs",
             "Admin Center",
-            "Re-assign admins",
-            "Re-assign roles",
         ].forEach((row) => expect(screen.getByText(row)).toBeInTheDocument());
     });
 

@@ -111,11 +111,26 @@ const defaultProps = {
     currentYear: 2026,
     bgData: mockBgData,
     assigneeOptions: mockAssigneeOptions,
+    currentUserBG: undefined,
+    isNetworkPlanner: false,
 };
 
 describe("ExportDialog", () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        // Mock localStorage
+        const localStorageMock = {
+            getItem: vi.fn().mockReturnValue(null),
+            setItem: vi.fn(),
+            removeItem: vi.fn(),
+            clear: vi.fn(),
+        };
+        Object.defineProperty(globalThis, 'localStorage', {
+            value: localStorageMock,
+            writable: true,
+        });
+        // Mock global fetch
+        globalThis.fetch = vi.fn();
     });
 
     it("renders dialog when open is true", () => {
@@ -231,6 +246,20 @@ describe("ExportDialog", () => {
     it("calls onOpenChange(false) when Export button is clicked", async () => {
         const onOpenChange = vi.fn();
         const consoleSpy = vi.spyOn(console, "log");
+
+        // Mock fetch to return a successful response
+        (globalThis.fetch as any).mockResolvedValueOnce({
+            ok: true,
+            blob: vi.fn().mockResolvedValueOnce(new Blob(['test data'])),
+            headers: {
+                get: vi.fn().mockReturnValueOnce(null),
+            },
+        });
+
+        // Mock URL.createObjectURL and URL.revokeObjectURL
+        globalThis.URL.createObjectURL = vi.fn().mockReturnValue('blob:mock');
+        globalThis.URL.revokeObjectURL = vi.fn();
+
         render(<ExportDialog {...defaultProps} onOpenChange={onOpenChange} />);
         const exportButton = screen.getByTestId("button-submit-export");
         fireEvent.click(exportButton);
@@ -244,6 +273,20 @@ describe("ExportDialog", () => {
 
     it("logs export filters when Export button is clicked", async () => {
         const consoleSpy = vi.spyOn(console, "log");
+
+        // Mock fetch to return a successful response
+        (globalThis.fetch as any).mockResolvedValueOnce({
+            ok: true,
+            blob: vi.fn().mockResolvedValueOnce(new Blob(['test data'])),
+            headers: {
+                get: vi.fn().mockReturnValueOnce(null),
+            },
+        });
+
+        // Mock URL.createObjectURL and URL.revokeObjectURL
+        globalThis.URL.createObjectURL = vi.fn().mockReturnValue('blob:mock');
+        globalThis.URL.revokeObjectURL = vi.fn();
+
         const exportFilters = {
             status: "Draft",
             bg: "bg1_desc",

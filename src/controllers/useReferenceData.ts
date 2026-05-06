@@ -81,7 +81,7 @@ export function useReferenceData() {
       });
       const json = await res.json();
       return (json.data).map((c: any) => ({
-        parentCode: c.parent_id,
+        parentCode: c.parent_code,
         isActive: c.is_active,
         createdAt: c.created_at,
         code: c.channel_code,

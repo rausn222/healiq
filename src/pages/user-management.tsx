@@ -194,22 +194,6 @@ const PERMISSION_MATRIX: PermissionMatrix[] = [
     "Super User": "none",
     Admin: "full",
   },
-  {
-    action: "Re-assign admins",
-    Viewer: "none",
-    "Network Planner": "none",
-    "BG lead": "none",
-    "Super User": "none",
-    Admin: "full",
-  },
-  {
-    action: "Re-assign roles",
-    Viewer: "none",
-    "Network Planner": "none",
-    "BG lead": "none",
-    "Super User": "none",
-    Admin: "full",
-  },
 ];
 
 /* ── Helper components ─────────────────────────────────────────── */
@@ -908,6 +892,16 @@ export function UserManagementContent() {
     }));
   }, [userDataFinal]);
 
+  // Helper: Check if user has a specific role
+  const userHasRole = (u: PortalUser, role: Role | "Admin"): boolean => {
+    if (role === "Admin") {
+      // Check if user has Admin in their roles array
+      return u.roles?.some((r: any) => r.role_name === "Admin") ?? false;
+    }
+    // Check if user has the role in their roles array or as primary role
+    return (u.roles?.some((r: any) => r.role_name === role)) || (u.role === role);
+  };
+
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
     return finalUsers.filter((u: PortalUser) => {
@@ -916,7 +910,7 @@ export function UserManagementContent() {
         u.name.toLowerCase().includes(q) ||
         u.email.toLowerCase().includes(q) ||
         u.department?.toLowerCase().includes(q);
-      const matchRole = roleFilter === "All" || u.role === roleFilter;
+      const matchRole = roleFilter === "All" || userHasRole(u, roleFilter as Role | "Admin");
       const matchStatus =
         statusFilter === "All" ||
         (statusFilter === "Active" ? u.isActive : !u.isActive);
@@ -927,7 +921,7 @@ export function UserManagementContent() {
   const stats = useMemo(() => {
     const active = finalUsers.filter((u) => u.isActive).length;
     const byRole = ROLES.reduce(
-      (acc, r) => ({ ...acc, [r]: finalUsers.filter((u) => u.role === r).length }),
+      (acc, r) => ({ ...acc, [r]: finalUsers.filter((u) => userHasRole(u, r)).length }),
       {} as Record<Role, number>
     );
     return { total: finalUsers.length, active, inactive: finalUsers.length - active, byRole };
