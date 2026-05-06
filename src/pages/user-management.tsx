@@ -194,22 +194,6 @@ const PERMISSION_MATRIX: PermissionMatrix[] = [
     "Super User": "none",
     Admin: "full",
   },
-  {
-    action: "Re-assign admins",
-    Viewer: "none",
-    "Network Planner": "none",
-    "BG lead": "none",
-    "Super User": "none",
-    Admin: "full",
-  },
-  {
-    action: "Re-assign roles",
-    Viewer: "none",
-    "Network Planner": "none",
-    "BG lead": "none",
-    "Super User": "none",
-    Admin: "full",
-  },
 ];
 
 /* ── Helper components ─────────────────────────────────────────── */
