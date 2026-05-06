@@ -8,6 +8,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { useIntegrationMonitoring } from "@/controllers/useIntegrationMonitoring";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -524,6 +525,9 @@ function RunsTable({ onViewDetails }: Readonly<{ onViewDetails: (run: Integratio
 
 export function IntegrationMonitoringContent() {
   const [selectedRun, setSelectedRun] = useState<IntegrationRun | null>(null);
+  const { allEntries } = useIntegrationMonitoring();
+
+  console.log(allEntries);
 
   return (
     <div className="rounded-lg border bg-card p-5 space-y-5 min-h-[600px]">
