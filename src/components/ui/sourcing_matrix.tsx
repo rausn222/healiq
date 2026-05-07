@@ -118,7 +118,8 @@ export default function SourcingMatrix({
                                         // In centralized: can be checked/unchecked to control centralizedDepots
                                         const depotsToDisplay = geoDepots?.filter((depot: any) => {
                                             const depotKey = createDepotKey(geoName, depot);
-                                            return selectedDepots.includes(depotKey);
+                                            // Support both prefixed keys and non-prefixed depot codes
+                                            return selectedDepots.includes(depotKey) || selectedDepots.includes(depot);
                                         }) || [];
                                         const isGeoActive = activeSourcingGeo.includes(geoName);
                                         const allGeoDepotsActive = depotsToDisplay.length > 0 && depotsToDisplay.every((d: any) => activeSourcingDepots.includes(createDepotKey(geoName, d)));
