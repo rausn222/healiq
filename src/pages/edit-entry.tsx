@@ -234,18 +234,21 @@ const getEditRestrictionMessage = (isViewer: boolean) =>
   isViewer ? "Viewers cannot edit entries"
     : "You don't have permission to edit this entry";
 
-const readOnlyClass = (isReadOnly: boolean) => 
+const getTooltip = (canEditEntry: boolean) =>
+  canEditEntry ? false : undefined;
+
+const readOnlyClass = (isReadOnly: boolean) =>
   isReadOnly ? "opacity-50 cursor-not-allowed"
     : "cursor-pointer";
 
-const conditionString = (condition:boolean, string1: string, string2: string) => 
+const conditionString = (condition: boolean, string1: string, string2: string) =>
   condition ? string1 : string2;
 
 const networkChangeHint = (form: any) => form.cbuCreatedDate ? `Auto-calculated: CBU date + 15 days. Min: ${formatDateDisplay(addDays(form.cbuCreatedDate, 1))}` : undefined;
 
-const startDateHint = (form:any) => form.networkChangeDate ? `Must be on or after change date: ${formatDateDisplay(form.networkChangeDate)}` : undefined;
+const startDateHint = (form: any) => form.networkChangeDate ? `Must be on or after change date: ${formatDateDisplay(form.networkChangeDate)}` : undefined;
 
-const endDateHint = (form:any) => form.startDate ? `Must be on or after start date: ${formatDateDisplay(form.startDate)}` : undefined
+const endDateHint = (form: any) => form.startDate ? `Must be on or after start date: ${formatDateDisplay(form.startDate)}` : undefined
 
 function chooseResponse(length: any, data1: any, data2: any) {
   if (length > 0) {
@@ -447,7 +450,10 @@ export default function EditEntry() {
   };
 
   const availableDepotsForSelectedGeo = getAvailableDepots(selectedGeo, CLUSTERS);
-  const filteredSelectedDepots = selectedDepots.filter(depot => availableDepotsForSelectedGeo.includes(depot));
+  const filteredSelectedDepots = selectedDepotKeys.filter(depotKey => availableDepotsForSelectedGeo.includes(depotKey));
+
+  // Show only the depots selected in the Distribution tab
+  const depotsForSourcingMatrix = filteredSelectedDepots;
 
   // Filter centralized depots to only those from selected geographies
   const DEPOT_KEY_SEPARATOR = "::";
@@ -765,7 +771,7 @@ export default function EditEntry() {
           <div className="flex items-center gap-2 flex-wrap">
             {isReadOnly ? (
               <TooltipProvider>
-                <Tooltip open={canEditEntry() ? false : undefined}>
+                <Tooltip open={getTooltip(canEditEntry())}>
                   <TooltipTrigger asChild>
                     <Button
                       onClick={handleEnterEditMode}
@@ -792,7 +798,7 @@ export default function EditEntry() {
                 </Button>
                 <Button onClick={handleSubmitWithValidation} disabled={isPending} data-testid="button-save" className="gap-2">
                   {isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4" />}
-                  {conditionString(entry.networkStatus === "Draft" , "Submit & Activate" , "Save Changes")}
+                  {conditionString(entry.networkStatus === "Draft", "Submit & Activate", "Save Changes")}
                 </Button>
               </>
             )}
@@ -1013,7 +1019,7 @@ export default function EditEntry() {
                 sourcingMode={sourcingMode}
                 selectedGeo={selectedGeo}
                 centralizedGeo={centralizedGeo}
-                selectedDepots={filteredSelectedDepots}
+                selectedDepots={depotsForSourcingMatrix}
                 centralizedDepots={filteredCentralizedDepots}
                 handleSourcingModeChange={handleSourcingModeChange}
                 toggleCentralizedDepot={toggleCentralizedDepot}

@@ -892,7 +892,7 @@ describe("EditEntry – 95% coverage suite", () => {
 
 
         it("toggleAllDepotsInGeo selects all depots in a geo", () => {
-            renderSourcing();
+            renderSourcing({ selectedDepots: ["APAC::SG", "APAC::HK"], selectedDepotKeys: ["APAC::SG", "APAC::HK"] });
             fireEvent.click(screen.getByTestId("tab-sourcing"));
             fireEvent.click(screen.getByTestId("toggle-centralized"));
             fireEvent.click(screen.getByTestId("sourcing-all-depots-apac"));
@@ -905,8 +905,8 @@ describe("EditEntry – 95% coverage suite", () => {
                 makeState({
                     activeTab: "sourcing",
                     selectedGeo: ["APAC"],
-                    selectedDepots: ["APAC::SG"],
-                    selectedDepotKeys: ["APAC::SG"],
+                    selectedDepots: ["APAC::SG", "APAC::HK"],
+                    selectedDepotKeys: ["APAC::SG", "APAC::HK"],
                     channelMapping: { APAC: ["RETAIL"] },
                 })
             );
@@ -934,8 +934,8 @@ describe("EditEntry – 95% coverage suite", () => {
                 makeState({
                     activeTab: "sourcing",
                     selectedGeo: ["APAC"],
-                    selectedDepots: ["APAC::SG"],
-                    selectedDepotKeys: ["APAC::SG"],
+                    selectedDepots: ["APAC::SG", "APAC::HK"],
+                    selectedDepotKeys: ["APAC::SG", "APAC::HK"],
                     channelMapping: { APAC: ["RETAIL"] },
                 })
             );
@@ -963,8 +963,8 @@ describe("EditEntry – 95% coverage suite", () => {
                 makeState({
                     activeTab: "sourcing",
                     selectedGeo: ["APAC"],
-                    selectedDepots: ["APAC::SG"],
-                    selectedDepotKeys: ["APAC::SG"],
+                    selectedDepots: ["APAC::SG", "APAC::HK"],
+                    selectedDepotKeys: ["APAC::SG", "APAC::HK"],
                     channelMapping: { APAC: ["RETAIL"] },
                 })
             );

@@ -46,8 +46,6 @@ const GeographyDepot = (props: GeographyDepotParams) => {
                             );
 
                             const depotKeyFor = (code: string) => `${geoName}::${code}`;
-                            const hasSingleDepot = depotCodes.length === 1;
-                            const singleDepotCode = depotCodes[0];
                             const isGeoSelected =
                                 props.selectedGeo.includes(geoName);
 
@@ -94,7 +92,6 @@ const GeographyDepot = (props: GeographyDepotParams) => {
                                                         /**
                                                          * ✅ DESELECT geography
                                                          * - remove all depots
-                                                         * - single depot auto‑deselects
                                                          */
                                                         depotCodes.forEach(
                                                             (code: string) => {
@@ -111,19 +108,25 @@ const GeographyDepot = (props: GeographyDepotParams) => {
                                                                 }
                                                             }
                                                         );
-                                                    } else if (
-                                                        hasSingleDepot &&
-                                                        !props.selectedDepotKeys.includes(
-                                                            depotKeyFor(singleDepotCode)
-                                                        )
-                                                    ) {
+                                                    } else {
                                                         /**
                                                          * ✅ SELECT geography
-                                                         * - only auto‑select if it has ONE depot
+                                                         * - auto‑select all available depots
                                                          */
-                                                        props.toggleArrayItem(
-                                                            "depot",
-                                                            depotKeyFor(singleDepotCode)
+                                                        depotCodes.forEach(
+                                                            (code: string) => {
+                                                                const depotKey = depotKeyFor(code);
+                                                                if (
+                                                                    !props.selectedDepotKeys.includes(
+                                                                        depotKey
+                                                                    )
+                                                                ) {
+                                                                    props.toggleArrayItem(
+                                                                        "depot",
+                                                                        depotKey
+                                                                    );
+                                                                }
+                                                            }
                                                         );
                                                     }
                                                 }}
