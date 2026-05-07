@@ -113,8 +113,13 @@ export default function SourcingMatrix({
                                         const createDepotKey = (geo: string, depotCode: string) => `${geo}${DEPOT_KEY_SEPARATOR}${depotCode}`;
                                         const geoDepotsMaster = clusters.find((d: any) => d.cluster_name === geoName);
                                         const geoDepots = geoDepotsMaster?.depots.map((depot: any) => depot.depot_code);
-                                        // Show all available depots for this geography
-                                        const depotsToDisplay = geoDepots || [];
+                                        // Always show only depots from the Distribution tab (selectedDepots)
+                                        // In decentralized: all checked and read-only
+                                        // In centralized: can be checked/unchecked to control centralizedDepots
+                                        const depotsToDisplay = geoDepots?.filter((depot: any) => {
+                                            const depotKey = createDepotKey(geoName, depot);
+                                            return selectedDepots.includes(depotKey);
+                                        }) || [];
                                         const isGeoActive = activeSourcingGeo.includes(geoName);
                                         const allGeoDepotsActive = depotsToDisplay.length > 0 && depotsToDisplay.every((d: any) => activeSourcingDepots.includes(createDepotKey(geoName, d)));
                                         let allCursorClass: string;

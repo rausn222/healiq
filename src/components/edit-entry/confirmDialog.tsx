@@ -143,6 +143,25 @@ export function ConfirmDialog({
                             // Filter sourcing matrix to only show clusters that are in the distribution matrix
                             geo = geo.filter((g: string) => distributionGeo.includes(g));
                             const depots = sourcingMode === "centralized" ? centralizedDepots : selectedDepots;
+                            const DEPOT_KEY_SEPARATOR = "::";
+
+                            const getGeoDepots = (geoName: string): string[] => {
+                                const geoDepotsMaster = apiClusters.find((d: any) => d.cluster_name === geoName);
+                                if (!geoDepotsMaster) return [];
+
+                                const prefix = geoName + DEPOT_KEY_SEPARATOR;
+                                return geoDepotsMaster.depots
+                                    .filter((depot: any) =>
+                                        sourcingMode === "centralized"
+                                            ? depots.includes(prefix + depot.depot_code)
+                                            : depots.includes(depot.depot_code)
+                                    )
+                                    .map((depot: any) => depot.depot_code);
+                            };
+
+                            const geoRows = geo
+                                .map((g: any) => ({ geo: g, depots: getGeoDepots(g) }))
+                                .filter(row => row.depots.length > 0);
 
                             return geo.length > 0 && depots.length > 0 ? (
                                 <div className="overflow-x-auto max-h-60">
@@ -154,21 +173,14 @@ export function ConfirmDialog({
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {geo.map((g: any, i: any) => {
-                                                const geoDepotsMaster = apiClusters.filter((d: any) => d.cluster_name === g);
-                                                if (geoDepotsMaster.length === 0) return null;
-                                                const geoDepots = geoDepotsMaster[0].depots
-                                                    .filter((depot: any) => depots.includes(depot.depot_code))
-                                                    .map((depot: any) => depot.depot_code);
-                                                return geoDepots.length > 0 ? (
-                                                    <tr key={g} className="border-b border-border/50 align-top">
-                                                        <td className="py-1 pr-2 font-medium text-left align-top">{g.length > 16 ? g.substring(0, 14) + "..." : g}</td>
-                                                        <td className="py-1 pr-2 font-mono text-muted-foreground text-left align-top">
-                                                            {geoDepots.join(", ")}
-                                                        </td>
-                                                    </tr>
-                                                ) : null;
-                                            })}
+                                            {geoRows.map(row => (
+                                                <tr key={row.geo} className="border-b border-border/50 align-top">
+                                                    <td className="py-1 pr-2 font-medium text-left align-top">{row.geo.length > 16 ? row.geo.substring(0, 14) + "..." : row.geo}</td>
+                                                    <td className="py-1 pr-2 font-mono text-muted-foreground text-left align-top">
+                                                        {row.depots.join(", ")}
+                                                    </td>
+                                                </tr>
+                                            ))}
                                         </tbody>
                                     </table>
                                 </div>
