@@ -446,10 +446,6 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   };
 
   const handleDepotChange = (value: string, updated: string[], prev: any) => {
-    if (isDepotKey(value)) {
-      const depotCode = getDepotCodeFromKey(value);
-      return { ...prev, depot: updated.filter(v => v !== depotCode) };
-    }
     return { ...prev, depot: updated };
   };
 
@@ -755,20 +751,16 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
 
     const selectedDepotKeys = depotsToUse;
     const selectedGeoSet = new Set(geoToUse);
-    const selectedDepotKeysByGeo = new Map<string, Set<string>>();
 
+    // Build a map of geography -> Set of depot codes for efficient lookup
+    const depotsByGeo = new Map<string, Set<string>>();
     selectedDepotKeys.forEach(key => {
       if (isDepotKey(key)) {
         const [geo, ...rest] = key.split(DEPOT_KEY_SEPARATOR);
         const depotCode = rest.join(DEPOT_KEY_SEPARATOR);
-        const set = selectedDepotKeysByGeo.get(geo) || new Set<string>();
+        const set = depotsByGeo.get(geo) || new Set<string>();
         set.add(depotCode);
-        selectedDepotKeysByGeo.set(geo, set);
-      } else {
-        // Handle plain depot codes (from centralized mode)
-        const set = selectedDepotKeysByGeo.get("") || new Set<string>();
-        set.add(key);
-        selectedDepotKeysByGeo.set("", set);
+        depotsByGeo.set(geo, set);
       }
     });
 
@@ -776,14 +768,11 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       .map(cluster => {
         if (!selectedGeoSet.has(cluster.cluster_name)) return null;
 
-        const selectedDepots = new Set(
-          selectedDepotKeys.map((key: string) =>
-            isDepotKey(key) ? getDepotCodeFromKey(key) : key
-          )
-        );
+        // Get only depots selected for this specific geography
+        const selectedDepotsForGeo = depotsByGeo.get(cluster.cluster_name) || new Set<string>();
 
         const matchedDepotIds = cluster.depots
-          .filter((d: any) => selectedDepots.has(d.depot_code))
+          .filter((d: any) => selectedDepotsForGeo.has(d.depot_code))
           .map((d: any) => ({ depot_id: d.depot_id }));
 
         if (matchedDepotIds.length === 0) return null;

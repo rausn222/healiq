@@ -910,7 +910,7 @@ export function UserManagementContent() {
         u.name.toLowerCase().includes(q) ||
         u.email.toLowerCase().includes(q) ||
         u.department?.toLowerCase().includes(q);
-      const matchRole = roleFilter === "All" || userHasRole(u, roleFilter as Role | "Admin");
+      const matchRole = roleFilter === "All" || (roleFilter !== "All" && userHasRole(u, roleFilter));
       const matchStatus =
         statusFilter === "All" ||
         (statusFilter === "Active" ? u.isActive : !u.isActive);

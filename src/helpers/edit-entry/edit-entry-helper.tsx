@@ -10,12 +10,14 @@ export const getAvailableDepots = (
 ): string[] => {
     if (!selectedGeographies.length || !clusters?.length) return [];
 
+    const DEPOT_KEY_SEPARATOR = "::";
     const depotSet = new Set<string>();
 
     clusters.forEach(cluster => {
         if (selectedGeographies.includes(cluster.cluster_name)) {
             cluster.depots?.forEach((depot: any) => {
-                depotSet.add(depot.depot_code);
+                const prefixedKey = `${cluster.cluster_name}${DEPOT_KEY_SEPARATOR}${depot.depot_code}`;
+                depotSet.add(prefixedKey);
             });
         }
     });
@@ -81,4 +83,4 @@ export const sortChannels = (channels: string[]): string[] => {
 export interface ColPillProps {
     label: string;
     state: boolean | "indeterminate";
-  }
+}
