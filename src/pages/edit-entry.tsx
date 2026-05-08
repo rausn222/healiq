@@ -1345,8 +1345,14 @@ export default function EditEntry() {
                     <div className="space-y-6">
                       {auditLogs.map((log) => {
                         const getInitials = (owner: string) => {
+                          if (!owner) return "NA";
                           if (owner === "system") return "SYS";
                           return owner.split("@")[0].split(".").map((p) => p[0]?.toUpperCase()).join("").slice(0, 2);
+                        };
+                        const getOwnerDisplay = (owner: string) => {
+                          if (!owner) return "NA";
+                          if (owner === "system") return "System";
+                          return owner.split("@")[0];
                         };
                         return (
                           <div key={log.timestamp} className="border-b pb-6 last:border-b-0">
@@ -1357,7 +1363,7 @@ export default function EditEntry() {
                               </div>
                               <div className="flex-1">
                                 <p className="font-semibold text-sm">
-                                  {log.owner === "system" ? "System" : log.owner.split("@")[0]}
+                                  {getOwnerDisplay(log.owner)}
                                 </p>
                                 <p className="text-xs text-muted-foreground">
                                   {getRelativeTime(log.timestamp)}
@@ -1366,7 +1372,7 @@ export default function EditEntry() {
                             </div>
                             {/* Changes list */}
                             <div className="ml-14 space-y-3">
-                              {log.changes.map((change: any) => (
+                              {log.changes?.map((change: any) => (
                                 <div key={`${log.timestamp}-${change.audit_id}`} className="space-y-2">
                                   <p className="text-sm text-gray-700 dark:text-gray-300">
                                     {getAuditActionDescription(change.type)}
