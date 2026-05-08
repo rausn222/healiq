@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { API_BASE } from "@/lib/queryClient";
 import { STATUS_FLOW } from "@shared/schema";
+import { useLocation } from "wouter";
 
 interface ExportDialogProps {
     open: boolean;
@@ -43,6 +44,7 @@ export function ExportDialog({
 }: Readonly<ExportDialogProps>) {
     const [isExporting, setIsExporting] = useState(false);
     const { toast } = useToast();
+    const [, navigate] = useLocation();
 
     // Set assignee to current user when opening My Queue export dialog
     // Lock BG for Network Planners
@@ -112,6 +114,17 @@ export function ExportDialog({
             });
 
             if (!response.ok) {
+                if (response.status === 401) {
+                    toast({
+                        title: "Export failed",
+                        description: "Unauthorized. Please login again.",
+                        variant: "destructive",
+                    });
+                    navigate("/");
+                    onOpenChange(false);
+                    setIsExporting(false);
+                    return;
+                }
                 throw new Error(`Export failed with status ${response.status}`);
             }
 
