@@ -1,6 +1,8 @@
 # ── Build stage ─────────────────────────────────────────────
 FROM node:26-alpine AS builder
 
+RUN apk add --no-cache curl libcurl
+
 WORKDIR /app
 
 COPY package.json ./
