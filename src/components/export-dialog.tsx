@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { API_BASE } from "@/lib/queryClient";
 import { STATUS_FLOW } from "@shared/schema";
+import { useLocation } from "wouter";
 
 interface ExportDialogProps {
     open: boolean;
@@ -21,6 +22,10 @@ interface ExportDialogProps {
     currentYear: number;
     bgData: any;
     assigneeOptions: string[];
+    isMyQueuePage?: boolean;
+    currentUserName?: string;
+    currentUserBG?: string;
+    isNetworkPlanner?: boolean;
 }
 
 export function ExportDialog({
@@ -32,9 +37,32 @@ export function ExportDialog({
     currentYear,
     bgData,
     assigneeOptions,
+    isMyQueuePage = false,
+    currentUserName = "",
+    currentUserBG = "",
+    isNetworkPlanner = false,
 }: Readonly<ExportDialogProps>) {
     const [isExporting, setIsExporting] = useState(false);
     const { toast } = useToast();
+    const [, navigate] = useLocation();
+
+    // Set assignee to current user when opening My Queue export dialog
+    // Lock BG for Network Planners
+    useEffect(() => {
+        if (open && isMyQueuePage) {
+            if (currentUserName && exportFilters.assignee !== currentUserName) {
+                setExportFilters({ ...exportFilters, assignee: currentUserName });
+            }
+
+            // Lock BG for Network Planners
+            if (isNetworkPlanner && currentUserBG && exportFilters.bg !== currentUserBG) {
+                setExportFilters((prevFilters: any) => ({
+                    ...prevFilters,
+                    bg: currentUserBG
+                }));
+            }
+        }
+    }, [open, isMyQueuePage, currentUserName, currentUserBG, isNetworkPlanner]);
 
     const buildQueryString = (filters: any): string => {
         const params = new URLSearchParams();
@@ -86,6 +114,17 @@ export function ExportDialog({
             });
 
             if (!response.ok) {
+                if (response.status === 401) {
+                    toast({
+                        title: "Export failed",
+                        description: "Unauthorized. Please login again.",
+                        variant: "destructive",
+                    });
+                    navigate("/");
+                    onOpenChange(false);
+                    setIsExporting(false);
+                    return;
+                }
                 throw new Error(`Export failed with status ${response.status}`);
             }
 
@@ -98,7 +137,7 @@ export function ExportDialog({
 
             // Extract filename from response headers or use default
             const contentDisposition = response.headers.get("content-disposition");
-            let filename = "export.csv";
+            let filename = "export.xlsx";
             if (contentDisposition) {
                 const filenameRegex = /filename="(.+?)"/;
                 const filenameMatch = filenameRegex.exec(contentDisposition);
@@ -123,8 +162,8 @@ export function ExportDialog({
             // Reset export filters
             setExportFilters({
                 status: "all",
-                bg: "all",
-                assignee: "all",
+                bg: isNetworkPlanner && isMyQueuePage ? currentUserBG : "all",
+                assignee: isMyQueuePage ? currentUserName : "all",
                 month: "all",
                 year: "all",
             });
@@ -169,24 +208,51 @@ export function ExportDialog({
                     </div>
                     <div className="space-y-2">
                         <label htmlFor="bg" className="text-sm font-medium">BG</label>
-                        <Select value={exportFilters.bg} onValueChange={(value) => setExportFilters({ ...exportFilters, bg: value })}>
-                            <SelectTrigger data-testid="select-export-bg">
+                        <Select
+                            value={exportFilters.bg}
+                            onValueChange={(value) => {
+                                if (!isNetworkPlanner) {
+                                    setExportFilters({ ...exportFilters, bg: value });
+                                }
+                            }}
+                            disabled={isNetworkPlanner && isMyQueuePage}
+                        >
+                            <SelectTrigger
+                                data-testid="select-export-bg"
+                                disabled={isNetworkPlanner && isMyQueuePage}
+                            >
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="all">All BGs</SelectItem>
-                                {bgData?.data?.map((s: any) => (
-                                    <SelectItem key={s.name} value={s.short_description}>
-                                        {s.name}
-                                    </SelectItem>
-                                ))}
+                                {isNetworkPlanner && isMyQueuePage ? (
+                                    // For Network Planner, only show their own BG
+                                    <>
+                                        {bgData?.data
+                                            ?.filter((bg: any) => bg.name === currentUserBG || bg.short_description === currentUserBG)
+                                            .map((s: any) => (
+                                                <SelectItem key={s.name} value={s.short_description}>
+                                                    {s.name}
+                                                </SelectItem>
+                                            ))}
+                                    </>
+                                ) : (
+                                    // For Super User or Viewer, show all BGs
+                                    <>
+                                        <SelectItem value="all">All BGs</SelectItem>
+                                        {bgData?.data?.map((s: any) => (
+                                            <SelectItem key={s.name} value={s.short_description}>
+                                                {s.name}
+                                            </SelectItem>
+                                        ))}
+                                    </>
+                                )}
                             </SelectContent>
                         </Select>
                     </div>
                     <div className="space-y-2">
                         <label htmlFor="assignee" className="text-sm font-medium">Assignee</label>
-                        <Select value={exportFilters.assignee} onValueChange={(value) => setExportFilters({ ...exportFilters, assignee: value })}>
-                            <SelectTrigger data-testid="select-export-assignee">
+                        <Select value={isMyQueuePage ? currentUserName : exportFilters.assignee} onValueChange={(value) => !isMyQueuePage && setExportFilters({ ...exportFilters, assignee: value })} disabled={isMyQueuePage}>
+                            <SelectTrigger data-testid="select-export-assignee" disabled={isMyQueuePage}>
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>

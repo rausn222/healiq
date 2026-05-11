@@ -232,7 +232,7 @@ describe("SourcingMatrix", () => {
         // ✅ Click depot checkbox
         const depotCheckbox = screen.getByTestId("sourcing-depot-na-01");
         await user.click(depotCheckbox);
-        expect(mockToggleCentralizedDepot).toHaveBeenCalledWith("NA-01");
+        expect(mockToggleCentralizedDepot).toHaveBeenCalledWith("North America::NA-01");
     });
 
     it("calls toggleAllDepotsInGeo when clicking all depots checkbox", async () => {
@@ -254,7 +254,7 @@ describe("SourcingMatrix", () => {
         // ✅ Click all depots checkbox
         const allDepotsCheckbox = screen.getByTestId("sourcing-all-depots-north-america");
         await user.click(allDepotsCheckbox);
-        expect(mockToggleAllDepotsInGeo).toHaveBeenCalledWith(["NA-01", "NA-02"]);
+        expect(mockToggleAllDepotsInGeo).toHaveBeenCalledWith(["North America::NA-01", "North America::NA-02"]);
     });
 
     it("disables depot checkboxes when geography is not active in centralized mode", () => {
@@ -373,18 +373,36 @@ describe("SourcingMatrix", () => {
         expect(screen.getByText("EU-02")).toBeInTheDocument();
     });
 
-    it("does not render all depots checkbox when only one depot", () => {
+    it("does not render all depots checkbox when only one depot", async () => {
+        const singleDepotClusters = [
+            {
+                cluster_name: "Europe",
+                cluster_id: 3,
+                depots: [
+                    { depot_code: "EU-01", depot_id: 7 },
+                ],
+            },
+        ];
+
+        const { useReferenceData: mockedUseRefData } = vi.hoisted(() => ({
+            useReferenceData: vi.fn(() => ({ clusters: singleDepotClusters })),
+        }));
+        vi.doMock("@/controllers/useReferenceData", () => ({
+            useReferenceData: mockedUseRefData,
+        }));
+
         render(
             <SourcingMatrix
                 sourcingMode="centralized"
                 selectedGeo={["Europe"]}
                 centralizedGeo={["Europe"]}
-                selectedDepots={["EU-01"]}
-                centralizedDepots={["EU-01"]}
+                selectedDepots={["Europe::EU-01"]}
+                centralizedDepots={["Europe::EU-01"]}
                 handleSourcingModeChange={mockHandleSourcingModeChange}
                 toggleCentralizedDepot={mockToggleCentralizedDepot}
                 toggleAllDepotsInGeo={mockToggleAllDepotsInGeo}
                 toggleCentralizedGeo={mockToggleCentralizedGeo}
+                clusters={singleDepotClusters}
             />
         );
 

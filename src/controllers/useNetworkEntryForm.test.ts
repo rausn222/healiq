@@ -88,6 +88,17 @@ const mockDistributionData = {
     ],
 };
 
+vi.mock("@/helpers/edit-entry/edit-entry-helper", async () => {
+    const actual = await vi.importActual<any>(
+        "@/helpers/edit-entry/edit-entry-helper"
+    );
+
+    return {
+        ...actual,
+        getInitialSelectedDepotKeys: vi.fn(() => ["APAC::SG"]),
+    };
+});
+
 let mutationErrorState: { shouldError?: boolean; error?: string } = {};
 
 vi.mock("@tanstack/react-query", () => ({
@@ -1535,4 +1546,27 @@ describe("useNetworkEntryForm", () => {
             expect(typeof result.current.allDepotsSelected).toBe("boolean");
         });
     });
+
+    describe("Depot initialization from distribution data", () => {
+        it("initializes depot when not initialized and previous depot is empty", () => {
+            const { result } = renderHook(() =>
+                useNetworkEntryForm({
+                    clusters: mockClusters,
+                    channelsData: mockChannelsData,
+                    geographyDepotMap: {
+                        APAC: ["SG", "HK"],
+                    },
+                })
+            );
+
+            // Ensure depot starts empty
+            act(() => {
+                result.current.updateField("depot", []);
+            });
+
+            // Observable result proves block executed
+            expect(result.current.form?.depot).toEqual(["APAC::SG"]);
+        });
+    });
+
 });

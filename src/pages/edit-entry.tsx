@@ -35,6 +35,7 @@ function collectGeosAndDepots(
   selectedGeo: string[],
   clusters: any[]
 ) {
+  const DEPOT_KEY_SEPARATOR = "::";
   const geos = new Set<string>();
   const depots = new Set<string>();
 
@@ -49,7 +50,8 @@ function collectGeosAndDepots(
         (d: { depot_id: any; }) => d.depot_id === depot.depot_id
       );
       if (depotObj) {
-        depots.add(depotObj.depot_code);
+        const prefixedKey = `${cluster.cluster_name}${DEPOT_KEY_SEPARATOR}${depotObj.depot_code}`;
+        depots.add(prefixedKey);
       }
     });
   });
@@ -58,11 +60,15 @@ function collectGeosAndDepots(
 }
 
 function getAllAvailableDepots(selectedGeo: string[], clusters: any[]) {
+  const DEPOT_KEY_SEPARATOR = "::";
   const allDepots = new Set<string>();
 
   selectedGeo.forEach(geoName => {
     const cluster = clusters.find(c => c.cluster_name === geoName);
-    cluster?.depots?.forEach((d: any) => allDepots.add(d.depot_code));
+    cluster?.depots?.forEach((d: any) => {
+      const prefixedKey = `${geoName}${DEPOT_KEY_SEPARATOR}${d.depot_code}`;
+      allDepots.add(prefixedKey);
+    });
   });
 
   return allDepots;
@@ -224,6 +230,33 @@ function renderChangeDetails(change: any) {
   }
 }
 
+const getEditRestrictionMessage = (isViewer: boolean) =>
+  isViewer ? "Viewers cannot edit entries"
+    : "You don't have permission to edit this entry";
+
+const getTooltip = (canEditEntry: boolean) =>
+  canEditEntry ? false : undefined;
+
+const readOnlyClass = (isReadOnly: boolean) =>
+  isReadOnly ? "opacity-50 cursor-not-allowed"
+    : "cursor-pointer";
+
+const conditionString = (condition: boolean, string1: string, string2: string) =>
+  condition ? string1 : string2;
+
+const networkChangeHint = (form: any) => form.cbuCreatedDate ? `Auto-calculated: CBU date + 15 days. Min: ${formatDateDisplay(addDays(form.cbuCreatedDate, 1))}` : undefined;
+
+const startDateHint = (form: any) => form.networkChangeDate ? `Must be on or after change date: ${formatDateDisplay(form.networkChangeDate)}` : undefined;
+
+const endDateHint = (form: any) => form.startDate ? `Must be on or after start date: ${formatDateDisplay(form.startDate)}` : undefined
+
+function chooseResponse(length: any, data1: any, data2: any) {
+  if (length > 0) {
+    return data1;
+  }
+  return data2;
+}
+
 export default function EditEntry() {
 
   const params = useParams<{ id: string }>();
@@ -249,9 +282,9 @@ export default function EditEntry() {
   const GEOGRAPHY_DEPOT_MAP = apiGeographyDepotMap;
 
   // Use API channel data if available, fallback to static
-  const TOP_CHANNELS: ChannelDef[] = apiTopChannels.length > 0 ? apiTopChannels : STATIC_TOP_CHANNELS;
-  const MT_SUB_CHANNELS: ChannelDef[] = apiMtSubChannels.length > 0 ? apiMtSubChannels : STATIC_MT_SUB_CHANNELS;
-  const LEAF_CHANNELS: ChannelDef[] = apiLeafChannels.length > 0 ? apiLeafChannels : [...TOP_CHANNELS, ...MT_SUB_CHANNELS];
+  const TOP_CHANNELS: ChannelDef[] = chooseResponse(apiTopChannels.length > 0, apiTopChannels, STATIC_TOP_CHANNELS);
+  const MT_SUB_CHANNELS: ChannelDef[] = chooseResponse(apiMtSubChannels.length > 0, apiMtSubChannels, STATIC_MT_SUB_CHANNELS);
+  const LEAF_CHANNELS: ChannelDef[] = chooseResponse(apiLeafChannels.length > 0, apiLeafChannels, [...TOP_CHANNELS, ...MT_SUB_CHANNELS]);
 
   const {
     entry, form, isLoading, activeTab, setActiveTab,
@@ -417,8 +450,20 @@ export default function EditEntry() {
   };
 
   const availableDepotsForSelectedGeo = getAvailableDepots(selectedGeo, CLUSTERS);
-  const filteredSelectedDepots = selectedDepots.filter(depot => availableDepotsForSelectedGeo.includes(depot));
-  const filteredCentralizedDepots = centralizedDepots.filter(depot => availableDepotsForSelectedGeo.includes(depot));
+  const filteredSelectedDepots = selectedDepotKeys.filter(depotKey => availableDepotsForSelectedGeo.includes(depotKey));
+
+  // Show only the depots selected in the Distribution tab
+  const depotsForSourcingMatrix = filteredSelectedDepots;
+
+  // Filter centralized depots to only those from selected geographies
+  const DEPOT_KEY_SEPARATOR = "::";
+  const filteredCentralizedDepots = centralizedDepots.filter(depotKey => {
+    // Extract geography from the prefixed key
+    const parts = depotKey.split(DEPOT_KEY_SEPARATOR);
+    if (parts.length < 2) return false; // Not a prefixed key, filter out
+    const geo = parts[0];
+    return selectedGeo.includes(geo);
+  });
 
   // Calculate all depots across all clusters
   const allDepotsAcrossAllClusters = CLUSTERS.flatMap((cluster: any) =>
@@ -517,13 +562,12 @@ export default function EditEntry() {
   };
 
   useEffect(() => {
-    // Only show dialog if user initiated a change (not during initialization)
-    if (!isUserInitiatedChange) return;
-    if (sourcingMode !== "centralized" || selectedGeo.length === 0) return;
-    const allGeosSelected = selectedGeo.every(g => centralizedGeo.includes(g));
-    const allDepotsSelected = filteredSelectedDepots.length > 0 && filteredSelectedDepots.every(d => filteredCentralizedDepots.includes(d));
-    if (allGeosSelected && allDepotsSelected) setShowSourcingAllDialog(true);
-  }, [centralizedGeo, filteredCentralizedDepots, sourcingMode, selectedGeo, filteredSelectedDepots, isUserInitiatedChange]);
+    // Show dialog whenever all selectable depots are selected in centralized mode
+    if (sourcingMode !== "centralized" || selectedGeo.length === 0 || depotsForSourcingMatrix.length === 0) return;
+    // Check if ALL depots that can be selected in the sourcing matrix are selected
+    const allSelectableDepotsSelected = depotsForSourcingMatrix.every(d => filteredCentralizedDepots.includes(d));
+    if (allSelectableDepotsSelected) setShowSourcingAllDialog(true);
+  }, [centralizedGeo, filteredCentralizedDepots, sourcingMode, selectedGeo, depotsForSourcingMatrix]);
 
   const toggleCentralizedGeo = (geoName: string) => {
     setIsUserInitiatedChange(true);
@@ -538,36 +582,36 @@ export default function EditEntry() {
   };
 
   const removeCentralizedDepotsForGeo = (geoName: string) => {
-    const geoDepots = GEOGRAPHY_DEPOT_MAP[geoName] || [];
-    setCentralizedDepots(d => d.filter(dep => !geoDepots.includes(dep)));
+    const DEPOT_KEY_SEPARATOR = "::";
+    setCentralizedDepots(d => d.filter(dep => !dep.startsWith(geoName + DEPOT_KEY_SEPARATOR)));
   };
 
-  const toggleCentralizedDepot = (depot: string) => {
+  const toggleCentralizedDepot = (depotKey: string) => {
     setIsUserInitiatedChange(true);
     setCentralizedDepots(prev => {
-      const isAdding = !prev.includes(depot);
+      const isAdding = !prev.includes(depotKey);
       if (isAdding) {
         // Track this single depot as a group of 1
-        setLastSelectedGroup([depot]);
+        setLastSelectedGroup([depotKey]);
       }
-      return isAdding ? [...prev, depot] : prev.filter(d => d !== depot);
+      return isAdding ? [...prev, depotKey] : prev.filter(d => d !== depotKey);
     });
   };
 
   // Toggle all depots for a geography at once (via "All" checkbox)
-  const toggleAllDepotsInGeo = (depots: string[]) => {
+  const toggleAllDepotsInGeo = (depotKeys: string[]) => {
     setIsUserInitiatedChange(true);
     setCentralizedDepots(prev => {
-      const allSelected = depots.every(d => prev.includes(d));
+      const allSelected = depotKeys.every(d => prev.includes(d));
       // Track the entire group that was toggled
-      setLastSelectedGroup(depots);
+      setLastSelectedGroup(depotKeys);
       if (allSelected) {
         // Deselecting all - remove them
-        return prev.filter(d => !depots.includes(d));
+        return prev.filter(d => !depotKeys.includes(d));
       } else {
         // Selecting all - add the ones not already there
         const newDepots = [...prev];
-        depots.forEach(d => {
+        depotKeys.forEach(d => {
           if (!newDepots.includes(d)) newDepots.push(d);
         });
         return newDepots;
@@ -725,7 +769,7 @@ export default function EditEntry() {
           <div className="flex items-center gap-2 flex-wrap">
             {isReadOnly ? (
               <TooltipProvider>
-                <Tooltip open={canEditEntry() ? false : undefined}>
+                <Tooltip open={getTooltip(canEditEntry())}>
                   <TooltipTrigger asChild>
                     <Button
                       onClick={handleEnterEditMode}
@@ -739,7 +783,7 @@ export default function EditEntry() {
                   </TooltipTrigger>
                   {!canEditEntry() && (
                     <TooltipContent side="bottom">
-                      {isViewer() ? "Viewers cannot edit entries" : "You don't have permission to edit this entry"}
+                      {getEditRestrictionMessage(isViewer())}
                     </TooltipContent>
                   )}
                 </Tooltip>
@@ -752,7 +796,7 @@ export default function EditEntry() {
                 </Button>
                 <Button onClick={handleSubmitWithValidation} disabled={isPending} data-testid="button-save" className="gap-2">
                   {isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4" />}
-                  {entry.networkStatus === "Draft" ? "Submit & Activate" : "Save Changes"}
+                  {conditionString(entry.networkStatus === "Draft", "Submit & Activate", "Save Changes")}
                 </Button>
               </>
             )}
@@ -855,7 +899,7 @@ export default function EditEntry() {
                         </Button>
                       )}
                     </FormField>
-                    <FormField label="Network Change Date" hint={form.cbuCreatedDate ? `Auto-calculated: CBU date + 15 days. Min: ${formatDateDisplay(addDays(form.cbuCreatedDate, 1))}` : undefined}>
+                    <FormField label="Network Change Date" hint={networkChangeHint(form)}>
                       <Input
                         type="date"
                         value={form.networkChangeDate || ""}
@@ -865,7 +909,7 @@ export default function EditEntry() {
                         disabled={isReadOnly || entry.networkStatus !== "Draft"}
                       />
                     </FormField>
-                    <FormField label="Start Date" hint={form.networkChangeDate ? `Must be on or after change date: ${formatDateDisplay(form.networkChangeDate)}` : undefined}>
+                    <FormField label="Start Date" hint={startDateHint(form)}>
                       <Input
                         type="date"
                         value={form.startDate || ""}
@@ -875,7 +919,7 @@ export default function EditEntry() {
                         disabled={isReadOnly || entry.networkStatus !== "Draft"}
                       />
                     </FormField>
-                    <FormField label="End Date" hint={form.startDate ? `Must be on or after start date: ${formatDateDisplay(form.startDate)}` : undefined}>
+                    <FormField label="End Date" hint={endDateHint(form)}>
                       <Input
                         type="date"
                         value={form.endDate || ""}
@@ -973,12 +1017,13 @@ export default function EditEntry() {
                 sourcingMode={sourcingMode}
                 selectedGeo={selectedGeo}
                 centralizedGeo={centralizedGeo}
-                selectedDepots={filteredSelectedDepots}
+                selectedDepots={depotsForSourcingMatrix}
                 centralizedDepots={filteredCentralizedDepots}
                 handleSourcingModeChange={handleSourcingModeChange}
                 toggleCentralizedDepot={toggleCentralizedDepot}
                 toggleAllDepotsInGeo={toggleAllDepotsInGeo}
                 toggleCentralizedGeo={toggleCentralizedGeo}
+                clusters={CLUSTERS}
                 isReadOnly={isReadOnly}
               />
             </TabsContent>
@@ -1011,7 +1056,7 @@ export default function EditEntry() {
                           <Badge variant="outline" className="text-[10px]">{selectedDepots.length}/{totalDepots} depots</Badge>
                         </div>
                         <div className="flex items-center gap-4">
-                          <label className={`flex items-center gap-2 ${isReadOnly ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`} data-testid="toggle-all-clusters">
+                          <label className={`flex items-center gap-2 ${readOnlyClass(isReadOnly)}`} data-testid="toggle-all-clusters">
                             <Checkbox
                               checked={allClustersSelected}
                               onCheckedChange={isReadOnly ? undefined : toggleAllClusters}
@@ -1019,7 +1064,7 @@ export default function EditEntry() {
                             />
                             <span className="text-xs font-medium">All Clusters</span>
                           </label>
-                          <label className={`flex items-center gap-2 ${isReadOnly ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`} data-testid="toggle-all-depots">
+                          <label className={`flex items-center gap-2 ${readOnlyClass(isReadOnly)}`} data-testid="toggle-all-depots">
                             <Checkbox
                               checked={isAllAvailableDepotsSelected}
                               onCheckedChange={isReadOnly ? undefined : handleToggleAllDepots}
@@ -1298,8 +1343,14 @@ export default function EditEntry() {
                     <div className="space-y-6">
                       {auditLogs.map((log) => {
                         const getInitials = (owner: string) => {
+                          if (!owner) return "NA";
                           if (owner === "system") return "SYS";
                           return owner.split("@")[0].split(".").map((p) => p[0]?.toUpperCase()).join("").slice(0, 2);
+                        };
+                        const getOwnerDisplay = (owner: string) => {
+                          if (!owner) return "NA";
+                          if (owner === "system") return "System";
+                          return owner.split("@")[0];
                         };
                         return (
                           <div key={log.timestamp} className="border-b pb-6 last:border-b-0">
@@ -1310,7 +1361,7 @@ export default function EditEntry() {
                               </div>
                               <div className="flex-1">
                                 <p className="font-semibold text-sm">
-                                  {log.owner === "system" ? "System" : log.owner.split("@")[0]}
+                                  {getOwnerDisplay(log.owner)}
                                 </p>
                                 <p className="text-xs text-muted-foreground">
                                   {getRelativeTime(log.timestamp)}
@@ -1319,7 +1370,7 @@ export default function EditEntry() {
                             </div>
                             {/* Changes list */}
                             <div className="ml-14 space-y-3">
-                              {log.changes.map((change: any) => (
+                              {log.changes?.map((change: any) => (
                                 <div key={`${log.timestamp}-${change.audit_id}`} className="space-y-2">
                                   <p className="text-sm text-gray-700 dark:text-gray-300">
                                     {getAuditActionDescription(change.type)}

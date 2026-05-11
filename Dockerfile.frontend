@@ -1,5 +1,7 @@
 # ── Build stage ─────────────────────────────────────────────
-FROM node:20-slim AS builder
+FROM node:20-alpine AS builder
+
+RUN apk add --no-cache curl libcurl
 
 WORKDIR /app
 
@@ -47,6 +49,6 @@ server {
     }
 }
 EOF
-
+HEALTHCHECK NONE
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]
