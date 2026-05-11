@@ -1,5 +1,6 @@
 import { useLocation } from "wouter";
 import { Network, BookOpen, BarChart3, Layers, Settings } from "lucide-react";
+import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 
 const MODULES = [
   {
@@ -42,6 +43,18 @@ const MODULES = [
 
 export default function HomePage() {
   const [, navigate] = useLocation();
+  const { userData } = useNetworkEntries();
+
+  const isAdmin = userData?.data.roles?.some(
+    (r: any) => r.role_name === "Admin"
+  );
+
+  const visibleModules = MODULES.filter((mod) => {
+    if (mod.id === "admin") {
+      return isAdmin;
+    }
+    return true;
+  });
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#1f36c7] via-[#0d8ecf] to-[#00b0d7] flex flex-col">
@@ -80,8 +93,8 @@ export default function HomePage() {
         </div>
 
         {/* Module Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full max-w-6xl">
-          {MODULES.map((mod) => {
+        <div className={`grid gap-6 w-full max-w-6xl ${visibleModules.length === 2 ? "grid-cols-1 md:grid-cols-2 lg:grid-cols-2 justify-items-center" : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3"}`}>
+          {visibleModules.map((mod) => {
             const Icon = mod.icon;
             let badgeClassName: string;
             if (mod.badge === "New") {

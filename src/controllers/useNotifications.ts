@@ -17,6 +17,8 @@ export interface ApiNotification {
     is_read: boolean;
     read_at: string | null;
     created_at: string;
+    category?: string;
+    payload?: Record<string, unknown>;
 }
 
 export interface ApiUnreadCountResponse {

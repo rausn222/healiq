@@ -3,24 +3,39 @@ import { UnileverHeader } from "@/components/unilever-header";
 import { Button } from "@/components/ui/button";
 import {
     Bell, CheckCircle2, XCircle, Clock,
-    UserCheck, Mail, Layers, Search, X, CheckCheck, Inbox, LoaderCircle, ChevronDown,
+    UserCheck, Mail, Layers, Search, X, CheckCheck, Inbox, LoaderCircle,
 } from "lucide-react";
 import { useNotifications } from "@/controllers/useNotifications";
 import type { ApproverStep } from "@/lib/sr-store";
+import type { ApiNotification } from "@/controllers/useNotifications";
 import { cn } from "@/lib/utils";
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogDescription,
+} from "@/components/ui/dialog";
 
 // ─── Simplified Notification Type (from API) ──────────────────────────────────
 
-interface SimpleNotification {
-    notification_id: number;
-    event_type: string;
+interface CBUPayload {
     cbu_code: string;
-    title: string;
-    body: string;
-    email_dispatch_status: string;
-    is_read: boolean;
-    created_at: string;
-    category: string;
+    brand: string;
+    status: string;
+    business_group: string;
+}
+
+interface BulkPayload {
+    cbus: CBUPayload[];
+    batch_id: string;
+    cbu_count: number;
+    new_planner_email: string;
+    old_planner_email?: string;
+}
+
+interface SimpleNotification extends ApiNotification {
+    // Extends ApiNotification which now includes category and payload
 }
 
 // ─── Category config ─────────────────────────────────────────────────────────
@@ -29,14 +44,14 @@ type Category = "all" | "lifecycle" | "bulk" | "assignment" | "finance";
 
 const CATEGORIES: { id: Category; label: string; icon: typeof Bell }[] = [
     { id: "all", label: "All", icon: Bell },
-    { id: "lifecycle", label: "Lifecycle", icon: UserCheck },
     { id: "bulk", label: "Bulk", icon: Layers },
     { id: "assignment", label: "Assignment", icon: UserCheck },
     { id: "finance", label: "Finance", icon: Mail },
 ];
 
 // Get category from notification
-function getNotificationCategory(category: string): Category {
+function getNotificationCategory(category: string | undefined): Category {
+    if (!category) return "all";
     switch (category) {
         case "lifecycle":
             return "lifecycle";
@@ -51,11 +66,11 @@ function getNotificationCategory(category: string): Category {
     }
 }
 
-function categoryLabel(type: string): string {
-    return CATEGORIES.find(c => c.id === type as Category)?.label ?? type;
+function categoryLabel(type: string | undefined): string {
+    return CATEGORIES.find(c => c.id === getNotificationCategory(type))?.label ?? "all";
 }
 
-function typeBadgeClass(category: string): string {
+function typeBadgeClass(category: string | undefined): string {
     const cat = getNotificationCategory(category);
     switch (cat) {
         case "lifecycle": return "bg-violet-100 text-violet-700 border-violet-300";
@@ -66,7 +81,7 @@ function typeBadgeClass(category: string): string {
     }
 }
 
-function typeIconColor(category: string): string {
+function typeIconColor(category: string | undefined): string {
     const cat = getNotificationCategory(category);
     switch (cat) {
         case "lifecycle": return "bg-violet-50 border-violet-200 text-violet-600";
@@ -166,6 +181,78 @@ function GeoExtDetail({ n }: Readonly<{ n: SimpleNotification }>) {
     return null; // Simplified - no detail panels in API version
 }
 
+// ─── Impacted CBUs Dialog ─────────────────────────────────────────────────────
+
+function ImpactedCBUsDialog({
+    isOpen,
+    onClose,
+    notification,
+}: Readonly<{
+    isOpen: boolean;
+    onClose: () => void;
+    notification: SimpleNotification | null;
+}>) {
+    if (!notification) return null;
+
+    const payload = notification.payload as BulkPayload | undefined;
+    const cbus = payload?.cbus || [];
+
+    return (
+        <Dialog open={isOpen} onOpenChange={onClose}>
+            <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+                <DialogHeader>
+                    <DialogTitle>Bulk Operation: {notification.title}</DialogTitle>
+                    <DialogDescription>
+                        {cbus.length} CBU{cbus.length === 1 ? "" : "s"} affected by this bulk operation
+                    </DialogDescription>
+                </DialogHeader>
+
+                <div className="border rounded-lg overflow-hidden">
+                    <table className="w-full text-sm">
+                        <thead>
+                            <tr className="bg-muted/50 border-b">
+                                <th className="text-left py-2.5 px-3 font-medium text-xs">CBU Code</th>
+                                <th className="text-left py-2.5 px-3 font-medium text-xs">Brand</th>
+                                <th className="text-left py-2.5 px-3 font-medium text-xs">Business Group</th>
+                                <th className="text-left py-2.5 px-3 font-medium text-xs">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {cbus.length === 0 ? (
+                                <tr>
+                                    <td colSpan={4} className="text-center py-8 text-muted-foreground">
+                                        No impacted CBUs found
+                                    </td>
+                                </tr>
+                            ) : (
+                                cbus.map((cbu, idx) => (
+                                    <tr key={`${cbu.cbu_code}-${idx}`} className={idx % 2 === 0 ? "bg-background" : "bg-muted/20"}>
+                                        <td className="py-2.5 px-3 text-xs font-mono whitespace-nowrap">{cbu.cbu_code}</td>
+                                        <td className="py-2.5 px-3 text-xs">{cbu.brand}</td>
+                                        <td className="py-2.5 px-3 text-xs">{cbu.business_group}</td>
+                                        <td className="py-2.5 px-3 text-xs">
+                                            <span className={cn(
+                                                "inline-block px-2 py-1 rounded text-[10px] font-medium whitespace-nowrap",
+                                                cbu.status === "Draft" && "bg-yellow-100 text-yellow-800",
+                                                cbu.status === "Active" && "bg-green-100 text-green-800",
+                                                cbu.status !== "Draft" && cbu.status !== "Active" && "bg-gray-100 text-gray-800"
+                                            )}>
+                                                {cbu.status}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                ))
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+// ─── Notification Row (with expandable details for Lifecycle and Bulk) ──────────
+
 function FinanceDetail({ n }: Readonly<{ n: SimpleNotification }>) {
     return null; // Simplified - no detail panels in API version
 }
@@ -173,13 +260,14 @@ function FinanceDetail({ n }: Readonly<{ n: SimpleNotification }>) {
 // ─── Notification Row (with expandable details for Lifecycle and Bulk) ──────────
 
 function NotificationRow({
-    n, onMarkRead, isExpanded, onToggleExpand, isInbox,
+    n, onMarkRead, isExpanded, onToggleExpand, isInbox, onViewCBUs,
 }: Readonly<{
     n: SimpleNotification;
     onMarkRead: (id: number) => void;
     isExpanded: boolean;
     onToggleExpand: () => void;
     isInbox: boolean;
+    onViewCBUs: (notification: SimpleNotification) => void;
 }>) {
     const handleClick = () => {
         if (!n.is_read) {
@@ -198,7 +286,7 @@ function NotificationRow({
         <div
             className={cn(
                 "rounded-lg border transition-colors",
-                n.is_read ? "bg-blue-50 border-blue-200" : "bg-card border-primary/20 shadow-sm",
+                n.is_read ? "bg-background border-border" : "bg-card border-primary/20 shadow-sm",
             )}
             data-testid={`notification-row-${n.notification_id}`}
         >
@@ -254,6 +342,7 @@ function NotificationRow({
                             variant="outline"
                             size="sm"
                             className="w-full gap-1.5 text-xs h-8"
+                            onClick={() => onViewCBUs(n)}
                             data-testid={`button-view-impacted-${n.notification_id}`}
                         >
                             <Layers className="h-3.5 w-3.5" />
@@ -318,6 +407,8 @@ export default function NotificationsPage() {
     const [category, setCategory] = useState<Category>("all");
     const [search, setSearch] = useState("");
     const [expandedNotifications, setExpandedNotifications] = useState<Set<number>>(new Set());
+    const [selectedNotificationForCBUs, setSelectedNotificationForCBUs] = useState<SimpleNotification | null>(null);
+    const [isImpactedCBUsDialogOpen, setIsImpactedCBUsDialogOpen] = useState(false);
 
     const toggleExpanded = (notificationId: number) => {
         const newExpanded = new Set(expandedNotifications);
@@ -327,6 +418,16 @@ export default function NotificationsPage() {
             newExpanded.add(notificationId);
         }
         setExpandedNotifications(newExpanded);
+    };
+
+    const handleViewCBUs = (notification: SimpleNotification) => {
+        setSelectedNotificationForCBUs(notification);
+        setIsImpactedCBUsDialogOpen(true);
+    };
+
+    const handleCloseDialog = () => {
+        setIsImpactedCBUsDialogOpen(false);
+        setSelectedNotificationForCBUs(null);
     };
 
     const unread = notifications.filter(n => !n.is_read);
@@ -371,7 +472,14 @@ export default function NotificationsPage() {
         <div className="min-h-screen bg-background">
             <UnileverHeader />
 
-            <main className="max-w-[860px] mx-auto px-6 py-8 space-y-5">
+            <main className="max-w-[1200px] mx-auto px-6 py-8 space-y-5">
+
+                {/* Impacted CBUs Dialog */}
+                <ImpactedCBUsDialog
+                    isOpen={isImpactedCBUsDialogOpen}
+                    onClose={handleCloseDialog}
+                    notification={selectedNotificationForCBUs}
+                />
 
                 {/* Page header */}
                 <div className="flex items-center justify-between gap-4">
@@ -503,6 +611,7 @@ export default function NotificationsPage() {
                                 isExpanded={expandedNotifications.has(n.notification_id)}
                                 onToggleExpand={() => toggleExpanded(n.notification_id)}
                                 isInbox={tab === "inbox"}
+                                onViewCBUs={handleViewCBUs}
                             />
                         ))
                     }
