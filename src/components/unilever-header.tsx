@@ -1,7 +1,5 @@
-import { Search, Bell, User, MapPin, Activity, UserCheck, Mail, Layers, Inbox } from "lucide-react";
+import { Bell, User, MapPin, Activity, UserCheck, Mail, Layers, Inbox } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { useState } from "react";
 import { useLocation } from "wouter";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { useNotifications } from "@/controllers/useNotifications";
@@ -10,7 +8,6 @@ import { AppBreadcrumb } from "./AppBreadcrumb";
 import { cn } from "@/lib/utils";
 
 export function UnileverHeader() {
-  const [searchOpen, setSearchOpen] = useState(false);
   const [location, navigate] = useLocation();
   const { userData } = useNetworkEntries();
   const { notifications, unreadCount, isLoading: isLoadingNotifications } = useNotifications();
@@ -19,11 +16,6 @@ export function UnileverHeader() {
     { label: "Dashboard", path: "/dashboard" },
     { label: "My Queue", path: "/my-queue" },
     // { label: "Reports", path: "/reports" },
-    ...(userData?.data.roles?.some(
-      (r: any) => r.role_name === "Admin"
-    )
-      ? [{ label: "Admin Center", path: "/admin" }]
-      : []),
   ];
 
   const handleLogout = () => {
@@ -44,41 +36,23 @@ export function UnileverHeader() {
               className="w-28 opacity-80"
             />
             <nav className="hidden lg:flex items-center">
-              <div className="bg-white/20 backdrop-blur-sm rounded-full px-2 py-1.5 flex items-center gap-0.5 shadow-inner shadow-black/10">
-                {navItems.map((item) => (
-                  <NavItem
-                    key={item.path}
-                    label={item.label}
-                    active={location === item.path}
-                    onClick={() => navigate(item.path)}
-                  />
-                ))}
-              </div>
+              {location !== "/admin" && (
+                <nav className="hidden lg:flex items-center">
+                  <div className="bg-white/20 backdrop-blur-sm rounded-full px-2 py-1.5 flex items-center gap-0.5 shadow-inner shadow-black/10">
+                    {navItems.map((item) => (
+                      <NavItem
+                        key={item.path}
+                        label={item.label}
+                        active={location === item.path}
+                        onClick={() => navigate(item.path)}
+                      />
+                    ))}
+                  </div>
+                </nav>
+              )}
             </nav>
           </div>
           <div className="flex items-center gap-3 min-w-0">
-            {searchOpen ? (
-              <div className="flex items-center gap-2">
-                <Input
-                  type="search"
-                  placeholder="Search entries..."
-                  className="h-8 w-48 bg-white/20 border-white/30 text-white placeholder:text-white/60 text-sm"
-                  data-testid="input-search"
-                  autoFocus
-                  onBlur={() => setSearchOpen(false)}
-                />
-              </div>
-            ) : (
-              <Button
-                size="icon"
-                variant="ghost"
-                className="text-white no-default-hover-elevate no-default-active-elevate"
-                onClick={() => setSearchOpen(true)}
-                data-testid="button-search"
-              >
-                <Search className="h-4 w-4" />
-              </Button>
-            )}
             <Button
               size="icon"
               variant="ghost"
