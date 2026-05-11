@@ -43,7 +43,7 @@ resources:
     - repository: Automation-Hub
       type: git
       name: Automation-Hub/Automation-Hub
-      ref: refs/heads/feature/python-webapp-container 
+      ref: refs/heads/develop
 
 
 extends:
@@ -69,6 +69,7 @@ extends:
     dockerBuildContext: '.'
     acrServiceConnection: 'Dev ACR Service Connection' #to create
     acrRepository: 'network-visibility-fe' #ask
+    use_arm_for_acr: 'false'
 
     # SonarQube Variables
     runSonarQube: 'true'
@@ -91,6 +92,7 @@ extends:
     universalFeedNameApp: 'SelfHealingO2C/Network-visibility-fe'
     universalPackageName: 'network-visibility-fe'
     logUniversalFeedName: 'SelfHealingO2C/Network-visibility-fe'
+    usingManagedIdentity: false
 # create new all 3 above 
 
     # Deployment Vars
