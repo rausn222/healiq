@@ -18,7 +18,7 @@ export function UnileverHeader() {
   const navItems: { label: string; path: string }[] = [
     { label: "Dashboard", path: "/dashboard" },
     { label: "My Queue", path: "/my-queue" },
-    { label: "Reports", path: "/reports" },
+    // { label: "Reports", path: "/reports" },
     ...(userData?.data.roles?.some(
       (r: any) => r.role_name === "Admin"
     )

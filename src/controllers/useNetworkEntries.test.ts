@@ -291,33 +291,44 @@ describe("useNetworkEntries", () => {
   });
 
   it("clears token, navigates, and throws on 401 response", async () => {
-    // ✅ spy on localStorage
-    // const removeItemSpy = vi.spyOn(Storage.prototype, "removeItem");
+    // spy on token removal
+    const removeItemSpy = vi.spyOn(Storage.prototype, "removeItem");
 
-    // ✅ mock fetch to return 401
+    // mock fetch → 401
     globalThis.fetch = vi.fn().mockResolvedValue({
       status: 401,
       ok: false,
+      text: async () => "Unauthorized",
     } as any);
 
-    // find the cbu-listings query
-    // const listingCalls = mockUseQuery.mock.calls.filter(
-    //   ([args]) =>
-    //     Array.isArray(args.queryKey) &&
-    //     args.queryKey[0] === "cbu-listings"
-    // );
-    // const { queryFn } = listingCalls.at(-1)?.[0] || {};
+    let capturedQueryFn: (() => Promise<any>) | undefined;
 
-    // execute queryFn and expect rejection
-    // await expect(
-    //   act(async () => {
-    //     await queryFn();
-    //   })
-    // ).rejects.toThrow("Unauthorized");
+    mockUseQuery.mockImplementation((options) => {
+      if (
+        Array.isArray(options.queryKey) &&
+        options.queryKey[0] === "cbu-listings"
+      ) {
+        capturedQueryFn = options.queryFn;
+      }
 
-    // assertions for coverage
-    // expect(removeItemSpy).toHaveBeenCalledWith("id_token");
-    // expect(navigateSpy).toHaveBeenCalledWith("/", { replace: true });
+      return {
+        data: undefined,
+        isLoading: false,
+      };
+    });
+
+    // render hook to register useQuery
+    renderHook(() => useNetworkEntries());
+
+    // assert we actually captured it
+    expect(capturedQueryFn).toBeDefined();
+
+    // execute queryFn
+    await expect(capturedQueryFn()).rejects.toThrow("Unauthorized");
+
+    // side‑effect assertions
+    expect(removeItemSpy).toHaveBeenCalledWith("id_token");
+    expect(navigateSpy).toHaveBeenCalledWith("/", { replace: true });
   });
 
   it("executes mutationFn when updateEntry is called", async () => {
