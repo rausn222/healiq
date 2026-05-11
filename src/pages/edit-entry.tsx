@@ -562,14 +562,12 @@ export default function EditEntry() {
   };
 
   useEffect(() => {
-    // Only show dialog if user initiated a change (not during initialization)
-    if (!isUserInitiatedChange) return;
-    if (sourcingMode !== "centralized" || selectedGeo.length === 0) return;
-    const allGeosSelected = selectedGeo.every(g => centralizedGeo.includes(g));
-    // Check if ALL available depots for selected geographies are selected in centralized mode
-    const allDepotsSelected = availableDepotsForSelectedGeo.length > 0 && availableDepotsForSelectedGeo.every(d => filteredCentralizedDepots.includes(d));
-    if (allGeosSelected && allDepotsSelected) setShowSourcingAllDialog(true);
-  }, [centralizedGeo, filteredCentralizedDepots, sourcingMode, selectedGeo, availableDepotsForSelectedGeo, isUserInitiatedChange]);
+    // Show dialog whenever all selectable depots are selected in centralized mode
+    if (sourcingMode !== "centralized" || selectedGeo.length === 0 || depotsForSourcingMatrix.length === 0) return;
+    // Check if ALL depots that can be selected in the sourcing matrix are selected
+    const allSelectableDepotsSelected = depotsForSourcingMatrix.every(d => filteredCentralizedDepots.includes(d));
+    if (allSelectableDepotsSelected) setShowSourcingAllDialog(true);
+  }, [centralizedGeo, filteredCentralizedDepots, sourcingMode, selectedGeo, depotsForSourcingMatrix]);
 
   const toggleCentralizedGeo = (geoName: string) => {
     setIsUserInitiatedChange(true);
