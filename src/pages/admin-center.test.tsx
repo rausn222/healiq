@@ -72,17 +72,17 @@ describe("AdminCenterPage", () => {
 
     render(<AdminCenterPage />);
 
-    expect(setLocationMock).toHaveBeenCalledWith("/dashboard");
+    expect(setLocationMock).toHaveBeenCalledWith("/home");
   });
 
-  it("redirects Viewer users to dashboard", () => {
+  it("redirects Viewer users to home", () => {
     mockUseNetworkEntries.mockReturnValue({
       userData: { data: { role: "Viewer" } },
     });
 
     render(<AdminCenterPage />);
 
-    expect(setLocationMock).toHaveBeenCalledWith("/dashboard");
+    expect(setLocationMock).toHaveBeenCalledWith("/home");
   });
 
   it("renders Reference Data tab by default", () => {
