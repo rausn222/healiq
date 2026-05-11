@@ -43,7 +43,7 @@ resources:
     - repository: Automation-Hub
       type: git
       name: Automation-Hub/Automation-Hub
-      ref: refs/heads/develop 
+      ref: refs/heads/develop
 
 
 extends:
@@ -91,6 +91,7 @@ extends:
     universalFeedNameApp: 'SelfHealingO2C/Network-visibility-fe'
     universalPackageName: 'network-visibility-fe'
     logUniversalFeedName: 'SelfHealingO2C/Network-visibility-fe'
+    usingManagedIdentity: false
 # create new all 3 above 
 
     # Deployment Vars
