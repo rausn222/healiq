@@ -1,12 +1,13 @@
 import { Link, useLocation } from "wouter";
 
 export const BREADCRUMB_LABELS: Record<string, string> = {
+  home: "Home",
   edit: "Edit",
   users: "Users",
   settings: "Settings",
   admin: "Admin",
   reports: "Reports",
-  dashboard: "Dashboard",
+  dashboard: "Network Planning",
   "my-queue": "My Queue",
   "network-visibility": "Network Visibility",
 };
@@ -20,15 +21,22 @@ export function AppBreadcrumb() {
     .filter(segment => !/^\d+$/.test(segment));
 
   const crumbs = [
-    { label: "Network Visiblity", href: "/dashboard" },
-    ...segments.map((segment, index) => {
-      const href = "/" + segments.slice(0, index + 1).join("/");
+    { label: "Home", href: "/home" },
+    ...segments.flatMap((segment, index) => {
+      const breadcrumbsForSegment = [];
 
+      // If this segment is "edit", prepend "Network Planning"
+      if (segment === "edit") {
+        breadcrumbsForSegment.push({ label: "Network Planning", href: "/dashboard" });
+      }
+
+      const href = "/" + segments.slice(0, index + 1).join("/");
       const label =
         BREADCRUMB_LABELS[segment] ??
         segment.replaceAll('-', " ");
 
-      return { label, href };
+      breadcrumbsForSegment.push({ label, href });
+      return breadcrumbsForSegment;
     }),
   ];
 
@@ -37,6 +45,7 @@ export function AppBreadcrumb() {
       <div className="px-6 py-2 flex items-center gap-2">
         {crumbs.map((crumb, index) => {
           const isLast = index === crumbs.length - 1;
+          const isHome = crumb.label === "Home";
 
           return (
             <div key={crumb.label} className="flex items-center gap-2">

@@ -858,6 +858,8 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       queryClient.invalidateQueries({
         queryKey: ["api", "v1", "dashboard", "summary"],
       });
+      queryClient.invalidateQueries({ queryKey: ["/api/v1/notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/v1/notifications/unread-count"] });
       toast({ title: "Person assigned successfully.", className: "bg-emerald-400 text-white border-emerald-500" });
     },
     onError: (err) => {

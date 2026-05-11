@@ -260,6 +260,8 @@ export default function Dashboard() {
         queryClient.invalidateQueries({
           queryKey: ["api", "v1", "master-data", "business-groups", "all"],
         });
+        queryClient.invalidateQueries({ queryKey: ["/api/v1/notifications"] });
+        queryClient.invalidateQueries({ queryKey: ["/api/v1/notifications/unread-count"] });
 
         setShowBulkAssignDialog(false);
         setBulkAssignee(null);
