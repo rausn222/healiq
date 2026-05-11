@@ -69,6 +69,7 @@ extends:
     dockerBuildContext: '.'
     acrServiceConnection: 'Dev ACR Service Connection' #to create
     acrRepository: 'network-visibility-fe' #ask
+    use_arm_for_acr: 'false'
 
     # SonarQube Variables
     runSonarQube: 'true'
