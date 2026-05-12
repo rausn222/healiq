@@ -88,12 +88,15 @@ function formatTs(iso: string) {
 /* ───────────────── ADAPTER ───────────────── */
 
 function mapApiRunToUi(run: IntegrationRunApi, index: number): IntegrationRun {
-  const status: RunStatus =
-    run.failed === 0
-      ? "SUCCESS"
-      : run.successful > 0
-      ? "PARTIAL"
-      : "FAILED";
+
+  let status: RunStatus;
+  if (run.failed === 0) {
+    status = "SUCCESS";
+  } else if (run.successful > 0) {
+    status = "PARTIAL";
+  } else {
+    status = "FAILED";
+  }
 
   return {
     runId: `RUN-${run.run_date}-${index + 1}`,
@@ -116,7 +119,7 @@ function mapApiRunToUi(run: IntegrationRunApi, index: number): IntegrationRun {
 
 /* ───────────────── STATUS BADGE (FIXED) ───────────────── */
 
-function RunStatusBadge({ status }: { status: RunStatus }) {
+function RunStatusBadge({ status }: Readonly<{ status: RunStatus }>) {
   const cfg = {
     SUCCESS: {
       label: "Success",
@@ -160,13 +163,20 @@ function RunStatusBadge({ status }: { status: RunStatus }) {
 function RunDetailView({
   run,
   onBack,
-}: {
+}: Readonly<{
   run: IntegrationRun;
   onBack: () => void;
-}) {
+}>) {
   const successRate = Math.round(
     (run.recordsSuccessful / run.recordsReceived) * 100
   );
+
+  let progressColorClass = "bg-red-500";
+  if (successRate === 100) {
+    progressColorClass = "bg-emerald-500";
+  } else if (successRate >= 80) {
+    progressColorClass = "bg-amber-500";
+  }
 
   return (
     <div className="space-y-5">
@@ -212,14 +222,7 @@ function RunDetailView({
           </div>
           <div className="h-2 bg-muted rounded">
             <div
-              className={cn(
-                "h-2 rounded",
-                successRate === 100
-                  ? "bg-emerald-500"
-                  : successRate >= 80
-                  ? "bg-amber-500"
-                  : "bg-red-500"
-              )}
+              className={cn("h-2 rounded", progressColorClass)}
               style={{ width: `${successRate}%` }}
             />
           </div>
@@ -267,7 +270,7 @@ function RunDetailView({
 
 /* ───────────────── SMALL COMPONENTS ───────────────── */
 
-function Meta({ label, value }: { label: string; value: string }) {
+function Meta({ label, value }: Readonly<{ label: string; value: string }>) {
   return (
     <div>
       <p className="text-[11px] uppercase text-muted-foreground">{label}</p>
@@ -281,12 +284,12 @@ function Count({
   value,
   success,
   error,
-}: {
+}: Readonly<{
   label: string;
   value: number;
   success?: boolean;
   error?: boolean;
-}) {
+}>) {
   return (
     <div
       className={cn(
@@ -306,10 +309,10 @@ function Count({
 function RunsTable({
   data,
   onViewDetails,
-}: {
+}: Readonly<{
   data: IntegrationRun[];
   onViewDetails: (r: IntegrationRun) => void;
-}) {
+}>) {
   const [dateFilter, setDateFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
 
@@ -424,11 +427,11 @@ function Kpi({
   label,
   value,
   cls,
-}: {
+}: Readonly<{
   label: string;
   value: number;
   cls?: string;
-}) {
+}>) {
   return (
     <div className="rounded-lg border px-4 py-3 text-center">
       <p className={cn("text-2xl font-bold", cls)}>{value}</p>
