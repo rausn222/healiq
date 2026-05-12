@@ -25,6 +25,8 @@ export function UnileverHeader() {
     navigate("/", { replace: true });
   };
 
+  const roleNames = userData.data.roles.map((role: any) => role.role_name).join(", ");
+
   return (
     <header className="sticky top-0 z-50" data-testid="header">
       <div className="bg-gradient-to-r from-[#1f36c7] via-[#0d8ecf] to-[#00b0d7] text-white">
@@ -141,6 +143,9 @@ export function UnileverHeader() {
                     </span>
                     <span className="text-xs text-gray-500">
                       {userData?.data?.email}
+                    </span>
+                    <span className="text-xs text-gray-500">
+                      Role: {roleNames}
                     </span>
                   </div>
                 </DropdownMenuLabel>
