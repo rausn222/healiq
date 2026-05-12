@@ -6,8 +6,8 @@ import {
   ChevronLeft,
   ExternalLink,
   Clock,
-  Database,
   Activity,
+  Monitor,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -451,7 +451,7 @@ export function IntegrationMonitoringContent() {
   return (
     <div className="rounded-lg border bg-card p-5 space-y-5">
       <div className="flex items-center gap-3">
-        <Database className="h-4 w-4 text-blue-600" />
+        <Monitor className="h-4 w-4 text-blue-600" />
         <h2 className="text-base font-semibold">Integration Monitoring</h2>
       </div>
 
