@@ -58,9 +58,12 @@ export default function AdminCenterPage() {
   const [, setLocation] = useLocation();
 
   useEffect(() => {
-    if (userData?.data.role) {
-      if (userData?.data.role !== "Admin") {
-        setLocation("/dashboard");
+    if (userData?.data) {
+      const hasAdminRole = userData.data.roles?.some(
+        (role: any) => role.role_name === "Admin"
+      );
+      if (!hasAdminRole) {
+        setLocation("/home");
       }
     }
   }, [userData]);
