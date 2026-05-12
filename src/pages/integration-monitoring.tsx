@@ -316,19 +316,19 @@ function RunsTable({
   const [dateFilter, setDateFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
 
-  const dates = [...new Set(data.map((d) => d.runDate))];
+  const dates = [...new Set(data?.map((d) => d.runDate))];
 
-  const filtered = data.filter(
+  const filtered = data?.filter(
     (r) =>
       (dateFilter === "all" || r.runDate === dateFilter) &&
       (statusFilter === "all" || r.status === statusFilter)
   );
 
   const totals = {
-    runs: filtered.length,
-    success: filtered.filter((r) => r.status === "SUCCESS").length,
-    partial: filtered.filter((r) => r.status === "PARTIAL").length,
-    failed: filtered.filter((r) => r.status === "FAILED").length,
+    runs: filtered?.length,
+    success: filtered?.filter((r) => r.status === "SUCCESS").length,
+    partial: filtered?.filter((r) => r.status === "PARTIAL").length,
+    failed: filtered?.filter((r) => r.status === "FAILED").length,
   };
 
   return (
@@ -382,7 +382,7 @@ function RunsTable({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {filtered.map((run) => (
+          {filtered?.map((run) => (
             <TableRow key={run.runId}>
               <TableCell>{run.runDate}</TableCell>
               <TableCell>
@@ -446,7 +446,7 @@ export function IntegrationMonitoringContent() {
   const { allEntries } = useIntegrationMonitoring();
   const [selectedRun, setSelectedRun] = useState<IntegrationRun | null>(null);
 
-  const runs = allEntries.map(mapApiRunToUi);
+  const runs = allEntries?.map(mapApiRunToUi);
 
   return (
     <div className="rounded-lg border bg-card p-5 space-y-5">
