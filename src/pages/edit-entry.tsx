@@ -246,7 +246,7 @@ const conditionString = (condition: boolean, string1: string, string2: string) =
 
 const networkChangeHint = (form: any) => form.cbuCreatedDate ? `Auto-calculated: CBU date + 15 days. Min: ${formatDateDisplay(addDays(form.cbuCreatedDate, 1))}` : undefined;
 
-const startDateHint = (form: any) => form.networkChangeDate ? `Must be on or after change date: ${formatDateDisplay(form.networkChangeDate)}` : undefined;
+const startDateHint = (form: any) => form.networkChangeDate ? `Must be on or before change date: ${formatDateDisplay(form.networkChangeDate)}` : undefined;
 
 const endDateHint = (form: any) => form.startDate ? `Must be on or after start date: ${formatDateDisplay(form.startDate)}` : undefined
 
@@ -315,7 +315,6 @@ export default function EditEntry() {
   const [distributionTab, setDistributionTab] = useState<"geo-depot" | "geo-channel" | "summary">("geo-depot");
   const [initialAssignedPerson, setInitialAssignedPerson] = useState<string | null>(null);
   const [isSourcingMatrixInitialized, setIsSourcingMatrixInitialized] = useState(false);
-  const [isUserInitiatedChange, setIsUserInitiatedChange] = useState(false);
   const [isReadOnly, setIsReadOnly] = useState(true);
   const [originalFormData, setOriginalFormData] = useState<any>(null);
 
@@ -570,7 +569,6 @@ export default function EditEntry() {
   }, [centralizedGeo, filteredCentralizedDepots, sourcingMode, selectedGeo, depotsForSourcingMatrix]);
 
   const toggleCentralizedGeo = (geoName: string) => {
-    setIsUserInitiatedChange(true);
     setCentralizedGeo(prev => {
       const next = prev.includes(geoName) ? prev.filter(g => g !== geoName) : [...prev, geoName];
       // remove depots belonging to this geo if geo was deselected
@@ -587,7 +585,6 @@ export default function EditEntry() {
   };
 
   const toggleCentralizedDepot = (depotKey: string) => {
-    setIsUserInitiatedChange(true);
     setCentralizedDepots(prev => {
       const isAdding = !prev.includes(depotKey);
       if (isAdding) {
@@ -600,7 +597,6 @@ export default function EditEntry() {
 
   // Toggle all depots for a geography at once (via "All" checkbox)
   const toggleAllDepotsInGeo = (depotKeys: string[]) => {
-    setIsUserInitiatedChange(true);
     setCentralizedDepots(prev => {
       const allSelected = depotKeys.every(d => prev.includes(d));
       // Track the entire group that was toggled
@@ -620,7 +616,6 @@ export default function EditEntry() {
   };
 
   const handleSourcingModeChange = (mode: "decentralized" | "centralized") => {
-    setIsUserInitiatedChange(true);
     setSourcingMode(mode);
     setLastSelectedGroup([]);
     if (mode === "centralized") {
@@ -913,7 +908,7 @@ export default function EditEntry() {
                       <Input
                         type="date"
                         value={form.startDate || ""}
-                        min={form.networkChangeDate || undefined}
+                        max={form.networkChangeDate || undefined}
                         onChange={e => updateField("startDate", e.target.value)}
                         data-testid="input-start-date"
                         disabled={isReadOnly || entry.networkStatus !== "Draft"}

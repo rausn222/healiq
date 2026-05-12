@@ -45,7 +45,6 @@ export function AppBreadcrumb() {
       <div className="px-6 py-2 flex items-center gap-2">
         {crumbs.map((crumb, index) => {
           const isLast = index === crumbs.length - 1;
-          const isHome = crumb.label === "Home";
 
           return (
             <div key={crumb.label} className="flex items-center gap-2">
