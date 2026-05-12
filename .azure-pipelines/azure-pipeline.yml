@@ -43,7 +43,7 @@ resources:
     - repository: Automation-Hub
       type: git
       name: Automation-Hub/Automation-Hub
-      ref: refs/heads/develop
+      ref: refs/heads/feature/python-webapp-container
 
 
 extends:
