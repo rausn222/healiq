@@ -13,6 +13,7 @@ import ReportsPage from "./pages/reports";
 import NotificationsPage from "@/pages/notifications";
 import HomePage from "@/pages/home";
 import PaidBiblePage from "@/pages/paid-bible";
+import { IntegrationMonitoringContent } from "./pages/integration-monitoring";
 
 function Router() {
   return (
@@ -26,6 +27,7 @@ function Router() {
       <Route path="/admin" component={AdminCenterPage} />
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/paid-bible" component={PaidBiblePage} />
+      <Route path="/integration" component={IntegrationMonitoringContent} />
       <Route component={NotFound} />
     </Switch>
   );

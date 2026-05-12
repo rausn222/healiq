@@ -9,9 +9,11 @@ import {
   Users,
   Shield,
   ChevronRight,
+  Monitor,
 } from "lucide-react";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { useLocation } from "wouter";
+import { IntegrationMonitoringContent } from "./integration-monitoring";
 
 /* ── Sidebar tab definitions ──────────────────────────────────── */
 const adminTabs = [
@@ -38,6 +40,12 @@ const adminTabs = [
     label: "Security",
     icon: Shield,
     description: "Audit & access logs",
+  },
+  {
+    id: "integration",
+    label: "Integration Monitoring",
+    icon: Monitor,
+    description: "Monitor integration status",
   },
 ] as const;
 
@@ -120,6 +128,7 @@ export default function AdminCenterPage() {
             {activeTab === "user-management" && <UserManagementContent />}
             {activeTab === "system-settings" && <PlaceholderPanel title="System Settings" description="Application configuration options coming soon." />}
             {activeTab === "security" && <PlaceholderPanel title="Security" description="Audit logs and access control coming soon." />}
+            {activeTab === "integration" && <IntegrationMonitoringContent />}
           </div>
         </div>
       </main>
