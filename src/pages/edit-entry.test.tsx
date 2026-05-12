@@ -10,7 +10,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render as rtlRender, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "@testing-library/jest-dom";
-import EditEntry from "./edit-entry";
+import EditEntry, { getAuditActionDescription } from "./edit-entry";
 // Helper to wrap components in QueryClientProvider
 function render(ui: React.ReactElement) {
     const queryClient = new QueryClient();
@@ -1218,3 +1218,25 @@ describe("EditEntry – 95% coverage suite", () => {
     // that are difficult to mock properly with Radix UI Tabs component
 });
 
+
+describe("getAuditActionDescription", () => {
+    it("returns the correct description for known audit types", () => {
+        expect(getAuditActionDescription("distribution_channel_added"))
+            .toBe("added Distribution Channel");
+
+        expect(getAuditActionDescription("start_date"))
+            .toBe("changed the Start Date");
+
+        expect(getAuditActionDescription("assigned_person"))
+            .toBe("changed the Assigned Person");
+    });
+
+    it("returns the input type when no description exists", () => {
+        expect(getAuditActionDescription("unknown_type"))
+            .toBe("unknown_type");
+    });
+
+    it("handles empty string safely", () => {
+        expect(getAuditActionDescription("")).toBe("");
+    });
+});

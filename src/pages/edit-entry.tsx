@@ -82,7 +82,7 @@ function areAllDepotsSelected(
   return Array.from(selected).every(d => available.has(d));
 }
 
-function getAuditActionDescription(type: string): string {
+export function getAuditActionDescription(type: string): string {
   const descriptions: Record<string, string> = {
     sourcing_matrix_depot_added: "added Depot to Sourcing Matrix",
     sourcing_matrix_depot_removed: "removed Depot from Sourcing Matrix",

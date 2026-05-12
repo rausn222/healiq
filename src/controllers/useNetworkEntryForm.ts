@@ -585,8 +585,8 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         errors.push("Network Change Date must be after CBU Created Date");
       }
     }
-    if (form?.networkChangeDate && form?.startDate && form.startDate < form.networkChangeDate) {
-      errors.push("Start Date must be on or after Network Change Date");
+    if (form?.networkChangeDate && form?.startDate && form.startDate > form.networkChangeDate) {
+      errors.push("Start Date must be on or Before Network Change Date");
     }
     if (form?.startDate && form?.endDate && form.endDate < form.startDate) {
       errors.push("End Date must be on or after Start Date");
