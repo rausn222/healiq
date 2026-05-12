@@ -1,7 +1,7 @@
 import React from "react"
 import { render, screen, fireEvent } from "@testing-library/react"
 import { describe, it, expect, vi } from "vitest"
-import { ReassignmentDialog } from "./reassignment-dialog"
+import { ReassignmentDialog, STATUS_META, StatusPill } from "./reassignment-dialog"
 import { ROLES } from "@/lib/users-data"
 
 /* ─────────────────────────────────────────────
@@ -239,3 +239,66 @@ describe("ReassignmentDialog", () => {
     ).toBeDisabled()
   })
 })
+
+
+describe("StatusPill", () => {
+
+  it("renders a known status with correct styling (Draft)", () => {
+    const status = "Draft";
+    const cfg = STATUS_META[status];
+
+    render(<StatusPill status={status} />);
+
+    const label = screen.getByText(status);
+    const pill = label.closest("span")!;
+
+    expect(pill).toHaveClass(cfg.bg);
+    expect(pill).toHaveClass(cfg.text);
+
+    const dot = pill.querySelector("span")!;
+    expect(dot).toHaveClass(cfg.dot);
+  });
+
+  it("renders fallback styling for unknown status", () => {
+    const status = "NonExistentStatus";
+
+    render(<StatusPill status={status} />);
+
+    const label = screen.getByText(status);
+    const pill = label.closest("span")!;
+
+    // Fallback defined in component
+    expect(pill).toHaveClass("bg-slate-100");
+    expect(pill).toHaveClass("text-slate-500");
+
+    const dot = pill.querySelector("span")!;
+    expect(dot).toHaveClass("bg-slate-400");
+  });
+
+  it("renders 'Unknown' for null status (with fallback styling)", () => {
+    render(<StatusPill status={null} />);
+
+    const label = screen.getByText("Unknown");
+    const pill = label.closest("span")!;
+
+    expect(pill).toHaveClass("bg-slate-100");
+    expect(pill).toHaveClass("text-slate-500");
+
+    const dot = pill.querySelector("span")!;
+    expect(dot).toHaveClass("bg-slate-400");
+  });
+
+  it("renders 'Unknown' for undefined status (with fallback styling)", () => {
+    render(<StatusPill status={undefined as any} />);
+
+    const label = screen.getByText("Unknown");
+    const pill = label.closest("span")!;
+
+    expect(pill).toHaveClass("bg-slate-100");
+    expect(pill).toHaveClass("text-slate-500");
+
+    const dot = pill.querySelector("span")!;
+    expect(dot).toHaveClass("bg-slate-400");
+  });
+
+});

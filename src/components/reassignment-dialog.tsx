@@ -43,7 +43,7 @@ export interface ReassignmentDialogProps {
 
 /* ── Status colours ─────────────────────────────────────────────── */
 
-const STATUS_META: Record<string, { bg: string; text: string; dot: string }> = {
+export const STATUS_META: Record<string, { bg: string; text: string; dot: string }> = {
   Draft: { bg: "bg-slate-100", text: "text-slate-600", dot: "bg-slate-400" },
   Active: { bg: "bg-blue-50", text: "text-blue-700", dot: "bg-blue-500" },
   "Pricing Updated": { bg: "bg-cyan-50", text: "text-cyan-700", dot: "bg-cyan-500" },
@@ -52,7 +52,7 @@ const STATUS_META: Record<string, { bg: string; text: string; dot: string }> = {
   "Stock Movement Initiated": { bg: "bg-orange-50", text: "text-orange-700", dot: "bg-orange-500" },
 };
 
-function StatusPill({ status }: Readonly<{ status: string | null }>) {
+export function StatusPill({ status }: Readonly<{ status: string | null }>) {
   const m = STATUS_META[status ?? ""] ?? { bg: "bg-slate-100", text: "text-slate-500", dot: "bg-slate-400" };
   return (
     <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold", m.bg, m.text)}>

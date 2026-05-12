@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { ExportDialog } from "./export-dialog";
 
+const toastMock = vi.fn();
+
 // Mock the API
 vi.mock("@/services/api", () => ({
     exportData: vi.fn(() =>
@@ -15,7 +17,7 @@ vi.mock("@/services/api", () => ({
 // Mock the useToast hook
 vi.mock("@/hooks/use-toast", () => ({
     useToast: () => ({
-        toast: vi.fn(),
+        toast: toastMock,
     }),
 }));
 
@@ -474,5 +476,82 @@ describe("ExportDialog", () => {
         expect(typeof props.setExportFilters).toBe("function");
         expect(typeof props.startYear).toBe("number");
         expect(typeof props.currentYear).toBe("number");
+    });
+
+    it("renders only the current user's BG when Network Planner is on My Queue page (match by name)", () => {
+        render(
+            <ExportDialog
+                {...defaultProps}
+                isNetworkPlanner={true}
+                isMyQueuePage={true}
+                currentUserBG="BG1"
+            />
+        );
+
+        expect(
+            screen.getByTestId("select-item-bg1_desc")
+        ).toBeInTheDocument();
+
+        expect(
+            screen.queryByTestId("select-item-bg2_desc")
+        ).not.toBeInTheDocument();
+    });
+    it("renders only the current user's BG when Network Planner is on My Queue page (match by short_description)", () => {
+        render(
+            <ExportDialog
+                {...defaultProps}
+                isNetworkPlanner={true}
+                isMyQueuePage={true}
+                currentUserBG="bg2_desc"
+            />
+        );
+        expect(
+            screen.getByTestId("select-item-bg2_desc")
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByTestId("select-item-bg1_desc")
+        ).not.toBeInTheDocument();
+    });
+    it("renders no BG options when currentUserBG does not match any BG", () => {
+        render(
+            <ExportDialog
+                {...defaultProps}
+                isNetworkPlanner={true}
+                isMyQueuePage={true}
+                currentUserBG="UNKNOWN_BG"
+            />
+        );
+
+        expect(
+            screen.queryByTestId("select-item-bg1_desc")
+        ).not.toBeInTheDocument();
+
+        expect(
+            screen.queryByTestId("select-item-bg2_desc")
+        ).not.toBeInTheDocument();
+    });
+
+    it("handles unauthorized (401) export response correctly", async () => {
+        const onOpenChange = vi.fn();
+
+        // Mock fetch to return 401
+        (globalThis.fetch as any).mockResolvedValueOnce({
+            ok: false,
+            status: 401,
+        });
+
+        render(<ExportDialog {...defaultProps} onOpenChange={onOpenChange} />);
+
+        fireEvent.click(screen.getByTestId("button-submit-export"));
+
+        await waitFor(() => {
+            expect(toastMock).toHaveBeenCalledWith({
+                title: "Export failed",
+                description: "Unauthorized. Please login again.",
+                variant: "destructive",
+            });
+
+            expect(onOpenChange).toHaveBeenCalledWith(false);
+        });
     });
 });
