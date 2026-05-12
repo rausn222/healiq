@@ -70,7 +70,7 @@ function categoryLabel(type: string | undefined): string {
     return CATEGORIES.find(c => c.id === getNotificationCategory(type))?.label ?? "all";
 }
 
-function typeBadgeClass(category: string | undefined): string {
+export function typeBadgeClass(category: string | undefined): string {
     const cat = getNotificationCategory(category);
     switch (cat) {
         case "lifecycle": return "bg-violet-100 text-violet-700 border-violet-300";
@@ -81,7 +81,7 @@ function typeBadgeClass(category: string | undefined): string {
     }
 }
 
-function typeIconColor(category: string | undefined): string {
+export function typeIconColor(category: string | undefined): string {
     const cat = getNotificationCategory(category);
     switch (cat) {
         case "lifecycle": return "bg-violet-50 border-violet-200 text-violet-600";
@@ -92,7 +92,7 @@ function typeIconColor(category: string | undefined): string {
     }
 }
 
-function TypeIcon({ n }: Readonly<{ n: SimpleNotification }>) {
+export function TypeIcon({ n }: Readonly<{ n: SimpleNotification }>) {
     const cls = cn("w-8 h-8 rounded-full border flex items-center justify-center shrink-0", typeIconColor(n.category));
     const category = getNotificationCategory(n.category);
     switch (category) {
@@ -128,7 +128,7 @@ function matchesSearch(n: SimpleNotification, q: string): boolean {
 
 // ─── Expanded detail panels ───────────────────────────────────────────────────
 
-function ApproverRow({ approver, index }: Readonly<{ approver: ApproverStep; index: number }>) {
+export function ApproverRow({ approver, index }: Readonly<{ approver: ApproverStep; index: number }>) {
     const isApproved = approver.status === "approved";
     const isRejected = approver.status === "rejected";
     const isPending = approver.status === "pending";
@@ -455,6 +455,14 @@ export default function NotificationsPage() {
         return counts;
     }, [base]);
 
+    // Get the header icon based on selected category
+    const getHeaderIcon = () => {
+        const categoryConfig = CATEGORIES.find(c => c.id === category);
+        return categoryConfig?.icon || Bell;
+    };
+
+    const HeaderIcon = getHeaderIcon();
+
     if (isLoading) {
         return (
             <div className="min-h-screen bg-background">
@@ -485,7 +493,7 @@ export default function NotificationsPage() {
                 <div className="flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
                         <div className="bg-gradient-to-br from-[#1f36c7] to-[#00b0d7] p-2 rounded-md">
-                            <Bell className="h-4 w-4 text-white" />
+                            <HeaderIcon className="h-4 w-4 text-white" />
                         </div>
                         <div>
                             <h1 className="text-xl font-bold leading-tight" data-testid="text-page-title">Notifications</h1>

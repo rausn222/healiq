@@ -373,18 +373,17 @@ export function approveStep(requestId: string, stepIndex: number, comment?: stri
     queryClient.invalidateQueries({ queryKey: ["/api/network-entries"] });
 
     if (fullyApprovedSr) {
-      const fsr = fullyApprovedSr as ServiceRequest;
-      if (fsr.srType === "geo-extension" && fsr.cbuId && (fsr.addedGeos?.length || fsr.addedDepots?.length)) {
+      if (fullyApprovedSr.srType === "geo-extension" && fullyApprovedSr.cbuId && (fullyApprovedSr.addedGeos?.length || fullyApprovedSr.addedDepots?.length)) {
         addNotification({
           type: "geo-extension-applied",
-          srId: fsr.id,
-          cbuId: fsr.cbuId!,
-          cbuCode: fsr.cbuCode ?? fsr.cbuId!,
-          cbuDescription: fsr.cbuDescription ?? "",
-          raisedBy: fsr.raisedBy,
-          addedGeos: fsr.addedGeos ?? [],
-          addedDepots: fsr.addedDepots ?? [],
-          approvers: fsr.approvers,
+          srId: fullyApprovedSr.id,
+          cbuId: fullyApprovedSr.cbuId,
+          cbuCode: fullyApprovedSr.cbuCode ?? fullyApprovedSr.cbuId,
+          cbuDescription: fullyApprovedSr.cbuDescription ?? "",
+          raisedBy: fullyApprovedSr.raisedBy,
+          addedGeos: fullyApprovedSr.addedGeos ?? [],
+          addedDepots: fullyApprovedSr.addedDepots ?? [],
+          approvers: fullyApprovedSr.approvers,
         });
       }
     }
@@ -444,8 +443,8 @@ function _applyDateFromSr(dates: Record<string, BpDates>, sr: ServiceRequest) {
   const effectiveDate = [...sr.approvers].reverse().find(a => a.actedAt)?.actedAt;
   if (!effectiveDate) return;
   const current = dates[sr.basepackId] ?? {};
-  if (sr.targetStatus === "Active Pack")                                                  current.activationDate = effectiveDate;
-  else if (sr.targetStatus === "Inactive Pack")                                           current.inactiveDate   = effectiveDate;
+  if (sr.targetStatus === "Active Pack") current.activationDate = effectiveDate;
+  else if (sr.targetStatus === "Inactive Pack") current.inactiveDate = effectiveDate;
   else if (sr.targetStatus === "Delisted Packs" || sr.targetStatus === "Stock Base Delisted") current.delistDate = effectiveDate;
   dates[sr.basepackId] = current;
 }
@@ -454,10 +453,10 @@ function _applyDateFromSr(dates: Record<string, BpDates>, sr: ServiceRequest) {
 
 export function useSrStore() {
   const [requests, setRequests] = useState<ServiceRequest[]>(getRequests);
-  const [bpStatusOverrides, setBpStatusOverridesState] = useState<Record<string, string>>(getBpStatusOverrides);
+  const [bpStatusOverrides, setBpStatusOverrides] = useState<Record<string, string>>(getBpStatusOverrides);
   const [channelOverrides, setChannelOverrides] = useState<Record<string, string[]>>(getChannelOverrides);
   const [sourcingOverrides, setSourcingOverrides] = useState<Record<string, { mode: "decentralized" | "centralized"; centralizedGeos: string[]; centralizedDepots: string[] }>>(getSourcingOverrides);
-  const [bpDates, setBpDatesState] = useState<Record<string, BpDates>>(getBpDates);
+  const [bpDates, setBpDates] = useState<Record<string, BpDates>>(getBpDates);
 
   useEffect(() => {
     // Load backend state on mount if not already done
@@ -467,10 +466,10 @@ export function useSrStore() {
 
     return subscribe(() => {
       setRequests([...getRequests()]);
-      setBpStatusOverridesState({ ...getBpStatusOverrides() });
+      setBpStatusOverrides({ ...getBpStatusOverrides() });
       setChannelOverrides({ ...getChannelOverrides() });
       setSourcingOverrides({ ...getSourcingOverrides() });
-      setBpDatesState({ ...getBpDates() });
+      setBpDates({ ...getBpDates() });
     });
   }, []);
 

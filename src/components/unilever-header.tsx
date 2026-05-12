@@ -1,4 +1,4 @@
-import { Bell, User, MapPin, Activity, UserCheck, Mail, Layers, Inbox } from "lucide-react";
+import { Bell, User, Activity, UserCheck, Mail, Layers, Inbox } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
@@ -206,13 +206,11 @@ function relativeTime(isoString: string): string {
   return `${d}d ago`;
 }
 
-function getNotificationIcon(eventType: string) {
+function getNotificationIcon(category: string) {
   const iconClass = "h-4 w-4";
-  switch (eventType) {
-    case "status_changed":
+  switch (category) {
+    case "lifecycle":
       return <Activity className={iconClass} />;
-    case "geo-extension":
-      return <MapPin className={iconClass} />;
     case "assignment":
       return <UserCheck className={iconClass} />;
     case "finance":
@@ -224,14 +222,12 @@ function getNotificationIcon(eventType: string) {
   }
 }
 
-function getNotificationBgColor(eventType: string): string {
-  switch (eventType) {
-    case "status_changed":
-      return "bg-blue-50 border-blue-200";
-    case "geo-extension":
-      return "bg-emerald-50 border-emerald-200";
-    case "assignment":
+function getNotificationBgColor(category: string): string {
+  switch (category) {
+    case "lifecycle":
       return "bg-violet-50 border-violet-200";
+    case "assignment":
+      return "bg-emerald-50 border-emerald-200";
     case "finance":
       return "bg-amber-50 border-amber-200";
     case "bulk":
@@ -245,8 +241,8 @@ function NotificationDropdownItem({ notification }: Readonly<{ notification: any
   return (
     <div className="px-3 py-3 hover:bg-muted/50 transition-colors">
       <div className="flex gap-3">
-        <div className={cn("flex-shrink-0 w-8 h-8 rounded-full border flex items-center justify-center text-gray-600", getNotificationBgColor(notification.event_type))}>
-          {getNotificationIcon(notification.event_type)}
+        <div className={cn("flex-shrink-0 w-8 h-8 rounded-full border flex items-center justify-center text-gray-600", getNotificationBgColor(notification.category))}>
+          {getNotificationIcon(notification.category)}
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
