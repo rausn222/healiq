@@ -2,8 +2,28 @@ import React, { useState } from "react";
 import { useReferenceData, type ChannelMaster, type ClusterMaster, type DepotMaster, type NetworkChangeTypeMaster } from "@/controllers/useReferenceData";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -19,6 +39,9 @@ import {
   Warehouse,
   GitBranch,
   Cog,
+  Plus,
+  Paperclip,
+  ChevronDown,
 } from "lucide-react";
 
 export default function ReferenceDataPage() {
@@ -35,6 +58,10 @@ export function ReferenceDataContent() {
   } = useReferenceData();
 
   const [activeTab, setActiveTab] = useState("channels");
+  const [isAddChannelOpen, setIsAddChannelOpen] = useState(false);
+  const [isAddClusterOpen, setIsAddClusterOpen] = useState(false);
+  const [isAddDepotOpen, setIsAddDepotOpen] = useState(false);
+  const [isAddChangeTypeOpen, setIsAddChangeTypeOpen] = useState(false);
 
   return (
     <div className="space-y-6">
@@ -85,7 +112,7 @@ export function ReferenceDataContent() {
       <Card>
         <CardContent className="p-0">
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <div className="border-b px-5 pt-4">
+            <div className="border-b px-5 pt-4 pb-4 flex items-center justify-between">
               <TabsList>
                 <TabsTrigger value="channels">
                   <Radio className="h-4 w-4 mr-1.5" /> Channels
@@ -103,6 +130,47 @@ export function ReferenceDataContent() {
                   <Cog className="h-4 w-4 mr-1.5" /> Monthly Operating Cycle
                 </TabsTrigger>
               </TabsList>
+
+              {activeTab === "channels" && (
+                <Button
+                  size="sm"
+                  className="bg-[#1f36c7] hover:bg-[#1629a0] text-white"
+                  onClick={() => setIsAddChannelOpen(true)}
+                >
+                  <Plus className="h-4 w-4 mr-1.5" />
+                  Add Channel
+                </Button>
+              )}
+              {activeTab === "clusters" && (
+                <Button
+                  size="sm"
+                  className="bg-[#1f36c7] hover:bg-[#1629a0] text-white"
+                  onClick={() => setIsAddClusterOpen(true)}
+                >
+                  <Plus className="h-4 w-4 mr-1.5" />
+                  Add Cluster
+                </Button>
+              )}
+              {activeTab === "depots" && (
+                <Button
+                  size="sm"
+                  className="bg-[#1f36c7] hover:bg-[#1629a0] text-white"
+                  onClick={() => setIsAddDepotOpen(true)}
+                >
+                  <Plus className="h-4 w-4 mr-1.5" />
+                  Add Depot
+                </Button>
+              )}
+              {activeTab === "networkChangeTypes" && (
+                <Button
+                  size="sm"
+                  className="bg-[#1f36c7] hover:bg-[#1629a0] text-white"
+                  onClick={() => setIsAddChangeTypeOpen(true)}
+                >
+                  <Plus className="h-4 w-4 mr-1.5" />
+                  Add Change Type
+                </Button>
+              )}
             </div>
 
             <TabsContent value="channels" className="p-5 mt-0">
@@ -123,6 +191,12 @@ export function ReferenceDataContent() {
           </Tabs>
         </CardContent>
       </Card>
+
+      {/* Dialogs */}
+      <AddChannelDialog open={isAddChannelOpen} onOpenChange={setIsAddChannelOpen} />
+      <AddClusterDialog open={isAddClusterOpen} onOpenChange={setIsAddClusterOpen} />
+      <AddDepotDialog open={isAddDepotOpen} onOpenChange={setIsAddDepotOpen} />
+      <AddChangeTypeDialog open={isAddChangeTypeOpen} onOpenChange={setIsAddChangeTypeOpen} />
     </div>
   );
 }
@@ -351,5 +425,572 @@ function MOCDataTable() {
         ))}
       </TableBody>
     </Table>
+  );
+}
+
+/* ── Add Channel Dialog ─────────────────────────────────────── */
+
+function AddChannelDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const [code, setCode] = useState("");
+  const [name, setName] = useState("");
+  const [type, setType] = useState("");
+  const [parentChannel, setParentChannel] = useState("none");
+  const [status, setStatus] = useState("Active");
+  const [attachment, setAttachment] = useState<File | null>(null);
+
+  const handleAttachmentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setAttachment(file);
+    }
+  };
+
+  const handleSubmit = () => {
+    // TODO: Implement add channel logic
+    console.log("Add Channel:", { code, name, type, parentChannel, status, attachment });
+    onOpenChange(false);
+    setCode("");
+    setName("");
+    setType("");
+    setParentChannel("none");
+    setStatus("Active");
+    setAttachment(null);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Plus className="h-5 w-5" />
+            Add Channel
+          </DialogTitle>
+          <DialogDescription>
+            Enter the details for the new channel record. An approved-email attachment is required.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="code" className="text-sm font-medium">
+                Code <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="code"
+                placeholder="e.g. GT"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                className="mt-1.5"
+              />
+            </div>
+            <div>
+              <Label htmlFor="name" className="text-sm font-medium">
+                Name
+              </Label>
+              <Input
+                id="name"
+                placeholder="Channel name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="mt-1.5"
+              />
+            </div>
+          </div>
+
+          <div>
+            <Label htmlFor="type" className="text-sm font-medium">
+              Type <span className="text-red-500">*</span>
+            </Label>
+            <Select value={type} onValueChange={setType}>
+              <SelectTrigger id="type" className="mt-1.5">
+                <SelectValue placeholder="Select type..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Core">Core</SelectItem>
+                <SelectItem value="Traditional">Traditional</SelectItem>
+                <SelectItem value="Modern Trade">Modern Trade</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Label htmlFor="parent" className="text-sm font-medium">
+              Parent Channel (optional)
+            </Label>
+            <Select value={parentChannel} onValueChange={setParentChannel}>
+              <SelectTrigger id="parent" className="mt-1.5">
+                <SelectValue placeholder="None (top-level)" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">None (top-level)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Label htmlFor="attachment" className="text-sm font-medium">
+              Approved Email Attachment <span className="text-red-500">*</span>
+            </Label>
+            <div className="mt-1.5 border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+              <input
+                id="attachment"
+                type="file"
+                accept=".pdf,.eml,.msg"
+                onChange={handleAttachmentChange}
+                className="hidden"
+              />
+              <label htmlFor="attachment" className="cursor-pointer flex flex-col items-center gap-2">
+                <Paperclip className="h-5 w-5 text-gray-400" />
+                <span className="text-sm text-gray-600">
+                  {attachment ? attachment.name : "Click to attach approved email (PDF/EML/MSG)"}
+                </span>
+              </label>
+            </div>
+            <p className="text-xs text-orange-600 mt-2">Attachment is mandatory — submit blocked without it.</p>
+          </div>
+        </div>
+
+        <DialogFooter className="gap-2">
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button className="bg-[#00b0d7] hover:bg-[#0099b8]" onClick={handleSubmit}>
+            Add Channel
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/* ── Add Cluster Dialog ─────────────────────────────────────── */
+
+function AddClusterDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const [name, setName] = useState("");
+  const [region, setRegion] = useState("");
+  const [depotCount, setDepotCount] = useState("0");
+  const [status, setStatus] = useState("Active");
+  const [stateIds, setStateIds] = useState<string[]>([]);
+  const [attachment, setAttachment] = useState<File | null>(null);
+
+  const stateOptions = [
+    { value: "AN", label: "Andaman and Nicobar" },
+    { value: "AP", label: "Andhra Pradesh" },
+    { value: "AR", label: "Arunachal Pradesh" },
+    { value: "AS", label: "Assam" },
+    { value: "BR", label: "Bihar" },
+    { value: "CG", label: "Chhattisgarh" },
+    { value: "CH", label: "Chandigarh" },
+    { value: "DL", label: "Delhi" },
+    { value: "GA", label: "Goa" },
+    { value: "GJ", label: "Gujarat" },
+    { value: "HR", label: "Haryana" },
+    { value: "HP", label: "Himachal Pradesh" },
+    { value: "JK", label: "Jammu & Kashmir" },
+    { value: "JH", label: "Jharkhand" },
+    { value: "KA", label: "Karnataka" },
+    { value: "KL", label: "Kerala" },
+    { value: "LA", label: "Ladakh" },
+    { value: "LD", label: "Lakshadweep" },
+    { value: "MP", label: "Madhya Pradesh" },
+    { value: "MH", label: "Maharashtra" },
+    { value: "MN", label: "Manipur" },
+    { value: "ML", label: "Meghalaya" },
+    { value: "MZ", label: "Mizoram" },
+    { value: "NL", label: "Nagaland" },
+    { value: "OD", label: "Odisha" },
+    { value: "PB", label: "Punjab" },
+    { value: "RJ", label: "Rajasthan" },
+    { value: "SK", label: "Sikkim" },
+    { value: "TN", label: "Tamil Nadu" },
+    { value: "TR", label: "Tripura" },
+    { value: "UP", label: "Uttar Pradesh" },
+    { value: "UK", label: "Uttarakhand" },
+    { value: "WB", label: "West Bengal" },
+  ];
+
+  const toggleStateId = (value: string) => {
+    setStateIds((prev) =>
+      prev.includes(value) ? prev.filter((id) => id !== value) : [...prev, value]
+    );
+  };
+
+  const handleAttachmentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setAttachment(file);
+    }
+  };
+
+  const handleSubmit = () => {
+    // TODO: Implement add cluster logic
+    console.log("Add Cluster:", { name, region, depotCount, status, stateIds, attachment });
+    onOpenChange(false);
+    setName("");
+    setRegion("");
+    setDepotCount("0");
+    setStatus("Active");
+    setStateIds([]);
+    setAttachment(null);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Plus className="h-5 w-5" />
+            Add Cluster
+          </DialogTitle>
+          <DialogDescription>
+            Enter the details for the new cluster record. An approved-email attachment is required.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          <div>
+            <Label htmlFor="cluster-name" className="text-sm font-medium">
+              Name <span className="text-red-500">*</span>
+            </Label>
+            <Input
+              id="cluster-name"
+              placeholder="e.g. Maharashtra West"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="mt-1.5"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="cluster-region" className="text-sm font-medium">
+              State <span className="text-red-500">*</span>
+            </Label>
+            <Select value={region} onValueChange={setRegion}>
+              <SelectTrigger id="cluster-region" className="mt-1.5">
+                <SelectValue placeholder="Select state..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="North">North</SelectItem>
+                <SelectItem value="South">South</SelectItem>
+                <SelectItem value="East">East</SelectItem>
+                <SelectItem value="West">West</SelectItem>
+                <SelectItem value="Central">Central</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Label className="text-sm font-medium">State IDs</Label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="w-full mt-1.5 justify-between text-left font-normal"
+                >
+                  <span className="text-gray-600">
+                    {stateIds.length === 0
+                      ? "Select states..."
+                      : `${stateIds.length} state(s) selected`}
+                  </span>
+                  <ChevronDown className="h-4 w-4 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-56 p-0" align="start">
+                <div className="max-h-60 overflow-y-auto p-4">
+                  <div className="space-y-2">
+                    {stateOptions.map((state) => (
+                      <div key={state.value} className="flex items-center space-x-2">
+                        <Checkbox
+                          id={`state-${state.value}`}
+                          checked={stateIds.includes(state.value)}
+                          onCheckedChange={() => toggleStateId(state.value)}
+                        />
+                        <Label
+                          htmlFor={`state-${state.value}`}
+                          className="text-sm font-normal cursor-pointer"
+                        >
+                          {state.label}
+                        </Label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
+          </div>
+
+          <div>
+            <Label htmlFor="cluster-attachment" className="text-sm font-medium">
+              Approved Email Attachment <span className="text-red-500">*</span>
+            </Label>
+            <div className="mt-1.5 border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+              <input
+                id="cluster-attachment"
+                type="file"
+                accept=".pdf,.eml,.msg"
+                onChange={handleAttachmentChange}
+                className="hidden"
+              />
+              <label htmlFor="cluster-attachment" className="cursor-pointer flex flex-col items-center gap-2">
+                <Paperclip className="h-5 w-5 text-gray-400" />
+                <span className="text-sm text-gray-600">
+                  {attachment ? attachment.name : "Click to attach approved email (PDF/EML/MSG)"}
+                </span>
+              </label>
+            </div>
+            <p className="text-xs text-orange-600 mt-2">Attachment is mandatory — submit blocked without it.</p>
+          </div>
+        </div>
+
+        <DialogFooter className="gap-2">
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button className="bg-[#00b0d7] hover:bg-[#0099b8]" onClick={handleSubmit}>
+            Add Cluster
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/* ── Add Depot Dialog ───────────────────────────────────────── */
+
+function AddDepotDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const [code, setCode] = useState("");
+  const [name, setName] = useState("");
+  const [cluster, setCluster] = useState("none");
+  const [status, setStatus] = useState("Active");
+  const [attachment, setAttachment] = useState<File | null>(null);
+
+  const handleAttachmentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setAttachment(file);
+    }
+  };
+
+  const handleSubmit = () => {
+    // TODO: Implement add depot logic
+    console.log("Add Depot:", { code, name, cluster, status, attachment });
+    onOpenChange(false);
+    setCode("");
+    setName("");
+    setCluster("none");
+    setStatus("Active");
+    setAttachment(null);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Plus className="h-5 w-5" />
+            Add Depot
+          </DialogTitle>
+          <DialogDescription>
+            Enter the details for the new depot record. An approved-email attachment is required.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="depot-code" className="text-sm font-medium">
+                Code <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="depot-code"
+                placeholder="e.g. MUM"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                className="mt-1.5"
+              />
+            </div>
+            <div>
+              <Label htmlFor="depot-name" className="text-sm font-medium">
+                Name
+              </Label>
+              <Input
+                id="depot-name"
+                placeholder="Depot name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="mt-1.5"
+              />
+            </div>
+          </div>
+
+          <div>
+            <Label htmlFor="depot-cluster" className="text-sm font-medium">
+              Cluster (optional)
+            </Label>
+            <Select value={cluster} onValueChange={setCluster}>
+              <SelectTrigger id="depot-cluster" className="mt-1.5">
+                <SelectValue placeholder="No cluster" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">No cluster</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Label htmlFor="depot-attachment" className="text-sm font-medium">
+              Approved Email Attachment <span className="text-red-500">*</span>
+            </Label>
+            <div className="mt-1.5 border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+              <input
+                id="depot-attachment"
+                type="file"
+                accept=".pdf,.eml,.msg"
+                onChange={handleAttachmentChange}
+                className="hidden"
+              />
+              <label htmlFor="depot-attachment" className="cursor-pointer flex flex-col items-center gap-2">
+                <Paperclip className="h-5 w-5 text-gray-400" />
+                <span className="text-sm text-gray-600">
+                  {attachment ? attachment.name : "Click to attach approved email (PDF/EML/MSG)"}
+                </span>
+              </label>
+            </div>
+            <p className="text-xs text-orange-600 mt-2">Attachment is mandatory — submit blocked without it.</p>
+          </div>
+        </div>
+
+        <DialogFooter className="gap-2">
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button className="bg-[#00b0d7] hover:bg-[#0099b8]" onClick={handleSubmit}>
+            Add Depot
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/* ── Add Change Type Dialog ────────────────────────────────── */
+
+function AddChangeTypeDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const [code, setCode] = useState("");
+  const [name, setName] = useState("");
+  const [category, setCategory] = useState("none");
+  const [status, setStatus] = useState("Active");
+  const [attachment, setAttachment] = useState<File | null>(null);
+
+  const handleAttachmentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setAttachment(file);
+    }
+  };
+
+  const handleSubmit = () => {
+    // TODO: Implement add change type logic
+    console.log("Add Change Type:", { code, name, category, status, attachment });
+    onOpenChange(false);
+    setCode("");
+    setName("");
+    setCategory("none");
+    setStatus("Active");
+    setAttachment(null);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Plus className="h-5 w-5" />
+            Add Network Change Type
+          </DialogTitle>
+          <DialogDescription>
+            Enter the details for the new network change type record. An approved-email attachment is required.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div>
+          <div>
+            <Label htmlFor="ct-code" className="text-sm font-medium">
+              Code <span className="text-red-500">*</span>
+            </Label>
+            <Input
+              id="ct-code"
+              placeholder="e.g. PROMO"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              className="mt-1.5"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="ct-name" className="text-sm font-medium">
+              Name <span className="text-red-500">*</span>
+            </Label>
+            <Input
+              id="ct-name"
+              placeholder="e.g. Price Promotion"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="mt-1.5"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="ct-category" className="text-sm font-medium">
+              Category (optional)
+            </Label>
+            <Select value={category} onValueChange={setCategory}>
+              <SelectTrigger id="ct-category" className="mt-1.5">
+                <SelectValue placeholder="No category" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">No category</SelectItem>
+                <SelectItem value="Launch">Launch</SelectItem>
+                <SelectItem value="Relaunch">Relaunch</SelectItem>
+                <SelectItem value="Promotion">Promotion</SelectItem>
+                <SelectItem value="Other">Other</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Label htmlFor="ct-attachment" className="text-sm font-medium">
+              Approved Email Attachment <span className="text-red-500">*</span>
+            </Label>
+            <div className="mt-1.5 border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+              <input
+                id="ct-attachment"
+                type="file"
+                accept=".pdf,.eml,.msg"
+                onChange={handleAttachmentChange}
+                className="hidden"
+              />
+              <label htmlFor="ct-attachment" className="cursor-pointer flex flex-col items-center gap-2">
+                <Paperclip className="h-5 w-5 text-gray-400" />
+                <span className="text-sm text-gray-600">
+                  {attachment ? attachment.name : "Click to attach approved email (PDF/EML/MSG)"}
+                </span>
+              </label>
+            </div>
+            <p className="text-xs text-orange-600 mt-2">Attachment is mandatory — submit blocked without it.</p>
+          </div>
+        </div>
+
+        <DialogFooter className="gap-2">
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button className="bg-[#00b0d7] hover:bg-[#0099b8]" onClick={handleSubmit}>
+            Add Change Type
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
