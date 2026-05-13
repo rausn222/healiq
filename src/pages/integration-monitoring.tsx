@@ -33,6 +33,9 @@ interface IntegrationRunApi {
   successful: number;
   failed: number;
   run_status: RunStatus;
+  lifecycle_status: string;
+  end_time: string;
+  start_time: string;
   last_run_timestamp: string;
   failed_records: FailedRecordApi[];
   success_records: SuccessRecordApi[];
@@ -62,6 +65,9 @@ interface IntegrationRun {
   recordsSuccessful: number;
   recordsFailed: number;
   status: RunStatus;
+  lifecycle_status: string;
+  end_time: string;
+  start_time: string;
   failedRecords: FailedRecord[];
 }
 
@@ -106,6 +112,9 @@ function mapApiRunToUi(run: IntegrationRunApi, index: number): IntegrationRun {
     recordsReceived: run.received,
     recordsSuccessful: run.successful,
     recordsFailed: run.failed,
+    lifecycle_status: run.lifecycle_status,
+    start_time: run.start_time,
+    end_time: run.end_time,
     status,
     lastRunTimestamp: run.last_run_timestamp,
     failedRecords: run.failed_records.map((r) => ({
@@ -203,6 +212,9 @@ function RunDetailView({
         <div className="grid grid-cols-2 gap-6 text-sm">
           <Meta label="Source System" value={run.source} />
           <Meta label="Run Date" value={run.runDate} />
+          <Meta label="Start Time" value={run.start_time} />
+          <Meta label="End Time" value={run.end_time} />
+          <Meta label="Lifecycle Stage" value={run.lifecycle_status} />
           <Meta
             label="Last Run Timestamp"
             value={formatTs(run.lastRunTimestamp)}
@@ -309,26 +321,36 @@ function Count({
 function RunsTable({
   data,
   onViewDetails,
+  statsValue,
+  dateFilter,
+  setDateFilter,
+  statusFilter,
+  setStatusFilter,
+  page,
+  setPage,
+  totalPages,
+  isLoading,
 }: Readonly<{
   data: IntegrationRun[];
   onViewDetails: (r: IntegrationRun) => void;
+  statsValue: any;
+  dateFilter: string;
+  setDateFilter: (v: string) => void;
+  statusFilter: string;
+  setStatusFilter: (v: string) => void;
+  page: number;
+  setPage: (v: number) => void;
+  totalPages: number;
+  isLoading: boolean;
 }>) {
-  const [dateFilter, setDateFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all");
 
   const dates = [...new Set(data?.map((d) => d.runDate))];
 
-  const filtered = data?.filter(
-    (r) =>
-      (dateFilter === "all" || r.runDate === dateFilter) &&
-      (statusFilter === "all" || r.status === statusFilter)
-  );
-
   const totals = {
-    runs: filtered?.length,
-    success: filtered?.filter((r) => r.status === "SUCCESS").length,
-    partial: filtered?.filter((r) => r.status === "PARTIAL").length,
-    failed: filtered?.filter((r) => r.status === "FAILED").length,
+    runs: statsValue?.total_run,
+    success: statsValue?.total_success,
+    partial: statsValue?.total_partial,
+    failed: statsValue?.total_failed,
   };
 
   return (
@@ -346,7 +368,10 @@ function RunsTable({
         <select
           className="border rounded h-8 px-2 text-sm"
           value={dateFilter}
-          onChange={(e) => setDateFilter(e.target.value)}
+          onChange={(e) => {
+            setDateFilter(e.target.value);
+            setPage(1);
+          }}
         >
           <option value="all">All Dates</option>
           {dates.map((d) => (
@@ -382,7 +407,7 @@ function RunsTable({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {filtered?.map((run) => (
+          {data?.map((run) => (
             <TableRow key={run.runId}>
               <TableCell>{run.runDate}</TableCell>
               <TableCell>
@@ -419,6 +444,31 @@ function RunsTable({
           ))}
         </TableBody>
       </Table>
+      <div className="flex justify-between items-center pt-3">
+        <p className="text-xs text-muted-foreground">
+          Page {page} of {totalPages || 1}
+        </p>
+
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={page === 1}
+            onClick={() => setPage(page - 1)}
+          >
+            Prev
+          </Button>
+
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={page === totalPages}
+            onClick={() => setPage(page + 1)}
+          >
+            Next
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -441,12 +491,22 @@ function Kpi({
 }
 
 /* ───────────────── MAIN EXPORT ───────────────── */
-
 export function IntegrationMonitoringContent() {
-  const { allEntries } = useIntegrationMonitoring();
   const [selectedRun, setSelectedRun] = useState<IntegrationRun | null>(null);
+  const [dateFilter, setDateFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
-  const runs = allEntries?.map(mapApiRunToUi);
+  const { allEntries, isLoading } = useIntegrationMonitoring({
+    date: dateFilter,
+    status: statusFilter,
+    page,
+    pageSize,
+  });
+
+  const runs = allEntries?.data?.map(mapApiRunToUi);
+  const statsValue = allEntries?.meta;
 
   return (
     <div className="rounded-lg border bg-card p-5 space-y-5">
@@ -458,7 +518,19 @@ export function IntegrationMonitoringContent() {
       {selectedRun ? (
         <RunDetailView run={selectedRun} onBack={() => setSelectedRun(null)} />
       ) : (
-        <RunsTable data={runs} onViewDetails={setSelectedRun} />
+        <RunsTable
+          data={runs}
+          onViewDetails={setSelectedRun}
+          statsValue={statsValue}
+          dateFilter={dateFilter}
+          setDateFilter={setDateFilter}
+          statusFilter={statusFilter}
+          setStatusFilter={setStatusFilter}
+          page={page}
+          setPage={setPage}
+          totalPages={allEntries?.meta?.total_pages}
+          isLoading={isLoading}
+        />
       )}
     </div>
   );
