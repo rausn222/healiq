@@ -25,7 +25,7 @@ export function UnileverHeader() {
     navigate("/", { replace: true });
   };
 
-  const roleNames = userData.data.roles.map((role: any) => role.role_name).join(", ");
+  const roleNames = userData?.data.roles.map((role: any) => role.role_name).join(", ");
 
   return (
     <header className="sticky top-0 z-50" data-testid="header">
