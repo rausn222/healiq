@@ -3,49 +3,108 @@ import { renderHook } from "@testing-library/react";
 import { useIntegrationMonitoring } from "./useIntegrationMonitoring";
 import { useQuery } from "@tanstack/react-query";
 
-// Mock react-query
+// ✅ Mock react-query
 vi.mock("@tanstack/react-query", () => ({
-    useQuery: vi.fn(),
+  useQuery: vi.fn(),
 }));
 
 describe("useIntegrationMonitoring", () => {
-    it("returns data from react-query response", () => {
-        const mockApiResponse = {
-            data: [
-                { id: 1, name: "Run A" },
-                { id: 2, name: "Run B" },
-            ],
-        };
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-        // mock useQuery return value
-        (useQuery as vi.Mock).mockReturnValue({
-            data: mockApiResponse,
-        });
-
-        const { result } = renderHook(() => useIntegrationMonitoring());
-
-        expect(useQuery).toHaveBeenCalledWith({
-            queryKey: ["api/v1/monitoring"],
-        });
-
-        expect(result.current.allEntries).toEqual(mockApiResponse.data);
+  it("calls API with correct query params", () => {
+    (useQuery as any).mockReturnValue({
+      data: {},
+      isLoading: false,
     });
 
-    it("returns undefined when data is missing", () => {
-        (useQuery as vi.Mock).mockReturnValue({
-            data: undefined,
-        });
+    renderHook(() =>
+      useIntegrationMonitoring({
+        date: "2025-01-10",
+        status: "SUCCESS",
+        page: 2,
+        pageSize: 10,
+      })
+    );
 
-        const { result } = renderHook(() => useIntegrationMonitoring());
+    expect(useQuery).toHaveBeenCalledWith({
+      queryKey: [
+        "api/v1/monitoring?run_date=2025-01-10&run_status=SUCCESS&page=2&limit=10",
+      ],
+    });
+  });
 
-        expect(result.current.allEntries).toBeUndefined();
+  it("excludes 'all' filters from query", () => {
+    (useQuery as any).mockReturnValue({
+      data: {},
+      isLoading: false,
     });
 
-    it("returns undefined when useQuery returns empty object", () => {
-        (useQuery as vi.Mock).mockReturnValue({});
+    renderHook(() =>
+      useIntegrationMonitoring({
+        date: "all",
+        status: "all",
+        page: 1,
+        pageSize: 10,
+      })
+    );
 
-        const { result } = renderHook(() => useIntegrationMonitoring());
-
-        expect(result.current.allEntries).toBeUndefined();
+    expect(useQuery).toHaveBeenCalledWith({
+      queryKey: ["api/v1/monitoring?page=1&limit=10"],
     });
+  });
+
+  it("returns API response correctly", () => {
+    const mockApiResponse = {
+      data: [{ id: 1 }, { id: 2 }],
+    };
+
+    (useQuery as any).mockReturnValue({
+      data: mockApiResponse,
+      isLoading: false,
+    });
+
+    const { result } = renderHook(() =>
+      useIntegrationMonitoring({
+        page: 1,
+        pageSize: 10,
+      })
+    );
+
+    expect(result.current.allEntries).toEqual(mockApiResponse);
+    expect(result.current.isLoading).toBe(false);
+  });
+
+  it("handles undefined API response", () => {
+    (useQuery as any).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+    });
+
+    const { result } = renderHook(() =>
+      useIntegrationMonitoring({
+        page: 1,
+        pageSize: 10,
+      })
+    );
+
+    // ✅ because of default `= []`
+    expect(result.current.allEntries).toEqual([]);
+  });
+
+  it("handles empty params (no pagination)", () => {
+    (useQuery as any).mockReturnValue({
+      data: {},
+      isLoading: false,
+    });
+
+    renderHook(() =>
+      useIntegrationMonitoring({})
+    );
+
+    expect(useQuery).toHaveBeenCalledWith({
+      queryKey: ["api/v1/monitoring?"],
+    });
+  });
 });
