@@ -878,7 +878,7 @@ export default function EditEntry() {
                           updateField("assignedPerson", val);
                         }}
                         testId="input-assigned-person"
-                        disabled={isReadOnly || entry.networkStatus === "Stock Movement Initiated"}
+                        disabled={isReadOnly || entry.networkStatus !== "Draft"}
                         businessGroup={form.bg}
                       />
                       {isAssignedPersonChanged && (
