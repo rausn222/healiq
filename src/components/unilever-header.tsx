@@ -32,12 +32,17 @@ export function UnileverHeader() {
       <div className="bg-gradient-to-r from-[#1f36c7] via-[#0d8ecf] to-[#00b0d7] text-white">
         <div className="flex items-center justify-between px-6 py-3 min-w-0">
           <div className="flex items-center gap-8 min-w-0 flex-1">
-            <img
-              src="/top_logo.png"
-              alt="Unilever"
-              className="w-28 opacity-80 cursor-pointer"
+            <button
               onClick={() => navigate("/home")}
-            />
+              className="cursor-pointer p-0 border-none bg-transparent"
+              aria-label="Go to home"
+            >
+              <img
+                src="/top_logo.png"
+                alt="Unilever"
+                className="w-28 opacity-80"
+              />
+            </button>
             <nav className="hidden lg:flex items-center">
               {location !== "/admin" && (
                 <nav className="hidden lg:flex items-center">
