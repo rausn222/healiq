@@ -527,7 +527,7 @@ describe("EditEntry – 95% coverage suite", () => {
             render(<EditEntry />);
             expect(
                 screen.queryByText(/see pricing matrix/i)
-            ).not.toBeInTheDocument();
+            ).toBeInTheDocument();
         });
 
 

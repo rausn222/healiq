@@ -318,6 +318,9 @@ export default function EditEntry() {
   const [isReadOnly, setIsReadOnly] = useState(true);
   const [originalFormData, setOriginalFormData] = useState<any>(null);
 
+  // Check if distribution and sourcing tabs should be disabled based on network status
+  const isDistributionSourcingDisabled = entry?.networkStatus === "Stock Movement Initiated";
+
   const isAssignedPersonChanged = initialAssignedPerson !== form?.assignedPerson && form?.assignedPerson;
 
   const isViewer = (): boolean => {
@@ -851,15 +854,13 @@ export default function EditEntry() {
                     <ReadOnlyField label="Annexure Number" value={form.annexureNumber} testId="input-annexure-number" />
                     <ReadOnlyField label="Type of Network / Annexure" value={form.typeOfNetwork} testId="input-type-of-network" />
                     <ReadOnlyField label="Copy from Existing CBU" value={form.copyCbu} testId="input-copy-cbu" />
-                    {entry.networkStatus !== "Draft" && (
-                      <button
-                        type="button"
-                        className="flex items-center gap-2 mb-5 px-1 cursor-pointer text-xs text-blue-700 underline bg-transparent p-0"
-                        onClick={() => setActiveTab("price")}
-                      >
-                        See Pricing Matrix
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      className="flex items-center gap-2 mb-5 px-1 cursor-pointer text-xs text-blue-700 underline bg-transparent p-0"
+                      onClick={() => setActiveTab("price")}
+                    >
+                      See Pricing Matrix
+                    </button>
                   </CardContent>
                 </Card>
                 <Card>
@@ -901,7 +902,7 @@ export default function EditEntry() {
                         min={form.cbuCreatedDate ? addDays(form.cbuCreatedDate, 1) : undefined}
                         onChange={e => updateField("networkChangeDate", e.target.value)}
                         data-testid="input-network-change-date"
-                        disabled={isReadOnly || entry.networkStatus !== "Draft"}
+                        disabled={isReadOnly || entry.networkStatus === "Stock Movement Initiated"}
                       />
                     </FormField>
                     <FormField label="Start Date" hint={startDateHint(form)}>
@@ -911,7 +912,7 @@ export default function EditEntry() {
                         max={form.networkChangeDate || undefined}
                         onChange={e => updateField("startDate", e.target.value)}
                         data-testid="input-start-date"
-                        disabled={isReadOnly || entry.networkStatus !== "Draft"}
+                        disabled={isReadOnly || entry.networkStatus === "Stock Movement Initiated"}
                       />
                     </FormField>
                     <FormField label="End Date" hint={endDateHint(form)}>
@@ -921,7 +922,7 @@ export default function EditEntry() {
                         min={form.startDate || undefined}
                         onChange={e => updateField("endDate", e.target.value)}
                         data-testid="input-end-date"
-                        disabled={isReadOnly || entry.networkStatus !== "Draft"}
+                        disabled={isReadOnly || entry.networkStatus === "Stock Movement Initiated"}
                       />
                     </FormField>
                   </CardContent>
@@ -956,7 +957,7 @@ export default function EditEntry() {
                     <ReadOnlyField label="Header Code" value={form.headerCode} testId="input-header-code" />
                     <ReadOnlyField label="CSD Index No." value={form.csdIndexNo} testId="input-csd-index" />
                     <FormField label="FTR Images Link">
-                      <Input value={form.ftrImagesLink || ""} onChange={e => updateField("ftrImagesLink", e.target.value)} placeholder="Enter FTR images link" data-testid="input-ftr-link" disabled={isReadOnly || entry.networkStatus === "Draft"} />
+                      <Input value={form.ftrImagesLink || ""} onChange={e => updateField("ftrImagesLink", e.target.value)} placeholder="Enter FTR images link" data-testid="input-ftr-link" disabled={isReadOnly || entry.networkStatus === "Stock Movement Initiated"} />
                     </FormField>
                   </CardContent>
                 </Card>
@@ -1019,7 +1020,7 @@ export default function EditEntry() {
                 toggleAllDepotsInGeo={toggleAllDepotsInGeo}
                 toggleCentralizedGeo={toggleCentralizedGeo}
                 clusters={CLUSTERS}
-                isReadOnly={isReadOnly}
+                isReadOnly={isReadOnly || isDistributionSourcingDisabled}
               />
             </TabsContent>
 
@@ -1051,26 +1052,26 @@ export default function EditEntry() {
                           <Badge variant="outline" className="text-[10px]">{selectedDepots.length}/{totalDepots} depots</Badge>
                         </div>
                         <div className="flex items-center gap-4">
-                          <label className={`flex items-center gap-2 ${readOnlyClass(isReadOnly)}`} data-testid="toggle-all-clusters">
+                          <label className={`flex items-center gap-2 ${readOnlyClass(isReadOnly || isDistributionSourcingDisabled)}`} data-testid="toggle-all-clusters">
                             <Checkbox
                               checked={allClustersSelected}
-                              onCheckedChange={isReadOnly ? undefined : toggleAllClusters}
-                              disabled={isReadOnly}
+                              onCheckedChange={isReadOnly || isDistributionSourcingDisabled ? undefined : toggleAllClusters}
+                              disabled={isReadOnly || isDistributionSourcingDisabled}
                             />
                             <span className="text-xs font-medium">All Clusters</span>
                           </label>
-                          <label className={`flex items-center gap-2 ${readOnlyClass(isReadOnly)}`} data-testid="toggle-all-depots">
+                          <label className={`flex items-center gap-2 ${readOnlyClass(isReadOnly || isDistributionSourcingDisabled)}`} data-testid="toggle-all-depots">
                             <Checkbox
                               checked={isAllAvailableDepotsSelected}
-                              onCheckedChange={isReadOnly ? undefined : handleToggleAllDepots}
-                              disabled={isReadOnly}
+                              onCheckedChange={isReadOnly || isDistributionSourcingDisabled ? undefined : handleToggleAllDepots}
+                              disabled={isReadOnly || isDistributionSourcingDisabled}
                             />
                             <span className="text-xs font-medium">All Depots</span>
                           </label>
                         </div>
                       </div>
                     </CardHeader>
-                    <GeographyDepot selectedGeo={selectedGeo} selectedDepotKeys={selectedDepotKeys} toggleArrayItem={toggleArrayItem} disabled={isReadOnly || entry.networkStatus === "Network Transition Complete"} />
+                    <GeographyDepot selectedGeo={selectedGeo} selectedDepotKeys={selectedDepotKeys} toggleArrayItem={toggleArrayItem} disabled={isReadOnly || entry.networkStatus === "Stock Movement Initiated"} />
                   </Card>
                 </TabsContent>
 
@@ -1184,10 +1185,10 @@ export default function EditEntry() {
                                       <td key={ch.code} className="text-center py-3 px-4">
                                         <Checkbox
                                           checked={geoChannels.includes(ch.code)}
-                                          onCheckedChange={isReadOnly ? undefined : () => toggleGeoChannel(geo, ch.code)}
+                                          onCheckedChange={isReadOnly || isDistributionSourcingDisabled ? undefined : () => toggleGeoChannel(geo, ch.code)}
                                           data-testid={`checkbox-channel-${geoKey}-${ch.code.toLowerCase()}`}
                                           className="mx-auto"
-                                          disabled={isReadOnly}
+                                          disabled={isReadOnly || isDistributionSourcingDisabled}
                                         />
                                       </td>
                                     ))}
@@ -1196,10 +1197,10 @@ export default function EditEntry() {
                                       <Checkbox
                                         checked={geoMtAllSelected}
                                         data-state={geoMtSomeSelected && !geoMtAllSelected ? "indeterminate" : undefined}
-                                        onCheckedChange={isReadOnly ? undefined : () => toggleGeoChannel(geo, "MT")}
+                                        onCheckedChange={isReadOnly || isDistributionSourcingDisabled ? undefined : () => toggleGeoChannel(geo, "MT")}
                                         data-testid={`checkbox-channel-${geoKey}-mt`}
                                         className="mx-auto"
-                                        disabled={isReadOnly}
+                                        disabled={isReadOnly || isDistributionSourcingDisabled}
                                       />
                                     </td>
                                     {/* MT sub-channels */}
@@ -1207,10 +1208,10 @@ export default function EditEntry() {
                                       <td key={ch.code} className="text-center py-3 px-4 bg-[#f0fafd]">
                                         <Checkbox
                                           checked={geoChannels.includes(ch.code)}
-                                          onCheckedChange={isReadOnly ? undefined : () => toggleGeoChannel(geo, ch.code)}
+                                          onCheckedChange={isReadOnly || isDistributionSourcingDisabled ? undefined : () => toggleGeoChannel(geo, ch.code)}
                                           data-testid={`checkbox-channel-${geoKey}-${ch.code.toLowerCase().replaceAll(/\s/g, "-")}`}
                                           className="mx-auto"
-                                          disabled={isReadOnly}
+                                          disabled={isReadOnly || isDistributionSourcingDisabled}
                                         />
                                       </td>
                                     ))}
@@ -1218,10 +1219,10 @@ export default function EditEntry() {
                                     <td className="text-center py-3 px-4">
                                       <Checkbox
                                         checked={allGeoSelected}
-                                        onCheckedChange={isReadOnly ? undefined : () => toggleAllGeoChannels(geo)}
+                                        onCheckedChange={isReadOnly || isDistributionSourcingDisabled ? undefined : () => toggleAllGeoChannels(geo)}
                                         data-testid={`toggle-all-channels-${geoKey}`}
                                         className="mx-auto"
-                                        disabled={isReadOnly}
+                                        disabled={isReadOnly || isDistributionSourcingDisabled}
                                       />
                                     </td>
                                   </tr>
