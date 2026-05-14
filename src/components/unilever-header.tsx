@@ -35,7 +35,8 @@ export function UnileverHeader() {
             <img
               src="/top_logo.png"
               alt="Unilever"
-              className="w-28 opacity-80"
+              className="w-28 opacity-80 cursor-pointer"
+              onClick={() => navigate("/home")}
             />
             <nav className="hidden lg:flex items-center">
               {location !== "/admin" && (
