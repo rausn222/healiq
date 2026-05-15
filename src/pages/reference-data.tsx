@@ -1,5 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useReferenceData, type ChannelMaster, type ClusterMaster, type DepotMaster, type NetworkChangeTypeMaster } from "@/controllers/useReferenceData";
+import { API_BASE } from "@/lib/queryClient";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -133,41 +135,41 @@ export function ReferenceDataContent() {
 
               {activeTab === "channels" && (
                 <Button
-                  size="sm"
-                  className="bg-[#1f36c7] hover:bg-[#1629a0] text-white"
+                  size="default"
+                  className="bg-[#00b0d7] hover:bg-[#0099b8] text-white font-semibold rounded-lg"
                   onClick={() => setIsAddChannelOpen(true)}
                 >
-                  <Plus className="h-4 w-4 mr-1.5" />
+                  <Plus className="h-5 w-5 mr-2" />
                   Add Channel
                 </Button>
               )}
               {activeTab === "clusters" && (
                 <Button
-                  size="sm"
-                  className="bg-[#1f36c7] hover:bg-[#1629a0] text-white"
+                  size="default"
+                  className="bg-[#00b0d7] hover:bg-[#0099b8] text-white font-semibold rounded-lg"
                   onClick={() => setIsAddClusterOpen(true)}
                 >
-                  <Plus className="h-4 w-4 mr-1.5" />
+                  <Plus className="h-5 w-5 mr-2" />
                   Add Cluster
                 </Button>
               )}
               {activeTab === "depots" && (
                 <Button
-                  size="sm"
-                  className="bg-[#1f36c7] hover:bg-[#1629a0] text-white"
+                  size="default"
+                  className="bg-[#00b0d7] hover:bg-[#0099b8] text-white font-semibold rounded-lg"
                   onClick={() => setIsAddDepotOpen(true)}
                 >
-                  <Plus className="h-4 w-4 mr-1.5" />
+                  <Plus className="h-5 w-5 mr-2" />
                   Add Depot
                 </Button>
               )}
               {activeTab === "networkChangeTypes" && (
                 <Button
-                  size="sm"
-                  className="bg-[#1f36c7] hover:bg-[#1629a0] text-white"
+                  size="default"
+                  className="bg-[#00b0d7] hover:bg-[#0099b8] text-white font-semibold rounded-lg"
                   onClick={() => setIsAddChangeTypeOpen(true)}
                 >
-                  <Plus className="h-4 w-4 mr-1.5" />
+                  <Plus className="h-5 w-5 mr-2" />
                   Add Change Type
                 </Button>
               )}
@@ -193,8 +195,8 @@ export function ReferenceDataContent() {
       </Card>
 
       {/* Dialogs */}
-      <AddChannelDialog open={isAddChannelOpen} onOpenChange={setIsAddChannelOpen} />
-      <AddClusterDialog open={isAddClusterOpen} onOpenChange={setIsAddClusterOpen} />
+      <AddChannelDialog open={isAddChannelOpen} onOpenChange={setIsAddChannelOpen} channels={channels} />
+      <AddClusterDialog open={isAddClusterOpen} onOpenChange={setIsAddClusterOpen} depots={depots} />
       <AddDepotDialog open={isAddDepotOpen} onOpenChange={setIsAddDepotOpen} />
       <AddChangeTypeDialog open={isAddChangeTypeOpen} onOpenChange={setIsAddChangeTypeOpen} />
     </div>
@@ -254,19 +256,12 @@ function ActiveBadge({ active }: { active: boolean }) {
 function ChannelsTable({ data }: Readonly<{ data: ChannelMaster[] }>) {
   if (!data.length) return <p className="text-muted-foreground text-sm">No channels found.</p>;
 
-  const typeColor: Record<string, string> = {
-    Core: "bg-blue-100 text-blue-800",
-    Traditional: "bg-amber-100 text-amber-800",
-    "Modern Trade": "bg-purple-100 text-purple-800",
-  };
-
   return (
     <Table>
       <TableHeader>
         <TableRow>
           <TableHead>Code</TableHead>
           <TableHead>Name</TableHead>
-          <TableHead>Type</TableHead>
           <TableHead>Parent</TableHead>
           <TableHead>Status</TableHead>
         </TableRow>
@@ -276,11 +271,6 @@ function ChannelsTable({ data }: Readonly<{ data: ChannelMaster[] }>) {
           <TableRow key={ch.id}>
             <TableCell className="font-mono font-medium">{ch.code}</TableCell>
             <TableCell>{ch.name ?? "—"}</TableCell>
-            <TableCell>
-              <span className={`px-2 py-0.5 rounded text-xs font-medium ${typeColor[ch.type] ?? ""}`}>
-                {ch.type}
-              </span>
-            </TableCell>
             <TableCell>{ch.parentCode ?? "—"}</TableCell>
             <TableCell><ActiveBadge active={ch.isActive} /></TableCell>
           </TableRow>
@@ -430,31 +420,61 @@ function MOCDataTable() {
 
 /* ── Add Channel Dialog ─────────────────────────────────────── */
 
-function AddChannelDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+function AddChannelDialog({ open, onOpenChange, channels }: { open: boolean; onOpenChange: (open: boolean) => void; channels: ChannelMaster[] }) {
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [type, setType] = useState("");
-  const [parentChannel, setParentChannel] = useState("none");
+  const [parentChannelId, setParentChannelId] = useState<string | null>(null);
   const [status, setStatus] = useState("Active");
-  const [attachment, setAttachment] = useState<File | null>(null);
+  const [attachment, setAttachment] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+
+  const addChannelMutation = useMutation({
+    mutationFn: async (data: { channel_code: string; channel_name: string; parent_id?: string | null; attachment: string }) => {
+      const res = await fetch(`${API_BASE}/api/v1/master-data/channels`, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) {
+        throw new Error("Failed to add channel");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/master-data/channels`] });
+      onOpenChange(false);
+      setCode("");
+      setName("");
+      setType("");
+      setParentChannelId(null);
+      setStatus("Active");
+      setAttachment(null);
+    },
+  });
 
   const handleAttachmentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      setAttachment(file);
-    }
+    const reader = new FileReader();
+    reader.readAsDataURL(file!);
+    reader.onload = () => {
+      const base64File = reader.result as string;
+      if (file) {
+        setAttachment(base64File.split(",")[1]);
+      }
+    };
   };
 
   const handleSubmit = () => {
-    // TODO: Implement add channel logic
-    console.log("Add Channel:", { code, name, type, parentChannel, status, attachment });
-    onOpenChange(false);
-    setCode("");
-    setName("");
-    setType("");
-    setParentChannel("none");
-    setStatus("Active");
-    setAttachment(null);
+    addChannelMutation.mutate({
+      channel_code: code,
+      channel_name: name,
+      parent_id: parentChannelId,
+      attachment: attachment || "",
+    });
   };
 
   return (
@@ -486,7 +506,7 @@ function AddChannelDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
             </div>
             <div>
               <Label htmlFor="name" className="text-sm font-medium">
-                Name
+                Name <span className="text-red-500">*</span>
               </Label>
               <Input
                 id="name"
@@ -499,31 +519,20 @@ function AddChannelDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
           </div>
 
           <div>
-            <Label htmlFor="type" className="text-sm font-medium">
-              Type <span className="text-red-500">*</span>
-            </Label>
-            <Select value={type} onValueChange={setType}>
-              <SelectTrigger id="type" className="mt-1.5">
-                <SelectValue placeholder="Select type..." />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Core">Core</SelectItem>
-                <SelectItem value="Traditional">Traditional</SelectItem>
-                <SelectItem value="Modern Trade">Modern Trade</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div>
             <Label htmlFor="parent" className="text-sm font-medium">
               Parent Channel (optional)
             </Label>
-            <Select value={parentChannel} onValueChange={setParentChannel}>
+            <Select value={parentChannelId || "none"} onValueChange={(value) => setParentChannelId(value === "none" ? null : value)}>
               <SelectTrigger id="parent" className="mt-1.5">
                 <SelectValue placeholder="None (top-level)" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">None (top-level)</SelectItem>
+                {channels.filter((ch) => !ch.parentCode).map((ch) => (
+                  <SelectItem key={ch.id} value={ch.id}>
+                    {ch.code}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -543,7 +552,7 @@ function AddChannelDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
               <label htmlFor="attachment" className="cursor-pointer flex flex-col items-center gap-2">
                 <Paperclip className="h-5 w-5 text-gray-400" />
                 <span className="text-sm text-gray-600">
-                  {attachment ? attachment.name : "Click to attach approved email (PDF/EML/MSG)"}
+                  {attachment ? "Attachment uploaded" : "Click to attach approved email (PDF/EML/MSG)"}
                 </span>
               </label>
             </div>
@@ -555,8 +564,12 @@ function AddChannelDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button className="bg-[#00b0d7] hover:bg-[#0099b8]" onClick={handleSubmit}>
-            Add Channel
+          <Button
+            className="bg-[#00b0d7] hover:bg-[#0099b8] disabled:opacity-50 disabled:cursor-not-allowed"
+            onClick={handleSubmit}
+            disabled={!code || !name || addChannelMutation.isPending}
+          >
+            {addChannelMutation.isPending ? "Adding..." : "Add Channel"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -566,49 +579,68 @@ function AddChannelDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
 
 /* ── Add Cluster Dialog ─────────────────────────────────────── */
 
-function AddClusterDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+function AddClusterDialog({ open, onOpenChange, depots }: { open: boolean; onOpenChange: (open: boolean) => void; depots: DepotMaster[] }) {
+  const [code, setCode] = useState("");
   const [name, setName] = useState("");
-  const [region, setRegion] = useState("");
-  const [depotCount, setDepotCount] = useState("0");
-  const [status, setStatus] = useState("Active");
+  const [depotIds, setDepotIds] = useState<string[]>([]);
   const [stateIds, setStateIds] = useState<string[]>([]);
-  const [attachment, setAttachment] = useState<File | null>(null);
+  const [attachment, setAttachment] = useState<string | null>(null);
+  const queryClient = useQueryClient();
 
-  const stateOptions = [
-    { value: "AN", label: "Andaman and Nicobar" },
-    { value: "AP", label: "Andhra Pradesh" },
-    { value: "AR", label: "Arunachal Pradesh" },
-    { value: "AS", label: "Assam" },
-    { value: "BR", label: "Bihar" },
-    { value: "CG", label: "Chhattisgarh" },
-    { value: "CH", label: "Chandigarh" },
-    { value: "DL", label: "Delhi" },
-    { value: "GA", label: "Goa" },
-    { value: "GJ", label: "Gujarat" },
-    { value: "HR", label: "Haryana" },
-    { value: "HP", label: "Himachal Pradesh" },
-    { value: "JK", label: "Jammu & Kashmir" },
-    { value: "JH", label: "Jharkhand" },
-    { value: "KA", label: "Karnataka" },
-    { value: "KL", label: "Kerala" },
-    { value: "LA", label: "Ladakh" },
-    { value: "LD", label: "Lakshadweep" },
-    { value: "MP", label: "Madhya Pradesh" },
-    { value: "MH", label: "Maharashtra" },
-    { value: "MN", label: "Manipur" },
-    { value: "ML", label: "Meghalaya" },
-    { value: "MZ", label: "Mizoram" },
-    { value: "NL", label: "Nagaland" },
-    { value: "OD", label: "Odisha" },
-    { value: "PB", label: "Punjab" },
-    { value: "RJ", label: "Rajasthan" },
-    { value: "SK", label: "Sikkim" },
-    { value: "TN", label: "Tamil Nadu" },
-    { value: "TR", label: "Tripura" },
-    { value: "UP", label: "Uttar Pradesh" },
-    { value: "UK", label: "Uttarakhand" },
-    { value: "WB", label: "West Bengal" },
-  ];
+  const { data: statesData, isLoading: isLoadingStates } = useQuery({
+    queryKey: [`${API_BASE}/api/v1/master-data/states`],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/api/v1/master-data/states`, {
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
+        },
+      });
+      const json = await res.json();
+      if (json.success && json.data) {
+        return json.data.map((state: any) => ({
+          value: state.region_code,
+          label: state.region_name,
+        }));
+      }
+      return [];
+    },
+    enabled: open,
+    staleTime: Infinity,
+  });
+
+  const addClusterMutation = useMutation({
+    mutationFn: async (data: { cluster_code: string; cluster_name: string; state_codes: string[]; depot_codes: string[]; attachment: string }) => {
+      const res = await fetch(`${API_BASE}/api/v1/master-data/clusters`, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) {
+        throw new Error("Failed to add cluster");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/master-data/clusters`] });
+      onOpenChange(false);
+      setCode("");
+      setName("");
+      setDepotIds([]);
+      setStateIds([]);
+      setAttachment(null);
+    },
+  });
+
+  const stateOptions = statesData || [];
+
+  const toggleDepotId = (value: string) => {
+    setDepotIds((prev) =>
+      prev.includes(value) ? prev.filter((id) => id !== value) : [...prev, value]
+    );
+  };
 
   const toggleStateId = (value: string) => {
     setStateIds((prev) =>
@@ -618,21 +650,24 @@ function AddClusterDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
 
   const handleAttachmentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      setAttachment(file);
-    }
+    const reader = new FileReader();
+    reader.readAsDataURL(file!);
+    reader.onload = () => {
+      const base64File = reader.result as string;
+      if (file) {
+        setAttachment(base64File.split(",")[1]);
+      }
+    };
   };
 
   const handleSubmit = () => {
-    // TODO: Implement add cluster logic
-    console.log("Add Cluster:", { name, region, depotCount, status, stateIds, attachment });
-    onOpenChange(false);
-    setName("");
-    setRegion("");
-    setDepotCount("0");
-    setStatus("Active");
-    setStateIds([]);
-    setAttachment(null);
+    addClusterMutation.mutate({
+      cluster_code: code,
+      cluster_name: name,
+      state_codes: stateIds,
+      depot_codes: depotIds,
+      attachment: attachment || "",
+    });
   };
 
   return (
@@ -649,39 +684,80 @@ function AddClusterDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
         </DialogHeader>
 
         <div className="space-y-4">
-          <div>
-            <Label htmlFor="cluster-name" className="text-sm font-medium">
-              Name <span className="text-red-500">*</span>
-            </Label>
-            <Input
-              id="cluster-name"
-              placeholder="e.g. Maharashtra West"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="mt-1.5"
-            />
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="cluster-code" className="text-sm font-medium">
+                Code <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="cluster-code"
+                placeholder="e.g. MH-W"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                className="mt-1.5"
+              />
+            </div>
+            <div>
+              <Label htmlFor="cluster-name" className="text-sm font-medium">
+                Name <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="cluster-name"
+                placeholder="e.g. Maharashtra West"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="mt-1.5"
+              />
+            </div>
           </div>
 
           <div>
-            <Label htmlFor="cluster-region" className="text-sm font-medium">
-              State <span className="text-red-500">*</span>
-            </Label>
-            <Select value={region} onValueChange={setRegion}>
-              <SelectTrigger id="cluster-region" className="mt-1.5">
-                <SelectValue placeholder="Select state..." />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="North">North</SelectItem>
-                <SelectItem value="South">South</SelectItem>
-                <SelectItem value="East">East</SelectItem>
-                <SelectItem value="West">West</SelectItem>
-                <SelectItem value="Central">Central</SelectItem>
-              </SelectContent>
-            </Select>
+            <Label className="text-sm font-medium">Depots (optional)</Label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="w-full mt-1.5 justify-between text-left font-normal"
+                >
+                  <span className="text-gray-600">
+                    {depotIds.length === 0
+                      ? "Select depots..."
+                      : `${depotIds.length} depot(s) selected`}
+                  </span>
+                  <ChevronDown className="h-4 w-4 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-64 p-4 z-[9999] pointer-events-auto" side="bottom" sideOffset={4}>
+                <div className="max-h-64 overflow-y-auto">
+                  <div className="space-y-3" onClick={(e) => e.stopPropagation()}>
+                    {depots.map((depot) => (
+                      <div key={depot.depot_id} className="flex items-center space-x-2 cursor-pointer">
+                        <Checkbox
+                          id={`depot-${depot.depot_id}`}
+                          checked={depotIds.includes(String(depot.depot_id))}
+                          onCheckedChange={() => toggleDepotId(String(depot.depot_id))}
+                          onClick={(e) => e.stopPropagation()}
+                        />
+                        <Label
+                          htmlFor={`depot-${depot.depot_id}`}
+                          className="text-sm font-normal cursor-pointer flex-1"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleDepotId(String(depot.depot_id));
+                          }}
+                        >
+                          {depot.depot_code}
+                        </Label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
 
           <div>
-            <Label className="text-sm font-medium">State IDs</Label>
+            <Label className="text-sm font-medium">States (optional)</Label>
             <Popover>
               <PopoverTrigger asChild>
                 <Button
@@ -696,25 +772,34 @@ function AddClusterDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
                   <ChevronDown className="h-4 w-4 opacity-50" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-56 p-0" align="start">
-                <div className="max-h-60 overflow-y-auto p-4">
-                  <div className="space-y-2">
-                    {stateOptions.map((state) => (
-                      <div key={state.value} className="flex items-center space-x-2">
-                        <Checkbox
-                          id={`state-${state.value}`}
-                          checked={stateIds.includes(state.value)}
-                          onCheckedChange={() => toggleStateId(state.value)}
-                        />
-                        <Label
-                          htmlFor={`state-${state.value}`}
-                          className="text-sm font-normal cursor-pointer"
-                        >
-                          {state.label}
-                        </Label>
-                      </div>
-                    ))}
-                  </div>
+              <PopoverContent className="w-64 p-4 z-[9999] pointer-events-auto" side="bottom" sideOffset={4}>
+                <div className="max-h-64 overflow-y-auto">
+                  {isLoadingStates || stateOptions.length === 0 ? (
+                    <div className="text-center text-sm text-gray-500">{isLoadingStates ? "Loading states..." : "No states available"}</div>
+                  ) : (
+                    <div className="space-y-3" onClick={(e) => e.stopPropagation()}>
+                      {stateOptions.map((state: { value: string; label: string }) => (
+                        <div key={state.value} className="flex items-center space-x-2 cursor-pointer">
+                          <Checkbox
+                            id={`state-${state.value}`}
+                            checked={stateIds.includes(state.value)}
+                            onCheckedChange={() => toggleStateId(state.value)}
+                            onClick={(e) => e.stopPropagation()}
+                          />
+                          <Label
+                            htmlFor={`state-${state.value}`}
+                            className="text-sm font-normal cursor-pointer flex-1"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleStateId(state.value);
+                            }}
+                          >
+                            {state.label}
+                          </Label>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </PopoverContent>
             </Popover>
@@ -735,7 +820,7 @@ function AddClusterDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
               <label htmlFor="cluster-attachment" className="cursor-pointer flex flex-col items-center gap-2">
                 <Paperclip className="h-5 w-5 text-gray-400" />
                 <span className="text-sm text-gray-600">
-                  {attachment ? attachment.name : "Click to attach approved email (PDF/EML/MSG)"}
+                  {attachment ? "Attachment uploaded" : "Click to attach approved email (PDF/EML/MSG)"}
                 </span>
               </label>
             </div>
@@ -747,8 +832,12 @@ function AddClusterDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button className="bg-[#00b0d7] hover:bg-[#0099b8]" onClick={handleSubmit}>
-            Add Cluster
+          <Button
+            className="bg-[#00b0d7] hover:bg-[#0099b8] disabled:opacity-50 disabled:cursor-not-allowed"
+            onClick={handleSubmit}
+            disabled={!code || !name || !attachment || addClusterMutation.isPending}
+          >
+            {addClusterMutation.isPending ? "Adding..." : "Add Cluster"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -761,26 +850,69 @@ function AddClusterDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
 function AddDepotDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
-  const [cluster, setCluster] = useState("none");
-  const [status, setStatus] = useState("Active");
-  const [attachment, setAttachment] = useState<File | null>(null);
+  const [clusterId, setClusterId] = useState<string | null>(null);
+  const [attachment, setAttachment] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+
+  const { data: clustersData } = useQuery({
+    queryKey: [`${API_BASE}/api/v1/master-data/clusters`],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/api/v1/master-data/clusters`, {
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
+        },
+      });
+      const json = await res.json();
+      return json.data || [];
+    },
+    enabled: open,
+    staleTime: Infinity,
+  });
+
+  const addDepotMutation = useMutation({
+    mutationFn: async (data: { depot_code: string; depot_name: string; cluster_id?: string | null; attachment: string }) => {
+      const res = await fetch(`${API_BASE}/api/v1/master-data/depots`, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) {
+        throw new Error("Failed to add depot");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/master-data/depots`] });
+      onOpenChange(false);
+      setCode("");
+      setName("");
+      setClusterId(null);
+      setAttachment(null);
+    },
+  });
 
   const handleAttachmentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      setAttachment(file);
-    }
+    const reader = new FileReader();
+    reader.readAsDataURL(file!);
+    reader.onload = () => {
+      const base64File = reader.result as string;
+      if (file) {
+        setAttachment(base64File.split(",")[1]);
+      }
+    };
   };
 
   const handleSubmit = () => {
-    // TODO: Implement add depot logic
-    console.log("Add Depot:", { code, name, cluster, status, attachment });
-    onOpenChange(false);
-    setCode("");
-    setName("");
-    setCluster("none");
-    setStatus("Active");
-    setAttachment(null);
+    addDepotMutation.mutate({
+      depot_code: code,
+      depot_name: name,
+      cluster_id: clusterId,
+      attachment: attachment || "",
+    });
   };
 
   return (
@@ -813,7 +945,7 @@ function AddDepotDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
             <div>
               <Label htmlFor="depot-name" className="text-sm font-medium">
                 Name
-              </Label>
+              </Label> <span className="text-red-500">*</span>
               <Input
                 id="depot-name"
                 placeholder="Depot name"
@@ -826,14 +958,19 @@ function AddDepotDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
 
           <div>
             <Label htmlFor="depot-cluster" className="text-sm font-medium">
-              Cluster (optional)
-            </Label>
-            <Select value={cluster} onValueChange={setCluster}>
+              Cluster
+            </Label> <span className="text-red-500">*</span>
+            <Select value={clusterId || "none"} onValueChange={(value) => setClusterId(value === "none" ? null : value)}>
               <SelectTrigger id="depot-cluster" className="mt-1.5">
                 <SelectValue placeholder="No cluster" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">No cluster</SelectItem>
+                {clustersData?.map((cluster: any) => (
+                  <SelectItem key={cluster.cluster_id} value={cluster.cluster_id}>
+                    {cluster.cluster_name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -853,7 +990,7 @@ function AddDepotDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
               <label htmlFor="depot-attachment" className="cursor-pointer flex flex-col items-center gap-2">
                 <Paperclip className="h-5 w-5 text-gray-400" />
                 <span className="text-sm text-gray-600">
-                  {attachment ? attachment.name : "Click to attach approved email (PDF/EML/MSG)"}
+                  {attachment ? "Attachment uploaded" : "Click to attach approved email (PDF/EML/MSG)"}
                 </span>
               </label>
             </div>
@@ -865,8 +1002,12 @@ function AddDepotDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button className="bg-[#00b0d7] hover:bg-[#0099b8]" onClick={handleSubmit}>
-            Add Depot
+          <Button
+            className="bg-[#00b0d7] hover:bg-[#0099b8] disabled:opacity-50 disabled:cursor-not-allowed"
+            onClick={handleSubmit}
+            disabled={!code || !name || !clusterId || !attachment || addDepotMutation.isPending}
+          >
+            {addDepotMutation.isPending ? "Adding..." : "Add Depot"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -880,25 +1021,53 @@ function AddChangeTypeDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [category, setCategory] = useState("none");
-  const [status, setStatus] = useState("Active");
-  const [attachment, setAttachment] = useState<File | null>(null);
+  const [attachment, setAttachment] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+
+  const addChangeTypeMutation = useMutation({
+    mutationFn: async (data: { network_type_code: string; network_type_name: string; category?: string; attachment: string }) => {
+      const res = await fetch(`${API_BASE}/api/v1/master-data/network-types`, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) {
+        throw new Error("Failed to add change type");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/master-data/network-types`] });
+      onOpenChange(false);
+      setCode("");
+      setName("");
+      setCategory("none");
+      setAttachment(null);
+    },
+  });
 
   const handleAttachmentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      setAttachment(file);
-    }
+    const reader = new FileReader();
+    reader.readAsDataURL(file!);
+    reader.onload = () => {
+      const base64File = reader.result as string;
+      if (file) {
+        setAttachment(base64File.split(",")[1]);
+      }
+    };
   };
 
   const handleSubmit = () => {
-    // TODO: Implement add change type logic
-    console.log("Add Change Type:", { code, name, category, status, attachment });
-    onOpenChange(false);
-    setCode("");
-    setName("");
-    setCategory("none");
-    setStatus("Active");
-    setAttachment(null);
+    addChangeTypeMutation.mutate({
+      network_type_code: code,
+      network_type_name: name,
+      category: category !== "none" ? category : undefined,
+      attachment: attachment || "",
+    });
   };
 
   return (
@@ -943,8 +1112,8 @@ function AddChangeTypeDialog({ open, onOpenChange }: { open: boolean; onOpenChan
 
           <div>
             <Label htmlFor="ct-category" className="text-sm font-medium">
-              Category (optional)
-            </Label>
+              Category
+            </Label> <span className="text-red-500">*</span>
             <Select value={category} onValueChange={setCategory}>
               <SelectTrigger id="ct-category" className="mt-1.5">
                 <SelectValue placeholder="No category" />
@@ -974,7 +1143,7 @@ function AddChangeTypeDialog({ open, onOpenChange }: { open: boolean; onOpenChan
               <label htmlFor="ct-attachment" className="cursor-pointer flex flex-col items-center gap-2">
                 <Paperclip className="h-5 w-5 text-gray-400" />
                 <span className="text-sm text-gray-600">
-                  {attachment ? attachment.name : "Click to attach approved email (PDF/EML/MSG)"}
+                  {attachment ? "Attachment uploaded" : "Click to attach approved email (PDF/EML/MSG)"}
                 </span>
               </label>
             </div>
@@ -986,8 +1155,12 @@ function AddChangeTypeDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button className="bg-[#00b0d7] hover:bg-[#0099b8]" onClick={handleSubmit}>
-            Add Change Type
+          <Button
+            className="bg-[#00b0d7] hover:bg-[#0099b8] disabled:opacity-50 disabled:cursor-not-allowed"
+            onClick={handleSubmit}
+            disabled={!code || !name || !category || !attachment || addChangeTypeMutation.isPending}
+          >
+            {addChangeTypeMutation.isPending ? "Adding..." : "Add Change Type"}
           </Button>
         </DialogFooter>
       </DialogContent>
