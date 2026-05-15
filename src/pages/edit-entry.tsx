@@ -708,6 +708,16 @@ export default function EditEntry() {
     );
   }, []);
 
+  const closeCentralizeSelectionDialogue = () => {
+    setShowSourcingAllDialog(false);
+    // Deselect the last selected group of depots
+    if (lastSelectedGroup.length > 0) {
+      setCentralizedDepots(prev => prev.filter(d => !lastSelectedGroup.includes(d)));
+      setLastSelectedGroup([]);
+    }
+    setActiveTab("sourcing");
+  }
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background">
@@ -1387,7 +1397,7 @@ export default function EditEntry() {
         </form>
 
         {/* Sourcing Matrix — "all selected" dialog */}
-        <Dialog open={showSourcingAllDialog} onOpenChange={setShowSourcingAllDialog}>
+        <Dialog open={showSourcingAllDialog} onOpenChange={() => closeCentralizeSelectionDialogue()}>
           <DialogContent className="max-w-md" data-testid="dialog-sourcing-all">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
@@ -1402,15 +1412,7 @@ export default function EditEntry() {
               <Button
                 variant="outline"
                 data-testid="sourcing-all-keep-centralized"
-                onClick={() => {
-                  setShowSourcingAllDialog(false);
-                  // Deselect the last selected group of depots
-                  if (lastSelectedGroup.length > 0) {
-                    setCentralizedDepots(prev => prev.filter(d => !lastSelectedGroup.includes(d)));
-                    setLastSelectedGroup([]);
-                  }
-                  setActiveTab("sourcing");
-                }}
+                onClick={() => closeCentralizeSelectionDialogue()}
               >
                 No, keep selecting
               </Button>

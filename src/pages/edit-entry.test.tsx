@@ -1239,4 +1239,37 @@ describe("getAuditActionDescription", () => {
     it("handles empty string safely", () => {
         expect(getAuditActionDescription("")).toBe("");
     });
+
+    it("calls closeCentralizeSelectionDialogue when dialog open state changes", async () => {
+        mockedHook.mockReturnValue(
+            makeState({
+                activeTab: "sourcing",
+                selectedGeo: ["APAC"],
+                selectedDepots: ["APAC::SG", "APAC::HK"],
+                selectedDepotKeys: ["APAC::SG", "APAC::HK"],
+                channelMapping: { APAC: ["RETAIL"] },
+            })
+        );
+
+        render(<EditEntry />);
+
+        fireEvent.click(screen.getByTestId("button-edit"));
+        fireEvent.click(screen.getByTestId("toggle-centralized"));
+        fireEvent.click(screen.getByTestId("sourcing-geo-apac"));
+        fireEvent.click(screen.getByTestId("sourcing-all-depots-apac"));
+
+        // wait for dialog to open
+        const dialog = await screen.findByTestId("dialog-sourcing-all");
+        expect(dialog).toBeInTheDocument();
+
+        // trigger onOpenChange manually (simulate close)
+        fireEvent.keyDown(document, { key: "Escape" });
+
+        // OR alternative safe close action:
+        // fireEvent.click(screen.getByRole("dialog"));
+
+        await waitFor(() => {
+            expect(screen.queryByTestId("dialog-sourcing-all")).not.toBeInTheDocument();
+        });
+    });
 });
