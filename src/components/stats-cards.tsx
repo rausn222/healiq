@@ -44,8 +44,8 @@ export function StatsCards({ stats }: Readonly<StatsCardsProps>) {
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" data-testid="stats-cards">
-      {cards.map((card) => (
-        <Card key={card.label} className={`bg-gradient-to-br ${card.gradient} border-0 hover-elevate`}>
+      {cards.map((card, index) => (
+        <Card key={`${card.label}-${index}`} className={`bg-gradient-to-br ${card.gradient} border-0 hover-elevate`}>
           <CardContent className="p-5">
             <div className="flex items-center justify-between gap-2">
               <div>
