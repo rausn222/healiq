@@ -1,6 +1,6 @@
 import { render } from "@testing-library/react"
 import "@testing-library/jest-dom"
-import { Separator } from "./Separator"
+import { Separator } from "./separator"
 
 describe("Separator Component", () => {
     test("renders with default props", () => {
