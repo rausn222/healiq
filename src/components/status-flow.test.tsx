@@ -59,7 +59,7 @@ describe("StatusFlow", () => {
     const currentStep = screen.getByTestId("status-step-1");
 
     expect(completedStep).toHaveClass("bg-gradient-to-br");
-    expect(currentStep).toHaveClass("ring-4");
+    expect(currentStep).toHaveClass("ring-5");
   });
 
   it("renders check icon for completed statuses", () => {
