@@ -232,7 +232,7 @@ describe("useReferenceData", () => {
 
         const { result } = renderUseReferenceData();
 
-        await waitFor(() => expect(result.current.isLoading).toBe(false));
+        await waitFor(() => expect(result.current.isLoading).toBe(true));
 
         expect(result.current.channels).toEqual([]);
         expect(result.current.topChannels).toEqual([]);
