@@ -1,6 +1,8 @@
 import { useLocation } from "wouter";
-import { Network, BookOpen, BarChart3, Layers, Settings } from "lucide-react";
+import { Network, BookOpen, BarChart3, Layers, Settings, User } from "lucide-react";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@radix-ui/react-dropdown-menu";
+import { Button } from "@/components/ui/button";
 
 const MODULES = [
   {
@@ -55,6 +57,13 @@ export default function HomePage() {
     }
     return true;
   });
+  const roleNames = userData?.data.roles.map((role: any) => role.role_name).join(", ");
+  const handleLogout = () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    localStorage.removeItem("id_token");
+    navigate("/", { replace: true });
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#1f36c7] via-[#0d8ecf] to-[#00b0d7] flex flex-col">
@@ -67,10 +76,55 @@ export default function HomePage() {
         >
           Unilever
         </h1>
+        <div className="flex flex-row gap-1">
+          <div className="flex items-center gap-2 text-white/70 text-xs sm:text-sm">
+            <BarChart3 className="h-4 w-4" />
+            <span className="whitespace-nowrap">Self-Healing Master</span>
+          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                className="text-white flex items-center gap-2 px-2 no-default-hover-elevate no-default-active-elevate"
+                data-testid="button-user-menu"
+              >
+                <User className="h-4 w-4 shrink-0 cursor-pointer" />
+              </Button>
+            </DropdownMenuTrigger>
 
-        <div className="flex items-center gap-2 text-white/70 text-xs sm:text-sm">
-          <BarChart3 className="h-4 w-4" />
-          <span className="whitespace-nowrap">Self-Healing Master</span>
+            <DropdownMenuContent
+              align="end"
+              sideOffset={8}
+              className="w-64 bg-white rounded-xl shadow-lg border p-2"
+            >
+              {/* User Info */}
+              <DropdownMenuLabel className="px-3 py-2">
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-sm font-semibold text-gray-900">
+                    {userData?.data?.full_name}
+                  </span>
+                  <span className="text-xs text-gray-500">
+                    {userData?.data?.email}
+                  </span>
+                  <span className="text-xs text-gray-500">
+                    Role: {roleNames}
+                  </span>
+                </div>
+              </DropdownMenuLabel>
+
+              <DropdownMenuSeparator className="my-2" />
+
+              {/* Logout */}
+              <DropdownMenuItem
+                onClick={handleLogout}
+                data-testid="menu-logout"
+                className="mx-1 my-1 px-3 py-2 rounded-md text-sm font-medium text-red-600 
+                  bg-red-50 hover:bg-red-100 focus:bg-red-100 cursor-pointer"
+              >
+                Logout
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </header>
 
