@@ -341,9 +341,9 @@ export default function Dashboard() {
 
             <Card>
               <CardContent className="p-5">
-                <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
-                  <div className="flex items-center gap-2 flex-1 min-w-[200px] max-w-md">
-                    <div className="relative flex-1">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                  <div className="flex items-center gap-2 w-full sm:flex-1 sm:max-w-md">
+                    <div className="relative w-full">
                       <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input
                         placeholder="Search by CBU code, description, or brand..."
@@ -352,7 +352,7 @@ export default function Dashboard() {
                           setSearchQuery(e.target.value);
                           setPage(0);
                         }}
-                        className="pl-9"
+                        className="pl-9 w-full"
                         data-testid="input-table-search"
                       />
                       {searchQuery && (
@@ -369,12 +369,13 @@ export default function Dashboard() {
                       )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto">
                     <Button
                       variant={bulkActionMode ? "default" : "outline"}
                       size="sm"
                       onClick={toggleBulkMode}
                       data-testid="button-bulk-action"
+                      className="flex-1 sm:flex-none"
                     >
                       <Users className="h-4 w-4 mr-1.5" />
                       Bulk Action for Assignee
@@ -384,6 +385,7 @@ export default function Dashboard() {
                       size="sm"
                       onClick={() => setShowFilters(!showFilters)}
                       data-testid="button-toggle-filters"
+                      className="flex-1 sm:flex-none"
                     >
                       <Filter className="h-4 w-4 mr-1.5" />
                       Filters
@@ -393,6 +395,7 @@ export default function Dashboard() {
                       size="sm"
                       onClick={() => setShowExportDialog(true)}
                       data-testid="button-export"
+                      className="flex-1 sm:flex-none"
                     >
                       <Download className="h-4 w-4 mr-1.5" />
                       Export
