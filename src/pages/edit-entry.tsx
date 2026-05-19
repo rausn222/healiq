@@ -25,6 +25,7 @@ import SourcingMatrix from "@/components/ui/sourcing_matrix";
 import { ColPillProps, FormField, getAvailableDepots, getStatusVariant, ReadOnlyField, sortChannels } from "@/helpers/edit-entry/edit-entry-helper";
 import { ConfirmDialog } from "@/components/edit-entry/confirmDialog";
 import { useParams } from "wouter";
+import { TAB_CONFIG } from "@/lib/constants";
 
 function getClusterById(clusterId: number, clusters: any[]) {
   return clusters.find(c => c.cluster_id === clusterId);
@@ -826,30 +827,26 @@ export default function EditEntry() {
 
         <form onSubmit={handleSubmitWithValidation}>
           <Tabs value={activeTab} onValueChange={(value) => {
-            setActiveTab(value as "basic" | "product" | "dimensions" | "distribution" | "sourcing" | "price" | "audit");
-          }} className="w-full">
-            <TabsList className="w-full justify-start mb-6 bg-muted/50 p-1" data-testid="tabs-edit">
-              <TabsTrigger value="basic" className="gap-2" data-testid="tab-basic">
-                <Info className="h-4 w-4" /> Basic Info
-              </TabsTrigger>
-              <TabsTrigger value="product" className="gap-2" data-testid="tab-product">
-                <Package className="h-4 w-4" /> Product Details
-              </TabsTrigger>
-              <TabsTrigger value="dimensions" className="gap-2" data-testid="tab-dimensions">
-                <Ruler className="h-4 w-4" /> Dimensions
-              </TabsTrigger>
-              <TabsTrigger value="distribution" className="gap-2" data-testid="tab-distribution">
-                <MapPin className="h-4 w-4" /> Distribution
-              </TabsTrigger>
-              <TabsTrigger value="sourcing" className="gap-2" data-testid="tab-sourcing">
-                <Boxes className="h-4 w-4" /> Sourcing Matrix
-              </TabsTrigger>
-              <TabsTrigger value="price" className="gap-2" data-testid="tab-price">
-                <Tag className="h-4 w-4" /> Pricing
-              </TabsTrigger>
-              <TabsTrigger value="audit" className="gap-2" data-testid="tab-audit">
-                <Info className="h-4 w-4" /> Audit Trail
-              </TabsTrigger>
+             setActiveTab(value as "basic" | "product" | "dimensions" | "distribution" | "sourcing" | "price" | "audit");
+            }} className="w-full">
+            <TabsList
+              className="w-full flex flex-nowrap items-center gap-1 overflow-x-auto overflow-y-hidden no-scrollbar mb-4 sm:mb-6 bg-muted/50 p-1 rounded-md"
+              data-testid="tabs-edit"
+            >
+              {TAB_CONFIG.map(({ value, label, icon: Icon }) => (
+                <TabsTrigger
+                  key={value}
+                  value={value}
+                  data-testid={`tab-${value}`}
+                  className="flex items-center gap-1.5 sm:gap-2 px-3 py-2 text-xs sm:text-sm whitespace-nowrap shrink-0"
+                >
+                  <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  <span>{label[0]}</span>
+                  {label[1] && (
+                    <span className="hidden sm:inline"> {label[1]}</span>
+                  )}
+                </TabsTrigger>
+              ))}
             </TabsList>
 
             <TabsContent value="basic" className="mt-0">
