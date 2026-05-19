@@ -59,41 +59,40 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#1f36c7] via-[#0d8ecf] to-[#00b0d7] flex flex-col">
       {/* Header */}
-      <header className="px-10 py-6 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <h1
-            className="text-3xl font-bold italic text-white tracking-wide"
-            style={{ fontFamily: "'Playfair Display', serif" }}
-            data-testid="text-logo"
-          >
-            Unilever
-          </h1>
-        </div>
-        <div className="flex items-center gap-2 text-white/70 text-sm">
+      <header className="px-4 sm:px-6 lg:px-10 py-4 sm:py-6 flex items-center justify-between flex-wrap gap-2">
+        <h1
+          className="text-xl sm:text-2xl lg:text-3xl font-bold italic text-white tracking-wide"
+          style={{ fontFamily: "'Playfair Display', serif" }}
+          data-testid="text-logo"
+        >
+          Unilever
+        </h1>
+
+        <div className="flex items-center gap-2 text-white/70 text-xs sm:text-sm">
           <BarChart3 className="h-4 w-4" />
-          <span>Self-Healing Master</span>
+          <span className="whitespace-nowrap">Self-Healing Master</span>
         </div>
       </header>
 
       {/* Hero */}
-      <div className="flex-1 flex flex-col items-center justify-center px-6 pb-16">
-        <div className="text-center mb-16">
-          <div className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-sm border border-white/25 rounded-full px-4 py-1.5 mb-6">
+      <div className="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 pb-10 sm:pb-16">
+        <div className="text-center mb-10 sm:mb-16 max-w-full">
+          <div className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-sm border border-white/25 rounded-full px-3 sm:px-4 py-1.5 mb-4 sm:mb-6">
             <Layers className="h-3.5 w-3.5 text-white/80" />
-            <span className="text-white/90 text-xs font-medium tracking-wide uppercase">
+            <span className="text-white/90 text-[10px] sm:text-xs font-medium tracking-wide uppercase">
               Network Visibility Portal
             </span>
           </div>
-          <h2 className="text-5xl font-bold text-white mb-4 leading-tight">
+          <h2 className="text-2xl sm:text-4xl lg:text-5xl font-bold text-white mb-3 sm:mb-4 leading-tight">
             Choose Your Module
           </h2>
-          <p className="text-white/70 text-lg max-w-xl mx-auto">
+          <p className="text-white/70 text-sm sm:text-base lg:text-lg max-w-xl mx-auto px-2">
             An integrated platform for end-to-end network launch automation, assortment management, and supply chain visibility.
           </p>
         </div>
 
         {/* Module Cards */}
-        <div className={`grid gap-6 w-full max-w-6xl ${visibleModules.length === 2 ? "grid-cols-1 md:grid-cols-2 lg:grid-cols-2 justify-items-center" : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3"}`}>
+        <div className={`grid gap-4 sm:gap-6 w-full max-w-6xl ${visibleModules.length === 2 ? "grid-cols-1 sm:grid-cols-2 place-items-center" : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"}`}>
           {visibleModules.map((mod) => {
             const Icon = mod.icon;
             let badgeClassName: string;
@@ -110,33 +109,33 @@ export default function HomePage() {
                 key={mod.id}
                 data-testid={`module-card-${mod.id}`}
                 onClick={() => navigate(mod.path)}
-                className="group relative bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-8 text-left hover:bg-white/20 hover:border-white/40 hover:scale-[1.02] transition-all duration-200 shadow-xl hover:shadow-2xl"
+                className="group relative w-full max-w-md sm:max-w-none bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-5 sm:p-6 lg:p-8 text-left hover:bg-white/20 hover:border-white/40 hover:scale-[1.02] transition-all duration-200 shadow-xl hover:shadow-2xl"
               >
                 {/* Badge */}
-                <div className="absolute top-5 right-5">
+                <div className="absolute top-4 right-4 sm:top-5 sm:right-5">
                   <span
-                    className={`text-xs font-semibold px-2.5 py-1 rounded-full ${badgeClassName}`}
+                    className={`text-[10px] sm:text-xs font-semibold px-2 py-1 rounded-full ${badgeClassName}`}
                   >
                     {mod.badge}
                   </span>
                 </div>
 
                 {/* Icon */}
-                <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${mod.accent} flex items-center justify-center mb-5 shadow-lg`}>
-                  <Icon className="h-7 w-7 text-white" />
+                <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br ${mod.accent} flex items-center justify-center mb-4 sm:mb-5 shadow-lg`}>
+                  <Icon className="h-6 w-6 sm:h-7 sm:w-7 text-white" />
                 </div>
 
                 {/* Title */}
-                <h3 className="text-2xl font-bold text-white mb-1">{mod.title}</h3>
-                <p className="text-white/50 text-xs font-medium uppercase tracking-wider mb-3">{mod.subtitle}</p>
-                <p className="text-white/75 text-sm leading-relaxed mb-6">{mod.description}</p>
+                <h3 className="text-lg sm:text-xl lg:text-2xl font-bold text-white mb-1">{mod.title}</h3>
+                <p className="text-white/50 text-[10px] sm:text-xs font-medium uppercase tracking-wider mb-2 sm:mb-3">{mod.subtitle}</p>
+                <p className="text-white/75 text-xs sm:text-sm leading-relaxed mb-4 sm:mb-6">{mod.description}</p>
 
                 {/* Features */}
-                <ul className="space-y-1.5 mb-7">
+                <ul className="space-y-1 sm:space-y-1.5 mb-4 sm:mb-7">
                   {mod.features.map((f) => (
-                    <li key={f} className="flex items-center gap-2 text-white/70 text-sm">
+                    <li key={f} className="flex items-center gap-2 text-white/70 text-xs sm:text-sm">
                       <span className="w-1.5 h-1.5 rounded-full bg-white/50 flex-shrink-0" />
-                      {f}
+                      <span className="truncate">{f}</span>
                     </li>
                   ))}
                 </ul>
@@ -148,7 +147,7 @@ export default function HomePage() {
       </div>
 
       {/* Footer */}
-      <footer className="text-center pb-8 text-white/40 text-xs">
+      <footer className="text-center px-4 pb-6 sm:pb-8 text-white/40 text-[10px] sm:text-xs">
         Unilever Supply Chain · Network Visibility Portal · Part of Self-Healing Master
       </footer>
     </div>

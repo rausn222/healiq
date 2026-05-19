@@ -1,149 +1,174 @@
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import AdminCenterPage from "./admin-center";
 
-/* ─────────────────────────────────────────────
-   MOCKS
-────────────────────────────────────────────── */
+const navigateMock = vi.fn();
 
-// Mock header
+vi.mock("wouter", () => ({
+  useLocation: () => ["", navigateMock],
+}));
+
+vi.mock("@/controllers/useNetworkEntries", () => ({
+  useNetworkEntries: vi.fn(),
+}));
+
 vi.mock("@/components/unilever-header", () => ({
   UnileverHeader: () => <div data-testid="header" />,
 }));
 
-// Mock tab content pages
 vi.mock("@/pages/referenceData", () => ({
   ReferenceDataContent: () => (
-    <div data-testid="reference-data-content">Reference Data</div>
+    <div data-testid="reference-data">Reference Data</div>
   ),
 }));
 
 vi.mock("@/pages/user-management", () => ({
   UserManagementContent: () => (
-    <div data-testid="user-management-content">User Management</div>
+    <div data-testid="user-management">User Management</div>
   ),
 }));
 
-// Mock network entries hook
-const mockUseNetworkEntries = vi.fn();
-vi.mock("@/controllers/useNetworkEntries", () => ({
-  useNetworkEntries: () => mockUseNetworkEntries(),
+vi.mock("./integration-monitoring", () => ({
+  IntegrationMonitoringContent: () => (
+    <div data-testid="integration">Integration Monitoring</div>
+  ),
 }));
 
-// Mock wouter navigation
-const setLocationMock = vi.fn();
-vi.mock("wouter", () => ({
-  useLocation: () => ["", setLocationMock],
-}));
+// import mocked hook
+import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 
-/* ─────────────────────────────────────────────
-   SETUP
-────────────────────────────────────────────── */
+const mockedHook = useNetworkEntries as any;
 
-beforeEach(() => {
-  vi.clearAllMocks();
-});
-
-/* ─────────────────────────────────────────────
-   TESTS
-────────────────────────────────────────────── */
-
+// -----------------------------
+// Tests
+// -----------------------------
 describe("AdminCenterPage", () => {
-  it("renders Admin Center page for Admin user", () => {
-    mockUseNetworkEntries.mockReturnValue({
-      userData: { data: { role: "Admin" } },
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  // Render basic page
+  it("renders header and title", () => {
+    mockedHook.mockReturnValue({
+      userData: { data: { roles: [{ role_name: "Admin" }] } },
     });
 
     render(<AdminCenterPage />);
 
-    expect(screen.getByText("Admin Center")).toBeInTheDocument();
+    expect(screen.getByTestId("header")).toBeInTheDocument();
+    expect(screen.getByText(/admin center/i)).toBeInTheDocument();
+  });
+
+  // Default tab = reference-data
+  it("renders reference data tab by default", () => {
+    mockedHook.mockReturnValue({
+      userData: { data: { roles: [{ role_name: "Admin" }] } },
+    });
+
+    render(<AdminCenterPage />);
+
+    expect(screen.getByTestId("reference-data")).toBeInTheDocument();
+  });
+
+  // Tab switching
+  it("switches to user management tab", () => {
+    mockedHook.mockReturnValue({
+      userData: { data: { roles: [{ role_name: "Admin" }] } },
+    });
+
+    render(<AdminCenterPage />);
+
+    const tab = screen.getAllByText("User Management")[0]; // mobile/desktop duplicate
+    fireEvent.click(tab);
+
+    expect(screen.getByTestId("user-management")).toBeInTheDocument();
+  });
+
+  // Placeholder tabs
+  it("renders system settings placeholder", () => {
+    mockedHook.mockReturnValue({
+      userData: { data: { roles: [{ role_name: "Admin" }] } },
+    });
+
+    render(<AdminCenterPage />);
+
+    fireEvent.click(screen.getAllByText("System Settings")[0]);
+
     expect(
-      screen.getByText(
-        "Manage reference data, users, and system configuration"
-      )
+      screen.getByText(/application configuration options/i)
     ).toBeInTheDocument();
   });
 
-  it("redirects non‑Admin users to dashboard", () => {
-    mockUseNetworkEntries.mockReturnValue({
-      userData: { data: { role: "User" } },
+  it("renders security placeholder", () => {
+    mockedHook.mockReturnValue({
+      userData: { data: { roles: [{ role_name: "Admin" }] } },
     });
 
     render(<AdminCenterPage />);
 
-    expect(setLocationMock).toHaveBeenCalledWith("/home");
-  });
-
-  it("redirects Viewer users to home", () => {
-    mockUseNetworkEntries.mockReturnValue({
-      userData: { data: { role: "Viewer" } },
-    });
-
-    render(<AdminCenterPage />);
-
-    expect(setLocationMock).toHaveBeenCalledWith("/home");
-  });
-
-  it("renders Reference Data tab by default", () => {
-    mockUseNetworkEntries.mockReturnValue({
-      userData: { data: { role: "Admin" } },
-    });
-
-    render(<AdminCenterPage />);
+    fireEvent.click(screen.getAllByText("Security")[0]);
 
     expect(
-      screen.getByTestId("reference-data-content")
+      screen.getByText(/audit logs and access control/i)
     ).toBeInTheDocument();
   });
 
-  it("switches to User Management tab when clicked", () => {
-    mockUseNetworkEntries.mockReturnValue({
-      userData: { data: { role: "Admin" } },
+  // Integration tab
+  it("renders integration monitoring tab", () => {
+    mockedHook.mockReturnValue({
+      userData: { data: { roles: [{ role_name: "Admin" }] } },
     });
 
     render(<AdminCenterPage />);
 
-    fireEvent.click(screen.getByText("User Management"));
+    fireEvent.click(screen.getAllByText("Integration Monitoring")[0]);
 
-    expect(
-      screen.getByTestId("user-management-content")
-    ).toBeInTheDocument();
+    expect(screen.getByTestId("integration")).toBeInTheDocument();
   });
 
-  it("shows System Settings placeholder when tab is clicked", () => {
-    mockUseNetworkEntries.mockReturnValue({
-      userData: { data: { role: "Admin" } },
+  // Redirect if no admin role
+  it("redirects non-admin users to /home", async () => {
+    mockedHook.mockReturnValue({
+      userData: {
+        data: {
+          roles: [{ role_name: "User" }],
+        },
+      },
     });
 
     render(<AdminCenterPage />);
 
-    fireEvent.click(screen.getByText("System Settings"));
-    expect(
-      screen.getByText("Application configuration options coming soon.")
-    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(navigateMock).toHaveBeenCalledWith("/home");
+    });
   });
 
-  it("shows Security placeholder when tab is clicked", () => {
-    mockUseNetworkEntries.mockReturnValue({
-      userData: { data: { role: "Admin" } },
+  // Does NOT redirect if admin
+  it("does not redirect admin users", async () => {
+    mockedHook.mockReturnValue({
+      userData: {
+        data: {
+          roles: [{ role_name: "Admin" }],
+        },
+      },
     });
 
     render(<AdminCenterPage />);
 
-    fireEvent.click(screen.getByText("Security"));
-    expect(
-      screen.getByText("Audit logs and access control coming soon.")
-    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(navigateMock).not.toHaveBeenCalled();
+    });
   });
 
-  it("renders all sidebar tabs", () => {
-    mockUseNetworkEntries.mockReturnValue({
-      userData: { data: { role: "Admin" } },
+  // Edge case: no userData
+  it("does not crash when userData is undefined", () => {
+    mockedHook.mockReturnValue({
+      userData: null,
     });
 
     render(<AdminCenterPage />);
-    expect(screen.getByText("User Management")).toBeInTheDocument();
-    expect(screen.getByText("System Settings")).toBeInTheDocument();
+
+    expect(screen.getByText(/admin center/i)).toBeInTheDocument();
   });
 });

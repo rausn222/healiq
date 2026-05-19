@@ -1,3 +1,5 @@
+import { Boxes, Info, MapPin, Package, Ruler, Tag } from "lucide-react";
+
 // Network Change Type mapping: code -> name
 export const NETWORK_CHANGE_TYPE_NAMES: Record<string, string> = {
   "CP_VALUE": "Consumer Promotion (Value)",
@@ -23,3 +25,41 @@ export function getNetworkChangeTypeName(code: string | null | undefined): strin
   if (!code) return "-";
   return NETWORK_CHANGE_TYPE_NAMES[code] || code;
 }
+
+export const TAB_CONFIG = [
+  {
+    value: "basic",
+    label: ["Basic", "Info"],
+    icon: Info,
+  },
+  {
+    value: "product",
+    label: ["Product", "Details"],
+    icon: Package,
+  },
+  {
+    value: "dimensions",
+    label: ["Dimensions"],
+    icon: Ruler,
+  },
+  {
+    value: "distribution",
+    label: ["Distribution"],
+    icon: MapPin,
+  },
+  {
+    value: "sourcing",
+    label: ["Sourcing", "Matrix"],
+    icon: Boxes,
+  },
+  {
+    value: "price",
+    label: ["Pricing"],
+    icon: Tag,
+  },
+  {
+    value: "audit",
+    label: ["Audit", "Trail"],
+    icon: Info,
+  },
+] as const;

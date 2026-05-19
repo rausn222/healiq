@@ -72,24 +72,50 @@ export default function AdminCenterPage() {
     <div className="min-h-screen bg-background">
       <UnileverHeader />
 
-      <main className="max-w-[1400px] mx-auto px-6 py-6 space-y-5">
-        {/* Page heading */}
-        <div className="flex items-center gap-3">
-          <div className="bg-gradient-to-br from-[#1f36c7] to-[#00b0d7] p-2.5 rounded-md">
+      <main className="max-w-[1400px] mx-auto px-4 sm:px-6 py-6 space-y-5">
+        {/* Page heading (responsive) */}
+        <div className="flex items-start sm:items-center gap-3">
+          <div className="bg-gradient-to-br from-[#1f36c7] to-[#00b0d7] p-2.5 rounded-md shrink-0">
             <Settings className="h-5 w-5 text-white" />
           </div>
-          <div>
-            <h1 className="text-2xl font-bold">Admin Center</h1>
-            <p className="text-sm text-muted-foreground">
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-bold truncate">Admin Center</h1>
+            <p className="text-xs sm:text-sm text-muted-foreground">
               Manage reference data, users, and system configuration
             </p>
           </div>
         </div>
 
-        {/* Two-column layout: vertical sidebar + content */}
-        <div className="flex gap-6 min-h-[600px]">
-          {/* Vertical tab sidebar */}
-          <nav className="w-64 shrink-0 rounded-lg border bg-card">
+        {/* Layout container */}
+        <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 min-h-[600px]">
+          {/* MOBILE: horizontal scroll tabs */}
+          <div className="lg:hidden">
+            <div className="flex overflow-x-auto gap-2 pb-2">
+              {adminTabs.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={cn(
+                      "flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm border shrink-0",
+                      isActive
+                        ? "bg-primary/10 text-primary border-primary"
+                        : "text-muted-foreground border-border"
+                    )}
+                  >
+                    <Icon className="h-4 w-4" />
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* DESKTOP: Vertical tab sidebar */}
+          <nav className="hidden lg:block w-64 shrink-0 rounded-lg border bg-card">
             <ul className="p-2 space-y-1">
               {adminTabs.map((tab) => {
                 const Icon = tab.icon;
@@ -107,8 +133,8 @@ export default function AdminCenterPage() {
                     >
                       <Icon className="h-4 w-4 shrink-0" />
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm leading-tight truncate">{tab.label}</p>
-                        <p className="text-[11px] text-muted-foreground leading-tight truncate">
+                        <p className="text-sm truncate">{tab.label}</p>
+                        <p className="text-[11px] text-muted-foreground truncate">
                           {tab.description}
                         </p>
                       </div>
