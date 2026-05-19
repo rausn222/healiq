@@ -765,7 +765,7 @@ export default function Dashboard() {
                         ) : (
                           <div className="max-h-80 overflow-y-auto space-y-2">
                             {pendingAssigneeData.map((row: any, i: any) => (
-                              <div key={row.assigned_person_name} data-testid={`summary-assignee-${i}`} className="flex items-center gap-2">
+                              <div key={`${row.assigned_person_name}-${i}`} data-testid={`summary-assignee-${i}`} className="flex items-center gap-2">
                                 <div className="h-6 w-6 rounded-full bg-[#1f36c7]/10 border border-[#1f36c7]/20 flex items-center justify-center shrink-0">
                                   <span className="text-[9px] font-bold text-[#1f36c7]">
                                     {row.assigned_person_name === "Unassigned" ? "?" : row.assigned_person_name.split(" ").map((p: string) => p[0]).join("").slice(0, 2).toUpperCase()}
