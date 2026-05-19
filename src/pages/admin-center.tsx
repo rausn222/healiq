@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { UnileverHeader } from "@/components/unilever-header";
-import { ReferenceDataContent } from "@/pages/reference-data";
+import { ReferenceDataContent } from "@/pages/referenceData";
 import { UserManagementContent } from "@/pages/user-management";
 import { cn } from "@/lib/utils";
 import {
