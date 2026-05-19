@@ -56,6 +56,19 @@ export interface NetworkChangeTypeMaster {
   createdAt: string | null;
 }
 
+export interface AuditLog {
+  id: number;
+  entity: string;
+  entity_id: number;
+  name: string;
+  action: string;
+  old_status: string;
+  new_status: string;
+  changed_by: string;
+  attachment_link: string | null;
+  created_at: string;
+}
+
 export type GeographyDepotMap = Record<string, string[]>;
 
 export type ChannelDefType = "Core" | "Traditional" | "Modern Trade";
@@ -148,12 +161,31 @@ export function useReferenceData() {
   });
 
   // -----------------------
+  // AUDIT LOGS
+  // -----------------------
+
+  const { data: auditLogsQuery, isLoading: auditLogsQueryLoading } = useQuery<AuditLog[]>({
+    queryKey: [`${API_BASE}/api/v1/master-data/audit-logs`],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/api/v1/master-data/audit-logs?limit=100&offset=0`, {
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
+        },
+      });
+      const json = await res.json();
+      return json.data || [];
+    },
+    staleTime: Infinity,
+  });
+
+  // -----------------------
   // DATA
   // -----------------------
   const channels = channelsQuery ?? [];
   const clusters = clustersQuery ?? [];
   const depots = depotsQuery ?? [];
   const networkChangeTypes = networkChangeTypesQuery ?? [];
+  const auditLogs = auditLogsQuery ?? [];
 
   // -----------------------
   // DERIVED: geographyDepotMap
@@ -167,7 +199,7 @@ export function useReferenceData() {
 
     acc[depot.cluster_id].push(depot.depot_id);
     return acc;
-  }, {} as GeographyDepotMap);
+  }, {});
 
   // -----------------------
   // DERIVED CHANNEL STRUCTURES
@@ -196,13 +228,15 @@ export function useReferenceData() {
     channelsQueryLoading ||
     clustersQueryLoading ||
     depotsQueryLoading ||
-    networkChangeTypesQueryLoading;
+    networkChangeTypesQueryLoading ||
+    auditLogsQueryLoading;
 
   return {
     channels,
     clusters,
     depots,
     networkChangeTypes,
+    auditLogs,
     geographyDepotMap,
     topChannels,
     mtSubChannels,

@@ -240,7 +240,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         geography: entry.geography || [],
         depot: mapDepotsToGeoKeys(entry.geography || [], entry.depot || []),
         channel: entry.channel || [],
-        channelMapping: (entry.channelMapping as Record<string, string[]>) || {},
+        channelMapping: (entry.channelMapping) || {},
       });
     }
   }, [entry]);

@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useReferenceData, type ChannelMaster, type ClusterMaster, type DepotMaster, type NetworkChangeTypeMaster } from "@/controllers/useReferenceData";
+import { useReferenceData, type ChannelMaster, type ClusterMaster, type DepotMaster, type NetworkChangeTypeMaster, type AuditLog } from "@/controllers/useReferenceData";
 import { API_BASE } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -46,6 +47,46 @@ import {
   ChevronDown,
 } from "lucide-react";
 
+/* ── Custom Hook for File Attachment Handling ─────────────────────────────────────────── */
+
+function useFileAttachmentHandler() {
+  const [attachment, setAttachment] = useState<string | null>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [fileSizeError, setFileSizeError] = useState<string | null>(null);
+  const MAX_FILE_SIZE = 300 * 1024; // 300KB in bytes
+
+  const handleAttachmentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    setFileSizeError(null);
+
+    if (file) {
+      // Check file size
+      if (file.size > MAX_FILE_SIZE) {
+        setFileSizeError(`File size exceeds 300KB limit. File size: ${(file.size / 1024).toFixed(2)}KB`);
+        setAttachment(null);
+        setFileName(null);
+        return;
+      }
+
+      setFileName(file.name);
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => {
+        const base64File = reader.result as string;
+        setAttachment(base64File.split(",")[1]);
+      };
+    }
+  };
+
+  const resetAttachment = () => {
+    setAttachment(null);
+    setFileName(null);
+    setFileSizeError(null);
+  };
+
+  return { attachment, fileName, fileSizeError, handleAttachmentChange, setAttachment, resetAttachment };
+}
+
 export default function ReferenceDataPage() {
   return <ReferenceDataContent />;
 }
@@ -56,6 +97,7 @@ export function ReferenceDataContent() {
     clusters,
     depots,
     networkChangeTypes,
+    auditLogs,
     isLoading,
   } = useReferenceData();
 
@@ -114,63 +156,72 @@ export function ReferenceDataContent() {
       <Card>
         <CardContent className="p-0">
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <div className="border-b px-5 pt-4 pb-4 flex items-center justify-between">
-              <TabsList>
-                <TabsTrigger value="channels">
-                  <Radio className="h-4 w-4 mr-1.5" /> Channels
-                </TabsTrigger>
-                <TabsTrigger value="clusters">
-                  <MapPin className="h-4 w-4 mr-1.5" /> Clusters
-                </TabsTrigger>
-                <TabsTrigger value="depots">
-                  <Warehouse className="h-4 w-4 mr-1.5" /> Depots
-                </TabsTrigger>
-                <TabsTrigger value="networkChangeTypes">
-                  <GitBranch className="h-4 w-4 mr-1.5" /> Change Types
-                </TabsTrigger>
-                <TabsTrigger value="mocData">
-                  <Cog className="h-4 w-4 mr-1.5" /> Monthly Operating Cycle
-                </TabsTrigger>
-              </TabsList>
+            <div className="border-b px-5 pt-4 pb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+              <div className="overflow-x-auto">
+                <TabsList className="inline-flex whitespace-nowrap">
+                  <TabsTrigger value="channels" className="text-xs sm:text-sm">
+                    <Radio className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">Channels</span>
+                  </TabsTrigger>
+                  <TabsTrigger value="clusters" className="text-xs sm:text-sm">
+                    <MapPin className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">Clusters</span>
+                  </TabsTrigger>
+                  <TabsTrigger value="depots" className="text-xs sm:text-sm">
+                    <Warehouse className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">Depots</span>
+                  </TabsTrigger>
+                  <TabsTrigger value="networkChangeTypes" className="text-xs sm:text-sm">
+                    <GitBranch className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">Change Types</span>
+                  </TabsTrigger>
+                  <TabsTrigger value="mocData" className="text-xs sm:text-sm">
+                    <Cog className="h-4 w-4 mr-1" /> <span className="hidden lg:inline">Monthly Operating Cycle</span><span className="lg:hidden">MOC</span>
+                  </TabsTrigger>
+                  <TabsTrigger value="auditLog" className="text-xs sm:text-sm">
+                    <Radio className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">Audit Log</span><span className="sm:hidden">Audit</span>
+                  </TabsTrigger>
+                </TabsList>
+              </div>
 
               {activeTab === "channels" && (
                 <Button
-                  size="default"
-                  className="bg-[#00b0d7] hover:bg-[#0099b8] text-white font-semibold rounded-lg"
+                  size="sm"
+                  className="bg-[#00b0d7] hover:bg-[#0099b8] text-white font-semibold rounded-lg w-full md:w-auto"
                   onClick={() => setIsAddChannelOpen(true)}
                 >
-                  <Plus className="h-5 w-5 mr-2" />
-                  Add Channel
+                  <Plus className="h-4 w-4 mr-2" />
+                  <span className="hidden sm:inline">Add Channel</span>
+                  <span className="sm:hidden">Add</span>
                 </Button>
               )}
               {activeTab === "clusters" && (
                 <Button
-                  size="default"
-                  className="bg-[#00b0d7] hover:bg-[#0099b8] text-white font-semibold rounded-lg"
+                  size="sm"
+                  className="bg-[#00b0d7] hover:bg-[#0099b8] text-white font-semibold rounded-lg w-full md:w-auto"
                   onClick={() => setIsAddClusterOpen(true)}
                 >
-                  <Plus className="h-5 w-5 mr-2" />
-                  Add Cluster
+                  <Plus className="h-4 w-4 mr-2" />
+                  <span className="hidden sm:inline">Add Cluster</span>
+                  <span className="sm:hidden">Add</span>
                 </Button>
               )}
               {activeTab === "depots" && (
                 <Button
-                  size="default"
-                  className="bg-[#00b0d7] hover:bg-[#0099b8] text-white font-semibold rounded-lg"
+                  size="sm"
+                  className="bg-[#00b0d7] hover:bg-[#0099b8] text-white font-semibold rounded-lg w-full md:w-auto"
                   onClick={() => setIsAddDepotOpen(true)}
                 >
-                  <Plus className="h-5 w-5 mr-2" />
-                  Add Depot
+                  <Plus className="h-4 w-4 mr-2" />
+                  <span className="hidden sm:inline">Add Depot</span>
+                  <span className="sm:hidden">Add</span>
                 </Button>
               )}
               {activeTab === "networkChangeTypes" && (
                 <Button
-                  size="default"
-                  className="bg-[#00b0d7] hover:bg-[#0099b8] text-white font-semibold rounded-lg"
+                  size="sm"
+                  className="bg-[#00b0d7] hover:bg-[#0099b8] text-white font-semibold rounded-lg w-full md:w-auto"
                   onClick={() => setIsAddChangeTypeOpen(true)}
                 >
-                  <Plus className="h-5 w-5 mr-2" />
-                  Add Change Type
+                  <Plus className="h-4 w-4 mr-2" />
+                  <span className="hidden sm:inline">Add Change Type</span>
+                  <span className="sm:hidden">Add</span>
                 </Button>
               )}
             </div>
@@ -189,6 +240,9 @@ export function ReferenceDataContent() {
             </TabsContent>
             <TabsContent value="mocData" className="p-5 mt-0">
               <MOCDataTable />
+            </TabsContent>
+            <TabsContent value="auditLog" className="p-5 mt-0">
+              {isLoading ? <TableSkeleton /> : <AuditLogsTable data={auditLogs} />}
             </TabsContent>
           </Tabs>
         </CardContent>
@@ -218,14 +272,14 @@ function SummaryCard({
 }>) {
   return (
     <Card>
-      <CardContent className="flex items-center gap-4 p-5">
-        <div className="bg-muted rounded-md p-3">{icon}</div>
-        <div>
-          <p className="text-sm text-muted-foreground">{title}</p>
+      <CardContent className="flex items-center gap-2 sm:gap-4 p-3 sm:p-5">
+        <div className="bg-muted rounded-md p-2 sm:p-3 flex-shrink-0">{icon}</div>
+        <div className="min-w-0">
+          <p className="text-xs sm:text-sm text-muted-foreground truncate">{title}</p>
           {loading ? (
-            <Skeleton className="h-7 w-10 mt-1" />
+            <Skeleton className="h-6 sm:h-7 w-8 sm:w-10 mt-1" />
           ) : (
-            <p className="text-2xl font-bold">{count}</p>
+            <p className="text-lg sm:text-2xl font-bold truncate">{count}</p>
           )}
         </div>
       </CardContent>
@@ -418,16 +472,84 @@ function MOCDataTable() {
   );
 }
 
+/* ── Audit Logs Table ─────────────────────────────────────────── */
+
+function AuditLogsTable({ data }: Readonly<{ data: AuditLog[] }>) {
+  if (!data.length) return <p className="text-muted-foreground text-sm">No audit logs found.</p>;
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+  };
+
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>When</TableHead>
+          <TableHead>Entity</TableHead>
+          <TableHead>Code / Name</TableHead>
+          <TableHead>Action</TableHead>
+          <TableHead>Old Status</TableHead>
+          <TableHead>New Status</TableHead>
+          <TableHead>Changed By</TableHead>
+          <TableHead>Attachment</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {data.map((log) => (
+          <TableRow key={log.id}>
+            <TableCell className="text-sm">{formatDate(log.created_at)}</TableCell>
+            <TableCell className="font-medium text-sm">{log.entity}</TableCell>
+            <TableCell className="font-mono text-sm">{log.name}</TableCell>
+            <TableCell className="text-sm">{log.action}</TableCell>
+            <TableCell className="text-sm">
+              {log.old_status === "-" ? "—" : (
+                <Badge variant="secondary">{log.old_status}</Badge>
+              )}
+            </TableCell>
+            <TableCell className="text-sm">
+              {log.new_status === "-" ? "—" : (
+                <Badge variant="default" className="bg-green-600">{log.new_status}</Badge>
+              )}
+            </TableCell>
+            <TableCell className="text-sm">{log.changed_by}</TableCell>
+            <TableCell className="text-sm">
+              {log.attachment_link ? (
+                <a
+                  href={log.attachment_link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-blue-600 hover:text-blue-800 underline truncate max-w-xs inline-block"
+                >
+                  <Paperclip className="h-4 w-4 inline mr-1" />
+                  {log.attachment_link.split("/").pop()?.substring(0, 20) || "view"}
+                </a>
+              ) : "—"}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
 /* ── Add Channel Dialog ─────────────────────────────────────── */
 
-function AddChannelDialog({ open, onOpenChange, channels }: { open: boolean; onOpenChange: (open: boolean) => void; channels: ChannelMaster[] }) {
+function AddChannelDialog({ open, onOpenChange, channels }: Readonly<{ open: boolean; onOpenChange: (open: boolean) => void; channels: ChannelMaster[] }>) {
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
-  const [type, setType] = useState("");
   const [parentChannelId, setParentChannelId] = useState<string | null>(null);
-  const [status, setStatus] = useState("Active");
-  const [attachment, setAttachment] = useState<string | null>(null);
+  const { attachment, fileName, fileSizeError, handleAttachmentChange, resetAttachment } = useFileAttachmentHandler();
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const addChannelMutation = useMutation({
     mutationFn: async (data: { channel_code: string; channel_name: string; parent_id?: string | null; attachment: string }) => {
@@ -446,27 +568,26 @@ function AddChannelDialog({ open, onOpenChange, channels }: { open: boolean; onO
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/master-data/channels`] });
+      toast({
+        title: "Success",
+        description: `Channel "${code}" has been added successfully.`,
+        variant: "default",
+        className: "bg-emerald-400 text-white border-emerald-500"
+      });
       onOpenChange(false);
       setCode("");
       setName("");
-      setType("");
       setParentChannelId(null);
-      setStatus("Active");
-      setAttachment(null);
+      resetAttachment();
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to add channel. Please try again.",
+        variant: "destructive",
+      });
     },
   });
-
-  const handleAttachmentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    const reader = new FileReader();
-    reader.readAsDataURL(file!);
-    reader.onload = () => {
-      const base64File = reader.result as string;
-      if (file) {
-        setAttachment(base64File.split(",")[1]);
-      }
-    };
-  };
 
   const handleSubmit = () => {
     addChannelMutation.mutate({
@@ -540,6 +661,7 @@ function AddChannelDialog({ open, onOpenChange, channels }: { open: boolean; onO
           <div>
             <Label htmlFor="attachment" className="text-sm font-medium">
               Approved Email Attachment <span className="text-red-500">*</span>
+              <span className="text-xs text-gray-500 ml-2">(Max 300KB)</span>
             </Label>
             <div className="mt-1.5 border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
               <input
@@ -552,11 +674,16 @@ function AddChannelDialog({ open, onOpenChange, channels }: { open: boolean; onO
               <label htmlFor="attachment" className="cursor-pointer flex flex-col items-center gap-2">
                 <Paperclip className="h-5 w-5 text-gray-400" />
                 <span className="text-sm text-gray-600">
-                  {attachment ? "Attachment uploaded" : "Click to attach approved email (PDF/EML/MSG)"}
+                  {fileName || "Click to attach approved email (PDF/EML/MSG)"}
                 </span>
               </label>
             </div>
-            <p className="text-xs text-orange-600 mt-2">Attachment is mandatory — submit blocked without it.</p>
+            {fileSizeError && (
+              <p className="text-xs text-red-600 mt-2">⚠ {fileSizeError}</p>
+            )}
+            {(!code || !name || !attachment) && !fileSizeError && (
+              <p className="text-xs text-red-600 mt-2">* Fields are required — Add button disabled without it.</p>
+            )}
           </div>
         </div>
 
@@ -567,7 +694,7 @@ function AddChannelDialog({ open, onOpenChange, channels }: { open: boolean; onO
           <Button
             className="bg-[#00b0d7] hover:bg-[#0099b8] disabled:opacity-50 disabled:cursor-not-allowed"
             onClick={handleSubmit}
-            disabled={!code || !name || addChannelMutation.isPending}
+            disabled={!code || !name || !attachment || addChannelMutation.isPending || !!fileSizeError}
           >
             {addChannelMutation.isPending ? "Adding..." : "Add Channel"}
           </Button>
@@ -579,13 +706,14 @@ function AddChannelDialog({ open, onOpenChange, channels }: { open: boolean; onO
 
 /* ── Add Cluster Dialog ─────────────────────────────────────── */
 
-function AddClusterDialog({ open, onOpenChange, depots }: { open: boolean; onOpenChange: (open: boolean) => void; depots: DepotMaster[] }) {
+function AddClusterDialog({ open, onOpenChange, depots }: Readonly<{ open: boolean; onOpenChange: (open: boolean) => void; depots: DepotMaster[] }>) {
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [depotIds, setDepotIds] = useState<string[]>([]);
   const [stateIds, setStateIds] = useState<string[]>([]);
-  const [attachment, setAttachment] = useState<string | null>(null);
+  const { attachment, fileName, fileSizeError, handleAttachmentChange, resetAttachment } = useFileAttachmentHandler();
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const { data: statesData, isLoading: isLoadingStates } = useQuery({
     queryKey: [`${API_BASE}/api/v1/master-data/states`],
@@ -625,12 +753,25 @@ function AddClusterDialog({ open, onOpenChange, depots }: { open: boolean; onOpe
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/master-data/clusters`] });
+      toast({
+        title: "Success",
+        description: `Cluster "${code}" has been added successfully.`,
+        variant: "default",
+        className: "bg-emerald-400 text-white border-emerald-500"
+      });
       onOpenChange(false);
       setCode("");
       setName("");
       setDepotIds([]);
       setStateIds([]);
-      setAttachment(null);
+      resetAttachment();
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to add cluster. Please try again.",
+        variant: "destructive",
+      });
     },
   });
 
@@ -646,18 +787,6 @@ function AddClusterDialog({ open, onOpenChange, depots }: { open: boolean; onOpe
     setStateIds((prev) =>
       prev.includes(value) ? prev.filter((id) => id !== value) : [...prev, value]
     );
-  };
-
-  const handleAttachmentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    const reader = new FileReader();
-    reader.readAsDataURL(file!);
-    reader.onload = () => {
-      const base64File = reader.result as string;
-      if (file) {
-        setAttachment(base64File.split(",")[1]);
-      }
-    };
   };
 
   const handleSubmit = () => {
@@ -729,9 +858,9 @@ function AddClusterDialog({ open, onOpenChange, depots }: { open: boolean; onOpe
               </PopoverTrigger>
               <PopoverContent className="w-64 p-4 z-[9999] pointer-events-auto" side="bottom" sideOffset={4}>
                 <div className="max-h-64 overflow-y-auto">
-                  <div className="space-y-3" onClick={(e) => e.stopPropagation()}>
+                  <div className="space-y-3">
                     {depots.map((depot) => (
-                      <div key={depot.depot_id} className="flex items-center space-x-2 cursor-pointer">
+                      <div key={depot.depot_id} className="flex items-center space-x-2">
                         <Checkbox
                           id={`depot-${depot.depot_id}`}
                           checked={depotIds.includes(String(depot.depot_id))}
@@ -777,9 +906,9 @@ function AddClusterDialog({ open, onOpenChange, depots }: { open: boolean; onOpe
                   {isLoadingStates || stateOptions.length === 0 ? (
                     <div className="text-center text-sm text-gray-500">{isLoadingStates ? "Loading states..." : "No states available"}</div>
                   ) : (
-                    <div className="space-y-3" onClick={(e) => e.stopPropagation()}>
+                    <div className="space-y-3">
                       {stateOptions.map((state: { value: string; label: string }) => (
-                        <div key={state.value} className="flex items-center space-x-2 cursor-pointer">
+                        <div key={state.value} className="flex items-center space-x-2">
                           <Checkbox
                             id={`state-${state.value}`}
                             checked={stateIds.includes(state.value)}
@@ -789,10 +918,6 @@ function AddClusterDialog({ open, onOpenChange, depots }: { open: boolean; onOpe
                           <Label
                             htmlFor={`state-${state.value}`}
                             className="text-sm font-normal cursor-pointer flex-1"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleStateId(state.value);
-                            }}
                           >
                             {state.label}
                           </Label>
@@ -808,6 +933,7 @@ function AddClusterDialog({ open, onOpenChange, depots }: { open: boolean; onOpe
           <div>
             <Label htmlFor="cluster-attachment" className="text-sm font-medium">
               Approved Email Attachment <span className="text-red-500">*</span>
+              <span className="text-xs text-gray-500 ml-2">(Max 300KB)</span>
             </Label>
             <div className="mt-1.5 border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
               <input
@@ -820,11 +946,16 @@ function AddClusterDialog({ open, onOpenChange, depots }: { open: boolean; onOpe
               <label htmlFor="cluster-attachment" className="cursor-pointer flex flex-col items-center gap-2">
                 <Paperclip className="h-5 w-5 text-gray-400" />
                 <span className="text-sm text-gray-600">
-                  {attachment ? "Attachment uploaded" : "Click to attach approved email (PDF/EML/MSG)"}
+                  {fileName || "Click to attach approved email (PDF/EML/MSG)"}
                 </span>
               </label>
             </div>
-            <p className="text-xs text-orange-600 mt-2">Attachment is mandatory — submit blocked without it.</p>
+            {fileSizeError && (
+              <p className="text-xs text-red-600 mt-2">⚠ {fileSizeError}</p>
+            )}
+            {(!code || !name || !attachment) && !fileSizeError && (
+              <p className="text-xs text-red-600 mt-2">* Fields are required — Add button disabled without it.</p>
+            )}
           </div>
         </div>
 
@@ -835,7 +966,7 @@ function AddClusterDialog({ open, onOpenChange, depots }: { open: boolean; onOpe
           <Button
             className="bg-[#00b0d7] hover:bg-[#0099b8] disabled:opacity-50 disabled:cursor-not-allowed"
             onClick={handleSubmit}
-            disabled={!code || !name || !attachment || addClusterMutation.isPending}
+            disabled={!code || !name || !attachment || addClusterMutation.isPending || !!fileSizeError}
           >
             {addClusterMutation.isPending ? "Adding..." : "Add Cluster"}
           </Button>
@@ -847,12 +978,13 @@ function AddClusterDialog({ open, onOpenChange, depots }: { open: boolean; onOpe
 
 /* ── Add Depot Dialog ───────────────────────────────────────── */
 
-function AddDepotDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+function AddDepotDialog({ open, onOpenChange }: Readonly<{ open: boolean; onOpenChange: (open: boolean) => void }>) {
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [clusterId, setClusterId] = useState<string | null>(null);
-  const [attachment, setAttachment] = useState<string | null>(null);
+  const { attachment, fileName, fileSizeError, handleAttachmentChange, resetAttachment } = useFileAttachmentHandler();
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const { data: clustersData } = useQuery({
     queryKey: [`${API_BASE}/api/v1/master-data/clusters`],
@@ -886,25 +1018,26 @@ function AddDepotDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/master-data/depots`] });
+      toast({
+        title: "Success",
+        description: `Depot "${code}" has been added successfully.`,
+        variant: "default",
+        className: "bg-emerald-400 text-white border-emerald-500"
+      });
       onOpenChange(false);
       setCode("");
       setName("");
       setClusterId(null);
-      setAttachment(null);
+      resetAttachment();
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to add depot. Please try again.",
+        variant: "destructive",
+      });
     },
   });
-
-  const handleAttachmentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    const reader = new FileReader();
-    reader.readAsDataURL(file!);
-    reader.onload = () => {
-      const base64File = reader.result as string;
-      if (file) {
-        setAttachment(base64File.split(",")[1]);
-      }
-    };
-  };
 
   const handleSubmit = () => {
     addDepotMutation.mutate({
@@ -978,6 +1111,7 @@ function AddDepotDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
           <div>
             <Label htmlFor="depot-attachment" className="text-sm font-medium">
               Approved Email Attachment <span className="text-red-500">*</span>
+              <span className="text-xs text-gray-500 ml-2">(Max 300KB)</span>
             </Label>
             <div className="mt-1.5 border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
               <input
@@ -990,11 +1124,16 @@ function AddDepotDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
               <label htmlFor="depot-attachment" className="cursor-pointer flex flex-col items-center gap-2">
                 <Paperclip className="h-5 w-5 text-gray-400" />
                 <span className="text-sm text-gray-600">
-                  {attachment ? "Attachment uploaded" : "Click to attach approved email (PDF/EML/MSG)"}
+                  {fileName || "Click to attach approved email (PDF/EML/MSG)"}
                 </span>
               </label>
             </div>
-            <p className="text-xs text-orange-600 mt-2">Attachment is mandatory — submit blocked without it.</p>
+            {fileSizeError && (
+              <p className="text-xs text-red-600 mt-2">⚠ {fileSizeError}</p>
+            )}
+            {(!code || !name || !clusterId || !attachment) && !fileSizeError && (
+              <p className="text-xs text-red-600 mt-2">* Fields are required — Add button disabled without it.</p>
+            )}
           </div>
         </div>
 
@@ -1005,7 +1144,7 @@ function AddDepotDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
           <Button
             className="bg-[#00b0d7] hover:bg-[#0099b8] disabled:opacity-50 disabled:cursor-not-allowed"
             onClick={handleSubmit}
-            disabled={!code || !name || !clusterId || !attachment || addDepotMutation.isPending}
+            disabled={!code || !name || !clusterId || !attachment || addDepotMutation.isPending || !!fileSizeError}
           >
             {addDepotMutation.isPending ? "Adding..." : "Add Depot"}
           </Button>
@@ -1017,12 +1156,13 @@ function AddDepotDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
 
 /* ── Add Change Type Dialog ────────────────────────────────── */
 
-function AddChangeTypeDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+function AddChangeTypeDialog({ open, onOpenChange }: Readonly<{ open: boolean; onOpenChange: (open: boolean) => void }>) {
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
-  const [category, setCategory] = useState("none");
-  const [attachment, setAttachment] = useState<string | null>(null);
+  const [category, setCategory] = useState("");
+  const { attachment, fileName, fileSizeError, handleAttachmentChange, resetAttachment } = useFileAttachmentHandler();
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const addChangeTypeMutation = useMutation({
     mutationFn: async (data: { network_type_code: string; network_type_name: string; category?: string; attachment: string }) => {
@@ -1041,31 +1181,32 @@ function AddChangeTypeDialog({ open, onOpenChange }: { open: boolean; onOpenChan
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/master-data/network-types`] });
+      toast({
+        title: "Success",
+        description: `Change Type "${code}" has been added successfully.`,
+        variant: "default",
+        className: "bg-emerald-400 text-white border-emerald-500"
+      });
       onOpenChange(false);
       setCode("");
       setName("");
-      setCategory("none");
-      setAttachment(null);
+      setCategory("");
+      resetAttachment();
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to add change type. Please try again.",
+        variant: "destructive",
+      });
     },
   });
-
-  const handleAttachmentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    const reader = new FileReader();
-    reader.readAsDataURL(file!);
-    reader.onload = () => {
-      const base64File = reader.result as string;
-      if (file) {
-        setAttachment(base64File.split(",")[1]);
-      }
-    };
-  };
 
   const handleSubmit = () => {
     addChangeTypeMutation.mutate({
       network_type_code: code,
       network_type_name: name,
-      category: category !== "none" ? category : undefined,
+      category: category,
       attachment: attachment || "",
     });
   };
@@ -1112,14 +1253,13 @@ function AddChangeTypeDialog({ open, onOpenChange }: { open: boolean; onOpenChan
 
           <div>
             <Label htmlFor="ct-category" className="text-sm font-medium">
-              Category
-            </Label> <span className="text-red-500">*</span>
+              Category <span className="text-red-500">*</span>
+            </Label>
             <Select value={category} onValueChange={setCategory}>
               <SelectTrigger id="ct-category" className="mt-1.5">
-                <SelectValue placeholder="No category" />
+                <SelectValue placeholder="Select a category..." />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">No category</SelectItem>
                 <SelectItem value="Launch">Launch</SelectItem>
                 <SelectItem value="Relaunch">Relaunch</SelectItem>
                 <SelectItem value="Promotion">Promotion</SelectItem>
@@ -1131,6 +1271,7 @@ function AddChangeTypeDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           <div>
             <Label htmlFor="ct-attachment" className="text-sm font-medium">
               Approved Email Attachment <span className="text-red-500">*</span>
+              <span className="text-xs text-gray-500 ml-2">(Max 300KB)</span>
             </Label>
             <div className="mt-1.5 border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
               <input
@@ -1143,11 +1284,16 @@ function AddChangeTypeDialog({ open, onOpenChange }: { open: boolean; onOpenChan
               <label htmlFor="ct-attachment" className="cursor-pointer flex flex-col items-center gap-2">
                 <Paperclip className="h-5 w-5 text-gray-400" />
                 <span className="text-sm text-gray-600">
-                  {attachment ? "Attachment uploaded" : "Click to attach approved email (PDF/EML/MSG)"}
+                  {fileName || "Click to attach approved email (PDF/EML/MSG)"}
                 </span>
               </label>
             </div>
-            <p className="text-xs text-orange-600 mt-2">Attachment is mandatory — submit blocked without it.</p>
+            {fileSizeError && (
+              <p className="text-xs text-red-600 mt-2">⚠ {fileSizeError}</p>
+            )}
+            {(!code || !name || !category || !attachment) && !fileSizeError && (
+              <p className="text-xs text-red-600 mt-2">* Fields are required — Add button disabled without it.</p>
+            )}
           </div>
         </div>
 
@@ -1158,7 +1304,7 @@ function AddChangeTypeDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           <Button
             className="bg-[#00b0d7] hover:bg-[#0099b8] disabled:opacity-50 disabled:cursor-not-allowed"
             onClick={handleSubmit}
-            disabled={!code || !name || !category || !attachment || addChangeTypeMutation.isPending}
+            disabled={!code || !name || category === "" || !attachment || addChangeTypeMutation.isPending || !!fileSizeError}
           >
             {addChangeTypeMutation.isPending ? "Adding..." : "Add Change Type"}
           </Button>
