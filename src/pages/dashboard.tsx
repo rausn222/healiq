@@ -795,47 +795,51 @@ export default function Dashboard() {
                       <p className="text-sm font-semibold">By Business Group</p>
                     </CardHeader>
                     <CardContent className="p-0 mt-3">
-                      {/* sticky header */}
-                      <div className="grid grid-cols-[180px_56px_repeat(7,minmax(0,1fr))] gap-0 px-5 py-2 bg-muted/50 border-y border-border/60 text-[10px] font-semibold text-muted-foreground uppercase tracking-wide sticky top-0">
-                        <span>Business Group</span>
-                        <span className="text-center">Total</span>
-                        {byStatus.map(({ status, meta }) => (
-                          <span key={status} className={`text-center ${meta.text}`} title={status}>{meta.label}</span>
-                        ))}
-                      </div>
-                      <div className="max-h-80 overflow-y-auto">
-                        {summary.summaryData?.by_business_group.length === 0 ? (
-                          <p className="text-sm text-muted-foreground italic px-5 py-4">No data</p>
-                        ) : byBG.map((row, i) => (
-                          <div key={row.bg} data-testid={`summary-bg-${i}`}
-                            className="grid grid-cols-[180px_56px_repeat(7,minmax(0,1fr))] gap-0 px-5 border-b border-border/40 last:border-0 hover:bg-muted/20 transition-colors">
-                            {/* BG name + mini bar */}
-                            <div className="py-3 pr-3">
-                              <p className="text-xs font-semibold text-[#1f36c7] truncate" title={row.bg}>{row.bg}</p>
-                              <div className="mt-1 h-1 rounded-full bg-border/40 overflow-hidden">
-                                <div className="h-full rounded-full bg-[#1f36c7]/50"
-                                  style={{ width: total > 0 ? `${(row.total / total) * 100}%` : "0%" }} />
-                              </div>
-                            </div>
-                            {/* total */}
-                            <div className="flex items-center justify-center">
-                              <span className="text-sm font-bold tabular-nums">{row.total}</span>
-                            </div>
-                            {/* per-status */}
-                            {row.statusCounts.map(({ status, count, meta }) => (
-                              <div key={status} className="flex items-center justify-center py-3">
-                                {count > 0 ? (
-                                  <span className={`inline-flex items-center gap-1 text-xs font-semibold tabular-nums ${meta.text}`}>
-                                    <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
-                                    {count}
-                                  </span>
-                                ) : (
-                                  <span className="text-muted-foreground/30 text-xs">—</span>
-                                )}
+                      <div className="w-full overflow-x-auto">
+                        <div className="min-w-[900px]">
+                          {/* sticky header */}
+                          <div className="grid grid-cols-[180px_56px_repeat(7,minmax(0,1fr))] gap-0 px-5 py-2 bg-muted/50 border-y border-border/60 text-[10px] font-semibold text-muted-foreground uppercase tracking-wide sticky top-0 z-10">
+                            <span>Business Group</span>
+                            <span className="text-center">Total</span>
+                            {byStatus.map(({ status, meta }) => (
+                              <span key={status} className={`text-center ${meta.text}`} title={status}>{meta.label}</span>
+                            ))}
+                          </div>
+                          <div className="max-h-80 overflow-y-auto">
+                            {summary.summaryData?.by_business_group.length === 0 ? (
+                              <p className="text-sm text-muted-foreground italic px-5 py-4">No data</p>
+                            ) : byBG.map((row, i) => (
+                              <div key={row.bg} data-testid={`summary-bg-${i}`}
+                                className="grid grid-cols-[180px_56px_repeat(7,minmax(0,1fr))] gap-0 px-5 border-b border-border/40 last:border-0 hover:bg-muted/20 transition-colors">
+                                {/* BG name + mini bar */}
+                                <div className="py-3 pr-3">
+                                  <p className="text-xs font-semibold text-[#1f36c7] truncate" title={row.bg}>{row.bg}</p>
+                                  <div className="mt-1 h-1 rounded-full bg-border/40 overflow-hidden">
+                                    <div className="h-full rounded-full bg-[#1f36c7]/50"
+                                      style={{ width: total > 0 ? `${(row.total / total) * 100}%` : "0%" }} />
+                                  </div>
+                                </div>
+                                {/* total */}
+                                <div className="flex items-center justify-center">
+                                  <span className="text-sm font-bold tabular-nums">{row.total}</span>
+                                </div>
+                                {/* per-status */}
+                                {row.statusCounts.map(({ status, count, meta }) => (
+                                  <div key={status} className="flex items-center justify-center py-3">
+                                    {count > 0 ? (
+                                      <span className={`inline-flex items-center gap-1 text-xs font-semibold tabular-nums ${meta.text}`}>
+                                        <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
+                                        {count}
+                                      </span>
+                                    ) : (
+                                      <span className="text-muted-foreground/30 text-xs">—</span>
+                                    )}
+                                  </div>
+                                ))}
                               </div>
                             ))}
                           </div>
-                        ))}
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
