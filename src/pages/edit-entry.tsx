@@ -16,7 +16,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { ArrowLeft, Loader2, Save, Package, MapPin, Ruler, Info, Lock, Check, Globe, Building2, Radio, AlertTriangle, IndianRupee, Boxes, LoaderCircle, Tag, Edit2, X } from "lucide-react";
+import { ArrowLeft, Loader2, Save, Lock, Check, Globe, Building2, Radio, AlertTriangle, IndianRupee, LoaderCircle, Edit2, X, Info, MapPin } from "lucide-react";
 import GeographyDepot from "@/components/ui/geography_depot";
 import PricingData from "@/components/ui/pricing_tab";
 import { useEffect, useState, useMemo, useCallback } from "react";
@@ -668,7 +668,6 @@ export default function EditEntry() {
       });
       return;
     }
-
     // All validations passed, proceed with original handleSubmit
     handleSubmit(e as React.FormEvent);
   };
