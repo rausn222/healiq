@@ -6,9 +6,7 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function toCamelCaseKey(key: string) {
-  return key.replace(/([-_][a-z])/gi, (group) =>
-    group.toUpperCase().replace("-", "").replace("_", "")
-  );
+  return key.replace(/[-_]+(.)/g, (_, char) => char.toUpperCase());
 }
 
 export function toCamelCaseObject(obj: any) {
