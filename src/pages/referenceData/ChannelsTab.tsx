@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { API_BASE } from "@/lib/queryClient";
+import { useLocation } from "wouter";
 import {
     Dialog,
     DialogContent,
@@ -75,6 +76,7 @@ function AddChannelDialog({ open, onOpenChange, channels }: Readonly<{ open: boo
     const { attachment, fileName, fileSizeError, handleAttachmentChange, resetAttachment } = useFileAttachmentHandler();
     const queryClient = useQueryClient();
     const { toast } = useToast();
+    const [, navigate] = useLocation();
 
     const addChannelMutation = useMutation({
         mutationFn: async (data: { channel_code: string; channel_name: string; parent_id?: string | null; attachment: string }) => {
@@ -87,6 +89,16 @@ function AddChannelDialog({ open, onOpenChange, channels }: Readonly<{ open: boo
                 body: JSON.stringify(data),
             });
             if (!res.ok) {
+                if (res.status === 401) {
+                    toast({
+                        title: "Add channel failed",
+                        description: "Unauthorized. Please login again.",
+                        variant: "destructive",
+                    });
+                    navigate("/");
+                    onOpenChange(false);
+                    throw new Error("Unauthorized");
+                }
                 throw new Error("Failed to add channel");
             }
             return res.json();

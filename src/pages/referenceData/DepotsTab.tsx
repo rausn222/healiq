@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { API_BASE } from "@/lib/queryClient";
+import { useLocation } from "wouter";
 import {
     Dialog,
     DialogContent,
@@ -78,6 +79,7 @@ function AddDepotDialog({ open, onOpenChange }: AddDepotDialogProps) {
     const queryClient = useQueryClient();
     const { toast } = useToast();
     const { clustersListAll } = useReferenceData();
+    const [, navigate] = useLocation();
 
     const addDepotMutation = useMutation({
         mutationFn: async (data: { depot_code: string; depot_name: string; cluster_id?: string | null; attachment: string }) => {
@@ -90,6 +92,16 @@ function AddDepotDialog({ open, onOpenChange }: AddDepotDialogProps) {
                 body: JSON.stringify(data),
             });
             if (!res.ok) {
+                if (res.status === 401) {
+                    toast({
+                        title: "Add depot failed",
+                        description: "Unauthorized. Please login again.",
+                        variant: "destructive",
+                    });
+                    navigate("/");
+                    onOpenChange(false);
+                    throw new Error("Unauthorized");
+                }
                 throw new Error("Failed to add depot");
             }
             return res.json();

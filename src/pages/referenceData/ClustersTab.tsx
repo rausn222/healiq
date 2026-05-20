@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { API_BASE } from "@/lib/queryClient";
-import {
+import { API_BASE } from "@/lib/queryClient"; import { useLocation } from "wouter"; import {
     Dialog,
     DialogContent,
     DialogDescription,
@@ -77,6 +76,7 @@ function AddClusterDialog({ open, onOpenChange, depots }: AddClusterDialogProps)
     const { attachment, fileName, fileSizeError, handleAttachmentChange, resetAttachment } = useFileAttachmentHandler();
     const queryClient = useQueryClient();
     const { toast } = useToast();
+    const [, navigate] = useLocation();
 
     const { data: statesData, isLoading: isLoadingStates } = useQuery({
         queryKey: [`${API_BASE}/api/v1/master-data/states`],
@@ -110,6 +110,16 @@ function AddClusterDialog({ open, onOpenChange, depots }: AddClusterDialogProps)
                 body: JSON.stringify(data),
             });
             if (!res.ok) {
+                if (res.status === 401) {
+                    toast({
+                        title: "Add cluster failed",
+                        description: "Unauthorized. Please login again.",
+                        variant: "destructive",
+                    });
+                    navigate("/");
+                    onOpenChange(false);
+                    throw new Error("Unauthorized");
+                }
                 throw new Error("Failed to add cluster");
             }
             return res.json();

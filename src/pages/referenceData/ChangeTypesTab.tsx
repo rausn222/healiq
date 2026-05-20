@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { API_BASE } from "@/lib/queryClient";
+import { useLocation } from "wouter";
 import {
     Dialog,
     DialogContent,
@@ -86,6 +87,7 @@ function AddChangeTypeDialog({ open, onOpenChange }: Readonly<{ open: boolean; o
     const { attachment, fileName, fileSizeError, handleAttachmentChange, resetAttachment } = useFileAttachmentHandler();
     const queryClient = useQueryClient();
     const { toast } = useToast();
+    const [, navigate] = useLocation();
 
     const addChangeTypeMutation = useMutation({
         mutationFn: async (data: { network_type_code: string; network_type_name: string; category?: string; attachment: string }) => {
@@ -98,6 +100,16 @@ function AddChangeTypeDialog({ open, onOpenChange }: Readonly<{ open: boolean; o
                 body: JSON.stringify(data),
             });
             if (!res.ok) {
+                if (res.status === 401) {
+                    toast({
+                        title: "Add change type failed",
+                        description: "Unauthorized. Please login again.",
+                        variant: "destructive",
+                    });
+                    navigate("/");
+                    onOpenChange(false);
+                    throw new Error("Unauthorized");
+                }
                 throw new Error("Failed to add change type");
             }
             return res.json();
