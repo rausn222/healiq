@@ -24,6 +24,7 @@ import { useToast } from "@/hooks/use-toast";
 import SourcingMatrix from "@/components/ui/sourcing_matrix";
 import { ColPillProps, FormField, getAvailableDepots, getStatusVariant, ReadOnlyField, sortChannels } from "@/helpers/edit-entry/edit-entry-helper";
 import { ConfirmDialog } from "@/components/edit-entry/confirmDialog";
+import { SaveAsDraftButton } from "@/components/edit-entry/save-as-draft-button";
 import { useParams } from "wouter";
 import { TAB_CONFIG } from "@/lib/constants";
 
@@ -669,7 +670,7 @@ export default function EditEntry() {
       return;
     }
     // All validations passed, proceed with original handleSubmit
-    handleSubmit(e as React.FormEvent);
+    handleSubmit(e);
   };
 
   // Memoized helper for channel state calculation
@@ -802,6 +803,20 @@ export default function EditEntry() {
                   <X className="h-4 w-4" />
                   Cancel
                 </Button>
+                <SaveAsDraftButton
+                  cbuId={cbuId}
+                  form={form}
+                  entry={entry}
+                  selectedDepots={selectedDepots}
+                  selectedGeo={selectedGeo}
+                  channelMapping={channelMapping}
+                  apiClusters={CLUSTERS}
+                  channelsData={channels}
+                  onSuccess={() => navigate("/dashboard")}
+                  sourcingMode={sourcingMode}
+                  centralizedGeo={centralizedGeo}
+                  centralizedDepots={centralizedDepots}
+                />
                 <Button onClick={handleSubmitWithValidation} disabled={isPending} data-testid="button-save" className="gap-2">
                   {isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4" />}
                   {conditionString(entry.networkStatus === "Draft", "Submit & Activate", "Save Changes")}
@@ -826,8 +841,8 @@ export default function EditEntry() {
 
         <form onSubmit={handleSubmitWithValidation}>
           <Tabs value={activeTab} onValueChange={(value) => {
-             setActiveTab(value as "basic" | "product" | "dimensions" | "distribution" | "sourcing" | "price" | "audit");
-            }} className="w-full">
+            setActiveTab(value);
+          }} className="w-full">
             <TabsList
               className="w-full flex flex-nowrap items-center gap-1 overflow-x-auto overflow-y-hidden no-scrollbar mb-4 sm:mb-6 bg-muted/50 p-1 rounded-md"
               data-testid="tabs-edit"

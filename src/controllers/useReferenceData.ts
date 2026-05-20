@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { API_BASE } from "@/lib/queryClient";
+import { createReferenceMasterQuery } from "@/lib/constants";
 
 export interface ChannelMaster {
   id: string;
@@ -81,19 +82,12 @@ export interface ChannelDef {
 
 export function useReferenceData() {
 
-  // -----------------------
   // CHANNELS
-  // -----------------------
-  const { data: channelsQuery, isLoading: channelsQueryLoading } = useQuery<any>({
-    queryKey: [`${API_BASE}/api/v1/master-data/channels`],
-    queryFn: async () => {
-      const res = await fetch(`${API_BASE}/api/v1/master-data/channels`, {
-        headers: {
-          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
-        },
-      });
-      const json = await res.json();
-      return (json.data).map((c: any) => ({
+
+  const { data: channelsQuery, isLoading: channelsQueryLoading } = useQuery<any>(
+    createReferenceMasterQuery(
+      `${API_BASE}/api/v1/master-data/channels`,
+      (data: any) => (data).map((c: any) => ({
         parentCode: c.parent_code,
         isActive: c.is_active,
         createdAt: c.created_at,
@@ -101,95 +95,56 @@ export function useReferenceData() {
         id: c.channel_id,
         name: c.channel_name,
         type: c.channel_type,
-      }));
-    },
-    staleTime: Infinity,
-  });
+      }))
+    )
+  );
 
-  // -----------------------
   // CLUSTERS
-  // -----------------------
 
-  const { data: clustersQuery, isLoading: clustersQueryLoading } = useQuery<any>({
-    queryKey: [`${API_BASE}/api/v1/master-data/clusters`],
-    queryFn: async () => {
-      const res = await fetch(`${API_BASE}/api/v1/master-data/clusters`, {
-        headers: {
-          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
-        },
-      });
-      const json = await res.json();
-      return json.data;
-    },
-    staleTime: Infinity,
-  });
+  const { data: clustersQuery, isLoading: clustersQueryLoading } = useQuery<any>(
+    createReferenceMasterQuery(
+      `${API_BASE}/api/v1/master-data/clusters`,
+      (data: any) => data
+    )
+  );
 
-  // -----------------------
   // DEPOTS
-  // -----------------------
 
-  const { data: depotsQuery, isLoading: depotsQueryLoading } = useQuery<any>({
-    queryKey: [`${API_BASE}/api/v1/master-data/depots`],
-    queryFn: async () => {
-      const res = await fetch(`${API_BASE}/api/v1/master-data/depots`, {
-        headers: {
-          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
-        },
-      });
-      const json = await res.json();
-      return json.data;
-    },
-    staleTime: Infinity,
-  });
+  const { data: depotsQuery, isLoading: depotsQueryLoading } = useQuery<any>(
+    createReferenceMasterQuery(
+      `${API_BASE}/api/v1/master-data/depots`,
+      (data: any) => data
+    )
+  );
 
-  // -----------------------
   // NETWORK TYPES
-  // -----------------------
 
-  const { data: networkChangeTypesQuery, isLoading: networkChangeTypesQueryLoading } = useQuery<any>({
-    queryKey: [`${API_BASE}/api/v1/master-data/network-types`],
-    queryFn: async () => {
-      const res = await fetch(`${API_BASE}/api/v1/master-data/network-types`, {
-        headers: {
-          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
-        },
-      });
-      const json = await res.json();
-      return json.data;
-    },
-    staleTime: Infinity,
-  });
+  const { data: networkChangeTypesQuery, isLoading: networkChangeTypesQueryLoading } = useQuery<any>(
+    createReferenceMasterQuery(
+      `${API_BASE}/api/v1/master-data/network-types`,
+      (data: any) => data
+    )
+  );
 
-  // -----------------------
   // AUDIT LOGS
-  // -----------------------
 
-  const { data: auditLogsQuery, isLoading: auditLogsQueryLoading } = useQuery<AuditLog[]>({
-    queryKey: [`${API_BASE}/api/v1/master-data/audit-logs`],
-    queryFn: async () => {
-      const res = await fetch(`${API_BASE}/api/v1/master-data/audit-logs?limit=100&offset=0`, {
-        headers: {
-          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
-        },
-      });
-      const json = await res.json();
-      return json.data || [];
-    },
-    staleTime: Infinity,
-  });
+  const { data: auditLogsQuery, isLoading: auditLogsQueryLoading } = useQuery<AuditLog[]>(
+    createReferenceMasterQuery(
+      `${API_BASE}/api/v1/master-data/audit-logs?limit=100&offset=0`,
+      (data: any) => data || []
+    )
+  );
 
-  // -----------------------
   // DATA
-  // -----------------------
+
   const channels = channelsQuery ?? [];
   const clusters = clustersQuery ?? [];
   const depots = depotsQuery ?? [];
   const networkChangeTypes = networkChangeTypesQuery ?? [];
   const auditLogs = auditLogsQuery ?? [];
 
-  // -----------------------
   // DERIVED: geographyDepotMap
-  // -----------------------
+
   const geographyDepotMap: GeographyDepotMap = depots.reduce((acc: any, depot: any) => {
     if (!depot.cluster_id) return acc;
 
@@ -201,9 +156,8 @@ export function useReferenceData() {
     return acc;
   }, {});
 
-  // -----------------------
   // DERIVED CHANNEL STRUCTURES
-  // -----------------------
+
   const topChannels: ChannelDef[] = channels
     .filter((c: any) => c.isActive && !c.parentCode && c.code !== "MT")
     .map((c: any) => ({
@@ -221,9 +175,8 @@ export function useReferenceData() {
 
   const leafChannels: ChannelDef[] = [...topChannels, ...mtSubChannels];
 
-  // -----------------------
   // LOADING STATE
-  // -----------------------
+
   const isLoading =
     channelsQueryLoading ||
     clustersQueryLoading ||
