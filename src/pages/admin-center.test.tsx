@@ -17,7 +17,7 @@ vi.mock("@/components/unilever-header", () => ({
   UnileverHeader: () => <div data-testid="header" />,
 }));
 
-vi.mock("@/pages/reference-data", () => ({
+vi.mock("@/pages/referenceData", () => ({
   ReferenceDataContent: () => (
     <div data-testid="reference-data">Reference Data</div>
   ),
