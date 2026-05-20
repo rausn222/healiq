@@ -1,6 +1,7 @@
 import { useLocation } from "wouter";
-import { Network, BookOpen, BarChart3, Layers, Settings } from "lucide-react";
+import { Network, BookOpen, Layers, Settings } from "lucide-react";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
+import { Header } from "@/components/header";
 
 const MODULES = [
   {
@@ -59,20 +60,7 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#1f36c7] via-[#0d8ecf] to-[#00b0d7] flex flex-col">
       {/* Header */}
-      <header className="px-4 sm:px-6 lg:px-10 py-4 sm:py-6 flex items-center justify-between flex-wrap gap-2">
-        <h1
-          className="text-xl sm:text-2xl lg:text-3xl font-bold italic text-white tracking-wide"
-          style={{ fontFamily: "'Playfair Display', serif" }}
-          data-testid="text-logo"
-        >
-          Unilever
-        </h1>
-
-        <div className="flex items-center gap-2 text-white/70 text-xs sm:text-sm">
-          <BarChart3 className="h-4 w-4" />
-          <span className="whitespace-nowrap">Self-Healing Master</span>
-        </div>
-      </header>
+      <Header />
 
       {/* Hero */}
       <div className="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 pb-10 sm:pb-16">
