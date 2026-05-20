@@ -79,9 +79,9 @@ function AddDepotDialog({ open, onOpenChange }: AddDepotDialogProps) {
     const { toast } = useToast();
 
     const { data: clustersData } = useQuery({
-        queryKey: [`${API_BASE}/api/v1/master-data/clusters`],
+        queryKey: [`${API_BASE}/api/v1/master-data/clusters?list=all`],
         queryFn: async () => {
-            const res = await fetch(`${API_BASE}/api/v1/master-data/clusters`, {
+            const res = await fetch(`${API_BASE}/api/v1/master-data/clusters?list=all`, {
                 headers: {
                     "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
                 },
