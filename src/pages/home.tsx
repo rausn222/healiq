@@ -1,7 +1,7 @@
 import { useLocation } from "wouter";
 import { Network, BookOpen, Layers, Settings } from "lucide-react";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
-import { Header } from "@/components/header";
+import { UnileverHeader } from "@/components/unilever-header";
 
 const MODULES = [
   {
@@ -59,8 +59,7 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#1f36c7] via-[#0d8ecf] to-[#00b0d7] flex flex-col">
-      {/* Header */}
-      <Header />
+      <UnileverHeader />
 
       {/* Hero */}
       <div className="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 pb-10 sm:pb-16">

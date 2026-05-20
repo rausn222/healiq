@@ -1,4 +1,4 @@
-import { Bell, User, Activity, UserCheck, Mail, Layers, Inbox } from "lucide-react";
+import { Bell, User, Activity, UserCheck, Mail, Layers, Inbox, BarChart3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
@@ -6,6 +6,7 @@ import { useNotifications } from "@/controllers/useNotifications";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuItem } from "@radix-ui/react-dropdown-menu";
 import { AppBreadcrumb } from "./AppBreadcrumb";
 import { cn } from "@/lib/utils";
+import { header, notification } from "@/lib/constants";
 
 export function UnileverHeader() {
   const [location, navigate] = useLocation();
@@ -26,12 +27,19 @@ export function UnileverHeader() {
   };
 
   const roleNames = userData?.data.roles.map((role: any) => role.role_name).join(", ");
+  const isMinimal = location === "/" || location === "/home";
 
   return (
     <header className="sticky top-0 z-50" data-testid="header">
-      <div className="bg-gradient-to-r from-[#1f36c7] via-[#0d8ecf] to-[#00b0d7] text-white">
+      <div className={`${isMinimal ? "" : "bg-gradient-to-r from-[#1f36c7] via-[#0d8ecf] to-[#00b0d7] text-white"}`}>
         <div className="flex items-center justify-between px-6 py-3 min-w-0">
-          <div className="flex items-center gap-8 min-w-0 flex-1">
+          {isMinimal ? (<h1
+            className="text-xl sm:text-2xl lg:text-3xl font-bold italic text-white tracking-wide"
+            style={{ fontFamily: "'Playfair Display', serif" }}
+            data-testid="text-logo"
+          >
+            {header?.homeLogoLabel}
+          </h1>) : (<div className="flex items-center gap-8 min-w-0 flex-1">
             <button
               onClick={() => navigate("/home")}
               className="cursor-pointer p-0 border-none bg-transparent"
@@ -59,63 +67,67 @@ export function UnileverHeader() {
                 </nav>
               )}
             </nav>
-          </div>
+          </div>)}
           <div className="flex items-center gap-3 min-w-0">
-            <Button
-              size="icon"
-              variant="ghost"
-              className="text-white no-default-hover-elevate no-default-active-elevate relative"
-              data-testid="button-notifications"
-            >
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <div className="relative cursor-pointer">
-                    <Bell className="h-4 w-4" />
-                    {unreadCount > 0 && (
-                      <span className="absolute -top-1 -right-1 h-2.5 w-2.5 bg-orange-400 rounded-full" />
-                    )}
-                  </div>
-                </DropdownMenuTrigger>
-
-                <DropdownMenuContent
-                  align="end"
-                  sideOffset={8}
-                  className="w-96 bg-white rounded-xl shadow-lg border p-0 max-h-[600px] overflow-hidden flex flex-col"
-                >
-                  {/* Header */}
-                  <div className="px-4 py-3 border-b flex items-center justify-between">
-                    <div>
-                      <h3 className="text-sm font-semibold text-gray-900">Notifications</h3>
-                      <p className="text-xs text-muted-foreground">All caught up</p>
+            {isMinimal ? (<div className="flex items-center gap-2 text-white/70 text-xs sm:text-sm">
+              <BarChart3 className="h-4 w-4" />
+              <span className="whitespace-nowrap">{header?.selfHealingMasterLabel}</span>
+            </div>) :
+              (<Button
+                size="icon"
+                variant="ghost"
+                className="text-white no-default-hover-elevate no-default-active-elevate relative"
+                data-testid="button-notifications"
+              >
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <div className="relative cursor-pointer">
+                      <Bell className="h-4 w-4" />
+                      {unreadCount > 0 && (
+                        <span className="absolute -top-1 -right-1 h-2.5 w-2.5 bg-orange-400 rounded-full" />
+                      )}
                     </div>
-                    {unreadCount > 0 && (
-                      <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-orange-500 text-white text-xs font-semibold">
-                        {unreadCount > 99 ? '99+' : unreadCount}
-                      </span>
-                    )}
-                  </div>
+                  </DropdownMenuTrigger>
 
-                  {/* Notifications List */}
-                  <div className="overflow-y-auto flex-1">
-                    <NotificationsList
-                      isLoading={isLoadingNotifications}
-                      notifications={notifications}
-                    />
-                  </div>
+                  <DropdownMenuContent
+                    align="end"
+                    sideOffset={8}
+                    className="w-96 bg-white rounded-xl shadow-lg border p-0 max-h-[600px] overflow-hidden flex flex-col"
+                  >
+                    {/* Header */}
+                    <div className="px-4 py-3 border-b flex items-center justify-between">
+                      <div>
+                        <h3 className="text-sm font-semibold text-gray-900">Notifications</h3>
+                        <p className="text-xs text-muted-foreground">All caught up</p>
+                      </div>
+                      {unreadCount > 0 && (
+                        <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-orange-500 text-white text-xs font-semibold">
+                          {unreadCount > 99 ? '99+' : unreadCount}
+                        </span>
+                      )}
+                    </div>
 
-                  {/* Footer - View All */}
-                  <div className="border-t bg-muted/30 px-4 py-3">
-                    <Button
-                      variant="ghost"
-                      className="w-full text-sm text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                      onClick={() => navigate("/notifications")}
-                    >
-                      View all notifications
-                    </Button>
-                  </div>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </Button>
+                    {/* Notifications List */}
+                    <div className="overflow-y-auto flex-1">
+                      <NotificationsList
+                        isLoading={isLoadingNotifications}
+                        notifications={notifications}
+                      />
+                    </div>
+
+                    {/* Footer - View All */}
+                    <div className="border-t bg-muted/30 px-4 py-3">
+                      <Button
+                        variant="ghost"
+                        className="w-full text-sm text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                        onClick={() => navigate("/notifications")}
+                      >
+                        {notification?.viewAll}
+                      </Button>
+                    </div>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </Button>)}
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -124,14 +136,14 @@ export function UnileverHeader() {
                   className="text-white flex items-center gap-2 px-2 no-default-hover-elevate no-default-active-elevate"
                   data-testid="button-user-menu"
                 >
-                  <div className="flex flex-col text-left leading-tight">
+                  {!isMinimal && <div className="flex flex-col text-left leading-tight">
                     <span className="text-xs font-medium text-white" data-testid="text-username">
                       {userData?.data?.full_name}
                     </span>
                     <span className="text-[10px] text-white/80" data-testid="text-useremail">
                       {userData?.data?.email}
                     </span>
-                  </div>
+                  </div>}
                   <User className="h-4 w-4 shrink-0" />
                 </Button>
               </DropdownMenuTrigger>
@@ -165,14 +177,14 @@ export function UnileverHeader() {
                   className="mx-1 my-1 px-3 py-2 rounded-md text-sm font-medium text-red-600 
                   bg-red-50 hover:bg-red-100 focus:bg-red-100 cursor-pointer"
                 >
-                  Logout
+                  {header?.logoutLabel}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
         </div>
       </div>
-      <AppBreadcrumb />
+      {!isMinimal && <AppBreadcrumb />}
     </header>
   );
 }
@@ -181,7 +193,7 @@ function NotificationsList({ isLoading, notifications }: Readonly<{ isLoading: b
   if (isLoading) {
     return (
       <div className="px-4 py-8 flex items-center justify-center text-muted-foreground">
-        <span className="text-sm">Loading notifications...</span>
+        <span className="text-sm">{notification?.loadingNotifications}</span>
       </div>
     );
   }
@@ -190,7 +202,7 @@ function NotificationsList({ isLoading, notifications }: Readonly<{ isLoading: b
     return (
       <div className="px-4 py-8 flex flex-col items-center justify-center text-muted-foreground">
         <Inbox className="h-8 w-8 mb-2 opacity-50" />
-        <span className="text-sm">You're all caught up</span>
+        <span className="text-sm">{notification?.emptyNotif}</span>
       </div>
     );
   }

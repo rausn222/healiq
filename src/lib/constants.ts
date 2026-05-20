@@ -63,3 +63,16 @@ export const TAB_CONFIG = [
     icon: Info,
   },
 ] as const;
+
+
+export const header = {
+  logoutLabel : 'Logout',
+  homeLogoLabel: 'Unilever',
+  selfHealingMasterLabel: 'Self-Healing Master'
+}
+
+export const notification = {
+  viewAll: 'View all notifications',
+  loadingNotifications: 'Loading notifications...',
+  emptyNotif: "You're all caught up",
+}
