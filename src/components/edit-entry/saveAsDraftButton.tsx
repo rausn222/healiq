@@ -61,14 +61,6 @@ const buildDistribution = (
         .map(cluster => {
             if (!selectedGeoSet.has(cluster.cluster_name)) return null;
 
-            const channels = channelMapping[cluster.cluster_name];
-            const channelIds = channelsData
-                .filter((ch: any) => channels.includes(ch.code))
-                .map((ch: any) => ({
-                    channel_id: ch.id,
-                }));
-            if (!Array.isArray(channels) || channels.length === 0) return null;
-
             const selectedDepots = new Set(selectedDepotKeys.map(getDepotCodeFromKey));
 
             const matchedDepotIds = cluster.depots
@@ -77,11 +69,25 @@ const buildDistribution = (
 
             if (matchedDepotIds.length === 0) return null;
 
-            return {
+            const channels = channelMapping[cluster.cluster_name];
+            const hasChannels = Array.isArray(channels) && channels.length > 0;
+
+            const distribution: any = {
                 cluster_id: cluster.cluster_id,
                 depots: matchedDepotIds,
-                channels: channelIds,
             };
+
+            // Only include channels if they are selected
+            if (hasChannels) {
+                const channelIds = channelsData
+                    .filter((ch: any) => channels.includes(ch.code))
+                    .map((ch: any) => ({
+                        channel_id: ch.id,
+                    }));
+                distribution.channels = channelIds;
+            }
+
+            return distribution;
         })
         .filter(Boolean);
 };

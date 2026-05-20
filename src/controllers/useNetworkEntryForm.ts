@@ -751,6 +751,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     start_date: form.startDate,
     end_date: form.endDate,
     status: entry.networkStatus,
+    action: "save_changes",
     distribution: buildDistribution(
       form.geography,
       form.depot,

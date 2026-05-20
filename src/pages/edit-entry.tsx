@@ -24,7 +24,7 @@ import { useToast } from "@/hooks/use-toast";
 import SourcingMatrix from "@/components/ui/sourcing_matrix";
 import { ColPillProps, FormField, getAvailableDepots, getStatusVariant, ReadOnlyField, sortChannels } from "@/helpers/edit-entry/edit-entry-helper";
 import { ConfirmDialog } from "@/components/edit-entry/confirmDialog";
-import { SaveAsDraftButton } from "@/components/edit-entry/save-as-draft-button";
+import { SaveAsDraftButton } from "@/components/edit-entry/saveAsDraftButton";
 import { useParams } from "wouter";
 import { TAB_CONFIG } from "@/lib/constants";
 
