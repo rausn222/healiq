@@ -414,9 +414,8 @@ export default function EditEntry() {
         return;
       }
 
-      const allAvailableDepots = getAllAvailableDepots(selectedGeo, CLUSTERS);
-
-      if (areAllDepotsSelected(depots, allAvailableDepots)) {
+      // Compare only against depots selected in the Distribution tab
+      if (areAllDepotsSelected(depots, new Set(filteredSelectedDepots))) {
         setSourcingMode("decentralized");
       } else {
         setSourcingMode("centralized");
@@ -590,6 +589,11 @@ export default function EditEntry() {
   };
 
   const toggleCentralizedDepot = (depotKey: string) => {
+    // Only allow toggling depots that were selected in the Distribution tab
+    if (!filteredSelectedDepots.includes(depotKey)) {
+      return; // Ignore attempts to toggle depots not in the distribution selection
+    }
+
     setCentralizedDepots(prev => {
       const isAdding = !prev.includes(depotKey);
       if (isAdding) {
@@ -601,18 +605,26 @@ export default function EditEntry() {
   };
 
   // Toggle all depots for a geography at once (via "All" checkbox)
+  // Only toggles depots that were selected in the Distribution tab
   const toggleAllDepotsInGeo = (depotKeys: string[]) => {
+    // Filter to only include depots that are in the selected depots from distribution tab
+    const validDepotsToToggle = depotKeys.filter(depotKey =>
+      filteredSelectedDepots.includes(depotKey)
+    );
+
+    if (validDepotsToToggle.length === 0) return; // No valid depots to toggle
+
     setCentralizedDepots(prev => {
-      const allSelected = depotKeys.every(d => prev.includes(d));
+      const allSelected = validDepotsToToggle.every(d => prev.includes(d));
       // Track the entire group that was toggled
-      setLastSelectedGroup(depotKeys);
+      setLastSelectedGroup(validDepotsToToggle);
       if (allSelected) {
         // Deselecting all - remove them
-        return prev.filter(d => !depotKeys.includes(d));
+        return prev.filter(d => !validDepotsToToggle.includes(d));
       } else {
         // Selecting all - add the ones not already there
         const newDepots = [...prev];
-        depotKeys.forEach(d => {
+        validDepotsToToggle.forEach(d => {
           if (!newDepots.includes(d)) newDepots.push(d);
         });
         return newDepots;

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { API_BASE } from "@/lib/queryClient";
 import {
@@ -31,7 +31,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Paperclip, Plus } from "lucide-react";
 import { useFileAttachmentHandler } from "./useFileAttachmentHandler";
-import type { DepotMaster } from "@/controllers/useReferenceData";
+import { useReferenceData, type DepotMaster } from "@/controllers/useReferenceData";
 
 type DepotsTableProps = Readonly<{ data: DepotMaster[] }>;
 type AddDepotDialogProps = Readonly<{ open: boolean; onOpenChange: (open: boolean) => void }>;
@@ -77,21 +77,7 @@ function AddDepotDialog({ open, onOpenChange }: AddDepotDialogProps) {
     const { attachment, fileName, fileSizeError, handleAttachmentChange, resetAttachment } = useFileAttachmentHandler();
     const queryClient = useQueryClient();
     const { toast } = useToast();
-
-    const { data: clustersData } = useQuery({
-        queryKey: [`${API_BASE}/api/v1/master-data/clusters`],
-        queryFn: async () => {
-            const res = await fetch(`${API_BASE}/api/v1/master-data/clusters`, {
-                headers: {
-                    "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
-                },
-            });
-            const json = await res.json();
-            return json.data || [];
-        },
-        enabled: open,
-        staleTime: Infinity,
-    });
+    const { clustersListAll } = useReferenceData();
 
     const addDepotMutation = useMutation({
         mutationFn: async (data: { depot_code: string; depot_name: string; cluster_id?: string | null; attachment: string }) => {
@@ -191,7 +177,7 @@ function AddDepotDialog({ open, onOpenChange }: AddDepotDialogProps) {
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="none">No cluster</SelectItem>
-                                {clustersData?.map((cluster: any) => (
+                                {clustersListAll?.map((cluster: any) => (
                                     <SelectItem key={cluster.cluster_id} value={cluster.cluster_id}>
                                         {cluster.cluster_name}
                                     </SelectItem>

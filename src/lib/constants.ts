@@ -30,7 +30,7 @@ export const authHeaders = {
   "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
 };
 
-export function createReferenceMasterQuery<T>(
+export function createMasterQuery<T>(
   url: string,
   transformFn: (data: any) => T
 ) {
@@ -46,6 +46,7 @@ export function createReferenceMasterQuery<T>(
     staleTime: Infinity,
   };
 }
+
 
 export const TAB_CONFIG = [
   {

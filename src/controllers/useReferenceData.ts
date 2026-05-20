@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { API_BASE } from "@/lib/queryClient";
-import { createReferenceMasterQuery } from "@/lib/constants";
+import { createMasterQuery } from "@/lib/constants";
 
 export interface ChannelMaster {
   id: string;
@@ -85,9 +85,8 @@ export function useReferenceData() {
   // CHANNELS
 
   const { data: channelsQuery, isLoading: channelsQueryLoading } = useQuery<any>(
-    createReferenceMasterQuery(
-      `${API_BASE}/api/v1/master-data/channels`,
-      (data: any) => (data).map((c: any) => ({
+    createMasterQuery(`${API_BASE}/api/v1/master-data/channels`, (data: any) =>
+      data.map((c: any) => ({
         parentCode: c.parent_code,
         isActive: c.is_active,
         createdAt: c.created_at,
@@ -102,43 +101,38 @@ export function useReferenceData() {
   // CLUSTERS
 
   const { data: clustersQuery, isLoading: clustersQueryLoading } = useQuery<any>(
-    createReferenceMasterQuery(
-      `${API_BASE}/api/v1/master-data/clusters`,
-      (data: any) => data
-    )
+    createMasterQuery(`${API_BASE}/api/v1/master-data/clusters`, (data: any) => data)
   );
 
   // DEPOTS
 
   const { data: depotsQuery, isLoading: depotsQueryLoading } = useQuery<any>(
-    createReferenceMasterQuery(
-      `${API_BASE}/api/v1/master-data/depots`,
-      (data: any) => data
-    )
+    createMasterQuery(`${API_BASE}/api/v1/master-data/depots`, (data: any) => data)
+  );
+
+  // CLUSTERS (with list=all)
+
+  const { data: clustersListAllQuery, isLoading: clustersListAllQueryLoading } = useQuery<any>(
+    createMasterQuery(`${API_BASE}/api/v1/master-data/clusters?list=all`, (data: any) => data || [])
   );
 
   // NETWORK TYPES
 
   const { data: networkChangeTypesQuery, isLoading: networkChangeTypesQueryLoading } = useQuery<any>(
-    createReferenceMasterQuery(
-      `${API_BASE}/api/v1/master-data/network-types`,
-      (data: any) => data
-    )
+    createMasterQuery(`${API_BASE}/api/v1/master-data/network-types`, (data: any) => data)
   );
 
   // AUDIT LOGS
 
   const { data: auditLogsQuery, isLoading: auditLogsQueryLoading } = useQuery<AuditLog[]>(
-    createReferenceMasterQuery(
-      `${API_BASE}/api/v1/master-data/audit-logs?limit=100&offset=0`,
-      (data: any) => data || []
-    )
+    createMasterQuery(`${API_BASE}/api/v1/master-data/audit-logs?limit=100&offset=0`, (data: any) => data || [])
   );
 
   // DATA
 
   const channels = channelsQuery ?? [];
   const clusters = clustersQuery ?? [];
+  const clustersListAll = clustersListAllQuery ?? [];
   const depots = depotsQuery ?? [];
   const networkChangeTypes = networkChangeTypesQuery ?? [];
   const auditLogs = auditLogsQuery ?? [];
@@ -180,6 +174,7 @@ export function useReferenceData() {
   const isLoading =
     channelsQueryLoading ||
     clustersQueryLoading ||
+    clustersListAllQueryLoading ||
     depotsQueryLoading ||
     networkChangeTypesQueryLoading ||
     auditLogsQueryLoading;
@@ -187,6 +182,7 @@ export function useReferenceData() {
   return {
     channels,
     clusters,
+    clustersListAll,
     depots,
     networkChangeTypes,
     auditLogs,
