@@ -26,6 +26,28 @@ export function getNetworkChangeTypeName(code: string | null | undefined): strin
   return NETWORK_CHANGE_TYPE_NAMES[code] || code;
 }
 
+export const authHeaders = {
+  "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
+};
+
+export function createMasterQuery<T>(
+  url: string,
+  transformFn: (data: any) => T
+) {
+  return {
+    queryKey: [url],
+    queryFn: async () => {
+      const res = await fetch(url, {
+        headers: authHeaders,
+      });
+      const json = await res.json();
+      return transformFn(json.data);
+    },
+    staleTime: Infinity,
+  };
+}
+
+
 export const TAB_CONFIG = [
   {
     value: "basic",
