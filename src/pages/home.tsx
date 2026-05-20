@@ -1,46 +1,10 @@
 import { useLocation } from "wouter";
-import { Network, BookOpen, Layers, Settings } from "lucide-react";
+import { Layers } from "lucide-react";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { UnileverHeader } from "@/components/unilever-header";
+import { home, MODULES } from "@/lib/constants";
 
-const MODULES = [
-  {
-    id: "network",
-    title: "Network Planning",
-    subtitle: "Network Visibility Central",
-    description:
-      "Manage new launches and relaunches end-to-end. Track CBU lifecycle from creation through network transition with real-time visibility across all stakeholders.",
-    icon: Network,
-    path: "/dashboard",
-    accent: "from-[#1f36c7] to-[#0d8ecf]",
-    features: ["CBU Listing Master", "Status Flow Tracking", "Distribution & Sourcing Matrix", "Lifecycle Flags"],
-    badge: "Active",
-  },
-  {
-    id: "paid-bible",
-    title: "Paid Bible",
-    subtitle: "Assortment & Listing Automation",
-    description:
-      "Centralized system for tracking, validating, and reporting all assortment across channels. Answers what to sell, where, to whom, how, and when.",
-    icon: BookOpen,
-    path: "/paid-bible",
-    accent: "from-[#0d8ecf] to-[#00b0d7]",
-    features: ["Basepack & Material Matrix", "Geo Applicability", "Network Updates Feed", "Amendment Requests"],
-    badge: "New",
-  },
-  {
-    id: "admin",
-    title: "Admin Center",
-    subtitle: "Configuration & Management",
-    description:
-      "Manage reference data, users, roles, and system configuration. Control channels, clusters, depots, and access permissions across the portal.",
-    icon: Settings,
-    path: "/admin",
-    accent: "from-[#6366f1] to-[#8b5cf6]",
-    features: ["Reference Data Management", "User & Role Management", "System Settings", "Security & Audit Logs"],
-    badge: "Admin",
-  },
-];
+
 
 export default function HomePage() {
   const [, navigate] = useLocation();
@@ -67,14 +31,14 @@ export default function HomePage() {
           <div className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-sm border border-white/25 rounded-full px-3 sm:px-4 py-1.5 mb-4 sm:mb-6">
             <Layers className="h-3.5 w-3.5 text-white/80" />
             <span className="text-white/90 text-[10px] sm:text-xs font-medium tracking-wide uppercase">
-              Network Visibility Portal
+              {home?.title}
             </span>
           </div>
           <h2 className="text-2xl sm:text-4xl lg:text-5xl font-bold text-white mb-3 sm:mb-4 leading-tight">
-            Choose Your Module
+            {home?.subTitle}
           </h2>
           <p className="text-white/70 text-sm sm:text-base lg:text-lg max-w-xl mx-auto px-2">
-            An integrated platform for end-to-end network launch automation, assortment management, and supply chain visibility.
+            {home?.description}
           </p>
         </div>
 
@@ -135,7 +99,7 @@ export default function HomePage() {
 
       {/* Footer */}
       <footer className="text-center px-4 pb-6 sm:pb-8 text-white/40 text-[10px] sm:text-xs">
-        Unilever Supply Chain · Network Visibility Portal · Part of Self-Healing Master
+        {home?.footerContent}
       </footer>
     </div>
   );
