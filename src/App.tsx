@@ -12,8 +12,8 @@ import LoginPage from "./pages/login";
 import ReportsPage from "./pages/reports";
 import NotificationsPage from "@/pages/notifications";
 import HomePage from "@/pages/home";
-import PaidBiblePage from "@/pages/paid-bible";
 import { IntegrationMonitoringContent } from "./pages/integration-monitoring";
+import PaidBible from "@/pages/paidBible";
 
 function Router() {
   return (
@@ -26,8 +26,10 @@ function Router() {
       <Route path="/notifications" component={NotificationsPage} />
       <Route path="/admin" component={AdminCenterPage} />
       <Route path="/dashboard" component={Dashboard} />
-      <Route path="/paid-bible" component={PaidBiblePage} />
       <Route path="/integration" component={IntegrationMonitoringContent} />
+      <Route path="/overview" component={PaidBible} />
+      <Route path="/network-updates" component={PaidBible} />
+      <Route path="/service-requests" component={PaidBible} />
       <Route component={NotFound} />
     </Switch>
   );

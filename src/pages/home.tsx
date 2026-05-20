@@ -23,7 +23,7 @@ const MODULES = [
     description:
       "Centralized system for tracking, validating, and reporting all assortment across channels. Answers what to sell, where, to whom, how, and when.",
     icon: BookOpen,
-    path: "/paid-bible",
+    path: "/overview",
     accent: "from-[#0d8ecf] to-[#00b0d7]",
     features: ["Basepack & Material Matrix", "Geo Applicability", "Network Updates Feed", "Amendment Requests"],
     badge: "New",
