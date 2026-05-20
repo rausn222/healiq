@@ -138,7 +138,13 @@ describe("useReferenceData", () => {
                 json: async () => ({ data: mockDepots }),
             })
             .mockResolvedValueOnce({
+                json: async () => ({ data: mockClusters }),
+            })
+            .mockResolvedValueOnce({
                 json: async () => ({ data: mockNetworkTypes }),
+            })
+            .mockResolvedValueOnce({
+                json: async () => ({ data: [] }),
             });
 
         const { result } = renderUseReferenceData();
@@ -162,7 +168,9 @@ describe("useReferenceData", () => {
             .mockResolvedValueOnce({ json: async () => ({ data: mockChannels }) })
             .mockResolvedValueOnce({ json: async () => ({ data: mockClusters }) })
             .mockResolvedValueOnce({ json: async () => ({ data: mockDepots }) })
-            .mockResolvedValueOnce({ json: async () => ({ data: mockNetworkTypes }) });
+            .mockResolvedValueOnce({ json: async () => ({ data: mockClusters }) })
+            .mockResolvedValueOnce({ json: async () => ({ data: mockNetworkTypes }) })
+            .mockResolvedValueOnce({ json: async () => ({ data: [] }) });
 
         const { result } = renderUseReferenceData();
 
@@ -181,7 +189,9 @@ describe("useReferenceData", () => {
             .mockResolvedValueOnce({ json: async () => ({ data: mockChannels }) })
             .mockResolvedValueOnce({ json: async () => ({ data: mockClusters }) })
             .mockResolvedValueOnce({ json: async () => ({ data: mockDepots }) })
-            .mockResolvedValueOnce({ json: async () => ({ data: mockNetworkTypes }) });
+            .mockResolvedValueOnce({ json: async () => ({ data: mockClusters }) })
+            .mockResolvedValueOnce({ json: async () => ({ data: mockNetworkTypes }) })
+            .mockResolvedValueOnce({ json: async () => ({ data: [] }) });
 
         const { result } = renderUseReferenceData();
 
@@ -201,7 +211,9 @@ describe("useReferenceData", () => {
             .mockResolvedValueOnce({ json: async () => ({ data: mockChannels }) })
             .mockResolvedValueOnce({ json: async () => ({ data: mockClusters }) })
             .mockResolvedValueOnce({ json: async () => ({ data: mockDepots }) })
-            .mockResolvedValueOnce({ json: async () => ({ data: mockNetworkTypes }) });
+            .mockResolvedValueOnce({ json: async () => ({ data: mockClusters }) })
+            .mockResolvedValueOnce({ json: async () => ({ data: mockNetworkTypes }) })
+            .mockResolvedValueOnce({ json: async () => ({ data: [] }) });
 
         const { result } = renderUseReferenceData();
 
@@ -225,6 +237,8 @@ describe("useReferenceData", () => {
 
     it("handles empty API responses gracefully", async () => {
         fetchMock
+            .mockResolvedValueOnce({ json: async () => ({ data: [] }) })
+            .mockResolvedValueOnce({ json: async () => ({ data: [] }) })
             .mockResolvedValueOnce({ json: async () => ({ data: [] }) })
             .mockResolvedValueOnce({ json: async () => ({ data: [] }) })
             .mockResolvedValueOnce({ json: async () => ({ data: [] }) })
