@@ -32,6 +32,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Paperclip, Plus } from "lucide-react";
 import { useFileAttachmentHandler } from "./useFileAttachmentHandler";
+import { createAddChannelMutationFn } from "@/controllers/useReferenceData";
 import type { ChannelMaster } from "@/controllers/useReferenceData";
 
 function ActiveBadge({ active }: { active: boolean }) {
@@ -79,30 +80,7 @@ function AddChannelDialog({ open, onOpenChange, channels }: Readonly<{ open: boo
     const [, navigate] = useLocation();
 
     const addChannelMutation = useMutation({
-        mutationFn: async (data: { channel_code: string; channel_name: string; parent_id?: string | null; attachment: string }) => {
-            const res = await fetch(`${API_BASE}/api/v1/master-data/channels`, {
-                method: "POST",
-                headers: {
-                    "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify(data),
-            });
-            if (!res.ok) {
-                if (res.status === 401) {
-                    toast({
-                        title: "Add channel failed",
-                        description: "Unauthorized. Please login again.",
-                        variant: "destructive",
-                    });
-                    navigate("/");
-                    onOpenChange(false);
-                    throw new Error("Unauthorized");
-                }
-                throw new Error("Failed to add channel");
-            }
-            return res.json();
-        },
+        mutationFn: createAddChannelMutationFn(),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/master-data/channels`] });
             toast({
@@ -118,6 +96,16 @@ function AddChannelDialog({ open, onOpenChange, channels }: Readonly<{ open: boo
             resetAttachment();
         },
         onError: (error: Error) => {
+            if (error.message === "401") {
+                toast({
+                    title: "Add channel failed",
+                    description: "Unauthorized. Please login again.",
+                    variant: "destructive",
+                });
+                navigate("/");
+                onOpenChange(false);
+                return;
+            }
             toast({
                 title: "Error",
                 description: error.message || "Failed to add channel. Please try again.",

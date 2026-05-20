@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { API_BASE } from "@/lib/queryClient"; import { useLocation } from "wouter"; import {
+import { API_BASE } from "@/lib/queryClient";
+import { useLocation } from "wouter";
+import {
     Dialog,
     DialogContent,
     DialogDescription,
@@ -25,6 +27,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Paperclip, Plus, ChevronDown } from "lucide-react";
 import { useFileAttachmentHandler } from "./useFileAttachmentHandler";
+import { createAddClusterMutationFn, createStatesQuery } from "@/controllers/useReferenceData";
 import type { ClusterMaster, DepotMaster } from "@/controllers/useReferenceData";
 
 type ClustersTableProps = Readonly<{ data: ClusterMaster[] }>;
@@ -78,52 +81,10 @@ function AddClusterDialog({ open, onOpenChange, depots }: AddClusterDialogProps)
     const { toast } = useToast();
     const [, navigate] = useLocation();
 
-    const { data: statesData, isLoading: isLoadingStates } = useQuery({
-        queryKey: [`${API_BASE}/api/v1/master-data/states`],
-        queryFn: async () => {
-            const res = await fetch(`${API_BASE}/api/v1/master-data/states`, {
-                headers: {
-                    "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
-                },
-            });
-            const json = await res.json();
-            if (json.success && json.data) {
-                return json.data.map((state: any) => ({
-                    value: state.region_code,
-                    label: state.region_name,
-                }));
-            }
-            return [];
-        },
-        enabled: open,
-        staleTime: Infinity,
-    });
+    const { data: statesData, isLoading: isLoadingStates } = useQuery(createStatesQuery());
 
     const addClusterMutation = useMutation({
-        mutationFn: async (data: { cluster_code: string; cluster_name: string; state_codes: string[]; depot_codes: string[]; attachment: string }) => {
-            const res = await fetch(`${API_BASE}/api/v1/master-data/clusters`, {
-                method: "POST",
-                headers: {
-                    "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify(data),
-            });
-            if (!res.ok) {
-                if (res.status === 401) {
-                    toast({
-                        title: "Add cluster failed",
-                        description: "Unauthorized. Please login again.",
-                        variant: "destructive",
-                    });
-                    navigate("/");
-                    onOpenChange(false);
-                    throw new Error("Unauthorized");
-                }
-                throw new Error("Failed to add cluster");
-            }
-            return res.json();
-        },
+        mutationFn: createAddClusterMutationFn(),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/master-data/clusters`] });
             toast({
@@ -140,6 +101,16 @@ function AddClusterDialog({ open, onOpenChange, depots }: AddClusterDialogProps)
             resetAttachment();
         },
         onError: (error: Error) => {
+            if (error.message === "401") {
+                toast({
+                    title: "Add cluster failed",
+                    description: "Unauthorized. Please login again.",
+                    variant: "destructive",
+                });
+                navigate("/");
+                onOpenChange(false);
+                return;
+            }
             toast({
                 title: "Error",
                 description: error.message || "Failed to add cluster. Please try again.",
@@ -148,7 +119,7 @@ function AddClusterDialog({ open, onOpenChange, depots }: AddClusterDialogProps)
         },
     });
 
-    const stateOptions = statesData || [];
+    const stateOptions = (statesData as any[]) || [];
 
     const toggleDepotId = (value: string) => {
         setDepotIds((prev) =>

@@ -32,7 +32,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Paperclip, Plus } from "lucide-react";
 import { useFileAttachmentHandler } from "./useFileAttachmentHandler";
-import { useReferenceData, type DepotMaster } from "@/controllers/useReferenceData";
+import { useReferenceData, type DepotMaster, createAddDepotMutationFn } from "@/controllers/useReferenceData";
 
 type DepotsTableProps = Readonly<{ data: DepotMaster[] }>;
 type AddDepotDialogProps = Readonly<{ open: boolean; onOpenChange: (open: boolean) => void }>;
@@ -82,30 +82,7 @@ function AddDepotDialog({ open, onOpenChange }: AddDepotDialogProps) {
     const [, navigate] = useLocation();
 
     const addDepotMutation = useMutation({
-        mutationFn: async (data: { depot_code: string; depot_name: string; cluster_id?: string | null; attachment: string }) => {
-            const res = await fetch(`${API_BASE}/api/v1/master-data/depots`, {
-                method: "POST",
-                headers: {
-                    "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify(data),
-            });
-            if (!res.ok) {
-                if (res.status === 401) {
-                    toast({
-                        title: "Add depot failed",
-                        description: "Unauthorized. Please login again.",
-                        variant: "destructive",
-                    });
-                    navigate("/");
-                    onOpenChange(false);
-                    throw new Error("Unauthorized");
-                }
-                throw new Error("Failed to add depot");
-            }
-            return res.json();
-        },
+        mutationFn: createAddDepotMutationFn(),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/master-data/depots`] });
             toast({
@@ -121,6 +98,16 @@ function AddDepotDialog({ open, onOpenChange }: AddDepotDialogProps) {
             resetAttachment();
         },
         onError: (error: Error) => {
+            if (error.message === "401") {
+                toast({
+                    title: "Add depot failed",
+                    description: "Unauthorized. Please login again.",
+                    variant: "destructive",
+                });
+                navigate("/");
+                onOpenChange(false);
+                return;
+            }
             toast({
                 title: "Error",
                 description: error.message || "Failed to add depot. Please try again.",

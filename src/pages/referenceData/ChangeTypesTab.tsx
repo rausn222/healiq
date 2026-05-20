@@ -32,6 +32,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Paperclip, Plus } from "lucide-react";
 import { useFileAttachmentHandler } from "./useFileAttachmentHandler";
+import { createAddChangeTypeMutationFn } from "@/controllers/useReferenceData";
 import type { NetworkChangeTypeMaster } from "@/controllers/useReferenceData";
 
 function ActiveBadge({ active }: { active: boolean }) {
@@ -90,30 +91,7 @@ function AddChangeTypeDialog({ open, onOpenChange }: Readonly<{ open: boolean; o
     const [, navigate] = useLocation();
 
     const addChangeTypeMutation = useMutation({
-        mutationFn: async (data: { network_type_code: string; network_type_name: string; category?: string; attachment: string }) => {
-            const res = await fetch(`${API_BASE}/api/v1/master-data/network-types`, {
-                method: "POST",
-                headers: {
-                    "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify(data),
-            });
-            if (!res.ok) {
-                if (res.status === 401) {
-                    toast({
-                        title: "Add change type failed",
-                        description: "Unauthorized. Please login again.",
-                        variant: "destructive",
-                    });
-                    navigate("/");
-                    onOpenChange(false);
-                    throw new Error("Unauthorized");
-                }
-                throw new Error("Failed to add change type");
-            }
-            return res.json();
-        },
+        mutationFn: createAddChangeTypeMutationFn(),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/master-data/network-types`] });
             toast({
@@ -129,6 +107,16 @@ function AddChangeTypeDialog({ open, onOpenChange }: Readonly<{ open: boolean; o
             resetAttachment();
         },
         onError: (error: Error) => {
+            if (error.message === "401") {
+                toast({
+                    title: "Add change type failed",
+                    description: "Unauthorized. Please login again.",
+                    variant: "destructive",
+                });
+                navigate("/");
+                onOpenChange(false);
+                return;
+            }
             toast({
                 title: "Error",
                 description: error.message || "Failed to add change type. Please try again.",

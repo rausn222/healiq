@@ -194,3 +194,106 @@ export function useReferenceData() {
   };
 }
 
+// HELPER FUNCTIONS FOR API MUTATIONS
+
+
+// Creates a mutation function for adding a depot with 401 error handling
+
+export function createAddDepotMutationFn() {
+  return async (data: { depot_code: string; depot_name: string; cluster_id?: string | null; attachment: string }) => {
+    const res = await fetch(`${API_BASE}/api/v1/master-data/depots`, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      if (res.status === 401) {
+        throw new Error("401");
+      }
+      throw new Error("Failed to add depot");
+    }
+    return res.json();
+  };
+}
+
+
+// Creates a mutation function for adding a channel with 401 error handling
+
+export function createAddChannelMutationFn() {
+  return async (data: { channel_code: string; channel_name: string; parent_id?: string | null; attachment: string }) => {
+    const res = await fetch(`${API_BASE}/api/v1/master-data/channels`, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      if (res.status === 401) {
+        throw new Error("401");
+      }
+      throw new Error("Failed to add channel");
+    }
+    return res.json();
+  };
+}
+
+// Creates a mutation function for adding a change type with 401 error handling
+
+export function createAddChangeTypeMutationFn() {
+  return async (data: { network_type_code: string; network_type_name: string; category?: string; attachment: string }) => {
+    const res = await fetch(`${API_BASE}/api/v1/master-data/network-types`, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      if (res.status === 401) {
+        throw new Error("401");
+      }
+      throw new Error("Failed to add change type");
+    }
+    return res.json();
+  };
+}
+
+// Creates a mutation function for adding a cluster with 401 error handling
+
+export function createAddClusterMutationFn() {
+  return async (data: { cluster_code: string; cluster_name: string; state_codes: string[]; depot_codes: string[]; attachment: string }) => {
+    const res = await fetch(`${API_BASE}/api/v1/master-data/clusters`, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      if (res.status === 401) {
+        throw new Error("401");
+      }
+      throw new Error("Failed to add cluster");
+    }
+    return res.json();
+  };
+}
+
+// Creates query config for fetching states data
+
+export function createStatesQuery() {
+  return createMasterQuery(`${API_BASE}/api/v1/master-data/states`, (data: any) =>
+    data?.map((state: any) => ({
+      value: state.region_code,
+      label: state.region_name,
+    })) || []
+  );
+}
+
