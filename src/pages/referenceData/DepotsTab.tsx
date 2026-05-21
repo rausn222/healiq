@@ -1,7 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
-import { API_BASE } from "@/lib/queryClient";
+import { useLocation } from "wouter";
 import {
     Dialog,
     DialogContent,
@@ -31,7 +29,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Paperclip, Plus } from "lucide-react";
 import { useFileAttachmentHandler } from "./useFileAttachmentHandler";
-import { useReferenceData, type DepotMaster } from "@/controllers/useReferenceData";
+import { useReferenceData, useAddDepotMutation, useAddEntityHandler, type DepotMaster } from "@/controllers/useReferenceData";
 
 type DepotsTableProps = Readonly<{ data: DepotMaster[] }>;
 type AddDepotDialogProps = Readonly<{ open: boolean; onOpenChange: (open: boolean) => void }>;
@@ -75,55 +73,34 @@ function AddDepotDialog({ open, onOpenChange }: AddDepotDialogProps) {
     const [name, setName] = useState("");
     const [clusterId, setClusterId] = useState<string | null>(null);
     const { attachment, fileName, fileSizeError, handleAttachmentChange, resetAttachment } = useFileAttachmentHandler();
-    const queryClient = useQueryClient();
-    const { toast } = useToast();
     const { clustersListAll } = useReferenceData();
+    const [, navigate] = useLocation();
 
-    const addDepotMutation = useMutation({
-        mutationFn: async (data: { depot_code: string; depot_name: string; cluster_id?: string | null; attachment: string }) => {
-            const res = await fetch(`${API_BASE}/api/v1/master-data/depots`, {
-                method: "POST",
-                headers: {
-                    "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify(data),
-            });
-            if (!res.ok) {
-                throw new Error("Failed to add depot");
-            }
-            return res.json();
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/master-data/depots`] });
-            toast({
-                title: "Success",
-                description: `Depot "${code}" has been added successfully.`,
-                variant: "default",
-                className: "bg-emerald-400 text-white border-emerald-500"
-            });
-            onOpenChange(false);
+    const addDepotMutation = useAddDepotMutation();
+    const { handleSuccess, handleError } = useAddEntityHandler({
+        entityName: "Depot",
+        onOpenChange,
+        resetState: () => {
             setCode("");
             setName("");
             setClusterId(null);
             resetAttachment();
         },
-        onError: (error: Error) => {
-            toast({
-                title: "Error",
-                description: error.message || "Failed to add depot. Please try again.",
-                variant: "destructive",
-            });
-        },
+        navigate,
     });
 
-    const handleSubmit = () => {
-        addDepotMutation.mutate({
-            depot_code: code,
-            depot_name: name,
-            cluster_id: clusterId,
-            attachment: attachment || "",
-        });
+    const handleSubmit = async () => {
+        try {
+            await addDepotMutation.mutateAsync({
+                depot_code: code,
+                depot_name: name,
+                cluster_id: clusterId,
+                attachment: attachment || "",
+            });
+            handleSuccess();
+        } catch (error) {
+            handleError(error as Error);
+        }
     };
 
     return (
