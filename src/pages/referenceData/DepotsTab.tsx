@@ -1,7 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { API_BASE } from "@/lib/queryClient";
 import { useLocation } from "wouter";
 import {
     Dialog,
@@ -32,7 +30,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Paperclip, Plus } from "lucide-react";
 import { useFileAttachmentHandler } from "./useFileAttachmentHandler";
-import { useReferenceData, type DepotMaster, createAddDepotMutationFn } from "@/controllers/useReferenceData";
+import { useReferenceData, useAddDepotMutation, type DepotMaster } from "@/controllers/useReferenceData";
 
 type DepotsTableProps = Readonly<{ data: DepotMaster[] }>;
 type AddDepotDialogProps = Readonly<{ open: boolean; onOpenChange: (open: boolean) => void }>;
@@ -76,53 +74,56 @@ function AddDepotDialog({ open, onOpenChange }: AddDepotDialogProps) {
     const [name, setName] = useState("");
     const [clusterId, setClusterId] = useState<string | null>(null);
     const { attachment, fileName, fileSizeError, handleAttachmentChange, resetAttachment } = useFileAttachmentHandler();
-    const queryClient = useQueryClient();
     const { toast } = useToast();
     const { clustersListAll } = useReferenceData();
     const [, navigate] = useLocation();
 
-    const addDepotMutation = useMutation({
-        mutationFn: createAddDepotMutationFn(),
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/master-data/depots`] });
+    const addDepotMutation = useAddDepotMutation();
+
+    const handleSuccess = () => {
+        toast({
+            title: "Success",
+            description: `Depot "${code}" has been added successfully.`,
+            variant: "default",
+            className: "bg-emerald-400 text-white border-emerald-500"
+        });
+        onOpenChange(false);
+        setCode("");
+        setName("");
+        setClusterId(null);
+        resetAttachment();
+    };
+
+    const handleError = (error: Error) => {
+        if (error.message === "401") {
             toast({
-                title: "Success",
-                description: `Depot "${code}" has been added successfully.`,
-                variant: "default",
-                className: "bg-emerald-400 text-white border-emerald-500"
-            });
-            onOpenChange(false);
-            setCode("");
-            setName("");
-            setClusterId(null);
-            resetAttachment();
-        },
-        onError: (error: Error) => {
-            if (error.message === "401") {
-                toast({
-                    title: "Add depot failed",
-                    description: "Unauthorized. Please login again.",
-                    variant: "destructive",
-                });
-                navigate("/");
-                onOpenChange(false);
-                return;
-            }
-            toast({
-                title: "Error",
-                description: error.message || "Failed to add depot. Please try again.",
+                title: "Add depot failed",
+                description: "Unauthorized. Please login again.",
                 variant: "destructive",
             });
-        },
-    });
-
-    const handleSubmit = () => {
-        addDepotMutation.mutate({
-            depot_code: code,
-            depot_name: name,
-            cluster_id: clusterId,
-            attachment: attachment || "",
+            navigate("/");
+            onOpenChange(false);
+            return;
+        }
+        toast({
+            title: "Error",
+            description: error.message || "Failed to add depot. Please try again.",
+            variant: "destructive",
         });
+    };
+
+    const handleSubmit = async () => {
+        try {
+            await addDepotMutation.mutateAsync({
+                depot_code: code,
+                depot_name: name,
+                cluster_id: clusterId,
+                attachment: attachment || "",
+            });
+            handleSuccess();
+        } catch (error) {
+            handleError(error as Error);
+        }
     };
 
     return (
