@@ -1,12 +1,12 @@
-import { Bell, User, Activity, UserCheck, Mail, Layers, Inbox, BarChart3 } from "lucide-react";
+import { Bell, User, BarChart3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { useNotifications } from "@/controllers/useNotifications";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuItem } from "@radix-ui/react-dropdown-menu";
 import { AppBreadcrumb } from "./AppBreadcrumb";
-import { cn } from "@/lib/utils";
 import { header, notification } from "@/lib/constants";
+import NotificationsList from "./subcomponents/NotificationList";
 
 export function UnileverHeader() {
   const [location, navigate] = useLocation();
@@ -97,8 +97,8 @@ export function UnileverHeader() {
                     {/* Header */}
                     <div className="px-4 py-3 border-b flex items-center justify-between">
                       <div>
-                        <h3 className="text-sm font-semibold text-gray-900">Notifications</h3>
-                        <p className="text-xs text-muted-foreground">All caught up</p>
+                        <h3 className="text-sm font-semibold text-gray-900">{notification?.title}</h3>
+                        <p className="text-xs text-muted-foreground">{notification?.headerEmptyNotif}</p>
                       </div>
                       {unreadCount > 0 && (
                         <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-orange-500 text-white text-xs font-semibold">
@@ -186,107 +186,6 @@ export function UnileverHeader() {
       </div>
       {!isMinimal && <AppBreadcrumb />}
     </header>
-  );
-}
-
-function NotificationsList({ isLoading, notifications }: Readonly<{ isLoading: boolean; notifications: any[] }>) {
-  if (isLoading) {
-    return (
-      <div className="px-4 py-8 flex items-center justify-center text-muted-foreground">
-        <span className="text-sm">{notification?.loadingNotifications}</span>
-      </div>
-    );
-  }
-
-  if (notifications.length === 0) {
-    return (
-      <div className="px-4 py-8 flex flex-col items-center justify-center text-muted-foreground">
-        <Inbox className="h-8 w-8 mb-2 opacity-50" />
-        <span className="text-sm">{notification?.emptyNotif}</span>
-      </div>
-    );
-  }
-
-  return (
-    <div className="divide-y divide-border/50">
-      {notifications.slice(0, 5).map((n) => (
-        <NotificationDropdownItem key={n.notification_id} notification={n} />
-      ))}
-    </div>
-  );
-}
-
-function relativeTime(isoString: string): string {
-  const ts = new Date(isoString).getTime();
-  const diff = Date.now() - ts;
-  const s = Math.floor(diff / 1000);
-  if (s < 60) return "just now";
-  const m = Math.floor(s / 60);
-  if (m < 60) return `${m}m ago`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
-  const d = Math.floor(h / 24);
-  return `${d}d ago`;
-}
-
-function getNotificationIcon(category: string) {
-  const iconClass = "h-4 w-4";
-  switch (category) {
-    case "lifecycle":
-      return <Activity className={iconClass} />;
-    case "assignment":
-      return <UserCheck className={iconClass} />;
-    case "finance":
-      return <Mail className={iconClass} />;
-    case "bulk":
-      return <Layers className={iconClass} />;
-    default:
-      return <Bell className={iconClass} />;
-  }
-}
-
-function getNotificationBgColor(category: string): string {
-  switch (category) {
-    case "lifecycle":
-      return "bg-violet-50 border-violet-200";
-    case "assignment":
-      return "bg-emerald-50 border-emerald-200";
-    case "finance":
-      return "bg-amber-50 border-amber-200";
-    case "bulk":
-      return "bg-indigo-50 border-indigo-200";
-    default:
-      return "bg-gray-50 border-gray-200";
-  }
-}
-
-function NotificationDropdownItem({ notification }: Readonly<{ notification: any }>) {
-  return (
-    <div className="px-3 py-3 hover:bg-muted/50 transition-colors">
-      <div className="flex gap-3">
-        <div className={cn("flex-shrink-0 w-8 h-8 rounded-full border flex items-center justify-center text-gray-600", getNotificationBgColor(notification.category))}>
-          {getNotificationIcon(notification.category)}
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-start justify-between gap-2">
-            <p className="text-sm font-semibold text-gray-900 truncate">
-              {notification.title}
-            </p>
-            <span className="text-xs text-muted-foreground whitespace-nowrap flex-shrink-0">
-              {relativeTime(notification.created_at)}
-            </span>
-          </div>
-          <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">
-            {notification.body}
-          </p>
-          {!notification.is_read && (
-            <div className="mt-1">
-              <span className="inline-block h-1.5 w-1.5 rounded-full bg-blue-500" />
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
   );
 }
 

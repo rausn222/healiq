@@ -135,6 +135,8 @@ export const notification = {
   viewAll: 'View all notifications',
   loadingNotifications: 'Loading notifications...',
   emptyNotif: "You're all caught up",
+  title: "Notifications",
+  headerEmptyNotif: "All caught up",
 }
 
 export const home = {
