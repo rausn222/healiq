@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 import {
     Dialog,
@@ -30,7 +29,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Paperclip, Plus } from "lucide-react";
 import { useFileAttachmentHandler } from "./useFileAttachmentHandler";
-import { useAddChangeTypeMutation } from "@/controllers/useReferenceData";
+import { useAddChangeTypeMutation, useAddEntityHandler } from "@/controllers/useReferenceData";
 import type { NetworkChangeTypeMaster } from "@/controllers/useReferenceData";
 
 function ActiveBadge({ active }: { active: boolean }) {
@@ -84,42 +83,20 @@ function AddChangeTypeDialog({ open, onOpenChange }: Readonly<{ open: boolean; o
     const [name, setName] = useState("");
     const [category, setCategory] = useState("");
     const { attachment, fileName, fileSizeError, handleAttachmentChange, resetAttachment } = useFileAttachmentHandler();
-    const { toast } = useToast();
     const [, navigate] = useLocation();
 
     const addChangeTypeMutation = useAddChangeTypeMutation();
-
-    const handleSuccess = () => {
-        toast({
-            title: "Success",
-            description: `Change Type "${code}" has been added successfully.`,
-            variant: "default",
-            className: "bg-emerald-400 text-white border-emerald-500"
-        });
-        onOpenChange(false);
-        setCode("");
-        setName("");
-        setCategory("");
-        resetAttachment();
-    };
-
-    const handleError = (error: Error) => {
-        if (error.message === "401") {
-            toast({
-                title: "Add change type failed",
-                description: "Unauthorized. Please login again.",
-                variant: "destructive",
-            });
-            navigate("/");
-            onOpenChange(false);
-            return;
-        }
-        toast({
-            title: "Error",
-            description: error.message || "Failed to add change type. Please try again.",
-            variant: "destructive",
-        });
-    };
+    const { handleSuccess, handleError } = useAddEntityHandler({
+        entityName: "Change Type",
+        onOpenChange,
+        resetState: () => {
+            setCode("");
+            setName("");
+            setCategory("");
+            resetAttachment();
+        },
+        navigate,
+    });
 
     const handleSubmit = async () => {
         try {

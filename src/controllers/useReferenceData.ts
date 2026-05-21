@@ -1,6 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 import { API_BASE } from "@/lib/queryClient";
 import { createMasterQuery } from "@/lib/constants";
+
+// Custom error class for API errors
+class APIError extends Error {
+  constructor(message: string, public statusCode: number = 500) {
+    super(message);
+    this.name = "APIError";
+  }
+}
 
 export interface ChannelMaster {
   id: string;
@@ -207,18 +216,15 @@ async function addDepot(data: { depot_code: string; depot_name: string; cluster_
     body: JSON.stringify(data),
   });
   if (!res.ok) {
-    if (res.status === 401) {
-      throw new Error("401");
-    }
     try {
       const errorResponse = await res.json();
       const errorMessage = errorResponse?.error?.message || "Failed to add depot";
-      throw new Error(errorMessage);
+      throw new APIError(errorMessage, res.status);
     } catch (e) {
-      if (e instanceof Error && e.message !== "401") {
+      if (e instanceof APIError) {
         throw e;
       }
-      throw new Error("Failed to add depot");
+      throw new APIError("Failed to add depot", res.status);
     }
   }
   return res.json();
@@ -235,18 +241,15 @@ async function addChannel(data: { channel_code: string; channel_name: string; pa
     body: JSON.stringify(data),
   });
   if (!res.ok) {
-    if (res.status === 401) {
-      throw new Error("401");
-    }
     try {
       const errorResponse = await res.json();
       const errorMessage = errorResponse?.error?.message || "Failed to add channel";
-      throw new Error(errorMessage);
+      throw new APIError(errorMessage, res.status);
     } catch (e) {
-      if (e instanceof Error && e.message !== "401") {
+      if (e instanceof APIError) {
         throw e;
       }
-      throw new Error("Failed to add channel");
+      throw new APIError("Failed to add channel", res.status);
     }
   }
   return res.json();
@@ -263,18 +266,15 @@ async function addChangeType(data: { network_type_code: string; network_type_nam
     body: JSON.stringify(data),
   });
   if (!res.ok) {
-    if (res.status === 401) {
-      throw new Error("401");
-    }
     try {
       const errorResponse = await res.json();
       const errorMessage = errorResponse?.error?.message || "Failed to add change type";
-      throw new Error(errorMessage);
+      throw new APIError(errorMessage, res.status);
     } catch (e) {
-      if (e instanceof Error && e.message !== "401") {
+      if (e instanceof APIError) {
         throw e;
       }
-      throw new Error("Failed to add change type");
+      throw new APIError("Failed to add change type", res.status);
     }
   }
   return res.json();
@@ -291,18 +291,15 @@ async function addCluster(data: { cluster_code: string; cluster_name: string; st
     body: JSON.stringify(data),
   });
   if (!res.ok) {
-    if (res.status === 401) {
-      throw new Error("401");
-    }
     try {
       const errorResponse = await res.json();
       const errorMessage = errorResponse?.error?.message || "Failed to add cluster";
-      throw new Error(errorMessage);
+      throw new APIError(errorMessage, res.status);
     } catch (e) {
-      if (e instanceof Error && e.message !== "401") {
+      if (e instanceof APIError) {
         throw e;
       }
-      throw new Error("Failed to add cluster");
+      throw new APIError("Failed to add cluster", res.status);
     }
   }
   return res.json();
@@ -362,6 +359,49 @@ export function useAddChangeTypeMutation() {
       queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/master-data/network-types`] });
     },
   });
+}
+
+// Reusable handler hook for add entity operations
+export interface AddEntityHandlerConfig {
+  entityName: string;
+  onOpenChange: (open: boolean) => void;
+  resetState: () => void;
+  navigate: (path: string) => void;
+}
+
+export function useAddEntityHandler(config: AddEntityHandlerConfig) {
+  const { toast } = useToast();
+
+  const handleSuccess = () => {
+    toast({
+      title: "Success",
+      description: `${config.entityName} has been added successfully.`,
+      variant: "default",
+      className: "bg-emerald-400 text-white border-emerald-500"
+    });
+    config.onOpenChange(false);
+    config.resetState();
+  };
+
+  const handleError = (error: Error) => {
+    if (error instanceof APIError && error.statusCode === 401) {
+      toast({
+        title: `Add ${config.entityName.toLowerCase()} failed`,
+        description: "Unauthorized. Please login again.",
+        variant: "destructive",
+      });
+      config.navigate("/");
+      config.onOpenChange(false);
+      return;
+    }
+    toast({
+      title: "Error",
+      description: error.message || `Failed to add ${config.entityName.toLowerCase()}. Please try again.`,
+      variant: "destructive",
+    });
+  };
+
+  return { handleSuccess, handleError };
 }
 
 // Kept for backwards compatibility if needed

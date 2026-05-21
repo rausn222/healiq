@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 import {
     Dialog,
@@ -30,7 +29,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Paperclip, Plus } from "lucide-react";
 import { useFileAttachmentHandler } from "./useFileAttachmentHandler";
-import { useAddChannelMutation } from "@/controllers/useReferenceData";
+import { useAddChannelMutation, useAddEntityHandler } from "@/controllers/useReferenceData";
 import type { ChannelMaster } from "@/controllers/useReferenceData";
 
 function ActiveBadge({ active }: { active: boolean }) {
@@ -73,42 +72,20 @@ function AddChannelDialog({ open, onOpenChange, channels }: Readonly<{ open: boo
     const [name, setName] = useState("");
     const [parentChannelId, setParentChannelId] = useState<string | null>(null);
     const { attachment, fileName, fileSizeError, handleAttachmentChange, resetAttachment } = useFileAttachmentHandler();
-    const { toast } = useToast();
     const [, navigate] = useLocation();
 
     const addChannelMutation = useAddChannelMutation();
-
-    const handleSuccess = () => {
-        toast({
-            title: "Success",
-            description: `Channel "${code}" has been added successfully.`,
-            variant: "default",
-            className: "bg-emerald-400 text-white border-emerald-500"
-        });
-        onOpenChange(false);
-        setCode("");
-        setName("");
-        setParentChannelId(null);
-        resetAttachment();
-    };
-
-    const handleError = (error: Error) => {
-        if (error.message === "401") {
-            toast({
-                title: "Add channel failed",
-                description: "Unauthorized. Please login again.",
-                variant: "destructive",
-            });
-            navigate("/");
-            onOpenChange(false);
-            return;
-        }
-        toast({
-            title: "Error",
-            description: error.message || "Failed to add channel. Please try again.",
-            variant: "destructive",
-        });
-    };
+    const { handleSuccess, handleError } = useAddEntityHandler({
+        entityName: "Channel",
+        onOpenChange,
+        resetState: () => {
+            setCode("");
+            setName("");
+            setParentChannelId(null);
+            resetAttachment();
+        },
+        navigate,
+    });
 
     const handleSubmit = async () => {
         try {

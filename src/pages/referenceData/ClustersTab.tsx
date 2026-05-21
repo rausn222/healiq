@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 import {
     Dialog,
@@ -26,7 +25,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Paperclip, Plus, ChevronDown } from "lucide-react";
 import { useFileAttachmentHandler } from "./useFileAttachmentHandler";
-import { useAddClusterMutation, createStatesQuery } from "@/controllers/useReferenceData";
+import { useAddClusterMutation, useAddEntityHandler, createStatesQuery } from "@/controllers/useReferenceData";
 import type { ClusterMaster, DepotMaster } from "@/controllers/useReferenceData";
 
 type ClustersTableProps = Readonly<{ data: ClusterMaster[] }>;
@@ -76,44 +75,22 @@ function AddClusterDialog({ open, onOpenChange, depots }: AddClusterDialogProps)
     const [depotIds, setDepotIds] = useState<string[]>([]);
     const [stateIds, setStateIds] = useState<string[]>([]);
     const { attachment, fileName, fileSizeError, handleAttachmentChange, resetAttachment } = useFileAttachmentHandler();
-    const { toast } = useToast();
     const [, navigate] = useLocation();
 
     const { data: statesData, isLoading: isLoadingStates } = useQuery(createStatesQuery());
     const addClusterMutation = useAddClusterMutation();
-
-    const handleSuccess = () => {
-        toast({
-            title: "Success",
-            description: `Cluster "${code}" has been added successfully.`,
-            variant: "default",
-            className: "bg-emerald-400 text-white border-emerald-500"
-        });
-        onOpenChange(false);
-        setCode("");
-        setName("");
-        setDepotIds([]);
-        setStateIds([]);
-        resetAttachment();
-    };
-
-    const handleError = (error: Error) => {
-        if (error.message === "401") {
-            toast({
-                title: "Add cluster failed",
-                description: "Unauthorized. Please login again.",
-                variant: "destructive",
-            });
-            navigate("/");
-            onOpenChange(false);
-            return;
-        }
-        toast({
-            title: "Error",
-            description: error.message || "Failed to add cluster. Please try again.",
-            variant: "destructive",
-        });
-    };
+    const { handleSuccess, handleError } = useAddEntityHandler({
+        entityName: "Cluster",
+        onOpenChange,
+        resetState: () => {
+            setCode("");
+            setName("");
+            setDepotIds([]);
+            setStateIds([]);
+            resetAttachment();
+        },
+        navigate,
+    });
 
     const stateOptions = (statesData as any[]) || [];
 

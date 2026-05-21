@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 import {
     Dialog,
@@ -30,7 +29,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Paperclip, Plus } from "lucide-react";
 import { useFileAttachmentHandler } from "./useFileAttachmentHandler";
-import { useReferenceData, useAddDepotMutation, type DepotMaster } from "@/controllers/useReferenceData";
+import { useReferenceData, useAddDepotMutation, useAddEntityHandler, type DepotMaster } from "@/controllers/useReferenceData";
 
 type DepotsTableProps = Readonly<{ data: DepotMaster[] }>;
 type AddDepotDialogProps = Readonly<{ open: boolean; onOpenChange: (open: boolean) => void }>;
@@ -74,43 +73,21 @@ function AddDepotDialog({ open, onOpenChange }: AddDepotDialogProps) {
     const [name, setName] = useState("");
     const [clusterId, setClusterId] = useState<string | null>(null);
     const { attachment, fileName, fileSizeError, handleAttachmentChange, resetAttachment } = useFileAttachmentHandler();
-    const { toast } = useToast();
     const { clustersListAll } = useReferenceData();
     const [, navigate] = useLocation();
 
     const addDepotMutation = useAddDepotMutation();
-
-    const handleSuccess = () => {
-        toast({
-            title: "Success",
-            description: `Depot "${code}" has been added successfully.`,
-            variant: "default",
-            className: "bg-emerald-400 text-white border-emerald-500"
-        });
-        onOpenChange(false);
-        setCode("");
-        setName("");
-        setClusterId(null);
-        resetAttachment();
-    };
-
-    const handleError = (error: Error) => {
-        if (error.message === "401") {
-            toast({
-                title: "Add depot failed",
-                description: "Unauthorized. Please login again.",
-                variant: "destructive",
-            });
-            navigate("/");
-            onOpenChange(false);
-            return;
-        }
-        toast({
-            title: "Error",
-            description: error.message || "Failed to add depot. Please try again.",
-            variant: "destructive",
-        });
-    };
+    const { handleSuccess, handleError } = useAddEntityHandler({
+        entityName: "Depot",
+        onOpenChange,
+        resetState: () => {
+            setCode("");
+            setName("");
+            setClusterId(null);
+            resetAttachment();
+        },
+        navigate,
+    });
 
     const handleSubmit = async () => {
         try {
