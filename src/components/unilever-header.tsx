@@ -35,9 +35,7 @@ export function UnileverHeader() {
         <div className="flex items-center justify-between px-6 py-3 min-w-0">
           {isMinimal ? (<h1
             className="text-xl sm:text-2xl lg:text-3xl font-bold italic text-white tracking-wide"
-            style={{ fontFamily: "'Playfair Display', serif" }}
-            data-testid="text-logo"
-          >
+            style={{ fontFamily: "'Playfair Display', serif" }} data-testid="text-logo">
             {header?.homeLogoLabel}
           </h1>) : (<div className="flex items-center gap-8 min-w-0 flex-1">
             <button
@@ -45,23 +43,14 @@ export function UnileverHeader() {
               className="cursor-pointer p-0 border-none bg-transparent"
               aria-label="Go to home"
             >
-              <img
-                src="/top_logo.png"
-                alt="Unilever"
-                className="w-28 opacity-80"
-              />
+              <img src="/top_logo.png" alt="Unilever" className="w-28 opacity-80" />
             </button>
             <nav className="hidden lg:flex items-center">
               {location !== "/admin" && (
                 <nav className="hidden lg:flex items-center">
                   <div className="bg-white/20 backdrop-blur-sm rounded-full px-2 py-1.5 flex items-center gap-0.5 shadow-inner shadow-black/10">
                     {navItems.map((item) => (
-                      <NavItem
-                        key={item.path}
-                        label={item.label}
-                        active={location === item.path}
-                        onClick={() => navigate(item.path)}
-                      />
+                      <NavItem key={item.path} label={item.label} active={location === item.path} onClick={() => navigate(item.path)} />
                     ))}
                   </div>
                 </nav>
