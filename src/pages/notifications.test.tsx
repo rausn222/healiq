@@ -1,9 +1,10 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import NotificationsPage, { ApproverRow, typeBadgeClass, TypeIcon, typeIconColor } from "./notifications";
+import NotificationsPage, { ApproverRow } from "./notifications";
 import { useNotifications } from '@/controllers/useNotifications';
 import type { ApproverStep } from "@/lib/sr-store";
+import { typeBadgeClass, TypeIcon, typeIconColor } from "@/helpers/notifications/notifications-helper";
 
 /* ──────────────────── Mocks ──────────────────── */
 

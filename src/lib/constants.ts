@@ -1,4 +1,5 @@
-import { BookOpen, Boxes, Info, MapPin, Network, Package, Ruler, Settings, Tag } from "lucide-react";
+import { Category } from "@shared/types/notification";
+import { Bell, BookOpen, Boxes, Info, Layers, Mail, MapPin, Network, Package, Ruler, Settings, Tag, UserCheck } from "lucide-react";
 
 // Network Change Type mapping: code -> name
 export const NETWORK_CHANGE_TYPE_NAMES: Record<string, string> = {
@@ -146,3 +147,9 @@ export const home = {
   footerContent: 'Unilever Supply Chain · Network Visibility Portal · Part of Self-Healing Master'
 }
 
+export const CATEGORIES: { id: Category; label: string; icon: typeof Bell }[] = [
+    { id: "all", label: "All", icon: Bell },
+    { id: "bulk", label: "Bulk", icon: Layers },
+    { id: "assignment", label: "Assignment", icon: UserCheck },
+    { id: "finance", label: "Finance", icon: Mail },
+];
