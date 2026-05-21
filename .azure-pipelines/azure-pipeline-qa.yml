@@ -99,8 +99,8 @@ extends:
     environments:
       - name: qa
         serviceConnectionAppService: 'SHO2C'
-        resourceGroupName: 'bnlwe-AF01-d-931989-PA01-rg' 
-        appName: '7492-d-selfhealing-appservice' 
+        resourceGroupName: 'bnlwe-AF01-q-931987-PA01-rg' 
+        appName: '7492-selfhealingo2c-q-appservice-fe' 
         containerRegistry: '7492slfhlo2cdacr.azurecr.io' 
         imageName: 'network-visibility-fe-qa' 
         deploymentMethod: 'single-container'
