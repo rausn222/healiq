@@ -1,7 +1,7 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import NotificationsPage, { ApproverRow } from "./notifications";
+import NotificationsPage from "./notifications";
 import { useNotifications } from '@/controllers/useNotifications';
 import type { ApproverStep } from "@/lib/sr-store";
 import { typeBadgeClass, TypeIcon, typeIconColor } from "@/helpers/notifications/notifications-helper";
@@ -426,100 +426,6 @@ describe("TypeIcon", () => {
         render(<TypeIcon n={{ ...base, category: "assignment" }} />);
         render(<TypeIcon n={{ ...base, category: "finance" }} />);
         render(<TypeIcon n={{ ...base, category: undefined }} />);
-    });
-});
-
-const baseApprover = (overrides: Partial<ApproverStep>): ApproverStep => ({
-    label: "Line Manager",
-    assignedTo: "John Doe",
-    status: "pending",
-    ...overrides,
-});
-
-describe("ApproverRow", () => {
-    it("renders Approved state", () => {
-        render(
-            <ApproverRow
-                approver={baseApprover({ status: "approved" })}
-                index={0}
-            />
-        );
-
-        expect(screen.getByText("Approved")).toBeInTheDocument();
-        expect(screen.getByTestId("approver-status-0")).toHaveClass(
-            "text-emerald-600"
-        );
-    });
-
-    it("renders Rejected state with reason", () => {
-        render(
-            <ApproverRow
-                approver={baseApprover({
-                    status: "rejected",
-                    rejectionReason: "Invalid data",
-                })}
-                index={1}
-            />
-        );
-
-        expect(screen.getByText("Rejected")).toBeInTheDocument();
-        expect(screen.getByText("Invalid data")).toBeInTheDocument();
-        expect(screen.getByTestId("approver-status-1")).toHaveClass(
-            "text-red-500"
-        );
-    });
-
-    it("renders Pending state", () => {
-        render(
-            <ApproverRow
-                approver={baseApprover({ status: "pending" })}
-                index={2}
-            />
-        );
-
-        expect(screen.getByText("Pending")).toBeInTheDocument();
-    });
-
-    it("renders Waiting state", () => {
-        render(
-            <ApproverRow
-                approver={baseApprover({ status: "waiting" as any })}
-                index={3}
-            />
-        );
-
-        expect(screen.getByText("Waiting")).toBeInTheDocument();
-        expect(screen.getByTestId("approver-status-3")).toHaveClass(
-            "text-muted-foreground/60"
-        );
-    });
-
-    it("renders actedAt timestamp when present", () => {
-        render(
-            <ApproverRow
-                approver={baseApprover({
-                    status: "approved",
-                    actedAt: "2025-01-01",
-                })}
-                index={4}
-            />
-        );
-
-        expect(screen.getByText("2025-01-01")).toBeInTheDocument();
-    });
-
-    it("falls back to label when assignedTo is missing", () => {
-        render(
-            <ApproverRow
-                approver={baseApprover({
-                    assignedTo: undefined,
-                    label: "Finance Manager",
-                })}
-                index={5}
-            />
-        );
-
-        expect(screen.getAllByText("Finance Manager")).toHaveLength(2);
     });
 });
 

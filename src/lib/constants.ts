@@ -138,6 +138,8 @@ export const notification = {
   emptyNotif: "You're all caught up",
   title: "Notifications",
   headerEmptyNotif: "All caught up",
+  markAllReadLabel: "Mark all as read",
+  viewImpactedCbus: "View impacted CBUs",
 }
 
 export const home = {
@@ -148,8 +150,8 @@ export const home = {
 }
 
 export const CATEGORIES: { id: Category; label: string; icon: typeof Bell }[] = [
-    { id: "all", label: "All", icon: Bell },
-    { id: "bulk", label: "Bulk", icon: Layers },
-    { id: "assignment", label: "Assignment", icon: UserCheck },
-    { id: "finance", label: "Finance", icon: Mail },
+  { id: "all", label: "All", icon: Bell },
+  { id: "bulk", label: "Bulk", icon: Layers },
+  { id: "assignment", label: "Assignment", icon: UserCheck },
+  { id: "finance", label: "Finance", icon: Mail },
 ];
