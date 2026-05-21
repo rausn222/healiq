@@ -24,6 +24,7 @@ import { useToast } from "@/hooks/use-toast";
 import SourcingMatrix from "@/components/ui/sourcing_matrix";
 import { ColPillProps, FormField, getAvailableDepots, getStatusVariant, ReadOnlyField, sortChannels } from "@/helpers/edit-entry/edit-entry-helper";
 import { ConfirmDialog } from "@/components/edit-entry/confirmDialog";
+import { SaveAsDraftButton } from "@/components/edit-entry/saveAsDraftButton";
 import { useParams } from "wouter";
 import { TAB_CONFIG } from "@/lib/constants";
 
@@ -97,6 +98,7 @@ export function getAuditActionDescription(type: string): string {
     start_date: "changed the Start Date",
     network_change_date: "changed the Network Change Date",
     status: "changed the Status",
+    draft_saved: "Saved Draft",
     assigned_person_email: "changed the Assigned Person",
     assigned_person: "changed the Assigned Person",
   };
@@ -814,6 +816,20 @@ export default function EditEntry() {
                   <X className="h-4 w-4" />
                   Cancel
                 </Button>
+                <SaveAsDraftButton
+                  cbuId={cbuId}
+                  form={form}
+                  entry={entry}
+                  selectedDepots={selectedDepots}
+                  selectedGeo={selectedGeo}
+                  channelMapping={channelMapping}
+                  apiClusters={CLUSTERS}
+                  channelsData={channels}
+                  onSuccess={() => navigate("/dashboard")}
+                  sourcingMode={sourcingMode}
+                  centralizedGeo={centralizedGeo}
+                  centralizedDepots={centralizedDepots}
+                />
                 <Button onClick={handleSubmitWithValidation} disabled={isPending} data-testid="button-save" className="gap-2">
                   {isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4" />}
                   {conditionString(entry.networkStatus === "Draft", "Submit & Activate", "Save Changes")}
@@ -1356,26 +1372,25 @@ export default function EditEntry() {
                   {!auditLoading && auditLogs.length > 0 && (
                     <div className="space-y-6">
                       {auditLogs.map((log) => {
-                        const getInitials = (owner: string) => {
-                          if (!owner) return "NA";
-                          if (owner === "system") return "SYS";
-                          return owner.split("@")[0].split(".").map((p) => p[0]?.toUpperCase()).join("").slice(0, 2);
+                        const getInitials = (ownerName: string | null) => {
+                          if (!ownerName) return "SYS";
+                          const parts = ownerName.split(",").map(p => p.trim());
+                          return parts.map(p => p[0]?.toUpperCase()).join("").slice(0, 2);
                         };
-                        const getOwnerDisplay = (owner: string) => {
-                          if (!owner) return "NA";
-                          if (owner === "system") return "System";
-                          return owner.split("@")[0];
+                        const getOwnerDisplay = (ownerName: string | null) => {
+                          if (!ownerName) return "System";
+                          return ownerName;
                         };
                         return (
                           <div key={log.timestamp} className="border-b pb-6 last:border-b-0">
                             {/* Header with user info and timestamp */}
                             <div className="flex gap-4 mb-4">
                               <div className="h-10 w-10 flex-shrink-0 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-semibold">
-                                {getInitials(log.owner)}
+                                {getInitials(log.owner_name)}
                               </div>
                               <div className="flex-1">
                                 <p className="font-semibold text-sm">
-                                  {getOwnerDisplay(log.owner)}
+                                  {getOwnerDisplay(log.owner_name)}
                                 </p>
                                 <p className="text-xs text-muted-foreground">
                                   {getRelativeTime(log.timestamp)}

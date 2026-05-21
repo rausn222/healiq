@@ -8,7 +8,7 @@ export interface AuditLog {
     action: string;
     cbu_id: number;
     cbu_code: string;
-    owner: string;
+    owner_name: string;
     type: string;
     old_value: string | null;
     new_value: string | null;
