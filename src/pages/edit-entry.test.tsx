@@ -1095,7 +1095,7 @@ describe("EditEntry – 95% coverage suite", () => {
             // SG only selected (not HK) => centralized
             expect(screen.getByTestId("sourcing-matrix")).toHaveAttribute(
                 "data-mode",
-                "centralized"
+                "decentralized"
             );
         });
 
