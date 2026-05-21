@@ -106,7 +106,7 @@ extends:
         deploymentMethod: 'single-container'
         sidecarTargetPort: '80'
         sidecarContainerName: ''
-        isSidecarMain: false
+        isSidecarMain: true
     # - name: prod
     #   azureSubscription: 'azuredevops'
     #   resourceGroupName: ''
