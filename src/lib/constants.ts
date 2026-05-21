@@ -1,4 +1,5 @@
-import { Boxes, Info, MapPin, Package, Ruler, Tag } from "lucide-react";
+import { Category } from "@shared/types/notification";
+import { Bell, BookOpen, Boxes, Info, Layers, Mail, MapPin, Network, Package, Ruler, Settings, Tag, UserCheck } from "lucide-react";
 
 // Network Change Type mapping: code -> name
 export const NETWORK_CHANGE_TYPE_NAMES: Record<string, string> = {
@@ -85,3 +86,72 @@ export const TAB_CONFIG = [
     icon: Info,
   },
 ] as const;
+
+export const MODULES = [
+  {
+    id: "network",
+    title: "Network Planning",
+    subtitle: "Network Visibility Central",
+    description:
+      "Manage new launches and relaunches end-to-end. Track CBU lifecycle from creation through network transition with real-time visibility across all stakeholders.",
+    icon: Network,
+    path: "/dashboard",
+    accent: "from-[#1f36c7] to-[#0d8ecf]",
+    features: ["CBU Listing Master", "Status Flow Tracking", "Distribution & Sourcing Matrix", "Lifecycle Flags"],
+    badge: "Active",
+  },
+  {
+    id: "paid-bible",
+    title: "Paid Bible",
+    subtitle: "Assortment & Listing Automation",
+    description:
+      "Centralized system for tracking, validating, and reporting all assortment across channels. Answers what to sell, where, to whom, how, and when.",
+    icon: BookOpen,
+    path: "/paid-bible",
+    accent: "from-[#0d8ecf] to-[#00b0d7]",
+    features: ["Basepack & Material Matrix", "Geo Applicability", "Network Updates Feed", "Amendment Requests"],
+    badge: "New",
+  },
+  {
+    id: "admin",
+    title: "Admin Center",
+    subtitle: "Configuration & Management",
+    description:
+      "Manage reference data, users, roles, and system configuration. Control channels, clusters, depots, and access permissions across the portal.",
+    icon: Settings,
+    path: "/admin",
+    accent: "from-[#6366f1] to-[#8b5cf6]",
+    features: ["Reference Data Management", "User & Role Management", "System Settings", "Security & Audit Logs"],
+    badge: "Admin",
+  },
+];
+
+export const header = {
+  logoutLabel: 'Logout',
+  homeLogoLabel: 'Unilever',
+  selfHealingMasterLabel: 'Self-Healing Master'
+}
+
+export const notification = {
+  viewAll: 'View all notifications',
+  loadingNotifications: 'Loading notifications...',
+  emptyNotif: "You're all caught up",
+  title: "Notifications",
+  headerEmptyNotif: "All caught up",
+  markAllReadLabel: "Mark all as read",
+  viewImpactedCbus: "View impacted CBUs",
+}
+
+export const home = {
+  title: 'Network Visibility Portal',
+  subTitle: 'Choose Your Module',
+  description: "An integrated platform for end-to-end network launch automation, assortment management, and supply chain visibility.",
+  footerContent: 'Unilever Supply Chain · Network Visibility Portal · Part of Self-Healing Master'
+}
+
+export const CATEGORIES: { id: Category; label: string; icon: typeof Bell }[] = [
+  { id: "all", label: "All", icon: Bell },
+  { id: "bulk", label: "Bulk", icon: Layers },
+  { id: "assignment", label: "Assignment", icon: UserCheck },
+  { id: "finance", label: "Finance", icon: Mail },
+];

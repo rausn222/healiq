@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
-import { API_BASE } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import {
     Dialog,
     DialogContent,
@@ -26,6 +25,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Paperclip, Plus, ChevronDown } from "lucide-react";
 import { useFileAttachmentHandler } from "./useFileAttachmentHandler";
+import { useAddClusterMutation, useAddEntityHandler, createStatesQuery } from "@/controllers/useReferenceData";
 import type { ClusterMaster, DepotMaster } from "@/controllers/useReferenceData";
 
 type ClustersTableProps = Readonly<{ data: ClusterMaster[] }>;
@@ -75,70 +75,24 @@ function AddClusterDialog({ open, onOpenChange, depots }: AddClusterDialogProps)
     const [depotIds, setDepotIds] = useState<string[]>([]);
     const [stateIds, setStateIds] = useState<string[]>([]);
     const { attachment, fileName, fileSizeError, handleAttachmentChange, resetAttachment } = useFileAttachmentHandler();
-    const queryClient = useQueryClient();
-    const { toast } = useToast();
+    const [, navigate] = useLocation();
 
-    const { data: statesData, isLoading: isLoadingStates } = useQuery({
-        queryKey: [`${API_BASE}/api/v1/master-data/states`],
-        queryFn: async () => {
-            const res = await fetch(`${API_BASE}/api/v1/master-data/states`, {
-                headers: {
-                    "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
-                },
-            });
-            const json = await res.json();
-            if (json.success && json.data) {
-                return json.data.map((state: any) => ({
-                    value: state.region_code,
-                    label: state.region_name,
-                }));
-            }
-            return [];
-        },
-        enabled: open,
-        staleTime: Infinity,
-    });
-
-    const addClusterMutation = useMutation({
-        mutationFn: async (data: { cluster_code: string; cluster_name: string; state_codes: string[]; depot_codes: string[]; attachment: string }) => {
-            const res = await fetch(`${API_BASE}/api/v1/master-data/clusters`, {
-                method: "POST",
-                headers: {
-                    "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify(data),
-            });
-            if (!res.ok) {
-                throw new Error("Failed to add cluster");
-            }
-            return res.json();
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/master-data/clusters`] });
-            toast({
-                title: "Success",
-                description: `Cluster "${code}" has been added successfully.`,
-                variant: "default",
-                className: "bg-emerald-400 text-white border-emerald-500"
-            });
-            onOpenChange(false);
+    const { data: statesData, isLoading: isLoadingStates } = useQuery(createStatesQuery());
+    const addClusterMutation = useAddClusterMutation();
+    const { handleSuccess, handleError } = useAddEntityHandler({
+        entityName: "Cluster",
+        onOpenChange,
+        resetState: () => {
             setCode("");
             setName("");
             setDepotIds([]);
             setStateIds([]);
             resetAttachment();
         },
-        onError: (error: Error) => {
-            toast({
-                title: "Error",
-                description: error.message || "Failed to add cluster. Please try again.",
-                variant: "destructive",
-            });
-        },
+        navigate,
     });
 
-    const stateOptions = statesData || [];
+    const stateOptions = (statesData as any[]) || [];
 
     const toggleDepotId = (value: string) => {
         setDepotIds((prev) =>
@@ -152,14 +106,19 @@ function AddClusterDialog({ open, onOpenChange, depots }: AddClusterDialogProps)
         );
     };
 
-    const handleSubmit = () => {
-        addClusterMutation.mutate({
-            cluster_code: code,
-            cluster_name: name,
-            state_codes: stateIds,
-            depot_codes: depotIds,
-            attachment: attachment || "",
-        });
+    const handleSubmit = async () => {
+        try {
+            await addClusterMutation.mutateAsync({
+                cluster_code: code,
+                cluster_name: name,
+                state_codes: stateIds,
+                depot_codes: depotIds,
+                attachment: attachment || "",
+            });
+            handleSuccess();
+        } catch (error) {
+            handleError(error as Error);
+        }
     };
 
     return (

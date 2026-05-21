@@ -1,7 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
-import { API_BASE } from "@/lib/queryClient";
+import { useLocation } from "wouter";
 import {
     Dialog,
     DialogContent,
@@ -31,6 +29,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Paperclip, Plus } from "lucide-react";
 import { useFileAttachmentHandler } from "./useFileAttachmentHandler";
+import { useAddChangeTypeMutation, useAddEntityHandler } from "@/controllers/useReferenceData";
 import type { NetworkChangeTypeMaster } from "@/controllers/useReferenceData";
 
 function ActiveBadge({ active }: { active: boolean }) {
@@ -84,54 +83,33 @@ function AddChangeTypeDialog({ open, onOpenChange }: Readonly<{ open: boolean; o
     const [name, setName] = useState("");
     const [category, setCategory] = useState("");
     const { attachment, fileName, fileSizeError, handleAttachmentChange, resetAttachment } = useFileAttachmentHandler();
-    const queryClient = useQueryClient();
-    const { toast } = useToast();
+    const [, navigate] = useLocation();
 
-    const addChangeTypeMutation = useMutation({
-        mutationFn: async (data: { network_type_code: string; network_type_name: string; category?: string; attachment: string }) => {
-            const res = await fetch(`${API_BASE}/api/v1/master-data/network-types`, {
-                method: "POST",
-                headers: {
-                    "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify(data),
-            });
-            if (!res.ok) {
-                throw new Error("Failed to add change type");
-            }
-            return res.json();
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/master-data/network-types`] });
-            toast({
-                title: "Success",
-                description: `Change Type "${code}" has been added successfully.`,
-                variant: "default",
-                className: "bg-emerald-400 text-white border-emerald-500"
-            });
-            onOpenChange(false);
+    const addChangeTypeMutation = useAddChangeTypeMutation();
+    const { handleSuccess, handleError } = useAddEntityHandler({
+        entityName: "Change Type",
+        onOpenChange,
+        resetState: () => {
             setCode("");
             setName("");
             setCategory("");
             resetAttachment();
         },
-        onError: (error: Error) => {
-            toast({
-                title: "Error",
-                description: error.message || "Failed to add change type. Please try again.",
-                variant: "destructive",
-            });
-        },
+        navigate,
     });
 
-    const handleSubmit = () => {
-        addChangeTypeMutation.mutate({
-            network_type_code: code,
-            network_type_name: name,
-            category: category,
-            attachment: attachment || "",
-        });
+    const handleSubmit = async () => {
+        try {
+            await addChangeTypeMutation.mutateAsync({
+                network_type_code: code,
+                network_type_name: name,
+                category: category,
+                attachment: attachment || "",
+            });
+            handleSuccess();
+        } catch (error) {
+            handleError(error as Error);
+        }
     };
 
     return (

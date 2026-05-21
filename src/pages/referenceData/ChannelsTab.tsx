@@ -1,7 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
-import { API_BASE } from "@/lib/queryClient";
+import { useLocation } from "wouter";
 import {
     Dialog,
     DialogContent,
@@ -31,6 +29,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Paperclip, Plus } from "lucide-react";
 import { useFileAttachmentHandler } from "./useFileAttachmentHandler";
+import { useAddChannelMutation, useAddEntityHandler } from "@/controllers/useReferenceData";
 import type { ChannelMaster } from "@/controllers/useReferenceData";
 
 function ActiveBadge({ active }: { active: boolean }) {
@@ -73,54 +72,33 @@ function AddChannelDialog({ open, onOpenChange, channels }: Readonly<{ open: boo
     const [name, setName] = useState("");
     const [parentChannelId, setParentChannelId] = useState<string | null>(null);
     const { attachment, fileName, fileSizeError, handleAttachmentChange, resetAttachment } = useFileAttachmentHandler();
-    const queryClient = useQueryClient();
-    const { toast } = useToast();
+    const [, navigate] = useLocation();
 
-    const addChannelMutation = useMutation({
-        mutationFn: async (data: { channel_code: string; channel_name: string; parent_id?: string | null; attachment: string }) => {
-            const res = await fetch(`${API_BASE}/api/v1/master-data/channels`, {
-                method: "POST",
-                headers: {
-                    "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify(data),
-            });
-            if (!res.ok) {
-                throw new Error("Failed to add channel");
-            }
-            return res.json();
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/master-data/channels`] });
-            toast({
-                title: "Success",
-                description: `Channel "${code}" has been added successfully.`,
-                variant: "default",
-                className: "bg-emerald-400 text-white border-emerald-500"
-            });
-            onOpenChange(false);
+    const addChannelMutation = useAddChannelMutation();
+    const { handleSuccess, handleError } = useAddEntityHandler({
+        entityName: "Channel",
+        onOpenChange,
+        resetState: () => {
             setCode("");
             setName("");
             setParentChannelId(null);
             resetAttachment();
         },
-        onError: (error: Error) => {
-            toast({
-                title: "Error",
-                description: error.message || "Failed to add channel. Please try again.",
-                variant: "destructive",
-            });
-        },
+        navigate,
     });
 
-    const handleSubmit = () => {
-        addChannelMutation.mutate({
-            channel_code: code,
-            channel_name: name,
-            parent_id: parentChannelId,
-            attachment: attachment || "",
-        });
+    const handleSubmit = async () => {
+        try {
+            await addChannelMutation.mutateAsync({
+                channel_code: code,
+                channel_name: name,
+                parent_id: parentChannelId,
+                attachment: attachment || "",
+            });
+            handleSuccess();
+        } catch (error) {
+            handleError(error as Error);
+        }
     };
 
     return (

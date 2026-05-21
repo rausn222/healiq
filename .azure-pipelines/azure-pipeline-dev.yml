@@ -65,10 +65,10 @@ extends:
 
     # Docker Build and Test parameters
     dockerfilePath: './'
-    dockerfileName: 'Dockerfile.frontend'
+    dockerfileName: 'Dockerfile.dev'
     dockerBuildContext: '.'
     acrServiceConnection: 'Dev ACR Service Connection' #to create
-    acrRepository: 'network-visibility-fe' #ask
+    acrRepository: 'network-visibility-fe-dev' #ask
     use_arm_for_acr: 'false'
 
     # SonarQube Variables
