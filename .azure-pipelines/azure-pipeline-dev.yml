@@ -102,7 +102,7 @@ extends:
         resourceGroupName: 'bnlwe-AF01-d-931989-PA01-rg' 
         appName: '7492-d-selfhealing-appservice' 
         containerRegistry: '7492slfhlo2cdacr.azurecr.io' 
-        imageName: 'network-visibility-fe' 
+        imageName: 'network-visibility-fe-dev' 
         deploymentMethod: 'single-container'
         sidecarTargetPort: '80'
         sidecarContainerName: ''
