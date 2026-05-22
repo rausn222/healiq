@@ -734,37 +734,28 @@ export default function EditEntry() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background">
-        <UnileverHeader />
-        <main className="max-w-[1200px] mx-auto px-6 py-8">
-          <div className="flex items-center justify-center h-screen">
-            <LoaderCircle className="animate-spin w-10 h-10 text-blue-500" />
-          </div>
-        </main>
-      </div>
+      <main className="max-w-[1200px] mx-auto px-6 py-8">
+        <div className="flex items-center justify-center h-screen">
+          <LoaderCircle className="animate-spin w-10 h-10 text-blue-500" />
+        </div>
+      </main>
     );
   }
 
   if (!entry || !form) {
     return (
-      <div className="min-h-screen bg-background">
-        <UnileverHeader />
-        <main className="max-w-[1200px] mx-auto px-6 py-8">
-          <div className="text-center py-20">
-            <p className="text-muted-foreground text-lg">Entry not found</p>
-            <Button variant="outline" className="mt-4" onClick={() => navigate("/dashboard")}>
-              Back to Dashboard
-            </Button>
-          </div>
-        </main>
-      </div>
+      <main className="max-w-[1200px] mx-auto px-6 py-8">
+        <div className="text-center py-20">
+          <p className="text-muted-foreground text-lg">Entry not found</p>
+          <Button variant="outline" className="mt-4" onClick={() => navigate("/dashboard")}>
+            Back to Dashboard
+          </Button>
+        </div>
+      </main>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <UnileverHeader />
-
       <main className="max-w-[1200px] mx-auto px-6 py-6">
         <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
           <div className="flex items-center gap-4">
@@ -1466,6 +1457,5 @@ export default function EditEntry() {
           status={entry.networkStatus!}
         />
       </main>
-    </div>
   );
 }

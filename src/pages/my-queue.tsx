@@ -146,21 +146,15 @@ export default function MyQueue() {
 
   if (loadingData) {
     return (
-      <div className="min-h-screen bg-background">
-        <UnileverHeader />
-        <main className="max-w-[1200px] mx-auto px-6 py-8">
-          <div className="flex items-center justify-center h-screen">
-            <LoaderCircle className="animate-spin w-10 h-10 text-blue-500" />
-          </div>
-        </main>
-      </div>
+      <main className="max-w-[1200px] mx-auto px-6 py-8">
+        <div className="flex items-center justify-center h-screen">
+          <LoaderCircle className="animate-spin w-10 h-10 text-blue-500" />
+        </div>
+      </main>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <UnileverHeader />
-
       <main className="max-w-[1400px] mx-auto px-6 py-6 space-y-6">
         <div className="flex items-center justify-between gap-4 flex-wrap" data-testid="page-header">
           <div className="flex items-center gap-3">
@@ -380,6 +374,5 @@ export default function MyQueue() {
           isNetworkPlanner={isNetworkPlanner}
         />
       </main>
-    </div>
   );
 }

@@ -4,30 +4,34 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
-import Dashboard from "@/pages/dashboard";
-import EditEntry from "@/pages/edit-entry";
 import AdminCenterPage from "@/pages/admin-center";
-import MyQueuePage from "@/pages/my-queue";
 import LoginPage from "./pages/login";
 import ReportsPage from "./pages/reports";
-import NotificationsPage from "@/pages/notifications";
 import HomePage from "@/pages/home";
-import PaidBiblePage from "@/pages/paid-bible";
 import { IntegrationMonitoringContent } from "./pages/integration-monitoring";
+import NetworkPlanningLayout from "@/pages/layout/NetworkPlanningLayout";
+import PaidBibleLayout from "@/pages/layout/PaidBibleLayout";
+import NotificationRoute from "@/pages/layout/NotificationRoute";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={LoginPage} />
       <Route path="/home" component={HomePage} />
-      <Route path="/edit/:id" component={EditEntry} />
-      <Route path="/my-queue" component={MyQueuePage} />
       <Route path="/reports" component={ReportsPage} />
-      <Route path="/notifications" component={NotificationsPage} />
+      
       <Route path="/admin" component={AdminCenterPage} />
-      <Route path="/dashboard" component={Dashboard} />
-      <Route path="/paid-bible" component={PaidBiblePage} />
       <Route path="/integration" component={IntegrationMonitoringContent} />
+      {/* Network Planning Route*/}
+      <Route path="/dashboard" component={NetworkPlanningLayout} />
+      <Route path="/my-queue" component={NetworkPlanningLayout} />
+      <Route path="/edit/:id" component={NetworkPlanningLayout} />
+      {/* Paid Bible Route*/}
+      <Route path="/overview" component={PaidBibleLayout} />
+      <Route path="/network-updates" component={PaidBibleLayout} />
+      <Route path="/service-requests" component={PaidBibleLayout} />
+
+      <Route path="/notifications" component={NotificationRoute} />
       <Route component={NotFound} />
     </Switch>
   );

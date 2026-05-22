@@ -1,5 +1,15 @@
 import { Link, useLocation } from "wouter";
 
+interface IBreadcrumb {
+  module?: "Network Planning" | "Paid Bible" | "Admin";
+}
+
+interface Crumb {
+  label: string;
+  href?: string | null;
+};
+
+
 export const BREADCRUMB_LABELS: Record<string, string> = {
   home: "Home",
   edit: "Edit",
@@ -7,12 +17,15 @@ export const BREADCRUMB_LABELS: Record<string, string> = {
   settings: "Settings",
   admin: "Admin",
   reports: "Reports",
-  dashboard: "Network Planning",
+  dashboard: "Dashboard",
   "my-queue": "My Queue",
-  "network-visibility": "Network Visibility",
+  overview: "Overview",
+  "network-updates": "Network Updates",
+  "service-requests": "Service Requests",
+  "notifications": "Notifications",
 };
 
-export function AppBreadcrumb() {
+export function AppBreadcrumb({module}:IBreadcrumb) {
   const [location] = useLocation();
 
   const segments = location
@@ -20,14 +33,17 @@ export function AppBreadcrumb() {
     .filter(Boolean)
     .filter(segment => !/^\d+$/.test(segment));
 
-  const crumbs = [
+  const crumbs: Crumb[] = [
     { label: "Home", href: "/home" },
+    ...(module ? [{ label: module }] : []),
     ...segments.flatMap((segment, index) => {
       const breadcrumbsForSegment = [];
 
       // If this segment is "edit", prepend "Network Planning"
       if (segment === "edit") {
-        breadcrumbsForSegment.push({ label: "Network Planning", href: "/dashboard" });
+        // breadcrumbsForSegment.push({ label: "Network Planning", href: "/dashboard" });
+        breadcrumbsForSegment.push({ label: segment });
+        return breadcrumbsForSegment;
       }
 
       const href = "/" + segments.slice(0, index + 1).join("/");
@@ -48,7 +64,7 @@ export function AppBreadcrumb() {
 
           return (
             <div key={crumb.label} className="flex items-center gap-2">
-              {isLast || crumb.label === "Edit" ? (
+              {isLast || crumb.label === "Edit" || !crumb.href ? (
                 <span
                   className="text-xs font-medium"
                   data-testid="text-breadcrumb-current"
@@ -57,7 +73,7 @@ export function AppBreadcrumb() {
                 </span>
               ) : (
                 <Link
-                  href={crumb.href}
+                  href={crumb.href ?? null}
                   className="text-xs text-muted-foreground hover:text-foreground"
                   data-testid="text-breadcrumb"
                 >

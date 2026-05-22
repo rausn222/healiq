@@ -1,10 +1,9 @@
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, Fragment } from "react";
 import { useLocation } from "wouter";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { UnileverHeader } from "@/components/unilever-header";
 import { StatsCards } from "@/components/stats-cards";
 import { NetworkTable } from "@/components/network-table";
 import { ExportDialog } from "@/components/export-dialog";
@@ -280,21 +279,17 @@ export default function Dashboard() {
 
   if (loadingData) {
     return (
-      <div className="min-h-screen bg-background">
-        <UnileverHeader />
-        <main className="max-w-[1200px] mx-auto px-6 py-8">
-          <div className="flex items-center justify-center h-screen">
-            <LoaderCircle className="animate-spin w-10 h-10 text-blue-500" />
-          </div>
-        </main>
-      </div>
+      <main className="max-w-[1200px] mx-auto px-6 py-8">
+        <div className="flex items-center justify-center h-screen">
+          <LoaderCircle className="animate-spin w-10 h-10 text-blue-500" />
+        </div>
+      </main>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <UnileverHeader />
-
+    <Fragment>
+      
       <main className="max-w-[1400px] mx-auto px-6 py-6 space-y-6">
         <div className="flex items-center justify-between gap-4 flex-wrap" data-testid="page-header">
           <div className="flex items-center gap-3">
@@ -925,6 +920,6 @@ export default function Dashboard() {
         bgData={bgData}
         assigneeOptions={assigneeOptions}
       />
-    </div>
+    </Fragment>
   );
 }
