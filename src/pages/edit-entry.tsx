@@ -1002,7 +1002,9 @@ export default function EditEntry() {
                     <ReadOnlyField label="Brand" value={form.brandName || form.brand} testId="input-brand" />
                     <ReadOnlyField label="Format" value={form.format} testId="input-format" />
                     {(() => {
+                      // check relaunch
                       const isRelaunchCBU = form?.typeOfNetwork?.startsWith("REL-") || entry?.network_type_code?.startsWith("REL-");
+                      // check if predecessors exist
                       const hasPredecessors = Array.isArray(entry?.list_predecessors) && entry.list_predecessors.length > 0;
 
                       const handlePredecessorChange = (value: string) => {
