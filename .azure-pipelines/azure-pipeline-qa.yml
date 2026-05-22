@@ -68,7 +68,7 @@ extends:
     dockerfileName: 'Dockerfile.qa'
     dockerBuildContext: '.'
     acrServiceConnection: 'Dev ACR Service Connection' 
-    acrRepository: 'network-visibility-fe' 
+    acrRepository: 'network-visibility-fe-qa' 
     use_arm_for_acr: 'false'
 
     # SonarQube Variables
