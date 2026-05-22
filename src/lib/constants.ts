@@ -107,7 +107,7 @@ export const MODULES = [
     description:
       "Centralized system for tracking, validating, and reporting all assortment across channels. Answers what to sell, where, to whom, how, and when.",
     icon: BookOpen,
-    path: "/paid-bible",
+    path: "/overview",
     accent: "from-[#0d8ecf] to-[#00b0d7]",
     features: ["Basepack & Material Matrix", "Geo Applicability", "Network Updates Feed", "Amendment Requests"],
     badge: "New",
@@ -155,3 +155,16 @@ export const CATEGORIES: { id: Category; label: string; icon: typeof Bell }[] = 
   { id: "assignment", label: "Assignment", icon: UserCheck },
   { id: "finance", label: "Finance", icon: Mail },
 ];
+
+
+export const NetworkPlanningNavItems: {label: string, path?: string}[] = [
+  { label: "Dashboard", path: "/dashboard" },
+  { label: "My Queue", path: "/my-queue" },
+];
+
+
+export const PaidBibleNavItems = [
+  {label: "Overview", path: "/overview"},
+  {label: "Network Updates", path: "/network-updates"},
+  {label: "Service Requests", path: "/service-requests"},
+]
