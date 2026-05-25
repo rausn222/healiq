@@ -27,10 +27,6 @@ export function getNetworkChangeTypeName(code: string | null | undefined): strin
   return NETWORK_CHANGE_TYPE_NAMES[code] || code;
 }
 
-export const authHeaders = {
-  "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
-};
-
 export function createMasterQuery<T>(
   url: string,
   transformFn: (data: any) => T
@@ -38,8 +34,11 @@ export function createMasterQuery<T>(
   return {
     queryKey: [url],
     queryFn: async () => {
+      const token = localStorage.getItem("id_token");
       const res = await fetch(url, {
-        headers: authHeaders,
+        headers: {
+          "Authorization": `Bearer ${token}`,
+        },
       });
       const json = await res.json();
       return transformFn(json.data);
