@@ -816,7 +816,6 @@ export default function EditEntry() {
                   channelMapping={channelMapping}
                   apiClusters={CLUSTERS}
                   channelsData={channels}
-                  onSuccess={() => navigate("/dashboard")}
                   sourcingMode={sourcingMode}
                   centralizedGeo={centralizedGeo}
                   centralizedDepots={centralizedDepots}

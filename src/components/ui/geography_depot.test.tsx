@@ -103,20 +103,23 @@ describe("GeographyDepot", () => {
         )
     })
 
-    it("auto-selects single depot when selecting geography with one depot", () => {
-        render(<GeographyDepot {...baseProps} />)
+    it("does not auto-select depot when selecting geography - user must select explicitly", () => {
+        const toggleArrayItem = vi.fn()
+        render(<GeographyDepot {...baseProps} toggleArrayItem={toggleArrayItem} />)
 
         const southRow = screen.getByText("South").closest("label")
         const checkbox = within(southRow as HTMLElement).getByTestId("checkbox")
 
         fireEvent.click(checkbox)
 
-        expect(baseProps.toggleArrayItem).toHaveBeenCalledWith(
+        // ✅ Only geography toggle should be called
+        expect(toggleArrayItem).toHaveBeenCalledWith(
             "geography",
             "South"
         )
 
-        expect(baseProps.toggleArrayItem).toHaveBeenCalledWith(
+        // ✅ Depot should NOT be auto-selected
+        expect(toggleArrayItem).not.toHaveBeenCalledWith(
             "depot",
             "South::D3"
         )
