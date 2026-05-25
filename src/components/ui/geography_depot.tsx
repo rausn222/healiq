@@ -108,26 +108,6 @@ const GeographyDepot = (props: GeographyDepotParams) => {
                                                                 }
                                                             }
                                                         );
-                                                    } else {
-                                                        /**
-                                                         * ✅ SELECT geography
-                                                         * - auto‑select all available depots
-                                                         */
-                                                        depotCodes.forEach(
-                                                            (code: string) => {
-                                                                const depotKey = depotKeyFor(code);
-                                                                if (
-                                                                    !props.selectedDepotKeys.includes(
-                                                                        depotKey
-                                                                    )
-                                                                ) {
-                                                                    props.toggleArrayItem(
-                                                                        "depot",
-                                                                        depotKey
-                                                                    );
-                                                                }
-                                                            }
-                                                        );
                                                     }
                                                 }}
                                             />
