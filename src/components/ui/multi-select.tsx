@@ -54,7 +54,7 @@ export function MultiSelect({label, options, value, onChange, placeholder="Selec
                 </Popover.Trigger>
 
                 <Popover.Content
-                    className="w-[220px] rounded-md border bg-white p-2 shadow-md"
+                    className="z-50 w-[220px] rounded-md border bg-white p-2 shadow-md"
                     align="start"
                 >
                     <div className="max-h-60 overflow-y-auto">
