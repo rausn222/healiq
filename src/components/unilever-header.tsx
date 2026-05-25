@@ -29,17 +29,12 @@ export function UnileverHeader({module, navItems}: IUnileverHeaderProps) {
     localStorage.clear();
     sessionStorage.clear();
     localStorage.removeItem("id_token");
+    sessionStorage.removeItem("moduleName");
     navigate("/", { replace: true });
   };
 
   const roleNames = userData?.data.roles.map((role: any) => role.role_name).join(", ");
   const isMinimal = location === "/" || location === "/home";
-
-  const setNotificationPath = (arg: string | undefined) => {
-    if(!arg) return "/notifications";
-    const quryStr = arg.split(" ").join("-").toLowerCase();
-    return `/notifications?module=${quryStr}`;
-  }
 
 
   return (
@@ -131,7 +126,7 @@ export function UnileverHeader({module, navItems}: IUnileverHeaderProps) {
                       <Button
                         variant="ghost"
                         className="w-full text-sm text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                        onClick={() => navigate(setNotificationPath(module))}
+                        onClick={() => navigate("/notifications")}
                       >
                         {notification?.viewAll}
                       </Button>

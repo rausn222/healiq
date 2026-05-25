@@ -66,7 +66,6 @@ const useOverview = (params: IParams) => {
             }
 
             const json = await res.json();
-            console.log(json)
             return {basepacks: json?.data, meta: json?.meta};
         },
         placeholderData: keepPreviousData
