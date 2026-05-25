@@ -24,11 +24,14 @@ const moduleNavItemsMap = {
 type ModuleKey = keyof typeof moduleNavItemsMap;
 
 
+const stringToModuleKey = (arg: string | null | undefined) => {
+    if(!arg) return ; 
+    return arg.split(" ").join("-").toLowerCase();
+}
+
 
 const NotificationRoute = () => {
-    const params = new URLSearchParams(window.location.search);
-    const moduleKeyParam = params.get("module");
-
+    const moduleKeyParam = stringToModuleKey(sessionStorage.getItem("moduleName"));
     // ✅ Safe narrowing
     const moduleConfig = moduleKeyParam && moduleKeyParam in moduleNavItemsMap ? moduleNavItemsMap[moduleKeyParam as ModuleKey] : undefined;
 
