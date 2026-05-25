@@ -1002,9 +1002,7 @@ export default function EditEntry() {
                     <ReadOnlyField label="Brand" value={form.brandName || form.brand} testId="input-brand" />
                     <ReadOnlyField label="Format" value={form.format} testId="input-format" />
                     {(() => {
-                      // check relaunch
                       const isRelaunchCBU = form?.typeOfNetwork?.startsWith("REL-") || entry?.network_type_code?.startsWith("REL-");
-                      // check if predecessors exist
                       const hasPredecessors = Array.isArray(entry?.list_predecessors) && entry.list_predecessors.length > 0;
 
                       const handlePredecessorChange = (value: string) => {
@@ -1015,24 +1013,26 @@ export default function EditEntry() {
                       if (isRelaunchCBU && !isReadOnly) {
                         return (
                           <FormField label="Predecessor Code">
-                            {hasPredecessors ? (
-                              <Select value={form.predecessorCode || ""} onValueChange={handlePredecessorChange}>
-                                <SelectTrigger data-testid="select-predecessor-code">
-                                  <SelectValue placeholder="Select predecessor code" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {entry.list_predecessors.map((code: string) => (
+                            <Select value={form.predecessorCode || ""} onValueChange={handlePredecessorChange}>
+                              <SelectTrigger data-testid="select-predecessor-code">
+                                <SelectValue placeholder="Select predecessor code" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {hasPredecessors ? (
+                                  entry.list_predecessors?.map((code: string) => (
                                     <SelectItem key={code} value={code}>
                                       {code}
                                     </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            ) : (
-                              <div className="text-sm text-muted-foreground py-2 px-3 border rounded-md bg-muted/30">
-                                No predecessors available
-                              </div>
-                            )}
+                                  ))
+                                ) : (
+                                  form.predecessorCode && (
+                                    <SelectItem key={form.predecessorCode} value={form.predecessorCode}>
+                                      {form.predecessorCode}
+                                    </SelectItem>
+                                  )
+                                )}
+                              </SelectContent>
+                            </Select>
                           </FormField>
                         );
                       }

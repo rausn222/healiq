@@ -97,6 +97,8 @@ export type NetworkEntry = typeof networkEntries.$inferSelect & {
       updated_at: string;
     }>;
   }>;
+  list_predecessors?: string[];
+  network_type_code?: string;
 };
 
 export const users = pgTable("users", {
