@@ -18,34 +18,14 @@ import { Tabs, TabsContent } from "@/components/ui/tabs";
 export default function MyQueue() {
   const [, navigate] = useLocation();
   const {
-    entries,
-    page,
-    setPage,
-    loadingData,
-    searchQuery,
-    setSearchQuery,
-    statusFilter,
-    setStatusFilter,
-    bgFilter,
-    monthFilter,
-    setMonthFilter,
-    yearFilter,
-    setYearFilter,
-    showFilters,
-    setShowFilters,
-    dashboardMeta,
-    userData,
-    bgData,
-    userStatsData,
-    setBgFilter,
-    setAssigneeFilter,
+    entries, page, setPage, loadingData, searchQuery, setSearchQuery, statusFilter,
+    setStatusFilter, bgFilter, monthFilter, setMonthFilter, yearFilter, setYearFilter, showFilters,
+    setShowFilters, dashboardMeta, userData, bgData, userStatsData, setBgFilter, setAssigneeFilter,
   } = useNetworkEntries();
-
   const startYear = 2025;
   const currentYear = new Date().getFullYear();
 
-  const { userDataFinal: userManagementUsers = [] } =
-    useUserManagementEntries();
+  const { userDataFinal: userManagementUsers = [] } = useUserManagementEntries();
 
   const [showExportDialog, setShowExportDialog] = useState(false);
   const [exportFilters, setExportFilters] = useState({
@@ -66,29 +46,22 @@ export default function MyQueue() {
     networkPlannerUsers.map((u: any) => u.full_name || u.azure_oid || "Unknown User"),
     [userManagementUsers]);
 
-
   /* ───────────────────── current user */
-
   const currentUserFromAuth = userData?.data;
-
   // Get current user from management list to access roles and business_groups
   const currentUserFromList = userManagementUsers.find((u: any) =>
     u.full_name === currentUserFromAuth?.full_name ||
     u.email === currentUserFromAuth?.email
   );
-
   // Get current user's role
   const currentUserRoles = currentUserFromList?.roles || currentUserFromAuth?.roles || [];
   const isNetworkPlanner = currentUserRoles.some((r: any) => r.role_name === "Network Planner");
-
   // Get current user's BG
   const currentUserBG = currentUserFromList?.business_groups?.[0]?.bg || currentUserFromAuth?.business_groups?.[0]?.bg;
-
   // Determine if BG filter should be disabled
   const isBgFilterDisabled = isNetworkPlanner && currentUserBG;
 
   /* ───────────────────── compute user queue stats */
-
   const userQueueStats = useMemo(() => {
     if (!userStatsData?.data) {
       return {
@@ -98,7 +71,6 @@ export default function MyQueue() {
         productionStarted: 0,
       };
     }
-
     const { total_entries, by_status } = userStatsData.data;
 
     return {
@@ -112,12 +84,10 @@ export default function MyQueue() {
   const currentUserName = currentUserFromAuth?.full_name || currentUserFromAuth?.azure_oid;
 
   /* ───────────────────── auto-apply filters */
-
   useEffect(() => {
     if (currentUserName) {
       setAssigneeFilter(currentUserName);
     }
-
     // If Network Planner, lock BG to their own BG; otherwise show all BGs
     if (isNetworkPlanner && currentUserBG) {
       // Find the short_description for the user's BG
