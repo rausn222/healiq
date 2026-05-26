@@ -485,28 +485,21 @@ export default function EditEntry() {
   const isAllAvailableDepotsSelected = allClustersSelected && areAllDepotsAcrossAllClustersSelected;
 
   // Custom handler to toggle all depots across all clusters
+  // Only enabled when all clusters are selected
   const handleToggleAllDepots = () => {
-    if (isAllAvailableDepotsSelected) {
-      // Deselect all depots and all clusters
+    if (!allClustersSelected) {
+      return; // Don't do anything if not all clusters are selected
+    }
+
+    if (areAllDepotsAcrossAllClustersSelected) {
+      // Deselect all depots only (keep clusters selected)
       allDepotsAcrossAllClusters.forEach((depotKey: string) => {
         if (selectedDepotKeys.includes(depotKey)) {
           toggleArrayItem("depot", depotKey);
         }
       });
-      // Also deselect all clusters
-      CLUSTERS.forEach((cluster: any) => {
-        if (selectedGeo.includes(cluster.cluster_name)) {
-          toggleArrayItem("geography", cluster.cluster_name);
-        }
-      });
     } else {
-      // Select all clusters first
-      CLUSTERS.forEach((cluster: any) => {
-        if (!selectedGeo.includes(cluster.cluster_name)) {
-          toggleArrayItem("geography", cluster.cluster_name);
-        }
-      });
-      // Then select all depots
+      // Select all depots only (clusters are already selected)
       allDepotsAcrossAllClusters.forEach((depotKey: string) => {
         if (!selectedDepotKeys.includes(depotKey)) {
           toggleArrayItem("depot", depotKey);
@@ -816,19 +809,21 @@ export default function EditEntry() {
                   <X className="h-4 w-4" />
                   Cancel
                 </Button>
-                <SaveAsDraftButton
-                  cbuId={cbuId}
-                  form={form}
-                  entry={entry}
-                  selectedDepots={selectedDepots}
-                  selectedGeo={selectedGeo}
-                  channelMapping={channelMapping}
-                  apiClusters={CLUSTERS}
-                  channelsData={channels}
-                  sourcingMode={sourcingMode}
-                  centralizedGeo={centralizedGeo}
-                  centralizedDepots={centralizedDepots}
-                />
+                {entry.networkStatus === "Draft" && (
+                  <SaveAsDraftButton
+                    cbuId={cbuId}
+                    form={form}
+                    entry={entry}
+                    selectedDepots={selectedDepots}
+                    selectedGeo={selectedGeo}
+                    channelMapping={channelMapping}
+                    apiClusters={CLUSTERS}
+                    channelsData={channels}
+                    sourcingMode={sourcingMode}
+                    centralizedGeo={centralizedGeo}
+                    centralizedDepots={centralizedDepots}
+                  />
+                )}
                 <Button onClick={handleSubmitWithValidation} disabled={isPending} data-testid="button-save" className="gap-2">
                   {isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4" />}
                   {conditionString(entry.networkStatus === "Draft", "Submit & Activate", "Save Changes")}
@@ -1095,9 +1090,9 @@ export default function EditEntry() {
                           </label>
                           <label className={`flex items-center gap-2 ${readOnlyClass(isReadOnly || isDistributionSourcingDisabled)}`} data-testid="toggle-all-depots">
                             <Checkbox
-                              checked={isAllAvailableDepotsSelected}
-                              onCheckedChange={isReadOnly || isDistributionSourcingDisabled ? undefined : handleToggleAllDepots}
-                              disabled={isReadOnly || isDistributionSourcingDisabled}
+                              checked={areAllDepotsAcrossAllClustersSelected}
+                              onCheckedChange={isReadOnly || isDistributionSourcingDisabled || !allClustersSelected ? undefined : handleToggleAllDepots}
+                              disabled={isReadOnly || isDistributionSourcingDisabled || !allClustersSelected}
                             />
                             <span className="text-xs font-medium">All Depots</span>
                           </label>
