@@ -9,8 +9,11 @@ import {
     useAddEntityHandler,
     createStatesQuery,
     APIError,
+    createAddDepotMutationFn,
+    createAddChannelMutationFn,
+    createAddChangeTypeMutationFn,
+    createAddClusterMutationFn,
 } from "./useReferenceData";
-
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 
@@ -216,5 +219,31 @@ describe("createStatesQuery", () => {
         const result = await query.queryFn();
 
         expect(result).toEqual([]);
+    });
+});
+
+describe("createAdd*MutationFn", () => {
+    it("returns addDepot function", () => {
+        const fn = createAddDepotMutationFn();
+
+        expect(typeof fn).toBe("function");
+    });
+
+    it("returns addChannel function", () => {
+        const fn = createAddChannelMutationFn();
+
+        expect(typeof fn).toBe("function");
+    });
+
+    it("returns addChangeType function", () => {
+        const fn = createAddChangeTypeMutationFn();
+
+        expect(typeof fn).toBe("function");
+    });
+
+    it("returns addCluster function", () => {
+        const fn = createAddClusterMutationFn();
+
+        expect(typeof fn).toBe("function");
     });
 });
