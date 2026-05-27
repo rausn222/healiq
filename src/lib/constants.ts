@@ -148,9 +148,22 @@ export const home = {
   footerContent: 'Unilever Supply Chain · Network Visibility Portal · Part of Self-Healing Master'
 }
 
+export const login = {
+  copyRightMessage: `© ${new Date().getFullYear()} Unilever. Internal Use Only.`,
+  signInHeader: "Sign in",
+  signInDescription: "Use your Active Directory account",
+
+};
+
 export const CATEGORIES: { id: Category; label: string; icon: typeof Bell }[] = [
   { id: "all", label: "All", icon: Bell },
   { id: "bulk", label: "Bulk", icon: Layers },
   { id: "assignment", label: "Assignment", icon: UserCheck },
   { id: "finance", label: "Finance", icon: Mail },
 ];
+
+export const rolePermission = {
+  fullPermission: 'Full',
+  partialPermission: 'Partial',
+  none: 'None'
+}

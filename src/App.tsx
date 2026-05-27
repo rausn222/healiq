@@ -19,6 +19,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={LoginPage} />
+      <Route path="/login" component={LoginPage} />
       <Route path="/home" component={HomePage} />
       <Route path="/edit/:id" component={EditEntry} />
       <Route path="/my-queue" component={MyQueuePage} />
