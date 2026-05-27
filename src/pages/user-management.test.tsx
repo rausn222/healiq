@@ -19,7 +19,8 @@ import { render, screen, fireEvent, act } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
 
-import { UserManagementContent, __testables__ } from "./user-management";
+import { UserManagementContent } from "./user-management";
+import { __testables__ } from "@/helpers/user-management/user-management-helper";
 const { deptAllowed, availableDepts } = __testables__;
 
 

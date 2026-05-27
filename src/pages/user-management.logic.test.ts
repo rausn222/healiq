@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { __testables__ } from "./user-management";
+import { __testables__ } from "../helpers/user-management/user-management-helper";
 
 describe("UserManagement logic coverage", () => {
   const { deptAllowed, availableDepts } = __testables__;
