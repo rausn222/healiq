@@ -129,3 +129,7 @@ export type UserFormState = {
 export const EMPTY_FORM: UserFormState = { name: "", email: "", role: "", departments: [], bg_lead_for: [], admin: false };
 
 export type SubTab = "users" | "roles";
+
+export type PendingChange =
+    | { type: "deactivate"; userId: string }
+    | { type: "edit"; form: UserFormState; removedBgLeads?: string[]; replacementBgLeads?: Record<string, string> };

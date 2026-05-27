@@ -12,7 +12,7 @@ import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { BusinessGroup, PortalUser } from "@/lib/users-data";
 import { NetworkEntry } from "@shared/schema";
 import { ReassignmentDialog, ReassignTrigger } from "@/components/reassignment-dialog";
-import { FILTER_ROLES, Role, ROLE_CONFIG, ROLES, SubTab, UserFormState } from "@shared/types/user";
+import { FILTER_ROLES, PendingChange, Role, ROLE_CONFIG, ROLES, SubTab, UserFormState } from "@shared/types/user";
 import { AvatarInitials, BgLeadBadge, RoleBadge, StatCard, userHasRole } from "@/helpers/user-management/user-management-helper";
 import RolesPermissionsTab from "@/components/subcomponents/RolesPermissionTab";
 import UserDialog from "@/components/subcomponents/UserDialog";
@@ -71,11 +71,6 @@ export function UserManagementContent() {
   }, [finalUsers]);
 
   /* ── Reassignment dialog state ─────────────────────────────── */
-
-  type PendingChange =
-    | { type: "deactivate"; userId: string }
-    | { type: "edit"; form: UserFormState; removedBgLeads?: string[]; replacementBgLeads?: Record<string, string> };
-
   const [reassignState, setReassignState] = useState<{
     open: boolean;
     pending: PendingChange | null;
@@ -86,13 +81,11 @@ export function UserManagementContent() {
     onComplete?: () => void;
   }>({ open: false, pending: null, affectedEntries: [], availablePlanners: [], trigger: "deactivation", userName: "" });
 
-
   const openEdit = (user: PortalUser) => {
     setEditTarget(user);
     setSelectedUser(user);
     setShowDialog("edit");
   };
-
 
   /** Entries assigned to a user that are NOT yet "Network transition complete" */
   const getAffectedEntries = allEntries;
