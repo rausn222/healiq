@@ -6,6 +6,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ReadOnlyField, FormField } from "@/helpers/edit-entry/edit-entry-helper";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 
 interface ProductDetailsTabProps {
     form: any;
@@ -66,6 +67,43 @@ export const ProductDetailsTab: React.FC<ProductDetailsTabProps> = ({
                         testId="input-brand"
                     />
                     <ReadOnlyField label="Format" value={form.format} testId="input-format" />
+                    {(() => {
+                        const isRelaunchCBU = form?.typeOfNetwork?.startsWith("REL-") || entry?.network_type_code?.startsWith("REL-");
+                        const hasPredecessors = Array.isArray(entry?.list_predecessors) && entry.list_predecessors.length > 0;
+
+                        const handlePredecessorChange = (value: string) => {
+                            updateField("predecessorCode", value);
+                            updateField("copyCbu", value);
+                        };
+
+                        if (isRelaunchCBU && !isReadOnly) {
+                            return (
+                                <FormField label="Predecessor Code">
+                                    <Select value={form.predecessorCode || ""} onValueChange={handlePredecessorChange}>
+                                        <SelectTrigger data-testid="select-predecessor-code">
+                                            <SelectValue placeholder="Select predecessor code" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {hasPredecessors ? (
+                                                entry.list_predecessors?.map((code: string) => (
+                                                    <SelectItem key={code} value={code}>
+                                                        {code}
+                                                    </SelectItem>
+                                                ))
+                                            ) : (
+                                                form.predecessorCode && (
+                                                    <SelectItem key={form.predecessorCode} value={form.predecessorCode}>
+                                                        {form.predecessorCode}
+                                                    </SelectItem>
+                                                )
+                                            )}
+                                        </SelectContent>
+                                    </Select>
+                                </FormField>
+                            );
+                        }
+                        return <ReadOnlyField label="Predecessor Code" value={form.predecessorCode} testId="input-predecessor-code" />;
+                    })()}
                     <ReadOnlyField
                         label="Predecessor Code"
                         value={form.predecessorCode}
