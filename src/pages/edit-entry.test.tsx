@@ -767,10 +767,10 @@ describe("EditEntry – 95% coverage suite", () => {
 
         it("All Depots checkbox selects all when not all selected", () => {
             renderDistribution({
-                allClustersSelected: false,
+                allClustersSelected: true,
                 selectedDepotKeys: [],
                 selectedDepots: [],
-                selectedGeo: [],
+                selectedGeo: ["APAC", "EMEA"],
             });
             fireEvent.click(screen.getByTestId("button-edit"));
             fireEvent.click(screen.getByTestId("toggle-all-depots"));
