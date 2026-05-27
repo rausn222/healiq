@@ -809,19 +809,21 @@ export default function EditEntry() {
                   <X className="h-4 w-4" />
                   Cancel
                 </Button>
-                <SaveAsDraftButton
-                  cbuId={cbuId}
-                  form={form}
-                  entry={entry}
-                  selectedDepots={selectedDepots}
-                  selectedGeo={selectedGeo}
-                  channelMapping={channelMapping}
-                  apiClusters={CLUSTERS}
-                  channelsData={channels}
-                  sourcingMode={sourcingMode}
-                  centralizedGeo={centralizedGeo}
-                  centralizedDepots={centralizedDepots}
-                />
+                {entry.networkStatus === "Draft" && (
+                  <SaveAsDraftButton
+                    cbuId={cbuId}
+                    form={form}
+                    entry={entry}
+                    selectedDepots={selectedDepots}
+                    selectedGeo={selectedGeo}
+                    channelMapping={channelMapping}
+                    apiClusters={CLUSTERS}
+                    channelsData={channels}
+                    sourcingMode={sourcingMode}
+                    centralizedGeo={centralizedGeo}
+                    centralizedDepots={centralizedDepots}
+                  />
+                )}
                 <Button onClick={handleSubmitWithValidation} disabled={isPending} data-testid="button-save" className="gap-2">
                   {isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4" />}
                   {conditionString(entry.networkStatus === "Draft", "Submit & Activate", "Save Changes")}
