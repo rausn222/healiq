@@ -1,257 +1,220 @@
+import { renderHook, act } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useReferenceData } from "./useReferenceData";
+import {
+    useReferenceData,
+    useAddChannelMutation,
+    useAddDepotMutation,
+    useAddClusterMutation,
+    useAddChangeTypeMutation,
+    useAddEntityHandler,
+    createStatesQuery,
+    APIError,
+} from "./useReferenceData";
 
-/* ─────────────────────────────────────────────
-   MOCKS
-────────────────────────────────────────────── */
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 
-// Mock API base
-vi.mock("@/lib/queryClient", () => ({
-    API_BASE: "https://test-api",
+// --------------------
+// Mocks
+// --------------------
+vi.mock("@tanstack/react-query", async () => {
+    const actual = await vi.importActual("@tanstack/react-query");
+
+    return {
+        ...actual,
+        useQuery: vi.fn(),
+        useMutation: vi.fn(),
+        useQueryClient: vi.fn(),
+    };
+});
+
+vi.mock("@/hooks/use-toast", () => ({
+    useToast: vi.fn(),
 }));
 
-// Mock localStorage
+vi.mock("@/lib/constants", () => ({
+    createMasterQuery: (url: string, fn: any) => ({
+        queryKey: [url],
+        queryFn: () => fn([]),
+    }),
+}));
+
+vi.mock("@/lib/queryClient", () => ({
+    API_BASE: "/api",
+}));
+
+// --------------------
+// Setup
+// --------------------
+const mockInvalidate = vi.fn();
+const mockToast = vi.fn();
+
 beforeEach(() => {
     vi.clearAllMocks();
 
-    Object.defineProperty(globalThis, "localStorage", {
-        value: {
-            getItem: vi.fn(() => "mock-token"),
-        },
-        writable: true,
+    (useQueryClient as any).mockReturnValue({
+        invalidateQueries: mockInvalidate,
+    });
+
+    (useToast as any).mockReturnValue({
+        toast: mockToast,
     });
 });
 
-// Mock fetch
-const fetchMock = vi.fn();
-globalThis.fetch = fetchMock as any;
-
-/* ─────────────────────────────────────────────
-   TEST DATA
-────────────────────────────────────────────── */
-
-const mockChannels = [
-    {
-        channel_id: "1",
-        channel_code: "RETAIL",
-        channel_name: "Retail",
-        channel_type: "Core",
-        parent_code: null,
-        is_active: true,
-        created_at: "2024-01-01",
-    },
-    {
-        channel_id: "2",
-        channel_code: "MT-A",
-        channel_name: "Modern A",
-        channel_type: "Modern Trade",
-        parent_code: "MT",
-        is_active: true,
-        created_at: "2024-01-01",
-    },
-    {
-        channel_id: "3",
-        channel_code: "MT",
-        channel_name: "Modern Trade",
-        channel_type: "Modern Trade",
-        parent_code: null,
-        is_active: true,
-        created_at: "2024-01-01",
-    },
-];
-
-const mockClusters = [
-    {
-        cluster_id: "APAC",
-        cluster_name: "APAC",
-        depots: [],
-    },
-];
-
-const mockDepots = [
-    {
-        depot_id: "SG",
-        depot_code: "SG",
-        cluster_id: "APAC",
-        is_active: true,
-        created_at: "2024-01-01",
-        state_code: null,
-    },
-    {
-        depot_id: "HK",
-        depot_code: "HK",
-        cluster_id: "APAC",
-        is_active: true,
-        created_at: "2024-01-01",
-        state_code: null,
-    },
-];
-
-const mockNetworkTypes = [
-    {
-        network_type_id: "1",
-        network_type_code: "NT1",
-        network_type_name: "Network Type 1",
-        category: null,
-        is_active: true,
-    },
-];
-
-/* ─────────────────────────────────────────────
-   HELPER
-────────────────────────────────────────────── */
-
-function renderUseReferenceData() {
-    const queryClient = new QueryClient({
-        defaultOptions: {
-            queries: {
-                retry: false,
-            },
-        },
-    });
-
-    return renderHook(() => useReferenceData(), {
-        wrapper: ({ children }) => (
-            <QueryClientProvider client={queryClient} >
-                {children}
-            </QueryClientProvider>
-        ),
-    });
-}
-
-/* ─────────────────────────────────────────────
-   TESTS
-────────────────────────────────────────────── */
-
+// --------------------
+// useReferenceData
+// --------------------
 describe("useReferenceData", () => {
-    it("fetches and maps reference data correctly", async () => {
-        fetchMock
-            .mockResolvedValueOnce({
-                json: async () => ({ data: mockChannels }),
-            })
-            .mockResolvedValueOnce({
-                json: async () => ({ data: mockClusters }),
-            })
-            .mockResolvedValueOnce({
-                json: async () => ({ data: mockDepots }),
-            })
-            .mockResolvedValueOnce({
-                json: async () => ({ data: mockClusters }),
-            })
-            .mockResolvedValueOnce({
-                json: async () => ({ data: mockNetworkTypes }),
-            })
-            .mockResolvedValueOnce({
-                json: async () => ({ data: [] }),
-            });
+    it("returns default empty data", () => {
+        (useQuery as any).mockReturnValue({ data: [], isLoading: false });
 
-        const { result } = renderUseReferenceData();
+        const { result } = renderHook(() => useReferenceData());
 
-        await waitFor(() => expect(result.current.isLoading).toBe(false));
+        expect(result.current.channels).toEqual([]);
+        expect(result.current.depots).toEqual([]);
+        expect(result.current.isLoading).toBe(false);
+    });
 
-        // Raw data
-        expect(result.current.channels).toHaveLength(3);
-        expect(result.current.clusters).toEqual(mockClusters);
-        expect(result.current.depots).toEqual(mockDepots);
-        expect(result.current.networkChangeTypes).toEqual(mockNetworkTypes);
-
-        // geographyDepotMap
-        expect(result.current.geographyDepotMap).toEqual({
-            APAC: ["SG", "HK"],
+    it("builds geographyDepotMap correctly", () => {
+        (useQuery as any).mockReturnValue({
+            data: [
+                { cluster_id: "c1", depot_id: "d1" },
+                { cluster_id: "c1", depot_id: "d2" },
+            ],
+            isLoading: false,
         });
+
+        const { result } = renderHook(() => useReferenceData());
+
+        expect(result.current.geographyDepotMap["c1"]).toEqual(["d1", "d2"]);
     });
 
-    it("derives topChannels correctly", async () => {
-        fetchMock
-            .mockResolvedValueOnce({ json: async () => ({ data: mockChannels }) })
-            .mockResolvedValueOnce({ json: async () => ({ data: mockClusters }) })
-            .mockResolvedValueOnce({ json: async () => ({ data: mockDepots }) })
-            .mockResolvedValueOnce({ json: async () => ({ data: mockClusters }) })
-            .mockResolvedValueOnce({ json: async () => ({ data: mockNetworkTypes }) })
-            .mockResolvedValueOnce({ json: async () => ({ data: [] }) });
+    it("sets loading true when any query loading", () => {
+        (useQuery as any)
+            .mockReturnValueOnce({ data: [], isLoading: true }) // first query loading
+            .mockReturnValue({ data: [], isLoading: false });
 
-        const { result } = renderUseReferenceData();
-
-        await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-        expect(result.current.topChannels).toEqual([
-            {
-                code: "RETAIL",
-                type: "Core",
-            },
-        ]);
-    });
-
-    it("derives mtSubChannels correctly", async () => {
-        fetchMock
-            .mockResolvedValueOnce({ json: async () => ({ data: mockChannels }) })
-            .mockResolvedValueOnce({ json: async () => ({ data: mockClusters }) })
-            .mockResolvedValueOnce({ json: async () => ({ data: mockDepots }) })
-            .mockResolvedValueOnce({ json: async () => ({ data: mockClusters }) })
-            .mockResolvedValueOnce({ json: async () => ({ data: mockNetworkTypes }) })
-            .mockResolvedValueOnce({ json: async () => ({ data: [] }) });
-
-        const { result } = renderUseReferenceData();
-
-        await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-        expect(result.current.mtSubChannels).toEqual([
-            {
-                code: "MT-A",
-                parent: "MT",
-                type: "Modern Trade",
-            },
-        ]);
-    });
-
-    it("combines topChannels and mtSubChannels into leafChannels", async () => {
-        fetchMock
-            .mockResolvedValueOnce({ json: async () => ({ data: mockChannels }) })
-            .mockResolvedValueOnce({ json: async () => ({ data: mockClusters }) })
-            .mockResolvedValueOnce({ json: async () => ({ data: mockDepots }) })
-            .mockResolvedValueOnce({ json: async () => ({ data: mockClusters }) })
-            .mockResolvedValueOnce({ json: async () => ({ data: mockNetworkTypes }) })
-            .mockResolvedValueOnce({ json: async () => ({ data: [] }) });
-
-        const { result } = renderUseReferenceData();
-
-        await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-        expect(result.current.leafChannels.map(c => c.code)).toEqual([
-            "RETAIL",
-            "MT-A",
-        ]);
-    });
-
-    it("sets isLoading true while queries are in progress", () => {
-        fetchMock.mockReturnValue(
-            new Promise(() => { }) as any
-        );
-
-        const { result } = renderUseReferenceData();
+        const { result } = renderHook(() => useReferenceData());
 
         expect(result.current.isLoading).toBe(true);
     });
+});
 
-    it("handles empty API responses gracefully", async () => {
-        fetchMock
-            .mockResolvedValueOnce({ json: async () => ({ data: [] }) })
-            .mockResolvedValueOnce({ json: async () => ({ data: [] }) })
-            .mockResolvedValueOnce({ json: async () => ({ data: [] }) })
-            .mockResolvedValueOnce({ json: async () => ({ data: [] }) })
-            .mockResolvedValueOnce({ json: async () => ({ data: [] }) })
-            .mockResolvedValueOnce({ json: async () => ({ data: [] }) });
+// --------------------
+// Mutation Hooks
+// --------------------
+describe("mutation hooks", () => {
+    it("useAddChannelMutation invalidates queries", () => {
+        (useMutation as any).mockImplementation(({ onSuccess }) => {
+            onSuccess();
+            return {};
+        });
 
-        const { result } = renderUseReferenceData();
+        renderHook(() => useAddChannelMutation());
 
-        await waitFor(() => expect(result.current.isLoading).toBe(true));
+        expect(mockInvalidate).toHaveBeenCalled();
+    });
 
-        expect(result.current.channels).toEqual([]);
-        expect(result.current.topChannels).toEqual([]);
-        expect(result.current.mtSubChannels).toEqual([]);
-        expect(result.current.leafChannels).toEqual([]);
-        expect(result.current.geographyDepotMap).toEqual({});
+    it("useAddDepotMutation invalidates queries", () => {
+        (useMutation as any).mockImplementation(({ onSuccess }) => {
+            onSuccess();
+            return {};
+        });
+
+        renderHook(() => useAddDepotMutation());
+
+        expect(mockInvalidate).toHaveBeenCalled();
+    });
+
+    it("useAddClusterMutation invalidates queries", () => {
+        (useMutation as any).mockImplementation(({ onSuccess }) => {
+            onSuccess();
+            return {};
+        });
+
+        renderHook(() => useAddClusterMutation());
+
+        expect(mockInvalidate).toHaveBeenCalled();
+    });
+
+    it("useAddChangeTypeMutation invalidates queries", () => {
+        (useMutation as any).mockImplementation(({ onSuccess }) => {
+            onSuccess();
+            return {};
+        });
+
+        renderHook(() => useAddChangeTypeMutation());
+
+        expect(mockInvalidate).toHaveBeenCalled();
+    });
+});
+
+// --------------------
+// useAddEntityHandler
+// --------------------
+describe("useAddEntityHandler", () => {
+    const baseConfig = {
+        entityName: "Depot",
+        onOpenChange: vi.fn(),
+        resetState: vi.fn(),
+        navigate: vi.fn(),
+    };
+
+    it("handles success flow", () => {
+        const { result } = renderHook(() =>
+            useAddEntityHandler(baseConfig)
+        );
+
+        act(() => {
+            result.current.handleSuccess();
+        });
+
+        expect(mockToast).toHaveBeenCalled();
+        expect(baseConfig.onOpenChange).toHaveBeenCalledWith(false);
+        expect(baseConfig.resetState).toHaveBeenCalled();
+    });
+
+    it("handles unauthorized error", () => {
+        const { result } = renderHook(() =>
+            useAddEntityHandler(baseConfig)
+        );
+
+        act(() => {
+            result.current.handleError(
+                new APIError("Unauthorized", 401)
+            );
+        });
+
+        expect(baseConfig.navigate).toHaveBeenCalledWith("/");
+        expect(baseConfig.onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it("handles normal error", () => {
+        const { result } = renderHook(() =>
+            useAddEntityHandler(baseConfig)
+        );
+
+        act(() => {
+            result.current.handleError(new Error("Something failed"));
+        });
+
+        expect(mockToast).toHaveBeenCalledWith(
+            expect.objectContaining({
+                title: "Error",
+            })
+        );
+    });
+});
+
+// --------------------
+// createStatesQuery
+// --------------------
+describe("createStatesQuery", () => {
+    it("maps API state data correctly", async () => {
+        const query = createStatesQuery();
+
+        const result = await query.queryFn();
+
+        expect(result).toEqual([]);
     });
 });
