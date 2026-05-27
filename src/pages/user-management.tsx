@@ -13,7 +13,7 @@ import { BusinessGroup, PortalUser } from "@/lib/users-data";
 import { NetworkEntry } from "@shared/schema";
 import { ReassignmentDialog, ReassignTrigger } from "@/components/reassignment-dialog";
 import { FILTER_ROLES, Role, ROLE_CONFIG, ROLES, SubTab, UserFormState } from "@shared/types/user";
-import { AvatarInitials, BgLeadBadge, RoleBadge, StatCard } from "@/helpers/user-management/user-management-helper";
+import { AvatarInitials, BgLeadBadge, RoleBadge, StatCard, userHasRole } from "@/helpers/user-management/user-management-helper";
 import RolesPermissionsTab from "@/components/subcomponents/RolesPermissionTab";
 import UserDialog from "@/components/subcomponents/UserDialog";
 
@@ -44,16 +44,6 @@ export function UserManagementContent() {
       business_groups: u.business_groups || [],
     }));
   }, [userDataFinal]);
-
-  // Helper: Check if user has a specific role
-  const userHasRole = (u: PortalUser, role: Role | "Admin"): boolean => {
-    if (role === "Admin") {
-      // Check if user has Admin in their roles array
-      return u.roles?.some((r: any) => r.role_name === "Admin") ?? false;
-    }
-    // Check if user has the role in their roles array or as primary role
-    return (u.roles?.some((r: any) => r.role_name === role)) || (u.role === role);
-  };
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
@@ -465,7 +455,6 @@ export function UserManagementContent() {
         return;
       }
     }
-
     // For direct edit (no reassignment needed), pass onComplete callback and BG lead data
     handleEditApply(form, onComplete, allRemovedBgLeads || [], replacementBgLeads || {});
   };

@@ -5,6 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 import { PERMISSION_MATRIX, ROLE_CONFIG, ROLES } from "@shared/types/user";
 import { cn } from "@/lib/utils";
 import { PermIcon } from "@/helpers/user-management/user-management-helper";
+import { rolePermission } from "@/lib/constants";
 
 export default function RolesPermissionsTab() {
   return (
@@ -19,19 +20,19 @@ export default function RolesPermissionsTab() {
               <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-emerald-100">
                 <Check className="h-3 w-3 text-emerald-700" />
               </span>
-              <span>Full</span>
+              <span>{rolePermission?.fullPermission}</span>
             </span>
             <span className="flex items-center gap-1.5">
               <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-amber-100">
                 <Minus className="h-3 w-3 text-amber-700" />
               </span>
-              <span>Partial</span>
+              <span>{rolePermission?.partialPermission}</span>
             </span>
             <span className="flex items-center gap-1.5">
               <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-slate-100">
                 <span className="text-[10px] font-bold text-slate-500 leading-none">✕</span>
               </span>
-              <span>None</span>
+              <span>{rolePermission?.none}</span>
             </span>
           </span>
         </div>

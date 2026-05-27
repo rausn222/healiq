@@ -161,3 +161,9 @@ export const CATEGORIES: { id: Category; label: string; icon: typeof Bell }[] = 
   { id: "assignment", label: "Assignment", icon: UserCheck },
   { id: "finance", label: "Finance", icon: Mail },
 ];
+
+export const rolePermission = {
+  fullPermission: 'Full',
+  partialPermission: 'Partial',
+  none: 'None'
+}

@@ -140,6 +140,16 @@ export const checkBgLeadConflicts = (bgList: string[], mode: string, initialBgLe
   return conflicts;
 };
 
+// Helper: Check if user has a specific role
+export const userHasRole = (u: PortalUser, role: Role | "Admin"): boolean => {
+  if (role === "Admin") {
+    // Check if user has Admin in their roles array
+    return u.roles?.some((r: any) => r.role_name === "Admin") ?? false;
+  }
+  // Check if user has the role in their roles array or as primary role
+  return (u.roles?.some((r: any) => r.role_name === role)) || (u.role === role);
+};
+
 
 export const __testables__ = {
   deptAllowed,

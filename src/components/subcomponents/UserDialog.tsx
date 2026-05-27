@@ -14,26 +14,17 @@ import { Button } from "../ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 
 export default function UserDialog({
-    open,
-    onClose,
-    onSave,
-    initial,
-    mode,
-    existingBgLead,
-    editingUserId,
-    bgDatas,
-    allUsers,
-}: Readonly<{
-    open: boolean;
-    onClose: () => void;
-    onSave: (data: UserFormState, onComplete: () => void) => void;
-    initial?: Partial<UserFormState>;
-    mode: "add" | "edit";
-    existingBgLead: (bg: BusinessGroup) => PortalUser[];
-    editingUserId?: string;
-    bgDatas: any;
-    allUsers: PortalUser[];
-}>) {
+    open, onClose, onSave, initial, mode, existingBgLead, editingUserId, bgDatas, allUsers, }: Readonly<{
+        open: boolean;
+        onClose: () => void;
+        onSave: (data: UserFormState, onComplete: () => void) => void;
+        initial?: Partial<UserFormState>;
+        mode: "add" | "edit";
+        existingBgLead: (bg: BusinessGroup) => PortalUser[];
+        editingUserId?: string;
+        bgDatas: any;
+        allUsers: PortalUser[];
+    }>) {
     const [form, setForm] = useState<UserFormState>({ ...EMPTY_FORM, ...initial });
     const [confirmOpen, setConfirmOpen] = useState(false);
     const [pendingConflicts, setPendingConflicts] = useState<Array<{ bg: string; users: PortalUser[] }>>([]);
@@ -42,27 +33,20 @@ export default function UserDialog({
 
     // Store initial BG leads to detect if user is already a BG lead
     const initialBgLeadFor = initial?.bg_lead_for || [];
-
     // Detect if BG lead is being removed by unchecking the checkbox
     const removedBgLeads = initialBgLeadFor.filter((bg) => !form.bg_lead_for.includes(bg));
-
     // Detect BG leads being removed due to role change
     const bgLeadsRemovedByRoleChange = getBgLeadsRemovedByRoleChange(mode, initialBgLeadFor, form.role);
-
     // Detect BG leads being removed due to BG change
     const bgLeadsRemovedByBgChange = getBgLeadsRemovedByBgChange(mode, initialBgLeadFor, initial, form.departments);
-
     // All BG leads being removed
     const allRemovedBgLeads = Array.from(new Set([...removedBgLeads, ...bgLeadsRemovedByRoleChange, ...bgLeadsRemovedByBgChange]));
-
     // Check if all removed BG leads have replacements
     const allReplacementsSelected = allRemovedBgLeads.every(bg => replacementBgLeads[bg]);
-
     const isValid = isFormValid(form, allReplacementsSelected);
 
     const handleSaveClick = () => {
         if (!isValid || isSaving) return;
-
         const conflicts = checkBgLeadConflicts(form.bg_lead_for, mode, initialBgLeadFor, existingBgLead);
         if (conflicts.length > 0) {
             setPendingConflicts(conflicts);
@@ -168,9 +152,7 @@ export default function UserDialog({
 
     return (
         <>
-            <Dialog open={open} onOpenChange={(v) => {
-                if (!v && !confirmOpen) onClose();
-            }}>
+            <Dialog open={open} onOpenChange={(v) => { if (!v && !confirmOpen) onClose(); }}>
                 <DialogContent className="sm:max-w-md max-h-[90vh] flex flex-col">
                     <DialogHeader>
                         <DialogTitle>{mode === "add" ? "Add New User" : "Edit User"}</DialogTitle>
