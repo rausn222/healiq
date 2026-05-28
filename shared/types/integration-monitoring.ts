@@ -1,5 +1,7 @@
 /* ───────────────── TYPES ───────────────── */
 
+import { RunStatus } from "@/constants/integration-monitoring";
+
 export interface IntegrationRunApi {
   run_date: string;
   integration_name: string;
