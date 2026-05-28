@@ -1,7 +1,7 @@
 import { IntegrationRun } from "@shared/types/integration-monitoring";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import { Activity, Clock, ExternalLink } from "lucide-react";
+import { Activity, Clock, ExternalLink, LoaderCircle } from "lucide-react";
 import { formatTs } from "@/helpers/integration-monitoring/integration-monitoring-helper";
 import { filterStatus, pagination, runTable } from "@/constants/integration-monitoring";
 import RunStatusBadge from "./RunStatusBadge";
@@ -88,84 +88,88 @@ export default function RunsTable({
                 </select>
             </div>
 
-            {/* Table */}
-            <Table>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>{runTable?.headers?.runDate}</TableHead>
-                        <TableHead>{runTable?.headers?.integration}</TableHead>
-                        <TableHead>{runTable?.headers?.source}</TableHead>
-                        <TableHead className="text-center">{runTable?.headers?.received}</TableHead>
-                        <TableHead className="text-center">{runTable?.headers?.successful}</TableHead>
-                        <TableHead className="text-center">{runTable?.headers?.failed}</TableHead>
-                        <TableHead>{runTable?.headers?.status}</TableHead>
-                        <TableHead>{runTable?.headers?.lastRun}</TableHead>
-                        <TableHead />
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {data?.map((run) => (
-                        <TableRow key={run.runId}>
-                            <TableCell>{run.runDate}</TableCell>
-                            <TableCell>
-                                <Activity className="inline h-3 w-3 mr-1" />
-                                {run.integrationName}
-                            </TableCell>
-                            <TableCell>{run.source}</TableCell>
-                            <TableCell className="text-center">
-                                {run.recordsReceived}
-                            </TableCell>
-                            <TableCell className="text-center text-emerald-700">
-                                {run.recordsSuccessful}
-                            </TableCell>
-                            <TableCell className="text-center text-red-600">
-                                {run.recordsFailed}
-                            </TableCell>
-                            <TableCell>
-                                <RunStatusBadge status={run.status} />
-                            </TableCell>
-                            <TableCell className="text-xs text-muted-foreground">
-                                <Clock className="inline h-3 w-3 mr-1" />
-                                {formatTs(run.lastRunTimestamp)}
-                            </TableCell>
-                            <TableCell className="text-right">
-                                <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => onViewDetails(run)}
-                                >
-                                    {runTable?.viewButtonLabel} <ExternalLink className="h-3 w-3 ml-1" />
-                                </Button>
-                            </TableCell>
-                        </TableRow>
-                    ))}
-                </TableBody>
-            </Table>
-            <div className="flex justify-between items-center pt-3">
-                <p className="text-xs text-muted-foreground">
-                    Page {page} of {totalPages || 1}
-                </p>
+            {isLoading ? (<div className="flex items-center justify-center py-16">
+                <LoaderCircle className="h-8 w-8 animate-spin text-blue-500" />
+            </div>) :
+                <>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>{runTable?.headers?.runDate}</TableHead>
+                                <TableHead>{runTable?.headers?.integration}</TableHead>
+                                <TableHead>{runTable?.headers?.source}</TableHead>
+                                <TableHead className="text-center">{runTable?.headers?.received}</TableHead>
+                                <TableHead className="text-center">{runTable?.headers?.successful}</TableHead>
+                                <TableHead className="text-center">{runTable?.headers?.failed}</TableHead>
+                                <TableHead>{runTable?.headers?.status}</TableHead>
+                                <TableHead>{runTable?.headers?.lastRun}</TableHead>
+                                <TableHead />
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {data?.map((run) => (
+                                <TableRow key={run.runId}>
+                                    <TableCell>{run.runDate}</TableCell>
+                                    <TableCell>
+                                        <Activity className="inline h-3 w-3 mr-1" />
+                                        {run.integrationName}
+                                    </TableCell>
+                                    <TableCell>{run.source}</TableCell>
+                                    <TableCell className="text-center">
+                                        {run.recordsReceived}
+                                    </TableCell>
+                                    <TableCell className="text-center text-emerald-700">
+                                        {run.recordsSuccessful}
+                                    </TableCell>
+                                    <TableCell className="text-center text-red-600">
+                                        {run.recordsFailed}
+                                    </TableCell>
+                                    <TableCell>
+                                        <RunStatusBadge status={run.status} />
+                                    </TableCell>
+                                    <TableCell className="text-xs text-muted-foreground">
+                                        <Clock className="inline h-3 w-3 mr-1" />
+                                        {formatTs(run.lastRunTimestamp)}
+                                    </TableCell>
+                                    <TableCell className="text-right">
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => onViewDetails(run)}
+                                        >
+                                            {runTable?.viewButtonLabel} <ExternalLink className="h-3 w-3 ml-1" />
+                                        </Button>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                    <div className="flex justify-between items-center pt-3">
+                        <p className="text-xs text-muted-foreground">
+                            Page {page} of {totalPages || 1}
+                        </p>
 
-                <div className="flex gap-2">
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={page === 1}
-                        onClick={() => setPage(page - 1)}
-                    >
-                        {pagination?.prevButtonLabel}
-                    </Button>
+                        <div className="flex gap-2">
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={page === 1}
+                                onClick={() => setPage(page - 1)}
+                            >
+                                {pagination?.prevButtonLabel}
+                            </Button>
 
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={page === totalPages}
-                        onClick={() => setPage(page + 1)}
-                    >
-                        {pagination?.nextButtonLabel}
-                    </Button>
-                </div>
-            </div>
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={page === totalPages}
+                                onClick={() => setPage(page + 1)}
+                            >
+                                {pagination?.nextButtonLabel}
+                            </Button>
+                        </div>
+                    </div>
+                </>}
         </div>
     );
 }
