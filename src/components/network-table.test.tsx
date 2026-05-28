@@ -51,7 +51,6 @@ const baseEntry = {
     business_group: "BG1",
     business_group_description: "BG1",
     typeOfNetwork: "N01",
-    typeOfNetworkName: null,
     assignedPerson: "John Doe",
     cbuCreatedDate: "2024-01-01",
     networkStatus: "Draft",
