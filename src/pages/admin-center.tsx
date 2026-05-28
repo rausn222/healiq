@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { useLocation } from "wouter";
-import { IntegrationMonitoringContent } from "./integration-monitoring";
+import { IntegrationMonitoringContent } from "./integrationMonitoring";
 
 /* ── Sidebar tab definitions ──────────────────────────────────── */
 const adminTabs = [

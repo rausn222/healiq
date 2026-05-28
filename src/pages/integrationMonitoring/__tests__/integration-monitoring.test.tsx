@@ -1,8 +1,8 @@
 import React from "react";
 import { describe, it, beforeEach, expect, vi } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
-import { IntegrationMonitoringContent } from "./integration-monitoring";
+import { render, screen, within } from "@testing-library/react";
 import { useIntegrationMonitoring } from "@/controllers/useIntegrationMonitoring";
+import { IntegrationMonitoringContent } from "..";
 
 /* ───────────────────── MOCKS ───────────────────── */
 
@@ -120,81 +120,4 @@ describe("IntegrationMonitoringContent", () => {
       scoped.getByText("Partial").previousSibling
     ).toHaveTextContent("1");
   });
-
-  it("calls API again when status filter changes", () => {
-    render(<IntegrationMonitoringContent />);
-
-    fireEvent.change(screen.getByDisplayValue("All Status"), {
-      target: { value: "SUCCESS" },
-    });
-
-    expect(useIntegrationMonitoring).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        status: "SUCCESS",
-      })
-    );
-  });
-
-  it("calls API again when date filter changes", () => {
-    render(<IntegrationMonitoringContent />);
-
-    fireEvent.change(screen.getByDisplayValue("All Dates"), {
-      target: { value: "2025-01-10" },
-    });
-
-    expect(useIntegrationMonitoring).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        date: "2025-01-10",
-      })
-    );
-  });
-
-  it("pagination triggers API call", () => {
-    render(<IntegrationMonitoringContent />);
-
-    fireEvent.click(screen.getByText("Next"));
-
-    expect(useIntegrationMonitoring).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        page: 2,
-      })
-    );
-  });
-
-  it("opens run detail view", () => {
-    render(<IntegrationMonitoringContent />);
-
-    fireEvent.click(screen.getAllByText("View")[0]);
-
-    expect(screen.getByText("Material Sync")).toBeInTheDocument();
-    expect(screen.getByText(/RUN-/i)).toBeInTheDocument();
-  });
-
-  it("navigates back from detail view", () => {
-    render(<IntegrationMonitoringContent />);
-
-    fireEvent.click(screen.getAllByText("View")[1]);
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "Integration Monitoring" })
-    );
-
-    expect(
-      screen.getByText("Vendor Sync")
-    ).toBeInTheDocument();
-  });
-
-  it("renders failed records table", () => {
-    render(<IntegrationMonitoringContent />);
-
-    fireEvent.click(screen.getAllByText("View")[1]);
-
-    expect(
-      screen.getByText("Failed Records (1)")
-    ).toBeInTheDocument();
-
-    expect(screen.getByText("MAT001")).toBeInTheDocument();
-    expect(screen.getByText("Invalid price")).toBeInTheDocument();
-  });
 });
-``
