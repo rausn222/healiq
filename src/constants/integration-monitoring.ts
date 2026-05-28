@@ -41,3 +41,5 @@ export const viewDetails = {
         timestamp: "Timestamp"
     }
 }
+
+export type RunStatus = "SUCCESS" | "PARTIAL" | "FAILED";

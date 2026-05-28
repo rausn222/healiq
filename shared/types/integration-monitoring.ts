@@ -1,7 +1,5 @@
 /* ───────────────── TYPES ───────────────── */
 
-export type RunStatus = "SUCCESS" | "PARTIAL" | "FAILED";
-
 export interface IntegrationRunApi {
   run_date: string;
   integration_name: string;

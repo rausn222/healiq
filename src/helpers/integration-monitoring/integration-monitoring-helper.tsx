@@ -1,7 +1,7 @@
 /* ───────────────── HELPERS ───────────────── */
 
-import { IntegrationRun, IntegrationRunApi, RunStatus } from "@shared/types/integration-monitoring";
-import { defaultStatus } from "@/constants/integration-monitoring";
+import { IntegrationRun, IntegrationRunApi } from "@shared/types/integration-monitoring";
+import { defaultStatus, RunStatus } from "@/constants/integration-monitoring";
 
 export function formatTs(iso: string) {
   return new Date(iso).toLocaleString("en-IN", {

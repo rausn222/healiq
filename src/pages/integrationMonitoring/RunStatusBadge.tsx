@@ -1,7 +1,7 @@
 /* ───────────────── STATUS BADGE (FIXED) ───────────────── */
 
+import { RunStatus } from "@/constants/integration-monitoring";
 import { cn } from "@/lib/utils";
-import { RunStatus } from "@shared/types/integration-monitoring";
 import { AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
 
 export default function RunStatusBadge({ status }: Readonly<{ status: RunStatus }>) {
