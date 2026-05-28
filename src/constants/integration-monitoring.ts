@@ -30,3 +30,14 @@ export const filterStatus = {
     'PARTIAL': 'Partial',
     'FAILED': 'Failed'
 }
+
+export const viewDetails = {
+    successRateTitle: "Success Rate",
+    failedRecordsTitle: "Failed Records",
+    failedRecordsTableHeaders: {
+        matnr: "MATNR",
+        sourcefile: "Source File",
+        errorMessage: "Error Message",
+        timestamp: "Timestamp"
+    }
+}

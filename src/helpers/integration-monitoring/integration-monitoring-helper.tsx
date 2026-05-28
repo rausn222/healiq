@@ -43,7 +43,7 @@ export function mapApiRunToUi(run: IntegrationRunApi, index: number): Integratio
     failedRecords: run.failed_records.map((r) => ({
       recordId: r.matnr,
       dataObject: r.source_file,
-      errorMessage: r.failure_reason,
+      errorMessage: r.failure_reason || r.error_message || '',
       failureTimestamp: run.last_run_timestamp,
     })),
   };

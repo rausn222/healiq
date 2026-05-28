@@ -22,6 +22,7 @@ export interface FailedRecordApi {
   matnr: string;
   status: "failed";
   failure_reason: string;
+  error_message?:string;
   source_file: string;
 }
 

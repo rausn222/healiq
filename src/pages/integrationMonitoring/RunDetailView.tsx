@@ -9,6 +9,7 @@ import RunStatusBadge from "./RunStatusBadge";
 import Meta from "./Meta";
 import Count from "./Count";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { pageTitle, viewDetails } from "@/constants/integration-monitoring";
 
 export default function RunDetailView({
   run,
@@ -31,8 +32,7 @@ export default function RunDetailView({
   return (
     <div className="space-y-5">
       <Button variant="ghost" size="sm" onClick={onBack}>
-        <ChevronLeft className="h-4 w-4 mr-1" />
-        Integration Monitoring
+        <ChevronLeft className="h-4 w-4 mr-1" />{pageTitle}
       </Button>
 
       <div className="rounded-lg border bg-card p-5 space-y-4">
@@ -69,7 +69,7 @@ export default function RunDetailView({
 
         <div>
           <div className="flex justify-between text-xs mb-1">
-            <span>Success Rate</span>
+            <span>{viewDetails?.successRateTitle}</span>
             <span>{successRate}%</span>
           </div>
           <div className="h-2 bg-muted rounded">
@@ -84,15 +84,15 @@ export default function RunDetailView({
       {run.failedRecords.length > 0 && (
         <div className="rounded-lg border overflow-hidden">
           <div className="px-4 py-3 bg-red-50 text-sm font-semibold text-red-700">
-            Failed Records ({run.failedRecords.length})
+            {viewDetails?.failedRecordsTitle} ({run.failedRecords.length})
           </div>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>MATNR</TableHead>
-                <TableHead>Source File</TableHead>
-                <TableHead>Error Message</TableHead>
-                <TableHead>Timestamp</TableHead>
+                <TableHead>{viewDetails?.failedRecordsTableHeaders?.matnr}</TableHead>
+                <TableHead>{viewDetails?.failedRecordsTableHeaders?.sourcefile}</TableHead>
+                <TableHead>{viewDetails?.failedRecordsTableHeaders?.errorMessage}</TableHead>
+                <TableHead>{viewDetails?.failedRecordsTableHeaders?.timestamp}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
