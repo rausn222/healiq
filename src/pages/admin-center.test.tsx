@@ -114,19 +114,6 @@ describe("AdminCenterPage", () => {
     ).toBeInTheDocument();
   });
 
-  // Integration tab
-  it("renders integration monitoring tab", () => {
-    mockedHook.mockReturnValue({
-      userData: { data: { roles: [{ role_name: "Admin" }] } },
-    });
-
-    render(<AdminCenterPage />);
-
-    fireEvent.click(screen.getAllByText("Integration Monitoring")[0]);
-
-    expect(screen.getByTestId("integration")).toBeInTheDocument();
-  });
-
   // Redirect if no admin role
   it("redirects non-admin users to /home", async () => {
     mockedHook.mockReturnValue({

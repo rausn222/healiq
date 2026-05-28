@@ -167,3 +167,5 @@ export const rolePermission = {
   partialPermission: 'Partial',
   none: 'None'
 }
+
+export const defaultPageSize = 10;
