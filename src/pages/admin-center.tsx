@@ -3,51 +3,11 @@ import { UnileverHeader } from "@/components/unilever-header";
 import { ReferenceDataContent } from "@/pages/referenceData";
 import { UserManagementContent } from "@/pages/user-management";
 import { cn } from "@/lib/utils";
-import {
-  Database,
-  Settings,
-  Users,
-  Shield,
-  ChevronRight,
-  Monitor,
-} from "lucide-react";
+import { Settings, ChevronRight, } from "lucide-react";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { useLocation } from "wouter";
 import { IntegrationMonitoringContent } from "./integrationMonitoring";
-
-/* ── Sidebar tab definitions ──────────────────────────────────── */
-const adminTabs = [
-  {
-    id: "reference-data",
-    label: "Reference Data",
-    icon: Database,
-    description: "Channels, Clusters & Depots",
-  },
-  {
-    id: "user-management",
-    label: "User Management",
-    icon: Users,
-    description: "Roles & permissions",
-  },
-  {
-    id: "system-settings",
-    label: "System Settings",
-    icon: Settings,
-    description: "App configuration",
-  },
-  {
-    id: "security",
-    label: "Security",
-    icon: Shield,
-    description: "Audit & access logs",
-  },
-  {
-    id: "integration",
-    label: "Integration Monitoring",
-    icon: Monitor,
-    description: "Monitor integration status",
-  },
-] as const;
+import { activeTabs, adminTabs } from "@/constants/admin-center";
 
 type TabId = (typeof adminTabs)[number]["id"];
 
@@ -150,11 +110,11 @@ export default function AdminCenterPage() {
 
           {/* Content area */}
           <div className="flex-1 min-w-0">
-            {activeTab === "reference-data" && <ReferenceDataContent />}
-            {activeTab === "user-management" && <UserManagementContent />}
-            {activeTab === "system-settings" && <PlaceholderPanel title="System Settings" description="Application configuration options coming soon." />}
-            {activeTab === "security" && <PlaceholderPanel title="Security" description="Audit logs and access control coming soon." />}
-            {activeTab === "integration" && <IntegrationMonitoringContent />}
+            {activeTab === activeTabs?.referenceData && <ReferenceDataContent />}
+            {activeTab === activeTabs?.userManagementData && <UserManagementContent />}
+            {activeTab === activeTabs?.systemSettings && <PlaceholderPanel title="System Settings" description="Application configuration options coming soon." />}
+            {activeTab === activeTabs?.security && <PlaceholderPanel title="Security" description="Audit logs and access control coming soon." />}
+            {activeTab === activeTabs?.integration && <IntegrationMonitoringContent />}
           </div>
         </div>
       </main>
