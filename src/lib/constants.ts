@@ -169,6 +169,11 @@ export const rolePermission = {
 }
 
 export const defaultPageSize = 10;
+export const unauthToast = {
+  title: "Session expired",
+  description: "Please login again",
+  variant: "destructive" as const,
+};
 
 export const applicationRole = {
   admin: 'Admin',

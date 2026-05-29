@@ -14,21 +14,23 @@ import NotificationsPage from "@/pages/notifications";
 import HomePage from "@/pages/home";
 import PaidBiblePage from "@/pages/paid-bible";
 import { IntegrationMonitoringContent } from "./pages/integrationMonitoring";
+import ProtectedRoute from "./components/ProtectedRoute";
+import PublicRoute from "./components/PublicRoute";
 
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={LoginPage} />
-      <Route path="/login" component={LoginPage} />
-      <Route path="/home" component={HomePage} />
-      <Route path="/edit/:id" component={EditEntry} />
-      <Route path="/my-queue" component={MyQueuePage} />
-      <Route path="/reports" component={ReportsPage} />
-      <Route path="/notifications" component={NotificationsPage} />
-      <Route path="/admin" component={AdminCenterPage} />
-      <Route path="/dashboard" component={Dashboard} />
-      <Route path="/paid-bible" component={PaidBiblePage} />
-      <Route path="/integration" component={IntegrationMonitoringContent} />
+      <Route path="/" component={() => <PublicRoute component={LoginPage} />} />
+      <Route path="/login" component={() => <PublicRoute component={LoginPage} />} />
+      <Route path="/home" component={() => <ProtectedRoute component={HomePage} />} />
+      <Route path="/edit/:id" component={() => <ProtectedRoute component={EditEntry} />} />
+      <Route path="/my-queue" component={() => <ProtectedRoute component={MyQueuePage} />} />
+      <Route path="/reports" component={() => <ProtectedRoute component={ReportsPage} />} />
+      <Route path="/notifications" component={() => <ProtectedRoute component={NotificationsPage} />} />
+      <Route path="/admin" component={() => <ProtectedRoute component={AdminCenterPage} />} />
+      <Route path="/dashboard" component={() => <ProtectedRoute component={Dashboard} />} />
+      <Route path="/paid-bible" component={() => <ProtectedRoute component={PaidBiblePage} />} />
+      <Route path="/integration" component={() => <ProtectedRoute component={IntegrationMonitoringContent} />} />
       <Route component={NotFound} />
     </Switch>
   );
