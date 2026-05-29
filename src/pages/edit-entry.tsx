@@ -217,14 +217,14 @@ function renderChangeDetails(change: any) {
         <div className="flex gap-4">
           <div className="flex-1">
             <p className="text-xs text-gray-600 dark:text-gray-400 mb-2 font-semibold">From:</p>
-            <div className="text-gray-600 dark:text-gray-400 text-xs">
+            <div className="text-gray-600 dark:text-gray-400 text-xs break-all">
               {renderPresentableValue(change.old_value)}
             </div>
           </div>
           <div className="text-gray-400 text-lg flex-shrink-0 mt-4">→</div>
           <div className="flex-1">
             <p className="text-xs text-gray-600 dark:text-gray-400 mb-2 font-semibold">To:</p>
-            <div className="text-gray-600 dark:text-gray-400 text-xs">
+            <div className="text-gray-600 dark:text-gray-400 text-xs break-all">
               {renderPresentableValue(change.new_value)}
             </div>
           </div>
