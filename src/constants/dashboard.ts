@@ -46,3 +46,11 @@ export const SUMMARY_CARDS = [
   { key: "active", label: "Active", accent: "from-green-600 to-green-400", testId: "summary-active" },
   { key: "nw_complete", label: "NW Complete", accent: "from-emerald-600 to-emerald-400", testId: "summary-complete" },
 ] as const;
+
+export const TOAST_MESSAGES = {
+  invalidSelection: {
+    title: "Invalid selection",
+    description: "Please select entries and an assignee",
+    variant: "destructive" as const,
+  },
+};

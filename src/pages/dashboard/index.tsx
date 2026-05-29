@@ -19,7 +19,7 @@ import { STATUS_FLOW, type NetworkEntry, pipelineKeyMap } from "@shared/schema";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { STATUS_META, DEFAULT_META, BgApiInput, StatusMeta } from "@/utils/types";
-import { allAssigneesLabel, allBgsLabel, allMonthsLabel, allYearsLabel, assignToAssigneesLabel, businessGroupLabel, businessGroupStatus, currentYear, dashbaordDescription, dashboardHeader, dashboardTabs, dialogue, messages, pendingByassigneeLabel, pendingByStatusLabel, pendingTableHeaders, pipelineStatus, startYear, SUMMARY_CARDS, totalLabel } from "@/constants/dashboard";
+import { allAssigneesLabel, allBgsLabel, allMonthsLabel, allYearsLabel, assignToAssigneesLabel, businessGroupLabel, businessGroupStatus, currentYear, dashbaordDescription, dashboardHeader, dashboardTabs, dialogue, messages, pendingByassigneeLabel, pendingByStatusLabel, pendingTableHeaders, pipelineStatus, startYear, SUMMARY_CARDS, TOAST_MESSAGES, totalLabel } from "@/constants/dashboard";
 import { ALL, allStatusLabel, applicationRole, assignButtonLabel, cancelButtonLabel, clearFilterButtonLabel, NA, unknownUser } from "@/lib/constants";
 
 export default function Dashboard() {
@@ -218,11 +218,7 @@ export default function Dashboard() {
 
   const handleBulkAssign = async () => {
     if (!bulkAssignee || selectedEntries.size === 0) {
-      toast({
-        title: "Invalid selection",
-        description: "Please select entries and an assignee",
-        variant: "destructive",
-      });
+      toast(TOAST_MESSAGES.invalidSelection);
       return;
     }
 
