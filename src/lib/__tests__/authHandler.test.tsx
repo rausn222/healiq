@@ -12,7 +12,7 @@ describe("handleUnauthorized", () => {
     vi.clearAllMocks();
     vi.useFakeTimers();
     vi.spyOn(Storage.prototype, "removeItem");
-    Object.defineProperty(window, "location", {
+    Object.defineProperty(globalThis, "location", {
       value: { href: "" },
       writable: true,
     });
@@ -23,6 +23,6 @@ describe("handleUnauthorized", () => {
     expect(toast).toHaveBeenCalledWith(unauthToast);
     vi.runAllTimers();
     expect(localStorage.removeItem).toHaveBeenCalledWith("id_token");
-    expect(window.location.href).toBe("/login");
+    expect(globalThis.location.href).toBe("/login");
   });
 });

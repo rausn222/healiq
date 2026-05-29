@@ -1,5 +1,4 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
-import { logout } from "./auth";
 import { handleUnauthorized } from "./authHandler";
 
 export const API_BASE = import.meta.env.VITE_API_BASE_URL;

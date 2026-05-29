@@ -9,6 +9,6 @@ export function logout() {
     localStorage.removeItem("id_token");
     toast(unauthToast);
     setTimeout(() => {
-        window.location.href = "/login";
+        globalThis.location.href = "/login";
     }, 1000);
 }

@@ -11,6 +11,6 @@ export function handleUnauthorized() {
 
     setTimeout(() => {
         localStorage.removeItem("id_token");
-        window.location.href = "/login";
+        globalThis.location.href = "/login";
     }, 1000);
 }
