@@ -169,3 +169,19 @@ export const rolePermission = {
 }
 
 export const defaultPageSize = 10;
+
+export const applicationRole = {
+  admin: 'Admin',
+  networkPlanner: "Network Planner",
+  superUser: "Super User",
+  viewer: "Viewer",
+  bgLead: 'BG Lead'
+}
+
+export const unknownUser = "Unknown User";
+export const ALL = "all";
+export const NA = "N/A";
+export const allStatusLabel = "All Statuses";
+export const clearFilterButtonLabel = "Clear filters";
+export const cancelButtonLabel = 'Cancel';
+export const assignButtonLabel = "Assign";
