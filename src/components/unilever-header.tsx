@@ -31,7 +31,7 @@ export function UnileverHeader() {
     .map((role: any) => {
       if (role.role_name === applicationRole?.networkPlanner) {
         if (businessGroup?.bg_lead) {
-          return applicationRole?.bgLead;
+          return `${applicationRole?.bgLead} for ${bgName}`;
         } else if (businessGroup) {
           return `${applicationRole?.networkPlanner} for ${bgName}`;
         }
