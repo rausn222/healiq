@@ -1,4 +1,5 @@
 import { Bell, User, BarChart3 } from "lucide-react";
+import { type TModule, INavItem } from "@shared/types/header";
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
@@ -9,18 +10,13 @@ import { header, notification } from "@/lib/constants";
 import NotificationsList from "./subcomponents/NotificationList";
 
 
-type TModule = "Network Planning" | "Paid Bible" | "Admin";
-interface INavItem {
-  label: string;
-  path?: string;
-}
-interface IUnileverHeaderProps {
+export interface IUnileverHeaderProps {
   module?: TModule;
   navItems?: INavItem[]
 }
 
 
-export function UnileverHeader({module, navItems}: IUnileverHeaderProps) {
+export function UnileverHeader({module, navItems}: Readonly<IUnileverHeaderProps>) {
   const [location, navigate] = useLocation();
   const { userData } = useNetworkEntries();
   const { notifications, unreadCount, isLoading: isLoadingNotifications } = useNotifications();
@@ -62,17 +58,6 @@ export function UnileverHeader({module, navItems}: IUnileverHeaderProps) {
                 </div>
               </nav>
             )}
-            {/* <nav className="hidden lg:flex items-center">
-              {location !== "/admin" && (
-                <nav className="hidden lg:flex items-center">
-                  <div className="bg-white/20 backdrop-blur-sm rounded-full px-2 py-1.5 flex items-center gap-0.5 shadow-inner shadow-black/10">
-                    {navItems.map((item) => (
-                      <NavItem key={item.path} label={item.label} active={location === item.path} onClick={() => navigate(item.path)} />
-                    ))}
-                  </div>
-                </nav>
-              )}
-            </nav> */}
           </div>)}
           <div className="flex items-center gap-3 min-w-0">
             {isMinimal ? (<div className="flex items-center gap-2 text-white/70 text-xs sm:text-sm">

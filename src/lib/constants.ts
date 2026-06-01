@@ -1,4 +1,5 @@
 import { Category } from "@shared/types/notification";
+import { INavItem } from "@shared/types/header";
 import { Bell, BookOpen, Boxes, Info, Layers, Mail, MapPin, Network, Package, Ruler, Settings, Tag, UserCheck } from "lucide-react";
 
 // Network Change Type mapping: code -> name
@@ -155,15 +156,3 @@ export const CATEGORIES: { id: Category; label: string; icon: typeof Bell }[] = 
   { id: "finance", label: "Finance", icon: Mail },
 ];
 
-
-export const NetworkPlanningNavItems: {label: string, path?: string}[] = [
-  { label: "Dashboard", path: "/dashboard" },
-  { label: "My Queue", path: "/my-queue" },
-];
-
-
-export const PaidBibleNavItems = [
-  {label: "Overview", path: "/overview"},
-  {label: "Network Updates", path: "/network-updates"},
-  {label: "Service Requests", path: "/service-requests"},
-]

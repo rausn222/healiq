@@ -28,7 +28,7 @@ const Pagination = ({page, pageSize, totalPages, totalRecords, handlePageChange}
     const visiblePages = getVisiblePages(page, totalPages);
 
     return(
-        <div className="flex items-center justify-between gap-2 mt-4 px-1">
+        <div className="flex items-center justify-between gap-2 m-4 px-1">
             <p className="text-sm text-muted-foreground" data-testid="text-pagination-info">
                 {`Showing ${start} - ${end} of ${totalRecords}`}
             </p>

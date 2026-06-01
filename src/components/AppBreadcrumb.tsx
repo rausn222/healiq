@@ -1,31 +1,9 @@
 import { Link, useLocation } from "wouter";
-
-interface IBreadcrumb {
-  module?: "Network Planning" | "Paid Bible" | "Admin";
-}
-
-interface Crumb {
-  label: string;
-  href?: string | null;
-};
+import { type TModule, INavItem} from "@shared/types/header";
+import { BREADCRUMB_LABELS } from "@/constants/header";
 
 
-export const BREADCRUMB_LABELS: Record<string, string> = {
-  home: "Home",
-  edit: "Edit",
-  users: "Users",
-  settings: "Settings",
-  admin: "Admin",
-  reports: "Reports",
-  dashboard: "Dashboard",
-  "my-queue": "My Queue",
-  overview: "Overview",
-  "network-updates": "Network Updates",
-  "service-requests": "Service Requests",
-  "notifications": "Notifications",
-};
-
-export function AppBreadcrumb({module}:IBreadcrumb) {
+export function AppBreadcrumb({module}: { readonly module?: TModule }) {
   const [location] = useLocation();
 
   const segments = location
@@ -33,25 +11,24 @@ export function AppBreadcrumb({module}:IBreadcrumb) {
     .filter(Boolean)
     .filter(segment => !/^\d+$/.test(segment));
 
-  const crumbs: Crumb[] = [
-    { label: "Home", href: "/home" },
+  const crumbs: INavItem[] = [
+    { label: "Home", path: "/home" },
     ...(module ? [{ label: module }] : []),
     ...segments.flatMap((segment, index) => {
       const breadcrumbsForSegment = [];
 
       // If this segment is "edit", prepend "Network Planning"
       if (segment === "edit") {
-        // breadcrumbsForSegment.push({ label: "Network Planning", href: "/dashboard" });
         breadcrumbsForSegment.push({ label: segment });
         return breadcrumbsForSegment;
       }
 
-      const href = "/" + segments.slice(0, index + 1).join("/");
+      const path = "/" + segments.slice(0, index + 1).join("/");
       const label =
         BREADCRUMB_LABELS[segment] ??
         segment.replaceAll('-', " ");
 
-      breadcrumbsForSegment.push({ label, href });
+      breadcrumbsForSegment.push({ label, path });
       return breadcrumbsForSegment;
     }),
   ];
@@ -64,7 +41,7 @@ export function AppBreadcrumb({module}:IBreadcrumb) {
 
           return (
             <div key={crumb.label} className="flex items-center gap-2">
-              {isLast || crumb.label === "Edit" || !crumb.href ? (
+              {isLast || crumb.label === "Edit" || !crumb.path ? (
                 <span
                   className="text-xs font-medium"
                   data-testid="text-breadcrumb-current"
@@ -73,7 +50,7 @@ export function AppBreadcrumb({module}:IBreadcrumb) {
                 </span>
               ) : (
                 <Link
-                  href={crumb.href ?? null}
+                  href={crumb.path ?? null}
                   className="text-xs text-muted-foreground hover:text-foreground"
                   data-testid="text-breadcrumb"
                 >

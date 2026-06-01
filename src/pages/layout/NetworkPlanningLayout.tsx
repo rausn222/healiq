@@ -1,6 +1,6 @@
 import { Route, Switch } from "wouter";
 import { UnileverHeader } from "@/components/unilever-header";
-import {NetworkPlanningNavItems} from "@/lib/constants";
+import {NetworkPlanningNavItems} from "@/constants/header";
 import Dashboard from "@/pages/dashboard";
 import EditEntry from "@/pages/edit-entry";
 import MyQueuePage from "@/pages/my-queue";

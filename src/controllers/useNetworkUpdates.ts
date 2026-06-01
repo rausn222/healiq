@@ -2,14 +2,9 @@ import { useLocation } from "wouter";
 import { useMemo } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { API_BASE } from "@/lib/queryClient";
+import {INetworkUpdatesParams} from "@/../shared/types/network-updates";
 
-export interface INetworkUpdatesParams {
-    relaunchPage?: number;
-    newLaunchPage?: number;
-    pageSize?: number;
-    enableRelaunch?: boolean;
-    enableNewLaunch?: boolean;
-}
+
 
 const buildQS = (page: number, pageSize: number) => {
     const qs = new URLSearchParams();
@@ -50,9 +45,6 @@ const useNetworkUpdates = (params: INetworkUpdatesParams) => {
     const relaunchPage = params.relaunchPage ?? 1;
     const newLaunchPage = params.newLaunchPage ?? 1;
 
-    const enableRelaunch = params.enableRelaunch ?? true;
-    const enableNewLaunch = params.enableNewLaunch ?? true;
-
     const relaunchQS = useMemo(
         () => buildQS(relaunchPage, pageSize),
         [relaunchPage, pageSize]
@@ -66,11 +58,9 @@ const useNetworkUpdates = (params: INetworkUpdatesParams) => {
     // ✅ Relaunch query
     const {
         data: relaunchData,
-        isLoading: relaunchLoading,
-        isFetching: relaunchFetching,
-        error: relaunchError,
+        isLoading: relaunchLoading
     } = useQuery({
-        enabled: enableRelaunch,
+        enabled: true,
         // ✅ primitive key ensures it changes whenever page/pageSize changes
         queryKey: ["relaunches", relaunchPage, pageSize],
         queryFn: () =>
@@ -85,11 +75,9 @@ const useNetworkUpdates = (params: INetworkUpdatesParams) => {
     // ✅ New Launch query
     const {
         data: newLaunchData,
-        isLoading: newLaunchLoading,
-        isFetching: newLaunchFetching,
-        error: newLaunchError,
+        isLoading: newLaunchLoading
     } = useQuery({
-        enabled: enableNewLaunch,
+        enabled: true,
         queryKey: ["new-launches", newLaunchPage, pageSize],
         queryFn: () =>
         authedFetch(

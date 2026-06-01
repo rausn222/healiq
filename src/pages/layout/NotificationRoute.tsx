@@ -1,47 +1,34 @@
 import { UnileverHeader } from "@/components/unilever-header";
-import { NetworkPlanningNavItems, PaidBibleNavItems } from "@/lib/constants";
+import { networkPlanning, paidBible, NetworkPlanningNavItems, PaidBibleNavItems } from "@/constants/header";
 import NotificationsPage from "@/pages/notifications";
-
-type TModule = "Network Planning" | "Paid Bible" | "Admin";
-interface INavItem {
-    label: string;
-    path?: string;
-}
+import {type TModule, INavItem} from "@shared/types/header";
 
 
-const moduleNavItemsMap = {
-    "paid-bible": {
-        module: "Paid Bible",
-        navItems: PaidBibleNavItems
-    },
-    "network-planning": {
-        module: "Network Planning",
-        navItems: NetworkPlanningNavItems
-    }
-} satisfies Record<string, { module: TModule; navItems: INavItem[] }>;
-
-
-type ModuleKey = keyof typeof moduleNavItemsMap;
-
-
-const stringToModuleKey = (arg: string | null | undefined) => {
-    if(!arg) return ; 
-    return arg.split(" ").join("-").toLowerCase();
-}
-
+const moduleNavItemsMap: Record<string, { module: TModule; navItems: INavItem[] }> = {
+  "paid-bible": {
+    module: paidBible,
+    navItems: PaidBibleNavItems,
+  },
+  "network-planning": {
+    module: networkPlanning,
+    navItems: NetworkPlanningNavItems,
+  },
+};
 
 const NotificationRoute = () => {
-    const moduleKeyParam = stringToModuleKey(sessionStorage.getItem("moduleName"));
-    // ✅ Safe narrowing
-    const moduleConfig = moduleKeyParam && moduleKeyParam in moduleNavItemsMap ? moduleNavItemsMap[moduleKeyParam as ModuleKey] : undefined;
-
+  const moduleName = sessionStorage.getItem("moduleName");
+  const moduleKey = moduleName?.toLowerCase().replace(/\s+/g, "-");
+  const moduleConfig = moduleKey ? moduleNavItemsMap[moduleKey] : undefined;
 
     return (
         <div className="min-h-screen bg-background">
-            <UnileverHeader module={moduleConfig?.module} navItems={moduleConfig?.navItems} />
+            <UnileverHeader
+                module={moduleConfig?.module}
+                navItems={moduleConfig?.navItems}
+            />
             <NotificationsPage />
         </div>
-    )
-}
+    );
+};
 
 export default NotificationRoute;

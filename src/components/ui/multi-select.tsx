@@ -2,98 +2,200 @@
 
 import * as React from "react";
 import * as Popover from "@radix-ui/react-popover";
+import * as Checkbox from "@radix-ui/react-checkbox";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type Option = {
-    label: string;
-    value: string;
+export type MultiSelectOption = {
+  label: string;
+  value: string;
+  disabled?: boolean;
+};
+
+export type MultiSelectChangeEvent = {
+  target: {
+    name: string;
+    value: string[];
+  };
 };
 
 interface MultiSelectProps {
-    label?: string;
-    options: Option[];
-    value: string[];
-    onChange: (value: string[]) => void;
-    placeholder?: string;
-    width?: string;
+  name: string;
+  label?: string;
+  options: MultiSelectOption[];
+  value: string[];
+  onChange?: (event: MultiSelectChangeEvent) => void;
+  onValueChange?: (value: string[]) => void;
+  placeholder?: string;
+  width?: string;
+  disabled?: boolean;
+  clearable?: boolean;
+  className?: string;
+  triggerClassName?: string;
+  contentClassName?: string;
+  maxDisplayCount?: number;
 }
 
-export function MultiSelect({label, options, value, onChange, placeholder="Select", width="w-[220px]"}: MultiSelectProps) {
-    const toggleValue = (val: string) => {
-        if (value.includes(val)) {
-            onChange(value.filter((v) => v !== val));
-        } else {
-            onChange([...value, val]);
-        }
-    };
+export function MultiSelect({
+  name,
+  label,
+  options,
+  value,
+  onChange,
+  onValueChange,
+  placeholder = "Select",
+  width = "w-[220px]",
+  disabled = false,
+  clearable = true,
+  className,
+  triggerClassName,
+  contentClassName,
+  maxDisplayCount = 1,
+}: Readonly<MultiSelectProps>) {
+  const [open, setOpen] = React.useState(false);
 
-    const clearAll = () => onChange([]);
+  const emitChange = React.useCallback(
+    (nextValue: string[]) => {
+      onValueChange?.(nextValue);
+      onChange?.({
+        target: {
+          name,
+          value: nextValue,
+        },
+      });
+    },
+    [name, onChange, onValueChange]
+  );
 
-    return (
-        <div className="flex flex-col gap-1">
-            
-            {label && (
-                <label className="text-xs text-muted-foreground font-medium">
-                    {label}
-                </label>
+  const toggleValue = (selectedValue: string) => {
+    const exists = value.includes(selectedValue);
+
+    const nextValue = exists
+      ? value.filter((item) => item !== selectedValue)
+      : [...value, selectedValue];
+
+    emitChange(nextValue);
+  };
+
+  const clearAll = () => {
+    emitChange([]);
+  };
+
+  const selectedOptions = options.filter((option) =>
+    (value || []).includes(option.value)
+  );
+
+  const displayText = React.useMemo(() => {
+    if (selectedOptions.length === 0) return placeholder;
+
+    if (selectedOptions.length <= maxDisplayCount) {
+      return selectedOptions.map((item) => item.label).join(", ");
+    }
+
+    return `${selectedOptions.length} selected`;
+  }, [selectedOptions, placeholder, maxDisplayCount]);
+
+  return (
+    <div className={cn("flex flex-col gap-1", className)}>
+      {label && (
+        <label
+          htmlFor={`multi-select-${name}`}
+          className="text-xs font-medium text-muted-foreground"
+        >
+          {label}
+        </label>
+      )}
+
+      {/* Hidden inputs (useful if this sits inside a native HTML form submit) */}
+      {(value || []).map((item) => (
+        <input key={item} type="hidden" name={name} value={item} />
+      ))}
+
+      <Popover.Root open={open} onOpenChange={setOpen}>
+        <Popover.Trigger asChild>
+          <button
+            id={`multi-select-${name}`}
+            type="button"
+            disabled={disabled}
+            className={cn(
+              "flex h-9 items-center justify-between rounded-md border border-gray-300 bg-white px-3 text-sm",
+              "disabled:cursor-not-allowed disabled:opacity-50",
+              width,
+              triggerClassName
             )}
-            <Popover.Root>
-                <Popover.Trigger asChild>
-                    <button
-                        className={cn(
-                            "flex h-9 items-center justify-between rounded-md border px-3 text-sm",
-                            width
-                        )}
+          >
+            <span className="truncate text-left">{displayText}</span>
+            <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
+          </button>
+        </Popover.Trigger>
+
+        <Popover.Portal>
+          <Popover.Content
+            align="start"
+            sideOffset={6}
+            className={cn(
+              "z-50 rounded-md border border-gray-200 bg-white p-2 shadow-md",
+              width,
+              contentClassName
+            )}
+          >
+            <div className="max-h-60 overflow-y-auto">
+              {options.length > 0 ? (
+                options.map((option) => {
+                  const checked = (value || []).includes(option.value);
+
+                  return (
+                    <label
+                      key={option.value}
+                      className={cn(
+                        "flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 hover:bg-gray-100",
+                        option.disabled && "cursor-not-allowed opacity-50"
+                      )}
                     >
-                        <span>
-                            {value.length > 0 ? value.length > 1 ? `${value.length} selected` : options.filter((o) => value.includes(o.value)).map((o) => o.label).join(", ") : placeholder}
-                        </span>
-                        <ChevronDown className="h-4 w-4 opacity-50" />
-                    </button>
-                </Popover.Trigger>
+                      <Checkbox.Root
+                        checked={checked}
+                        disabled={option.disabled}
+                        onCheckedChange={() => {
+                          if (!option.disabled) {
+                            toggleValue(option.value);
+                          }
+                        }}
+                        className={cn(
+                          "flex h-4 w-4 items-center justify-center rounded border border-gray-300 bg-white",
+                          checked && "border-blue-500 bg-blue-500 text-white"
+                        )}
+                      >
+                        <Checkbox.Indicator>
+                          <Check className="h-3 w-3" />
+                        </Checkbox.Indicator>
+                      </Checkbox.Root>
 
-                <Popover.Content
-                    className="z-50 w-[220px] rounded-md border bg-white p-2 shadow-md"
-                    align="start"
+                      <span className="text-sm">{option.label}</span>
+                    </label>
+                  );
+                })
+              ) : (
+                <div className="px-2 py-2 text-sm text-gray-500">
+                  No options available
+                </div>
+              )}
+            </div>
+
+            {clearable && (value || []).length > 0 && (
+              <>
+                <div className="my-2 h-px bg-gray-200" />
+                <button
+                  type="button"
+                  onClick={clearAll}
+                  className="w-full rounded px-2 py-1 text-center text-sm text-gray-600 hover:bg-gray-50 hover:text-black"
                 >
-                    <div className="max-h-60 overflow-y-auto">
-                        {options.map((option) => {
-                            const checked = value.includes(option.value);
-
-                            return (
-                                <div
-                                    key={option.value}
-                                    onClick={() => toggleValue(option.value)}
-                                    className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 hover:bg-gray-100"
-                                >
-                                    <div
-                                        className={cn(
-                                            "flex h-4 w-4 items-center justify-center rounded border",
-                                            checked && "bg-blue-500 text-white"
-                                        )}
-                                    >
-                                        {checked && <Check className="h-3 w-3" />}
-                                    </div>
-                                    <span className="text-sm">{option.label}</span>
-                                </div>
-                            );
-                        })}
-                    </div>
-                    {value && value.length > 0 && (
-                        <React.Fragment>
-                            <div className="my-2 h-px bg-gray-200" />
-                            <button
-                                onClick={clearAll}
-                                className="w-full text-center text-sm text-gray-600 hover:text-black"
-                            >
-                                Clear
-                            </button>
-                        </React.Fragment>
-                    )}
-                    
-                </Popover.Content>
-            </Popover.Root>
-        </div>
-    );
+                  Clear
+                </button>
+              </>
+            )}
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
+    </div>
+  );
 }
