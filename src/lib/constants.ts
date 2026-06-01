@@ -190,3 +190,5 @@ export const allStatusLabel = "All Statuses";
 export const clearFilterButtonLabel = "Clear filters";
 export const cancelButtonLabel = 'Cancel';
 export const assignButtonLabel = "Assign";
+export const filtersLabel = "Filters";
+export const exportLabel = "Export";
