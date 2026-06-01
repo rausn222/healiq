@@ -75,7 +75,7 @@ export default function EditEntry() {
         selectedGeo, selectedDepotKeys, selectedDepots, channelMapping,
         allClustersSelected,
         selectedLeafCount,
-        computedYear, pricingData,
+        computedYear, pricingData, setPrevTabBasic, prevTabBasic
     } = useNetworkEntryForm({
         geographyDepotMap: GEOGRAPHY_DEPOT_MAP,
         topChannels: TOP_CHANNELS,
@@ -626,6 +626,7 @@ export default function EditEntry() {
                                 isAssignedPersonChanged={!!isAssignedPersonChanged}
                                 onAssignPerson={handleAssignPerson}
                                 setActiveTab={setActiveTab}
+                                setPrevTabBasic={setPrevTabBasic}
                                 formatDateDisplay={formatDateDisplay}
                                 addDays={addDays}
                             />
@@ -645,7 +646,7 @@ export default function EditEntry() {
                         </TabsContent>
 
                         <TabsContent value="price" className="mt-0">
-                            <PricingTab pricingData={pricingData} />
+                            <PricingTab pricingData={pricingData} prevTabBasic={prevTabBasic} setPrevTabBasic={setPrevTabBasic} setActiveTab={setActiveTab} />
                         </TabsContent>
 
                         <TabsContent value="sourcing" className="mt-0">

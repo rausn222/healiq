@@ -20,6 +20,7 @@ interface BasicInfoTabProps {
     setActiveTab: (tab: string) => void;
     formatDateDisplay: (date: string) => string;
     addDays: (date: string, days: number) => string;
+    setPrevTabBasic: (prevTabActive: boolean) => void;
 }
 
 export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({
@@ -33,6 +34,7 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({
     setActiveTab,
     formatDateDisplay,
     addDays,
+    setPrevTabBasic
 }) => {
     const networkChangeHint = form.cbuCreatedDate
         ? `Auto-calculated: CBU date + 15 days. Min: ${formatDateDisplay(addDays(form.cbuCreatedDate, 1))}`
@@ -86,7 +88,7 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({
                     <button
                         type="button"
                         className="flex items-center gap-2 mb-5 px-1 cursor-pointer text-xs text-blue-700 underline bg-transparent p-0"
-                        onClick={() => setActiveTab("price")}
+                        onClick={() =>{setPrevTabBasic(true);  setActiveTab("price")}}
                     >
                         See Pricing Matrix
                     </button>

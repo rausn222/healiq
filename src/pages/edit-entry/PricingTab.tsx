@@ -1,18 +1,25 @@
-import React from "react";
+import React, { useEffect } from "react";
 import {
     Card,
     CardContent,
     CardHeader,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { IndianRupee } from "lucide-react";
+import { ArrowLeft, IndianRupee } from "lucide-react";
 import { PricingData } from "@/components/PricingData";
+import { PREV_TAB_LINK_LABEL } from "@/lib/constants";
 
 interface PricingTabProps {
     pricingData: any;
+    prevTabBasic: boolean;
+    setPrevTabBasic: (prevTabBasic: boolean) => void
+    setActiveTab: (tab: string) => void;
 }
 
-export const PricingTab: React.FC<PricingTabProps> = ({ pricingData }) => {
+export const PricingTab: React.FC<PricingTabProps> = ({ pricingData, prevTabBasic, setPrevTabBasic, setActiveTab }) => {
+    useEffect(() => {
+        return () => setPrevTabBasic(false);
+    }, [])
     return (
         <Card>
             <CardHeader className="pb-3">
@@ -20,13 +27,20 @@ export const PricingTab: React.FC<PricingTabProps> = ({ pricingData }) => {
                     <div className="flex items-center gap-2">
                         <IndianRupee className="h-4 w-4 text-[#00b0d7]" />
                         <p className="text-sm font-semibold">Price Lots</p>
-                        <Badge variant="secondary" className="text-[10px] px-2">
+                        {pricingData?.data?.price_lots?.length > 0 && <Badge variant="secondary" className="text-[10px] px-2">
                             {pricingData.data.price_lots.length}
-                        </Badge>
+                        </Badge>}
                     </div>
-                    <p className="text-[10px] text-muted-foreground">
-                        Click a row to see applicability details
-                    </p>
+                    <div>
+                        {prevTabBasic && <button
+                            type="button"
+                            className="flex items-center gap-2 mb-1 cursor-pointer text-xs text-blue-700 bg-transparent p-0"
+                            onClick={() => { setPrevTabBasic(false); setActiveTab("basic") }}
+                        > <ArrowLeft size={14} /> {PREV_TAB_LINK_LABEL}</button>}
+                        {pricingData?.data?.price_lots?.length > 0 && <p className="text-[10px] text-muted-foreground">
+                            Click a row to see applicability details
+                        </p>}
+                    </div>
                 </div>
             </CardHeader>
             <CardContent className="pt-4">
