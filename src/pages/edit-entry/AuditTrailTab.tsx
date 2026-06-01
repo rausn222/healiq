@@ -34,20 +34,20 @@ export const AuditTrailTab: React.FC<AuditTrailTabProps> = ({
     const renderChangeDetails = (change: any) => {
         if (change.type.includes("added")) {
             return (
-                <div className="text-[13px] text-muted-foreground leading-relaxed">
+                <div className="text-[13px] text-muted-foreground leading-relaxed break-all">
                     <strong>Added:</strong> {renderPresentableValue(change.new_value)}
                 </div>
             );
         }
         if (change.type.includes("removed")) {
             return (
-                <div className="text-[13px] text-muted-foreground leading-relaxed">
+                <div className="text-[13px] text-muted-foreground leading-relaxed break-all">
                     <strong>Removed:</strong> {renderPresentableValue(change.old_value)}
                 </div>
             );
         } else {
             return (
-                <div className="text-[13px] text-muted-foreground leading-relaxed">
+                <div className="text-[13px] text-muted-foreground leading-relaxed break-all">
                     <strong>From:</strong> {renderPresentableValue(change.old_value)} →{" "}
                     <strong>To:</strong> {renderPresentableValue(change.new_value)}
                 </div>
