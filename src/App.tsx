@@ -13,21 +13,36 @@ import ReportsPage from "./pages/reports";
 import NotificationsPage from "@/pages/notifications";
 import HomePage from "@/pages/home";
 import PaidBiblePage from "@/pages/paid-bible";
-import { IntegrationMonitoringContent } from "./pages/integration-monitoring";
+import { IntegrationMonitoringContent } from "./pages/integrationMonitoring";
+import ProtectedRoute from "./components/ProtectedRoute";
+import PublicRoute from "./components/PublicRoute";
+
+const LoginRoute = () => <PublicRoute component={LoginPage} />;
+const HomeRoute = () => <ProtectedRoute component={HomePage} />;
+const EditRoute = () => <ProtectedRoute component={EditEntry} />;
+const MyQueueRoute = () => <ProtectedRoute component={MyQueuePage} />;
+const ReportsRoute = () => <ProtectedRoute component={ReportsPage} />;
+const NotificationsRoute = () => <ProtectedRoute component={NotificationsPage} />;
+const AdminRoute = () => <ProtectedRoute component={AdminCenterPage} />;
+const DashboardRoute = () => <ProtectedRoute component={Dashboard} />;
+const PaidBibleRoute = () => <ProtectedRoute component={PaidBiblePage} />;
+const IntegrationRoute = () => <ProtectedRoute component={IntegrationMonitoringContent} />;
+
 
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={LoginPage} />
-      <Route path="/home" component={HomePage} />
-      <Route path="/edit/:id" component={EditEntry} />
-      <Route path="/my-queue" component={MyQueuePage} />
-      <Route path="/reports" component={ReportsPage} />
-      <Route path="/notifications" component={NotificationsPage} />
-      <Route path="/admin" component={AdminCenterPage} />
-      <Route path="/dashboard" component={Dashboard} />
-      <Route path="/paid-bible" component={PaidBiblePage} />
-      <Route path="/integration" component={IntegrationMonitoringContent} />
+      <Route path="/" component={LoginRoute} />
+      <Route path="/login" component={LoginRoute} />
+      <Route path="/home" component={HomeRoute} />
+      <Route path="/edit/:id" component={EditRoute} />
+      <Route path="/my-queue" component={MyQueueRoute} />
+      <Route path="/reports" component={ReportsRoute} />
+      <Route path="/notifications" component={NotificationsRoute} />
+      <Route path="/admin" component={AdminRoute} />
+      <Route path="/dashboard" component={DashboardRoute} />
+      <Route path="/paid-bible" component={PaidBibleRoute} />
+      <Route path="/integration" component={IntegrationRoute} />
       <Route component={NotFound} />
     </Switch>
   );

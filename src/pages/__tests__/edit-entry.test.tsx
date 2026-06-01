@@ -10,7 +10,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render as rtlRender, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "@testing-library/jest-dom";
-import EditEntry, { getAuditActionDescription } from "./edit-entry";
+import EditEntry, { getAuditActionDescription } from "../edit-entry";
 // Helper to wrap components in QueryClientProvider
 function render(ui: React.ReactElement) {
     const queryClient = new QueryClient();
@@ -1162,7 +1162,7 @@ describe("EditEntry – 95% coverage suite", () => {
             }),
         }));
 
-        const { default: EditEntryWithAudit } = await import("./edit-entry");
+        const { default: EditEntryWithAudit } = await import("../edit-entry");
 
         mockedHook.mockReturnValue(makeState());
 

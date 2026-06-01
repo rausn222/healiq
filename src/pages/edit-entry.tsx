@@ -16,6 +16,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { ArrowLeft, Loader2, Save, Lock, Check, Globe, Building2, Radio, AlertTriangle, IndianRupee, LoaderCircle, Edit2, X, Info, MapPin } from "lucide-react";
 import GeographyDepot from "@/components/ui/geography_depot";
 import PricingData from "@/components/ui/pricing_tab";
@@ -216,14 +217,14 @@ function renderChangeDetails(change: any) {
         <div className="flex gap-4">
           <div className="flex-1">
             <p className="text-xs text-gray-600 dark:text-gray-400 mb-2 font-semibold">From:</p>
-            <div className="text-gray-600 dark:text-gray-400 text-xs">
+            <div className="text-gray-600 dark:text-gray-400 text-xs break-all">
               {renderPresentableValue(change.old_value)}
             </div>
           </div>
           <div className="text-gray-400 text-lg flex-shrink-0 mt-4">→</div>
           <div className="flex-1">
             <p className="text-xs text-gray-600 dark:text-gray-400 mb-2 font-semibold">To:</p>
-            <div className="text-gray-600 dark:text-gray-400 text-xs">
+            <div className="text-gray-600 dark:text-gray-400 text-xs break-all">
               {renderPresentableValue(change.new_value)}
             </div>
           </div>
@@ -782,54 +783,68 @@ export default function EditEntry() {
             </div>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            {isReadOnly ? (
-              <TooltipProvider>
-                <Tooltip open={getTooltip(canEditEntry())}>
-                  <TooltipTrigger asChild>
-                    <Button
-                      onClick={handleEnterEditMode}
-                      data-testid="button-edit"
-                      className="gap-2"
-                      disabled={!canEditEntry()}
-                    >
-                      <Edit2 className="h-4 w-4" />
-                      Edit
+            {(() => {
+              const isRestrictedStatus = entry?.networkStatus === "Stock Movement Initiated" || entry?.networkStatus === "Network transition complete";
+              const showEditButton = isReadOnly && !isRestrictedStatus;
+              const showEditActions = !isReadOnly && !isRestrictedStatus;
+
+              if (showEditButton) {
+                return (
+                  <TooltipProvider>
+                    <Tooltip open={getTooltip(canEditEntry())}>
+                      <TooltipTrigger asChild>
+                        <Button
+                          onClick={handleEnterEditMode}
+                          data-testid="button-edit"
+                          className="gap-2"
+                          disabled={!canEditEntry()}
+                        >
+                          <Edit2 className="h-4 w-4" />
+                          Edit
+                        </Button>
+                      </TooltipTrigger>
+                      {!canEditEntry() && (
+                        <TooltipContent side="bottom">
+                          {getEditRestrictionMessage(isViewer())}
+                        </TooltipContent>
+                      )}
+                    </Tooltip>
+                  </TooltipProvider>
+                );
+              }
+
+              if (showEditActions) {
+                return (
+                  <>
+                    <Button variant="outline" onClick={handleCancel} data-testid="button-cancel" className="gap-2">
+                      <X className="h-4 w-4" />
+                      Cancel
                     </Button>
-                  </TooltipTrigger>
-                  {!canEditEntry() && (
-                    <TooltipContent side="bottom">
-                      {getEditRestrictionMessage(isViewer())}
-                    </TooltipContent>
-                  )}
-                </Tooltip>
-              </TooltipProvider>
-            ) : (
-              <>
-                <Button variant="outline" onClick={handleCancel} data-testid="button-cancel" className="gap-2">
-                  <X className="h-4 w-4" />
-                  Cancel
-                </Button>
-                {entry.networkStatus === "Draft" && (
-                  <SaveAsDraftButton
-                    cbuId={cbuId}
-                    form={form}
-                    entry={entry}
-                    selectedDepots={selectedDepots}
-                    selectedGeo={selectedGeo}
-                    channelMapping={channelMapping}
-                    apiClusters={CLUSTERS}
-                    channelsData={channels}
-                    sourcingMode={sourcingMode}
-                    centralizedGeo={centralizedGeo}
-                    centralizedDepots={centralizedDepots}
-                  />
-                )}
-                <Button onClick={handleSubmitWithValidation} disabled={isPending} data-testid="button-save" className="gap-2">
-                  {isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4" />}
-                  {conditionString(entry.networkStatus === "Draft", "Submit & Activate", "Save Changes")}
-                </Button>
-              </>
-            )}
+                    {entry.networkStatus === "Draft" && (
+                      <SaveAsDraftButton
+                        cbuId={cbuId}
+                        form={form}
+                        entry={entry}
+                        selectedDepots={selectedDepots}
+                        selectedGeo={selectedGeo}
+                        channelMapping={channelMapping}
+                        apiClusters={CLUSTERS}
+                        channelsData={channels}
+                        sourcingMode={sourcingMode}
+                        centralizedGeo={centralizedGeo}
+                        centralizedDepots={centralizedDepots}
+                      />
+                    )}
+                    <Button onClick={handleSubmitWithValidation} disabled={isPending} data-testid="button-save" className="gap-2">
+                      {isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4" />}
+                      {conditionString(entry.networkStatus === "Draft", "Submit & Activate", "Save Changes")}
+                    </Button>
+                  </>
+                );
+              }
+
+              return null;
+            })()}
           </div>
         </div>
 
@@ -980,7 +995,43 @@ export default function EditEntry() {
                   <CardContent className="space-y-4">
                     <ReadOnlyField label="Brand" value={form.brandName || form.brand} testId="input-brand" />
                     <ReadOnlyField label="Format" value={form.format} testId="input-format" />
-                    <ReadOnlyField label="Predecessor Code" value={form.predecessorCode} testId="input-predecessor-code" />
+                    {(() => {
+                      const isRelaunchCBU = form?.typeOfNetwork?.startsWith("REL-") || entry?.network_type_code?.startsWith("REL-");
+                      const hasPredecessors = Array.isArray(entry?.list_predecessors) && entry.list_predecessors.length > 0;
+
+                      const handlePredecessorChange = (value: string) => {
+                        updateField("predecessorCode", value);
+                        updateField("copyCbu", value);
+                      };
+
+                      if (isRelaunchCBU && !isReadOnly) {
+                        return (
+                          <FormField label="Predecessor Code">
+                            <Select value={form.predecessorCode || ""} onValueChange={handlePredecessorChange}>
+                              <SelectTrigger data-testid="select-predecessor-code">
+                                <SelectValue placeholder="Select predecessor code" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {hasPredecessors ? (
+                                  entry.list_predecessors?.map((code: string) => (
+                                    <SelectItem key={code} value={code}>
+                                      {code}
+                                    </SelectItem>
+                                  ))
+                                ) : (
+                                  form.predecessorCode && (
+                                    <SelectItem key={form.predecessorCode} value={form.predecessorCode}>
+                                      {form.predecessorCode}
+                                    </SelectItem>
+                                  )
+                                )}
+                              </SelectContent>
+                            </Select>
+                          </FormField>
+                        );
+                      }
+                      return <ReadOnlyField label="Predecessor Code" value={form.predecessorCode} testId="input-predecessor-code" />;
+                    })()}
                     <ReadOnlyField label="Successor Code" value={form.successorCode} testId="input-successor-code" />
                     <ReadOnlyField label="Header Code" value={form.headerCode} testId="input-header-code" />
                     <ReadOnlyField label="CSD Index No." value={form.csdIndexNo} testId="input-csd-index" />

@@ -19,6 +19,8 @@ import { STATUS_FLOW, type NetworkEntry, pipelineKeyMap } from "@shared/schema";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { STATUS_META, DEFAULT_META, BgApiInput, StatusMeta } from "@/utils/types";
+import { allAssigneesLabel, allBgsLabel, allMonthsLabel, allYearsLabel, assignToAssigneesLabel, businessGroupLabel, businessGroupStatus, currentYear, dashbaordDescription, dashboardHeader, dashboardTabs, dialogue, messages, pendingByassigneeLabel, pendingByStatusLabel, pendingTableHeaders, pipelineStatus, startYear, SUMMARY_CARDS, TOAST_MESSAGES, totalLabel } from "@/constants/dashboard";
+import { ALL, allStatusLabel, applicationRole, assignButtonLabel, cancelButtonLabel, clearFilterButtonLabel, NA, unknownUser } from "@/lib/constants";
 
 export default function Dashboard() {
   const [, navigate] = useLocation();
@@ -47,18 +49,15 @@ export default function Dashboard() {
     userData,
     bgData,
   } = useNetworkEntries();
-
-  const startYear = 2025;
-  const currentYear = new Date().getFullYear();
   const { userDataFinal: userManagementUsers = [] } = useUserManagementEntries();
   const networkPlannerUsers = userManagementUsers.filter(
     (user: any) =>
       user.roles?.some(
-        (r: any) => r.role_name === "Network Planner" || r.role_name === "Super User"
+        (r: any) => r.role_name === applicationRole?.networkPlanner || r.role_name === applicationRole?.superUser
       )
   );
   const assigneeOptions = useMemo(() =>
-    networkPlannerUsers.map((u: any) => u.full_name || u.azure_oid || "Unknown User"),
+    networkPlannerUsers.map((u: any) => u.full_name || u.azure_oid || unknownUser),
     [userManagementUsers]);
   const [activeTab, setActiveTab] = useState<"summary" | "entries">("summary");
   const [bulkActionMode, setBulkActionMode] = useState(false);
@@ -69,11 +68,11 @@ export default function Dashboard() {
   const [assigneeFilterDisabledByBulk, setAssigneeFilterDisabledByBulk] = useState(false);
   const [showExportDialog, setShowExportDialog] = useState(false);
   const [exportFilters, setExportFilters] = useState({
-    status: "all",
-    bg: "all",
-    assignee: "all",
-    month: "all",
-    year: "all",
+    status: ALL,
+    bg: ALL,
+    assignee: ALL,
+    month: ALL,
+    year: ALL,
   });
 
   // Helper function to restore filters from sessionStorage
@@ -139,17 +138,17 @@ export default function Dashboard() {
 
   const filteredAssigneeOptions = useMemo(() => {
     if (selectedEntriesBGs.length !== 1) {
-      return networkPlannerUsers.map((u: any) => u.full_name || u.azure_oid || "Unknown User");
+      return networkPlannerUsers.map((u: any) => u.full_name || u.azure_oid || unknownUser);
     }
 
     const selectedBG = selectedEntriesBGs[0];
     return networkPlannerUsers
       .filter((u: any) => {
-        const isSuperUser = u.roles?.some((r: any) => r.role_name === "Super User");
+        const isSuperUser = u.roles?.some((r: any) => r.role_name === applicationRole?.superUser);
         const matchesBG = u?.business_groups[0]?.bg === selectedBG;
         return (isSuperUser || matchesBG) && u.full_name !== currentUserFromAuth?.full_name;
       })
-      .map((u: any) => u.full_name || u.azure_oid || "Unknown User");
+      .map((u: any) => u.full_name || u.azure_oid || unknownUser);
   }, [selectedEntriesBGs, networkPlannerUsers]);
 
   const currentUserFromList = userManagementUsers.find((u: any) =>
@@ -185,8 +184,8 @@ export default function Dashboard() {
       }
     } else {
       // Disabling bulk mode: reset filters and clear disabled state
-      setBgFilter("all");
-      setAssigneeFilter("all");
+      setBgFilter(ALL);
+      setAssigneeFilter(ALL);
       setBgFilterDisabledByBulk(false);
       setAssigneeFilterDisabledByBulk(false);
     }
@@ -219,11 +218,7 @@ export default function Dashboard() {
 
   const handleBulkAssign = async () => {
     if (!bulkAssignee || selectedEntries.size === 0) {
-      toast({
-        title: "Invalid selection",
-        description: "Please select entries and an assignee",
-        variant: "destructive",
-      });
+      toast(TOAST_MESSAGES.invalidSelection);
       return;
     }
 
@@ -231,7 +226,7 @@ export default function Dashboard() {
       const selectedUser = userManagementUsers.find(
         (u: any) => u.full_name === bulkAssignee
       );
-      const email = selectedUser?.email || "N/A";
+      const email = selectedUser?.email || NA;
 
       const buildAssignee = (cbu_id: string | number) => ({
         new_assinged_person_name: bulkAssignee,
@@ -291,6 +286,11 @@ export default function Dashboard() {
     );
   }
 
+  const cards = SUMMARY_CARDS.map((item) => ({
+    ...item,
+    value: summary.summaryData?.status_pipeline?.[item.key] ?? 0,
+  }));
+
   return (
     <div className="min-h-screen bg-background">
       <UnileverHeader />
@@ -302,10 +302,8 @@ export default function Dashboard() {
               <BarChart3 className="h-5 w-5 text-white" />
             </div>
             <div>
-              <h2 className="text-xl font-bold" data-testid="text-page-title">Network Visibility</h2>
-              <p className="text-sm text-muted-foreground mt-0.5">
-                Central portal for managing network visibility across all categories
-              </p>
+              <h2 className="text-xl font-bold" data-testid="text-page-title">{dashboardHeader}</h2>
+              <p className="text-sm text-muted-foreground mt-0.5">{dashbaordDescription}</p>
             </div>
           </div>
         </div>
@@ -314,12 +312,12 @@ export default function Dashboard() {
           <TabsList className="mb-4">
             <TabsTrigger value="summary" data-testid="tab-summary" className="gap-1.5">
               <PieChart className="h-3.5 w-3.5" />
-              Summary
+              {dashboardTabs?.summary}
             </TabsTrigger>
 
             <TabsTrigger value="entries" data-testid="tab-entries" className="gap-1.5">
               <LayoutList className="h-3.5 w-3.5" />
-              Network
+              {dashboardTabs?.entries}
             </TabsTrigger>
           </TabsList>
 
@@ -416,7 +414,7 @@ export default function Dashboard() {
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="all">All Statuses</SelectItem>
+                            <SelectItem value={ALL}>{allStatusLabel}</SelectItem>
                             {STATUS_FLOW.map(s => (
                               <SelectItem key={s} value={s}>{s}</SelectItem>
                             ))}
@@ -433,7 +431,7 @@ export default function Dashboard() {
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="all">All BGs</SelectItem>
+                            <SelectItem value={ALL}>{allBgsLabel}</SelectItem>
                             {bgData?.data?.map((s: any) => (
                               <SelectItem key={s.name} value={s.short_description}>
                                 {s.name}
@@ -452,7 +450,7 @@ export default function Dashboard() {
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="all">All Assignees</SelectItem>
+                            <SelectItem value={ALL}>{allAssigneesLabel}</SelectItem>
                             {assigneeOptions.map((s: string) => (
                               <SelectItem key={s} value={s}>
                                 {s}
@@ -471,7 +469,7 @@ export default function Dashboard() {
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="all">All Months</SelectItem>
+                            <SelectItem value={ALL}>{allMonthsLabel}</SelectItem>
                             {Array.from({ length: 12 }, (_, i) => i + 1).map(month => (
                               <SelectItem key={month} value={month.toString()}>{new Date(0, month - 1).toLocaleString('default', { month: 'long' })}</SelectItem>
                             ))}
@@ -488,7 +486,7 @@ export default function Dashboard() {
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="all">All Years</SelectItem>
+                            <SelectItem value={ALL}>{allYearsLabel}</SelectItem>
                             {Array.from({ length: currentYear - startYear + 1 }, (_, i) => startYear + i).map(year => (
                               <SelectItem key={year} value={year.toString()}>{year}</SelectItem>
                             ))}
@@ -496,7 +494,7 @@ export default function Dashboard() {
                         </Select>
                       </div>
                     </div>
-                    {statusFilter !== "all" || bgFilter !== "all" || assigneeFilter !== "all" || monthFilter !== "all" || yearFilter !== "all" ? (
+                    {statusFilter !== ALL || bgFilter !== ALL || assigneeFilter !== ALL || monthFilter !== ALL || yearFilter !== ALL ? (
                       <Button
                         variant="ghost"
                         size="sm"
@@ -515,7 +513,7 @@ export default function Dashboard() {
                         }}
                         data-testid="button-clear-filters"
                       >
-                        Clear filters
+                        {clearFilterButtonLabel}
                       </Button>
                     ) : null}
                   </div>
@@ -530,9 +528,7 @@ export default function Dashboard() {
                       size="sm"
                       onClick={() => setShowBulkAssignDialog(true)}
                       data-testid="button-bulk-assign"
-                    >
-                      Assign to Assignee
-                    </Button>
+                    >{assignToAssigneesLabel}</Button>
                   </div>
                 )}
 
@@ -560,7 +556,7 @@ export default function Dashboard() {
             </Card>
           </TabsContent>
 
-          <TabsContent value="summary" className="mt-0">
+          <TabsContent value={dashboardTabs?.summary.toLocaleLowerCase()} className="mt-0">
             {(() => {
               const total = summary?.summaryData?.status_pipeline.total_entries;
 
@@ -577,14 +573,14 @@ export default function Dashboard() {
               /* pending by assignee — all statuses except "Network transition complete" */
 
               const pendingAssigneeData = summary.summaryData?.pending_by_assignee ?? [];
-              const pendingEntries = entries.filter(e => e.networkStatus !== "Network transition complete");
+              const pendingEntries = entries.filter(e => e.networkStatus !== messages?.networkTransitionComplete);
               const maxPending = pendingAssigneeData[0]?.pending ?? 1;
               /* ageing helpers */
               const todayMs = Date.now();
               const ageInDays = (d: string | null | undefined) =>
                 d ? Math.floor((todayMs - new Date(d + "T00:00:00").getTime()) / 86_400_000) : 0;
 
-              const pendingByStatus = STATUS_FLOW.filter(s => s !== "Network transition complete").map(s => {
+              const pendingByStatus = STATUS_FLOW.filter(s => s !== messages?.networkTransitionComplete).map(s => {
                 const rows = pendingEntries.filter(e => e.networkStatus === s);
                 const ages = rows.map(e => ageInDays(e.cbuCreatedDate));
                 const avgAge = ages.length ? Math.round(ages.reduce((a, b) => a + b, 0) / ages.length) : 0;
@@ -645,16 +641,11 @@ export default function Dashboard() {
 
                   {/* ── Metric strip ── */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    {[
-                      { label: "Total Entries", value: summary.summaryData?.status_pipeline.total_entries, accent: "from-[#1f36c7] to-[#0d8ecf]", testId: "summary-total" },
-                      { label: "Draft", value: summary.summaryData?.status_pipeline.draft, accent: "from-slate-500 to-slate-400", testId: "summary-draft" },
-                      { label: "Active", value: summary.summaryData?.status_pipeline.active, accent: "from-green-600 to-green-400", testId: "summary-active" },
-                      { label: "NW Complete", value: summary.summaryData?.status_pipeline.nw_complete, accent: "from-emerald-600 to-emerald-400", testId: "summary-complete" },
-                    ].map(m => (
-                      <div key={m.label} className={`bg-gradient-to-br ${m.accent} rounded-xl p-4 text-white shadow-sm`} data-testid={m.testId}>
-                        <p className="text-xs font-medium opacity-75 mb-1">{m.label}</p>
-                        <p className="text-3xl font-bold tabular-nums">{m.value}</p>
-                        {total > 0 && <p className="text-[10px] opacity-60 mt-1">{Math.round((m.value / total) * 100)}% of total</p>}
+                    {cards.map((card) => (
+                      <div key={card.label} className={`bg-gradient-to-br ${card.accent} rounded-xl p-4 text-white shadow-sm`} data-testid={card.testId}>
+                        <p className="text-xs font-medium opacity-75 mb-1">{card.label}</p>
+                        <p className="text-3xl font-bold tabular-nums">{card.value}</p>
+                        {total > 0 && <p className="text-[10px] opacity-60 mt-1">{Math.round((card.value / total) * 100)}% of total</p>}
                       </div>
                     ))}
                   </div>
@@ -662,7 +653,7 @@ export default function Dashboard() {
                   {/* ── Pipeline bar ── */}
                   <Card>
                     <CardContent className="p-5">
-                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Status Pipeline</p>
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">{pipelineStatus}</p>
                       {/* segmented bar */}
                       <div className="flex h-3 rounded-full overflow-hidden gap-px mb-4">
                         {byStatus.map(({ status, count, meta }) =>
@@ -699,22 +690,22 @@ export default function Dashboard() {
                     <Card>
                       <CardContent className="p-0 min-h-[400px]">
                         <div className="flex items-center justify-between px-5 pt-4 pb-3">
-                          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Pending by Status</p>
+                          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{pendingByStatusLabel}</p>
                           <Badge variant="secondary" className="text-[10px]">{totalPendingCount} pending</Badge>
                         </div>
                         {pendingByStatus.length === 0 ? (
-                          <p className="text-xs text-muted-foreground italic px-5 pb-4">No pending entries</p>
+                          <p className="text-xs text-muted-foreground italic px-5 pb-4">{messages?.noPendingMessage}</p>
                         ) : (
                           <div className="overflow-x-auto">
                             <table className="w-full text-xs">
                               <thead>
                                 <tr className="border-y border-border/60 bg-muted/40">
-                                  <th className="text-left font-semibold text-muted-foreground px-5 py-2 w-40">Status</th>
-                                  <th className="text-right font-semibold text-muted-foreground px-3 py-2">Items</th>
-                                  <th className="text-right font-semibold text-muted-foreground px-3 py-2">Avg Age</th>
-                                  <th className="text-right font-semibold text-muted-foreground px-3 py-2 text-amber-600">&lt; 30 days</th>
-                                  <th className="text-right font-semibold text-muted-foreground px-3 py-2 text-orange-600">1–3 months</th>
-                                  <th className="text-right font-semibold text-muted-foreground px-5 py-2 text-red-600">&gt; 3 months</th>
+                                  <th className="text-left font-semibold text-muted-foreground px-5 py-2 w-40">{pendingTableHeaders?.status}</th>
+                                  <th className="text-right font-semibold text-muted-foreground px-3 py-2">{pendingTableHeaders?.items}</th>
+                                  <th className="text-right font-semibold text-muted-foreground px-3 py-2">{pendingTableHeaders?.avgAge}</th>
+                                  <th className="text-right font-semibold text-muted-foreground px-3 py-2 text-amber-600">{pendingTableHeaders?.lessThan30}</th>
+                                  <th className="text-right font-semibold text-muted-foreground px-3 py-2 text-orange-600">{pendingTableHeaders?.between1to3}</th>
+                                  <th className="text-right font-semibold text-muted-foreground px-5 py-2 text-red-600">{pendingTableHeaders?.greaterThan3}</th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -735,8 +726,8 @@ export default function Dashboard() {
                                     <td className="px-3 py-2.5 text-right tabular-nums">
                                       {r.lt_30_days > 0
                                         ? <span className="font-semibold text-amber-600">{r.lt_30_days}</span>
-                                        : <span className="text-muted-foreground/40">—</span>}                                    </td>
-
+                                        : <span className="text-muted-foreground/40">—</span>}
+                                    </td>
                                     <td className="px-3 py-2.5 text-right tabular-nums">
                                       {r.days_30_to_90 > 0
                                         ? <span className="font-semibold text-orange-600">{r.days_30_to_90}</span>
@@ -760,11 +751,11 @@ export default function Dashboard() {
                     <Card>
                       <CardContent className="p-4 min-h-[400px]">
                         <div className="flex items-center justify-between mb-3">
-                          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Pending by Assignee</p>
+                          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{pendingByassigneeLabel}</p>
                           <Badge variant="secondary" className="text-[10px]">{pendingAssigneeData.length} people</Badge>
                         </div>
                         {pendingAssigneeData.length === 0 ? (
-                          <p className="text-xs text-muted-foreground italic">No pending entries</p>
+                          <p className="text-xs text-muted-foreground italic">{messages?.noPendingMessage}</p>
                         ) : (
                           <div className="max-h-80 overflow-y-auto space-y-2">
                             {pendingAssigneeData.map((row: any, i: any) => (
@@ -792,22 +783,22 @@ export default function Dashboard() {
                   {/* ── BG summary ── */}
                   <Card>
                     <CardHeader className="pb-0 px-5 pt-4">
-                      <p className="text-sm font-semibold">By Business Group</p>
+                      <p className="text-sm font-semibold">{businessGroupStatus}</p>
                     </CardHeader>
                     <CardContent className="p-0 mt-3">
                       <div className="w-full overflow-x-auto">
                         <div className="min-w-[900px]">
                           {/* sticky header */}
                           <div className="grid grid-cols-[180px_56px_repeat(7,minmax(0,1fr))] gap-0 px-5 py-2 bg-muted/50 border-y border-border/60 text-[10px] font-semibold text-muted-foreground uppercase tracking-wide sticky top-0 z-10">
-                            <span>Business Group</span>
-                            <span className="text-center">Total</span>
+                            <span>{businessGroupLabel}</span>
+                            <span className="text-center">{totalLabel}</span>
                             {byStatus.map(({ status, meta }) => (
                               <span key={status} className={`text-center ${meta.text}`} title={status}>{meta.label}</span>
                             ))}
                           </div>
                           <div className="max-h-80 overflow-y-auto">
                             {summary.summaryData?.by_business_group.length === 0 ? (
-                              <p className="text-sm text-muted-foreground italic px-5 py-4">No data</p>
+                              <p className="text-sm text-muted-foreground italic px-5 py-4">{messages?.noDataMessage}</p>
                             ) : byBG.map((row, i) => (
                               <div key={row.bg} data-testid={`summary-bg-${i}`}
                                 className="grid grid-cols-[180px_56px_repeat(7,minmax(0,1fr))] gap-0 px-5 border-b border-border/40 last:border-0 hover:bg-muted/20 transition-colors">
@@ -853,29 +844,29 @@ export default function Dashboard() {
       <Dialog open={showBulkAssignDialog} onOpenChange={setShowBulkAssignDialog}>
         <DialogContent className="max-w-md" data-testid="dialog-bulk-assign">
           <DialogHeader>
-            <DialogTitle>Assign Selected Entries</DialogTitle>
+            <DialogTitle>{dialogue?.title}</DialogTitle>
             <DialogDescription>
-              Assign the {selectedEntries.size} selected entries to a network planner
+              {dialogue?.description(selectedEntries.size)}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             {selectedEntriesBGs.length > 1 && (
               <div className="rounded-md bg-amber-50 border border-amber-200 p-3">
                 <p className="text-sm text-amber-800">
-                  Selected entries have different Business Groups: <span className="font-semibold">{selectedEntriesBGs.join(", ")}</span>.
-                  Showing network planners from all groups.
+                  {dialogue?.selectedEntryDifferentBgMessage} <span className="font-semibold">{selectedEntriesBGs.join(", ")}</span>.
+                  {dialogue?.showingNetwrokPlannerMessage}
                 </p>
               </div>
             )}
             {selectedEntriesBGs.length === 1 && (
               <div className="rounded-md bg-blue-50 border border-blue-200 p-3">
                 <p className="text-sm text-blue-800">
-                  Filtering network planners for Business Group: <span className="font-semibold">{selectedEntriesBGs[0]}</span>
+                  {dialogue?.filterNeworkPlannerBgMessage} <span className="font-semibold">{selectedEntriesBGs[0]}</span>
                 </p>
               </div>
             )}
             <div className="space-y-2">
-              <label htmlFor="asigneeselect" className="text-sm font-medium">Select Assignee</label>
+              <label htmlFor="asigneeselect" className="text-sm font-medium">{dialogue?.selectAssigneeLabel}</label>
               <Select value={bulkAssignee || ""} onValueChange={setBulkAssignee}>
                 <SelectTrigger data-testid="select-bulk-assignee">
                   <SelectValue placeholder="Choose an assignee..." />
@@ -883,7 +874,7 @@ export default function Dashboard() {
                 <SelectContent>
                   {filteredAssigneeOptions.length === 0 ? (
                     <div className="px-2 py-1.5 text-sm text-muted-foreground">
-                      No network planners found for this BG
+                      {messages?.noBgFoundMessage}
                     </div>
                   ) : (
                     filteredAssigneeOptions.map((assignee: string) => (
@@ -902,14 +893,14 @@ export default function Dashboard() {
               onClick={() => setShowBulkAssignDialog(false)}
               data-testid="button-cancel-bulk-assign"
             >
-              Cancel
+              {cancelButtonLabel}
             </Button>
             <Button
               onClick={handleBulkAssign}
               disabled={!bulkAssignee || selectedEntries.size === 0}
               data-testid="button-confirm-bulk-assign"
             >
-              Assign
+              {assignButtonLabel}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -1,4 +1,5 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
+import { handleUnauthorized } from "./authHandler";
 
 export const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -74,13 +75,15 @@ export const createQueryFn =
       return await parseResponse(res);
     };
 
+
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       queryFn: createQueryFn({ on401: "throw" }),
-      staleTime: 5 * 60 * 1000, // 5 minutes
+      staleTime: 5 * 60 * 1000,
       refetchOnWindowFocus: false,
-      retry: (failureCount, error) => {
+
+      retry: (failureCount, error: any) => {
         if (error instanceof ApiError) {
           if (error.status === 401 || error.status === 403) {
             return false;
@@ -88,9 +91,21 @@ export const queryClient = new QueryClient({
         }
         return failureCount < 2;
       },
+      onError: (error: any) => {
+        if (error instanceof ApiError && error.status === 401) {
+          handleUnauthorized();
+        }
+      },
     },
+
     mutations: {
       retry: false,
+      onError: (error: any) => {
+        if (error instanceof ApiError && error.status === 401) {
+          handleUnauthorized();
+        }
+      },
     },
   },
 });
+

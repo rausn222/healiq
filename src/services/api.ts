@@ -1,6 +1,6 @@
 import { getAccessToken, getRefreshToken, setTokens, clearTokens } from "./authServices";
 
-export async function apiFetch(url, options = {}) {
+export async function apiFetch(url: string, options:any = {}) {
     let accessToken = getAccessToken();
     options.headers = {
         ...(options.headers),
