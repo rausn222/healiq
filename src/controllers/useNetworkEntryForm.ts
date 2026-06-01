@@ -158,6 +158,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
 
   const [form, setForm] = useState<InsertNetworkEntry | null>(null);
   const [activeTab, setActiveTab] = useState("basic");
+  const [prevTabBasic, setPrevTabBasic] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
 
   useEffect(() => {
@@ -938,5 +939,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     computedYear,
     isDraft,
     pricingData,
+    prevTabBasic, 
+    setPrevTabBasic
   };
 }
