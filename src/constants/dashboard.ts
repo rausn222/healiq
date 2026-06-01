@@ -25,9 +25,9 @@ export const pendingTableHeaders = {
     status: "Status",
     items: "Items",
     avgAge: "Avg Age",
-    lessThan30: "&lt; 30 days",
+    lessThan30: "< 30 days",
     between1to3: "1-3 months",
-    greaterThan3: "&gt; 3 months"
+    greaterThan3: "> 3 months"
 };
 export const businessGroupLabel = "Business Group";
 export const totalLabel = "Total";
