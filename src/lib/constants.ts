@@ -190,3 +190,4 @@ export const allStatusLabel = "All Statuses";
 export const clearFilterButtonLabel = "Clear filters";
 export const cancelButtonLabel = 'Cancel';
 export const assignButtonLabel = "Assign";
+export const PREDECESSOR_TOOLTIP_MESSAGE: string = "Predecessor code is only editable for Relaunch CBU";
