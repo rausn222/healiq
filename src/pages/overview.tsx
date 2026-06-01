@@ -16,8 +16,8 @@ import {
     X, FileText, Zap, Activity, Search, Filter,
     Download, Ticket
 } from "lucide-react";
-
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import {DataExporterDialog} from "@/components/data-export";
 
 
 /**------------------------------------
@@ -108,13 +108,10 @@ const FiltersField = ({ config, filters, setFilters, filterOptions,}: FiltersFie
 }
 
 
-
-
-
-
 const Overview = () => {
     const queryClient = useQueryClient();
     const pageSize = 20;
+    const [isOpenExporter, setIsOpenExporter] = useState(false);
     const [page, setPage] = useState(1);
     const [showFilters, setShowFilters] = useState(false);
     const [searchBP, setSearchBP] = useState("");
@@ -188,13 +185,13 @@ const Overview = () => {
     };
 
 
-    const onBasepackStatusChange = (bp, status) => {
+    const onBasepackStatusChange = (bp: any, status: string) => {
         const basepackCode = bp.basepack_code;
         queryClient.setQueryData(["basepacks", params], (oldData: any) => {
             if (!oldData) return oldData;
             return {
                 ...oldData,
-                basepacks: oldData?.basepacks?.map((item)=>{
+                basepacks: oldData?.basepacks?.map((item: any)=>{
                     if(item.basepack_code === basepackCode){
                         return {...item, basepack_status: status}
                     }else{
@@ -284,7 +281,7 @@ const Overview = () => {
                                         {activeFilterCount > 0 && <span className="ml-1 bg-[#1f36c7] text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">{activeFilterCount}</span>}
                                     </Button>
                                     <div className="ml-auto flex items-center gap-2">
-                                        <Button size="sm" variant="outline" className="gap-1.5" data-testid="button-export">
+                                        <Button size="sm" variant="outline" className="gap-1.5" data-testid="button-export" onClick={()=>setIsOpenExporter(true)}>
                                             <Download className="h-3.5 w-3.5" /> Export
                                         </Button>
                                         <Button size="sm" variant="outline" className="gap-1.5" data-testid="button-raise-ticket">
@@ -323,11 +320,16 @@ const Overview = () => {
                             metaData={meta}
                             isLoading={isLoading}
                             handlePageChange={setPage}
-                            onBasepackStatusChange={(bp, status)=>onBasepackStatusChange(bp, status)}
+                            onBasepackStatusChange={(bp: any, status: string)=>onBasepackStatusChange(bp, status)}
                         />
                     </div>
                 </div>
             </main>
+
+            <DataExporterDialog 
+                open={isOpenExporter}
+                onOpenChange={setIsOpenExporter}
+            />
         </div>
     )
 }
