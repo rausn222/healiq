@@ -7,6 +7,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { ReadOnlyField, FormField } from "@/helpers/edit-entry/edit-entry-helper";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { PREDECESSOR_TOOLTIP_MESSAGE } from "@/lib/constants";
 
 interface ProductDetailsTabProps {
     form: any;
@@ -102,13 +104,27 @@ export const ProductDetailsTab: React.FC<ProductDetailsTabProps> = ({
                                 </FormField>
                             );
                         }
+
+                        // Show tooltip only when isReadOnly is false (in edit mode) and not a Relaunch CBU
+                        if (!isReadOnly && !isRelaunchCBU) {
+                            return (
+                                <TooltipProvider>
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <div>
+                                                <ReadOnlyField label="Predecessor Code" value={form.predecessorCode} testId="input-predecessor-code" />
+                                            </div>
+                                        </TooltipTrigger>
+                                        <TooltipContent side="bottom">
+                                            {PREDECESSOR_TOOLTIP_MESSAGE}
+                                        </TooltipContent>
+                                    </Tooltip>
+                                </TooltipProvider>
+                            );
+                        }
+
                         return <ReadOnlyField label="Predecessor Code" value={form.predecessorCode} testId="input-predecessor-code" />;
                     })()}
-                    <ReadOnlyField
-                        label="Predecessor Code"
-                        value={form.predecessorCode}
-                        testId="input-predecessor-code"
-                    />
                     <ReadOnlyField
                         label="Successor Code"
                         value={form.successorCode}
