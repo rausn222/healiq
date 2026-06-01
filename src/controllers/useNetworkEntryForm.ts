@@ -8,6 +8,7 @@ import { addDays, computeYear } from "@/lib/date-utils";
 import type { NetworkEntry, InsertNetworkEntry } from "@shared/schema";
 import type { GeographyDepotMap, ChannelDef } from "@/controllers/useReferenceData";
 import { toCamelCaseObject } from "@/lib/utils";
+import { apiFetch } from "@/services/api";
 
 interface UseNetworkEntryFormOptions {
   geographyDepotMap?: GeographyDepotMap;
@@ -124,24 +125,16 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const { data: pricingData, isLoading: isPricingDataLoading } = useQuery<any>({
     queryKey: [`${API_BASE}/api/v1/price-data/cbu/${id}`, "edit"],
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/api/v1/price-data/cbu/${id}`, {
-        headers: {
-          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
-        },
-      });
-      return await res.json();
+      const res = await apiFetch(`${API_BASE}/api/v1/price-data/cbu/${id}`);
+      return await res?.json();
     }
   })
 
   const { data: entry, isLoading: isCbuIdDataLoading } = useQuery<NetworkEntry>({
     queryKey: [`${API_BASE}/api/v1/cbu-listings/${id}`, "edit"],
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/api/v1/cbu-listings/${id}`, {
-        headers: {
-          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
-        },
-      });
-      const cbuIdData = await res.json();
+      const res = await apiFetch(`${API_BASE}/api/v1/cbu-listings/${id}`);
+      const cbuIdData = await res?.json();
       return {
         ...cbuIdData.data,
         ...toCamelCaseObject(cbuIdData.data),

@@ -61,10 +61,10 @@ function formatDate(dateStr: string | null | undefined): string {
   return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-function NetworkChangeTypeCell({ code, name }: Readonly<{ code?: string | null; name?: string | null }>) {
+function NetworkChangeTypeCell({ code }: Readonly<{ code?: string | null; }>) {
   if (!code) return <span className="text-muted-foreground">-</span>;
 
-  const displayName = name || getNetworkChangeTypeName(code);
+  const displayName = getNetworkChangeTypeName(code);
 
   return (
     <Tooltip>
@@ -188,7 +188,7 @@ export function NetworkTable({
                       <TableCell className="text-sm font-medium">{entry.brand_name || "-"}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">{entry.business_group_description || "-"}</TableCell>
                       <TableCell data-testid={`text-network-type-${entry.id}`}>
-                        <NetworkChangeTypeCell code={entry.typeOfNetwork} name={entry.typeOfNetworkName} />
+                        <NetworkChangeTypeCell code={entry.typeOfNetwork}/>
                       </TableCell>
                       <TableCell className="text-sm" data-testid={`text-assigned-${entry.id}`}>
                         {entry.assignedPerson ? (

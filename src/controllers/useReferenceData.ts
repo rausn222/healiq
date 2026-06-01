@@ -4,7 +4,7 @@ import { API_BASE } from "@/lib/queryClient";
 import { createMasterQuery } from "@/lib/constants";
 
 // Custom error class for API errors
-class APIError extends Error {
+export class APIError extends Error {
   constructor(message: string, public statusCode: number = 500) {
     super(message);
     this.name = "APIError";
