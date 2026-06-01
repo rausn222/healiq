@@ -191,3 +191,4 @@ export const clearFilterButtonLabel = "Clear filters";
 export const cancelButtonLabel = 'Cancel';
 export const assignButtonLabel = "Assign";
 export const PREDECESSOR_TOOLTIP_MESSAGE: string = "Predecessor code is only editable for Relaunch CBU";
+export const PREV_TAB_LINK_LABEL = "Basic Info";
