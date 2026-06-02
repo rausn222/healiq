@@ -6,7 +6,7 @@ import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { useNotifications } from "@/controllers/useNotifications";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuItem } from "@radix-ui/react-dropdown-menu";
 import { AppBreadcrumb } from "./AppBreadcrumb";
-import { header, notification } from "@/lib/constants";
+import { applicationRole, header, notification } from "@/lib/constants";
 import NotificationsList from "./subcomponents/NotificationList";
 
 
@@ -28,8 +28,20 @@ export function UnileverHeader({module, navItems}: Readonly<IUnileverHeaderProps
     sessionStorage.removeItem("moduleName");
     navigate("/", { replace: true });
   };
-
-  const roleNames = userData?.data.roles.map((role: any) => role.role_name).join(", ");
+  const businessGroup = userData?.data?.business_groups?.[0];
+  const bgName = businessGroup?.bg || "";
+  const roleNames = userData?.data.roles
+    .map((role: any) => {
+      if (role.role_name === applicationRole?.networkPlanner) {
+        if (businessGroup?.bg_lead) {
+          return `${applicationRole?.bgLead} for ${bgName}`;
+        } else if (businessGroup) {
+          return `${applicationRole?.networkPlanner} for ${bgName}`;
+        }
+      }
+      return role.role_name;
+    })
+    .join(", ");
   const isMinimal = location === "/" || location === "/home";
 
 

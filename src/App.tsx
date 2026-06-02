@@ -8,10 +8,24 @@ import AdminCenterPage from "@/pages/admin-center";
 import LoginPage from "./pages/login";
 import ReportsPage from "./pages/reports";
 import HomePage from "@/pages/home";
-import { IntegrationMonitoringContent } from "./pages/integration-monitoring";
+import { IntegrationMonitoringContent } from "./pages/integrationMonitoring";
 import NetworkPlanningLayout from "@/pages/layout/NetworkPlanningLayout";
 import PaidBibleLayout from "@/pages/layout/PaidBibleLayout";
 import NotificationRoute from "@/pages/layout/NotificationRoute";
+import ProtectedRoute from "./components/ProtectedRoute";
+import PublicRoute from "./components/PublicRoute";
+
+const LoginRoute = () => <PublicRoute component={LoginPage} />;
+const HomeRoute = () => <ProtectedRoute component={HomePage} />;
+const EditRoute = () => <ProtectedRoute component={EditEntry} />;
+const MyQueueRoute = () => <ProtectedRoute component={MyQueuePage} />;
+const ReportsRoute = () => <ProtectedRoute component={ReportsPage} />;
+const NotificationsRoute = () => <ProtectedRoute component={NotificationsPage} />;
+const AdminRoute = () => <ProtectedRoute component={AdminCenterPage} />;
+const DashboardRoute = () => <ProtectedRoute component={Dashboard} />;
+const PaidBibleRoute = () => <ProtectedRoute component={PaidBiblePage} />;
+const IntegrationRoute = () => <ProtectedRoute component={IntegrationMonitoringContent} />;
+
 
 function Router() {
   return (

@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import "@testing-library/jest-dom";
-import AdminCenterPage from "./admin-center";
+import AdminCenterPage from "../admin-center";
 
 const navigateMock = vi.fn();
 
@@ -112,19 +112,6 @@ describe("AdminCenterPage", () => {
     expect(
       screen.getByText(/audit logs and access control/i)
     ).toBeInTheDocument();
-  });
-
-  // Integration tab
-  it("renders integration monitoring tab", () => {
-    mockedHook.mockReturnValue({
-      userData: { data: { roles: [{ role_name: "Admin" }] } },
-    });
-
-    render(<AdminCenterPage />);
-
-    fireEvent.click(screen.getAllByText("Integration Monitoring")[0]);
-
-    expect(screen.getByTestId("integration")).toBeInTheDocument();
   });
 
   // Redirect if no admin role

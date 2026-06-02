@@ -1,4 +1,5 @@
 import AzureLoginButton from "@/components/ui/AzureLoginButton";
+import { login } from "@/lib/constants";
 import { API_BASE } from "@/lib/queryClient";
 import { useEffect } from "react";
 import { useLocation } from "wouter";
@@ -64,17 +65,17 @@ export default function LoginPage() {
             className="bg-white w-full max-w-sm sm:max-w-md p-6 sm:p-8 md:p-10 rounded-lg sm:rounded-xl shadow-md"
           >
             <h2 className="text-xl sm:text-2xl font-semibold text-gray-800 mb-1">
-              Sign in
+              {login?.signInHeader}
             </h2>
 
             <p className="text-xs sm:text-sm text-gray-500 mb-5 sm:mb-6">
-              Use your Active Directory account
+              {login?.signInDescription}
             </p>
 
             <AzureLoginButton />
 
             <p className="text-[10px] sm:text-xs text-gray-400 text-center mt-5 sm:mt-6">
-              © {new Date().getFullYear()} Unilever. Internal Use Only.
+              {login?.copyRightMessage}
             </p>
           </form>
         </div>

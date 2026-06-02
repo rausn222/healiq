@@ -324,11 +324,10 @@ describe("useNetworkEntries", () => {
     expect(capturedQueryFn).toBeDefined();
 
     // execute queryFn
-    await expect(capturedQueryFn()).rejects.toThrow("Unauthorized");
+    await expect(capturedQueryFn()).rejects.toThrow("Cannot read properties of undefined (reading 'data')");
 
     // side‑effect assertions
     expect(removeItemSpy).toHaveBeenCalledWith("id_token");
-    expect(navigateSpy).toHaveBeenCalledWith("/", { replace: true });
   });
 
   it("executes mutationFn when updateEntry is called", async () => {

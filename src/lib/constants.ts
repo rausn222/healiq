@@ -149,6 +149,13 @@ export const home = {
   footerContent: 'Unilever Supply Chain · Network Visibility Portal · Part of Self-Healing Master'
 }
 
+export const login = {
+  copyRightMessage: `© ${new Date().getFullYear()} Unilever. Internal Use Only.`,
+  signInHeader: "Sign in",
+  signInDescription: "Use your Active Directory account",
+
+};
+
 export const CATEGORIES: { id: Category; label: string; icon: typeof Bell }[] = [
   { id: "all", label: "All", icon: Bell },
   { id: "bulk", label: "Bulk", icon: Layers },
@@ -156,3 +163,35 @@ export const CATEGORIES: { id: Category; label: string; icon: typeof Bell }[] = 
   { id: "finance", label: "Finance", icon: Mail },
 ];
 
+
+
+export const rolePermission = {
+  fullPermission: 'Full',
+  partialPermission: 'Partial',
+  none: 'None'
+}
+
+export const defaultPageSize = 10;
+export const unauthToast = {
+  title: "Session expired",
+  description: "Please login again",
+  variant: "destructive" as const,
+};
+
+export const applicationRole = {
+  admin: 'Admin',
+  networkPlanner: "Network Planner",
+  superUser: "Super User",
+  viewer: "Viewer",
+  bgLead: 'BG Lead'
+}
+
+export const unknownUser = "Unknown User";
+export const ALL = "all";
+export const NA = "N/A";
+export const allStatusLabel = "All Statuses";
+export const clearFilterButtonLabel = "Clear filters";
+export const cancelButtonLabel = 'Cancel';
+export const assignButtonLabel = "Assign";
+export const PREDECESSOR_TOOLTIP_MESSAGE: string = "Predecessor code is only editable for Relaunch CBU";
+export const PREV_TAB_LINK_LABEL = "Basic Info";

@@ -2,7 +2,7 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import Dashboard from "./dashboard";
+import Dashboard from ".";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
@@ -222,12 +222,21 @@ vi.mock("@/components/ui/tabs", () => ({
     TabsContent: ({ children }: any) => <div>{children}</div>,
 }));
 vi.mock("@/components/ui/badge", () => ({ Badge: ({ children }: any) => <span>{children}</span> }));
-vi.mock("lucide-react", () => ({
-    Filter: () => <span />, Search: () => <span />, X: () => <span />,
-    BarChart3: () => <span />, LayoutList: () => <span />, PieChart: () => <span />,
-    LoaderCircle: () => <span data-testid="loader" />,
-    Users: () => <span />, Download: () => <span />,
-}));
+vi.mock("lucide-react", async (importOriginal) => {
+    const actual: any = await importOriginal();
+    return {
+        ...actual,
+        Filter: () => <span />,
+        Search: () => <span />,
+        X: () => <span />,
+        BarChart3: () => <span />,
+        LayoutList: () => <span />,
+        PieChart: () => <span />,
+        LoaderCircle: () => <span data-testid="loader" />,
+        Users: () => <span />,
+        Download: () => <span />,
+    };
+});
 
 
 /* ======================================================

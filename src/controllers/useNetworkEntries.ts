@@ -3,7 +3,7 @@ import { queryClient, apiRequest, API_BASE } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 import type { NetworkEntry, InsertNetworkEntry } from "@shared/schema";
-import { useLocation } from "wouter";
+import { apiFetch } from "@/services/api";
 
 export interface CbuListingResponse {
   success: boolean;
@@ -32,7 +32,6 @@ export interface StatsResponse {
 }
 
 export function useNetworkEntries() {
-  const [, navigate] = useLocation();
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [cbuId, setCbuId] = useState("");
@@ -93,22 +92,9 @@ export function useNetworkEntries() {
     queryFn: async () => {
       const queryParams = buildQueryParams();
 
-      const res = await fetch(
-        `${API_BASE}/api/v1/cbu-listings?${queryParams}`,
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("id_token")}`,
-          },
-        }
-      );
+      const res = await apiFetch(`${API_BASE}/api/v1/cbu-listings?${queryParams}`);
 
-      if (res.status === 401) {
-        localStorage.removeItem("id_token");
-        navigate("/", { replace: true });
-        throw new Error("Unauthorized");
-      }
-
-      const json = await res.json();
+      const json = await res?.json();
       return {
         ...json,
         data: json.data.map((item: any) => ({
@@ -120,7 +106,6 @@ export function useNetworkEntries() {
           cbuCreatedDate: item.cbu_created_date,
           materialDescription: item.material_description,
           typeOfNetwork: item.network_type_code,
-          typeOfNetworkName: item.network_type_name,
           networkStatus: item.status,
         })),
       };
@@ -156,16 +141,9 @@ export function useNetworkEntries() {
       const email = userData?.data?.email;
       if (!email) return null;
 
-      const res = await fetch(
-        `${API_BASE}/api/v1/dashboard/stats/user/${encodeURIComponent(email)}`,
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("id_token")}`,
-          },
-        }
-      );
+      const res = await apiFetch(`${API_BASE}/api/v1/dashboard/stats/user/${encodeURIComponent(email)}`);
 
-      if (!res.ok) {
+      if (!res?.ok) {
         throw new Error("Failed to fetch user stats");
       }
 
@@ -177,12 +155,8 @@ export function useNetworkEntries() {
   const { data: cbuIdData, isLoading: isCbuIdDataLoading } = useQuery<any>({
     queryKey: [`${API_BASE}/api/v1/cbu-listings/${cbuId}`],
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/api/v1/cbu-listings/${cbuId}`, {
-        headers: {
-          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
-        },
-      });
-      const json = await res.json();
+      const res = await apiFetch(`${API_BASE}/api/v1/cbu-listings/${cbuId}`);
+      const json = await res?.json();
       return {
         ...json,
       }

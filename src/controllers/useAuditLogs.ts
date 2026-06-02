@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { API_BASE } from "@/lib/queryClient";
-
+import { apiFetch } from "@/services/api";
 export interface AuditLog {
     changes: any;
     audit_id: number;
@@ -24,23 +24,8 @@ interface AuditLogsResponse {
 }
 
 const fetchAuditLogs = async (cbuId: string, navigate: any): Promise<AuditLog[]> => {
-    const res = await fetch(`${API_BASE}/api/v1/cbu-listings/${cbuId}/audit-logs`, {
-        headers: {
-            Authorization: `Bearer ${localStorage.getItem("id_token")}`,
-        },
-    });
-
-    if (res.status === 401) {
-        localStorage.removeItem("id_token");
-        navigate("/", { replace: true });
-        throw new Error("Unauthorized");
-    }
-
-    if (!res.ok) {
-        throw new Error("Failed to fetch audit logs");
-    }
-
-    const data: AuditLogsResponse = await res.json();
+    const res = await apiFetch(`${API_BASE}/api/v1/cbu-listings/${cbuId}/audit-logs`);
+    const data: AuditLogsResponse = await res?.json();
 
     if (!data.success) {
         throw new Error(data.error || "Failed to fetch audit logs");
