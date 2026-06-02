@@ -1,4 +1,3 @@
-import { UnileverHeader } from "@/components/unilever-header";
 import { StatusFlow } from "@/components/status-flow";
 import { TOP_CHANNELS as STATIC_TOP_CHANNELS, MT_SUB_CHANNELS as STATIC_MT_SUB_CHANNELS } from "@/lib/distribution-data";
 import { useNetworkEntryForm } from "@/controllers/useNetworkEntryForm";
@@ -461,7 +460,6 @@ export default function EditEntry() {
     if (isLoading) {
         return (
             <div className="min-h-screen bg-background">
-                <UnileverHeader />
                 <main className="max-w-[1200px] mx-auto px-6 py-8">
                     <div className="flex items-center justify-center h-screen">
                         <LoaderCircle className="animate-spin w-10 h-10 text-blue-500" />
@@ -474,7 +472,6 @@ export default function EditEntry() {
     if (!entry || !form) {
         return (
             <div className="min-h-screen bg-background">
-                <UnileverHeader />
                 <main className="max-w-[1200px] mx-auto px-6 py-8">
                     <div className="text-center py-20">
                         <p className="text-muted-foreground text-lg">Entry not found</p>
@@ -489,8 +486,6 @@ export default function EditEntry() {
 
     return (
         <div className="min-h-screen bg-background">
-            <UnileverHeader />
-
             <main className="max-w-[1200px] mx-auto px-6 py-6">
                 <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
                     <div className="flex items-center gap-4">

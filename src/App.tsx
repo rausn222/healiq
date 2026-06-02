@@ -17,36 +17,30 @@ import PublicRoute from "./components/PublicRoute";
 
 const LoginRoute = () => <PublicRoute component={LoginPage} />;
 const HomeRoute = () => <ProtectedRoute component={HomePage} />;
-const EditRoute = () => <ProtectedRoute component={EditEntry} />;
-const MyQueueRoute = () => <ProtectedRoute component={MyQueuePage} />;
 const ReportsRoute = () => <ProtectedRoute component={ReportsPage} />;
-const NotificationsRoute = () => <ProtectedRoute component={NotificationsPage} />;
 const AdminRoute = () => <ProtectedRoute component={AdminCenterPage} />;
-const DashboardRoute = () => <ProtectedRoute component={Dashboard} />;
-const PaidBibleRoute = () => <ProtectedRoute component={PaidBiblePage} />;
-const IntegrationRoute = () => <ProtectedRoute component={IntegrationMonitoringContent} />;
+const NetworkPlanningLayoutRoute = () => <ProtectedRoute component={NetworkPlanningLayout} />;
+const PaidBibleLayoutRoute = () => <ProtectedRoute component={PaidBibleLayout} />;
 
 
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={LoginPage} />
-      <Route path="/home" component={HomePage} />
-      <Route path="/reports" component={ReportsPage} />
-      
-      <Route path="/admin" component={AdminCenterPage} />
+      <Route path="/" component={LoginRoute} />
+      <Route path="/home" component={HomeRoute} />
+      <Route path="/reports" component={ReportsRoute} />
+      <Route path="/admin" component={AdminRoute} />
       <Route path="/integration" component={IntegrationMonitoringContent} />
       {/* Network Planning Route*/}
-      <Route path="/dashboard" component={NetworkPlanningLayout} />
-      <Route path="/my-queue" component={NetworkPlanningLayout} />
-      <Route path="/edit/:id" component={NetworkPlanningLayout} />
-      <Route path="/view/:id" component={NetworkPlanningLayout} />
+      <Route path="/dashboard" component={NetworkPlanningLayoutRoute} />
+      <Route path="/my-queue" component={NetworkPlanningLayoutRoute} />
+      <Route path="/edit/:id" component={NetworkPlanningLayoutRoute} />
+      <Route path="/view/:id" component={NetworkPlanningLayoutRoute} />
       {/* Paid Bible Route*/}
-      <Route path="/overview" component={PaidBibleLayout} />
-      <Route path="/network-updates" component={PaidBibleLayout} />
-      <Route path="/service-requests" component={PaidBibleLayout} />
-      <Route path="/basepack-details/:bpCode" component={PaidBibleLayout} />
-
+      <Route path="/overview" component={PaidBibleLayoutRoute} />
+      <Route path="/network-updates" component={PaidBibleLayoutRoute} />
+      <Route path="/service-requests" component={PaidBibleLayoutRoute} />
+      <Route path="/basepack-details/:bpCode" component={PaidBibleLayoutRoute} />
       <Route path="/notifications" component={NotificationRoute} />
       <Route component={NotFound} />
     </Switch>
