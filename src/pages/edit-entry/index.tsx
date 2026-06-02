@@ -52,7 +52,14 @@ export default function EditEntry() {
     } = useReferenceData();
 
     const { userDataFinal } = useUserManagementEntries();
-    const { userData } = useNetworkEntries();
+    const { userData, setCbuId, lifecycleData, cbuIdData } = useNetworkEntries();
+
+    // Set the cbuId in the lifecycle hook when component mounts or cbuId changes
+    useEffect(() => {
+        if (cbuId) {
+            setCbuId(cbuId);
+        }
+    }, [cbuId, setCbuId]);
 
     const { toast } = useToast();
 
@@ -458,6 +465,9 @@ export default function EditEntry() {
         setActiveTab("sourcing");
     }
 
+    // Extract depot codes for green highlighting from CBU data
+    const depotCodesForGreenHighlight = cbuIdData?.data?.list_of_depots_stock_movement_inititated || [];
+
     if (isLoading) {
         return (
             <div className="min-h-screen bg-background">
@@ -579,7 +589,7 @@ export default function EditEntry() {
                     </div>
                 </div>
 
-                <StatusFlow currentStatus={entry.networkStatus} />
+                <StatusFlow currentStatus={entry.networkStatus} lifecycleData={lifecycleData} />
 
                 <div className="flex items-center gap-2 mb-5 px-1">
                     <Lock className="h-3.5 w-3.5 text-muted-foreground" />
@@ -690,6 +700,7 @@ export default function EditEntry() {
                                 toggleAllColumnsAllGeos={toggleAllColumnsAllGeos}
                                 clusters={CLUSTERS}
                                 sortChannels={sortChannels}
+                                depotCodesForGreenHighlight={depotCodesForGreenHighlight}
                             />
                         </TabsContent>
 

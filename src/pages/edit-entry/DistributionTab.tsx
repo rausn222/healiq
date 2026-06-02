@@ -41,6 +41,7 @@ interface DistributionTabProps {
     toggleAllColumnsAllGeos: () => void;
     clusters: any[];
     sortChannels: (channels: string[]) => string[];
+    depotCodesForGreenHighlight?: string[];
 }
 
 export const DistributionTab: React.FC<DistributionTabProps> = ({
@@ -67,9 +68,15 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
     toggleAllColumnsAllGeos,
     clusters,
     sortChannels,
+    depotCodesForGreenHighlight = [],
 }) => {
     const isDistributionSourcingDisabled =
         entryNetworkStatus === "Stock Movement Initiated";
+
+    // Calculate count of selected depots with stock movement initiated
+    const selectedDepotsWithStockMovement = selectedDepots.filter((depot: string) =>
+        depotCodesForGreenHighlight.includes(depot)
+    ).length;
 
     // Memoized helper for channel state calculation
     const allMtSubCodes = useMemo(() => mtSubChannels.map(c => c.code), [mtSubChannels]);
@@ -159,11 +166,16 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                                 <Globe className="h-4 w-4 text-primary" />
                                 <h3 className="text-sm font-semibold">Geography & Depots</h3>
                                 <Badge variant="secondary" className="text-[10px]">
-                                    {selectedGeo.length}/{clusters.length} geo
+                                    {selectedGeo.length}/{clusters.length} Geo
                                 </Badge>
                                 <Badge variant="outline" className="text-[10px]">
-                                    {selectedDepots.length}/{totalDepots} depots
+                                    {selectedDepots.length}/{totalDepots} Depots
                                 </Badge>
+                                {selectedDepotsWithStockMovement > 0 && (
+                                    <Badge className="text-[10px] bg-green-200 border-green-600 text-green-900">
+                                        {selectedDepotsWithStockMovement}/{selectedDepots.length} Stock Dispatched
+                                    </Badge>
+                                )}
                             </div>
                             <div className="flex items-center gap-4">
                                 <label
@@ -217,6 +229,7 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                             isReadOnly || entryNetworkStatus === "Stock Movement Initiated"
                         }
                         clusters={clusters}
+                        depotCodesForGreenHighlight={depotCodesForGreenHighlight}
                     />
                 </Card>
             </TabsContent>
