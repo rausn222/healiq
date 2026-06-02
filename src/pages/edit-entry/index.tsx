@@ -498,12 +498,12 @@ export default function EditEntry() {
                                 <h1 className="text-xl font-bold" data-testid="text-edit-title">
                                     {entry.materialDescription || entry.cbuCode || "Edit Entry"}
                                 </h1>
-                                {isViewRoute && entry.networkStatus === "Stock movement Intiatiation" ? (
+                                {isViewRoute && isDistributionSourcingDisabled ? (
                                     <div className="flex items-center gap-1.5">
                                         <span className="inline-block w-2.5 h-2.5 rounded-full bg-red-600" data-testid="flag-edit" />
                                         <span className="text-xs text-muted-foreground">Stock In Motion</span>
                                     </div>
-                                ):(
+                                ): !isViewRoute && (
                                     <Badge variant={getStatusVariant(entry.networkStatus)} data-testid="badge-edit-status">
                                         {entry.networkStatus || "Draft"}
                                     </Badge>
@@ -540,7 +540,7 @@ export default function EditEntry() {
                                 )}
                                 {entry.assignedPerson && (
                                     <>
-                                        <span className="text-muted-foreground/40"/>
+                                        <span className="text-muted-foreground/40 ml-2"/>
                                         <span>
                                             <span className="mr-2">{isViewRoute? "Network Planner:" : "Assigned to:"}</span> 
                                             <span className="font-medium text-foreground">{entry.assignedPerson}</span>
