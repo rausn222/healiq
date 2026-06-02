@@ -1,0 +1,538 @@
+{
+  "basepackDetails": {
+    "basepackCode": "BP2001",
+    "basepackName": "HUL India Core Portfolio FY26",
+    "brand": "Hindustan Unilever",
+    "bg": "Multi-category FMCG",
+    "salesCategory": "Core Portfolio",
+    "format": "Mixed Pack",
+    "networkPlanner": "Ananya Sen",
+    "derivedStatus": "Active Pack",
+    "effectiveStatus": "Active Pack",
+    "hasOverride": true,
+    "mstnCoverage": 84.6,
+    "slobRisk": true,
+    "priceInactiveTrigger": true,
+    "activationDate": "2026-05-12T14:45:23.395471+00:00",
+    "inactiveDate": "",
+    "delistDate": "",
+    "cbuCount": 10
+  },
+  "cbus": [
+    {
+      "id": "CBU2001",
+      "cbuCode": "HUL-CBU001",
+      "materialDescription": "Surf excel Easy Wash Detergent Powder 1kg",
+      "networkStatus": "Active",
+      "geography": ["East", "North"],
+      "depots": ["KOL01", "PAT01"],
+      "depot": "KOL01",
+      "channel": ["General Trade", "Modern Trade"],
+      "mstnPercentage": 12.8,
+      "mstnByDepot": {
+        "KOL01": 13.1,
+        "PAT01": 12.5
+      },
+      "slobRisk": false,
+      "priceActive": true,
+      "startDate": "2026-01-10",
+      "endDate": "2026-12-31",
+      "priceUpdatedAt": "2026-05-28T09:10:00Z"
+    },
+    {
+      "id": "CBU2002",
+      "cbuCode": "HUL-CBU002",
+      "materialDescription": "Rin Detergent Bar 250g",
+      "networkStatus": "Production Started",
+      "geography": ["East", "North East"],
+      "depots": ["KOL01", "GHY01"],
+      "depot": ["KOL01", "GHY01"],
+      "channel": ["General Trade"],
+      "mstnPercentage": 9.4,
+      "mstnByDepot": {
+        "KOL01": 9.1,
+        "GHY01": 9.7
+      },
+      "slobRisk": false,
+      "priceActive": true,
+      "startDate": "2026-02-05",
+      "endDate": "2026-11-30",
+      "priceUpdatedAt": "2026-05-26T07:45:00Z"
+    },
+    {
+      "id": "CBU2003",
+      "cbuCode": "HUL-CBU003",
+      "materialDescription": "Vim Dishwash Gel Lemon 750ml",
+      "networkStatus": "FTR Approved",
+      "geography": ["South", "West"],
+      "depots": ["BLR01", "PUN01"],
+      "depot": "BLR01",
+      "channel": ["Modern Trade", "E-commerce"],
+      "mstnPercentage": 11.2,
+      "mstnByDepot": {
+        "BLR01": 11.5,
+        "PUN01": 10.9
+      },
+      "slobRisk": false,
+      "priceActive": true,
+      "startDate": "2026-03-01",
+      "endDate": "2026-12-31",
+      "priceUpdatedAt": "2026-05-29T11:20:00Z"
+    },
+    {
+      "id": "CBU2004",
+      "cbuCode": "HUL-CBU004",
+      "materialDescription": "Lifebuoy Total Soap 125g",
+      "networkStatus": "Stock Movement Initiated",
+      "geography": ["North", "Central"],
+      "depots": ["DEL01", "LKO01"],
+      "depot": ["DEL01"],
+      "channel": ["General Trade", "Wholesale"],
+      "mstnPercentage": 8.6,
+      "mstnByDepot": {
+        "DEL01": 8.4,
+        "LKO01": 8.8
+      },
+      "slobRisk": false,
+      "priceActive": true,
+      "startDate": "2026-01-20",
+      "endDate": "2026-10-31",
+      "priceUpdatedAt": "2026-05-25T10:00:00Z"
+    },
+    {
+      "id": "CBU2005",
+      "cbuCode": "HUL-CBU005",
+      "materialDescription": "Dove Deep Moisture Body Wash 800ml",
+      "networkStatus": "Network transition complete",
+      "geography": ["Metro", "West"],
+      "depots": ["MUM01", "PUN01"],
+      "depot": "MUM01",
+      "channel": ["Modern Trade", "E-commerce"],
+      "mstnPercentage": 14.3,
+      "mstnByDepot": {
+        "MUM01": 14.8,
+        "PUN01": 13.8
+      },
+      "slobRisk": false,
+      "priceActive": true,
+      "startDate": "2026-01-15",
+      "endDate": "2026-12-31",
+      "priceUpdatedAt": "2026-05-30T13:35:00Z"
+    },
+    {
+      "id": "CBU2006",
+      "cbuCode": "HUL-CBU006",
+      "materialDescription": "Clinic Plus Strong & Long Shampoo 650ml",
+      "networkStatus": "Active",
+      "geography": ["East", "South"],
+      "depots": ["KOL01", "CHN01"],
+      "depot": ["KOL01", "CHN01"],
+      "channel": ["General Trade", "E-commerce"],
+      "mstnPercentage": 10.7,
+      "mstnByDepot": {
+        "KOL01": 10.3,
+        "CHN01": 11.1
+      },
+      "slobRisk": false,
+      "priceActive": true,
+      "startDate": "2026-02-14",
+      "endDate": "2026-12-31",
+      "priceUpdatedAt": "2026-06-01T06:10:00Z"
+    },
+    {
+      "id": "CBU2007",
+      "cbuCode": "HUL-CBU007",
+      "materialDescription": "Lakme Sun Expert SPF 50 PA+++ 100ml",
+      "networkStatus": "Draft",
+      "geography": ["South", "Metro"],
+      "depots": ["BLR01", "MUM01"],
+      "depot": "BLR01",
+      "channel": ["Modern Trade", "E-commerce"],
+      "mstnPercentage": 6.9,
+      "mstnByDepot": {
+        "BLR01": 7.2,
+        "MUM01": 6.6
+      },
+      "slobRisk": false,
+      "priceActive": false,
+      "startDate": "2026-06-10",
+      "endDate": "2026-09-30",
+      "priceUpdatedAt": "2026-05-31T08:15:00Z"
+    },
+    {
+      "id": "CBU2008",
+      "cbuCode": "HUL-CBU008",
+      "materialDescription": "Pepsodent Germicheck Toothpaste 200g",
+      "networkStatus": "Production Started",
+      "geography": ["North", "West"],
+      "depots": ["DEL01", "AHD01"],
+      "depot": ["DEL01", "AHD01"],
+      "channel": ["General Trade", "Modern Trade"],
+      "mstnPercentage": 7.8,
+      "mstnByDepot": {
+        "DEL01": 8.0,
+        "AHD01": 7.6
+      },
+      "slobRisk": true,
+      "priceActive": true,
+      "startDate": "2026-03-08",
+      "endDate": "2026-11-15",
+      "priceUpdatedAt": "2026-05-27T12:25:00Z"
+    },
+    {
+      "id": "CBU2009",
+      "cbuCode": "HUL-CBU009",
+      "materialDescription": "Horlicks Classic Malt 500g",
+      "networkStatus": "FTR Approved",
+      "geography": ["East", "South"],
+      "depots": ["KOL01", "HYD01"],
+      "depot": "HYD01",
+      "channel": ["General Trade", "Pharmacy", "E-commerce"],
+      "mstnPercentage": 13.1,
+      "mstnByDepot": {
+        "KOL01": 12.9,
+        "HYD01": 13.3
+      },
+      "slobRisk": false,
+      "priceActive": false,
+      "startDate": "2026-01-25",
+      "endDate": "2026-12-31",
+      "priceUpdatedAt": "2026-05-24T09:40:00Z"
+    },
+    {
+      "id": "CBU20010",
+      "cbuCode": "HUL-CBU010",
+      "materialDescription": "Bru Instant Coffee 200g",
+      "networkStatus": "Active",
+      "geography": ["South", "West", "Metro"],
+      "depots": ["CHN01", "BLR01", "MUM01"],
+      "depot": ["CHN01", "BLR01"],
+      "channel": ["General Trade", "Modern Trade", "E-commerce"],
+      "mstnPercentage": 9.9,
+      "mstnByDepot": {
+        "CHN01": 10.1,
+        "BLR01": 9.8,
+        "MUM01": 9.7
+      },
+      "slobRisk": true,
+      "priceActive": true,
+      "startDate": "2026-02-01",
+      "endDate": "2026-12-15",
+      "priceUpdatedAt": "2026-05-30T15:05:00Z"
+    }
+  ],
+  "linkedSrs": [
+    {
+      "id": "SR2001",
+      "srType": "basepack-status-change",
+      "status": "pending",
+      "targetStatus": "Active Pack",
+      "requestedValue": "Move BP2001 from Draft to Active Pack after regional readiness confirmation",
+      "cbuCode": "HUL-CBU001",
+      "cbuId": "CBU2001",
+      "raisedBy": "rahul.mehra",
+      "approvers": [
+        { "status": "approved" },
+        { "status": "pending" }
+      ]
+    },
+    {
+      "id": "SR2002",
+      "srType": "geo-extension",
+      "status": "approved",
+      "requestedValue": "Extend Surf excel Easy Wash 1kg to North East geography",
+      "cbuCode": "HUL-CBU001",
+      "cbuId": "CBU2001",
+      "raisedBy": "supply.planning",
+      "approvers": [
+        { "status": "approved" },
+        { "status": "approved" }
+      ]
+    },
+    {
+      "id": "SR2003",
+      "srType": "channel-extension",
+      "status": "approved",
+      "requestedValue": "Enable Rin Detergent Bar 250g in Modern Trade channel",
+      "cbuCode": "HUL-CBU002",
+      "cbuId": "CBU2002",
+      "raisedBy": "sales.ops",
+      "approvers": [
+        { "status": "approved" },
+        { "status": "approved" }
+      ]
+    },
+    {
+      "id": "SR2004",
+      "srType": "sourcing-amendment",
+      "status": "pending",
+      "requestedValue": "Add alternate sourcing node for Vim Dishwash Gel 750ml",
+      "cbuCode": "HUL-CBU003",
+      "cbuId": "CBU2003",
+      "raisedBy": "procurement.team",
+      "approvers": [
+        { "status": "approved" },
+        { "status": "waiting" }
+      ]
+    },
+    {
+      "id": "SR2005",
+      "srType": "basepack-status-change",
+      "status": "approved",
+      "targetStatus": "Seasonal Pack",
+      "requestedValue": "Mark Lifebuoy hygiene promo pack as Seasonal Pack for monsoon activation",
+      "cbuCode": "HUL-CBU004",
+      "cbuId": "CBU2004",
+      "raisedBy": "brand.team",
+      "approvers": [
+        { "status": "approved" },
+        { "status": "approved" }
+      ]
+    },
+    {
+      "id": "SR2006",
+      "srType": "geo-extension",
+      "status": "pending",
+      "requestedValue": "Extend Dove Deep Moisture Body Wash 800ml to East region metro clusters",
+      "cbuCode": "HUL-CBU005",
+      "cbuId": "CBU2005",
+      "raisedBy": "east.region.planner",
+      "approvers": [
+        { "status": "pending" },
+        { "status": "waiting" }
+      ]
+    },
+    {
+      "id": "SR2007",
+      "srType": "channel-extension",
+      "status": "approved",
+      "requestedValue": "Open Clinic Plus 650ml in Wholesale channel",
+      "cbuCode": "HUL-CBU006",
+      "cbuId": "CBU2006",
+      "raisedBy": "channel.strategy",
+      "approvers": [
+        { "status": "approved" }
+      ]
+    },
+    {
+      "id": "SR2008",
+      "srType": "sourcing-amendment",
+      "status": "rejected",
+      "requestedValue": "Shift Lakme Sun Expert 100ml primary sourcing to unapproved vendor",
+      "cbuCode": "HUL-CBU007",
+      "cbuId": "CBU2007",
+      "raisedBy": "vendor.request",
+      "approvers": [
+        { "status": "approved" },
+        { "status": "rejected" }
+      ]
+    },
+    {
+      "id": "SR2009",
+      "srType": "basepack-status-change",
+      "status": "pending",
+      "targetStatus": "Inactive Pack",
+      "requestedValue": "Move Pepsodent Germicheck 200g to Inactive Pack due to low rotation",
+      "cbuCode": "HUL-CBU008",
+      "cbuId": "CBU2008",
+      "raisedBy": "category.controller",
+      "approvers": [
+        { "status": "approved" },
+        { "status": "pending" }
+      ]
+    },
+    {
+      "id": "SR2010",
+      "srType": "geo-extension",
+      "status": "approved",
+      "requestedValue": "Extend Horlicks Classic Malt 500g to Central region distribution",
+      "cbuCode": "HUL-CBU009",
+      "cbuId": "CBU2009",
+      "raisedBy": "nutrition.team",
+      "approvers": [
+        { "status": "approved" },
+        { "status": "approved" },
+        { "status": "approved" }
+      ]
+    },
+    {
+      "id": "SR2011",
+      "srType": "channel-extension",
+      "status": "pending",
+      "requestedValue": "Enable Bru Instant Coffee 200g in quick-commerce and pharmacy channel",
+      "cbuCode": "HUL-CBU010",
+      "cbuId": "CBU20010",
+      "raisedBy": "commerce.enablement",
+      "approvers": [
+        { "status": "approved" },
+        { "status": "waiting" }
+      ]
+    },
+    {
+      "id": "SR2012",
+      "srType": "basepack-status-change",
+      "status": "approved",
+      "targetStatus": "Stock Base Delisted",
+      "requestedValue": "Move legacy Rin festive stock to Stock Base Delisted state",
+      "cbuCode": "HUL-CBU002",
+      "cbuId": "CBU2002",
+      "raisedBy": "network.governance",
+      "approvers": [
+        { "status": "approved" },
+        { "status": "approved" }
+      ]
+    },
+    {
+      "id": "SR2013",
+      "srType": "sourcing-amendment",
+      "status": "approved",
+      "requestedValue": "Approve secondary co-packer for Horlicks Classic Malt 500g",
+      "cbuCode": "HUL-CBU009",
+      "cbuId": "CBU2009",
+      "raisedBy": "procurement.head",
+      "approvers": [
+        { "status": "approved" },
+        { "status": "approved" }
+      ]
+    },
+    {
+      "id": "SR2014",
+      "srType": "geo-extension",
+      "status": "rejected",
+      "requestedValue": "Extend Lakme Sun Expert 100ml to all tier-3 towns without demand validation",
+      "cbuCode": "HUL-CBU007",
+      "cbuId": "CBU2007",
+      "raisedBy": "pilot.team",
+      "approvers": [
+        { "status": "approved" },
+        { "status": "rejected" }
+      ]
+    },
+    {
+      "id": "SR2015",
+      "srType": "basepack-status-change",
+      "status": "pending",
+      "targetStatus": "Delisted Packs",
+      "requestedValue": "Move old promotional Bru coffee bundle to Delisted Packs after stock liquidation",
+      "cbuCode": "HUL-CBU010",
+      "cbuId": "CBU20010",
+      "raisedBy": "portfolio.admin",
+      "approvers": [
+        { "status": "pending" },
+        { "status": "waiting" }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "id": "SH2001",
+      "bpCode": "BP2001",
+      "fromStatus": "Draft",
+      "toStatus": "Active Pack",
+      "effectiveDate": "2026-01-10",
+      "srId": "SR2001",
+      "actionedBy": "rahul.mehra",
+      "notes": "Core portfolio activated after network validation.",
+      "createdAt": "2026-01-10T09:00:00Z"
+    },
+    {
+      "id": "SH2002",
+      "bpCode": "BP2001",
+      "fromStatus": "Active Pack",
+      "toStatus": "Seasonal Pack",
+      "effectiveDate": "2026-02-15",
+      "srId": "SR2005",
+      "actionedBy": "brand.team",
+      "notes": "Seasonal monsoon hygiene activation approved.",
+      "createdAt": "2026-02-15T10:20:00Z"
+    },
+    {
+      "id": "SH2003",
+      "bpCode": "BP2001",
+      "fromStatus": "Seasonal Pack",
+      "toStatus": "Active Pack",
+      "effectiveDate": "2026-03-05",
+      "srId": "SR2005",
+      "actionedBy": "network.governance",
+      "notes": "Returned to regular active lifecycle after seasonal window.",
+      "createdAt": "2026-03-05T08:45:00Z"
+    },
+    {
+      "id": "SH2004",
+      "bpCode": "BP2001",
+      "fromStatus": "Active Pack",
+      "toStatus": "Inactive Pack",
+      "effectiveDate": "2026-03-28",
+      "srId": "SR2009",
+      "actionedBy": "category.controller",
+      "notes": "Short-term inactivation initiated for low-rotation SKU cluster.",
+      "createdAt": "2026-03-28T13:10:00Z"
+    },
+    {
+      "id": "SH2005",
+      "bpCode": "BP2001",
+      "fromStatus": "Inactive Pack",
+      "toStatus": "Active Pack",
+      "effectiveDate": "2026-04-09",
+      "srId": "SR2009",
+      "actionedBy": "sales.ops",
+      "notes": "Reactivated after channel refill and pricing correction.",
+      "createdAt": "2026-04-09T09:35:00Z"
+    },
+    {
+      "id": "SH2006",
+      "bpCode": "BP2001",
+      "fromStatus": "Active Pack",
+      "toStatus": "Stock Base Delisted",
+      "effectiveDate": "2026-04-25",
+      "srId": "SR2012",
+      "actionedBy": "network.governance",
+      "notes": "Legacy promotional stock moved to stock-base delisted stage.",
+      "createdAt": "2026-04-25T15:05:00Z"
+    },
+    {
+      "id": "SH2007",
+      "bpCode": "BP2001",
+      "fromStatus": "Stock Base Delisted",
+      "toStatus": "Delisted Packs",
+      "effectiveDate": "2026-05-05",
+      "srId": "SR2015",
+      "actionedBy": "portfolio.admin",
+      "notes": "Final delisting initiated after liquidation planning.",
+      "createdAt": "2026-05-05T11:15:00Z"
+    },
+    {
+      "id": "SH2008",
+      "bpCode": "BP2001",
+      "fromStatus": "Delisted Packs",
+      "toStatus": "Draft",
+      "effectiveDate": "2026-05-14",
+      "srId": "SR2004",
+      "actionedBy": "procurement.team",
+      "notes": "Recreated as draft for sourcing redesign and packaging refresh.",
+      "createdAt": "2026-05-14T16:30:00Z"
+    },
+    {
+      "id": "SH2009",
+      "bpCode": "BP2001",
+      "fromStatus": "Draft",
+      "toStatus": "Active Pack",
+      "effectiveDate": "2026-05-24",
+      "srId": "SR2013",
+      "actionedBy": "procurement.head",
+      "notes": "Reactivated after alternate sourcing approval and deployment readiness.",
+      "createdAt": "2026-05-24T12:00:00Z"
+    },
+    {
+      "id": "SH2010",
+      "bpCode": "BP2001",
+      "fromStatus": "Active Pack",
+      "toStatus": "Active Pack",
+      "effectiveDate": "2026-06-01",
+      "srId": "SR2002",
+      "actionedBy": "supply.planning",
+      "notes": "Geography extension completed with no change in basepack lifecycle state.",
+      "createdAt": "2026-06-01T06:45:00Z"
+    }
+  ]
+}
