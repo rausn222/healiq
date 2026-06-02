@@ -17,7 +17,7 @@ import { API_BASE } from "@/lib/queryClient";
 
 const MaterialsTable = ({cbuData}:any, ref: any) => {
     const [expandedId, setExpandedId] = useState<string | null>(null);
-
+    const [, navigate] = useLocation();
     return (
         <div className="rounded-lg border overflow-hidden bg-white shadow-sm">
             <Table>
@@ -30,6 +30,8 @@ const MaterialsTable = ({cbuData}:any, ref: any) => {
                         <TableHead className="text-xs font-semibold py-3 px-4 min-w-[100px]">Mat. Status</TableHead>
                         <TableHead className="text-xs font-semibold py-3 px-4">Type of Network</TableHead>
                         <TableHead className="text-xs font-semibold py-3 px-4 min-w-[90px]">MSTN %</TableHead>
+                        <TableHead className="text-xs font-semibold py-3 px-4 min-w-[90px]">NW Change Date</TableHead>
+                        <TableHead className="text-xs font-semibold py-3 px-4 min-w-[90px]">MSTN Clear</TableHead>
                         <TableHead className="text-xs font-semibold py-3 px-4 whitespace-nowrap">Predecessor CBU DOH</TableHead>
                         <TableHead className="text-xs font-semibold py-3 px-4 min-w-[90px]">Price Active</TableHead>
                         <TableHead className="text-xs font-semibold py-3 px-4">Price End</TableHead>
@@ -77,6 +79,20 @@ const MaterialsTable = ({cbuData}:any, ref: any) => {
                                             </span>
                                         )}
                                     </TableCell>
+                                    <TableCell className="py-3 px-4 whitespace-nowrap">
+                                        {cbu.network_change_date == null ? (
+                                            <span className="text-sm text-muted-foreground">—</span>
+                                        ) : (
+                                            <span className="text-sm text-muted-foreground">{cbu.network_change_date}</span>
+                                        )}
+                                    </TableCell>
+                                    <TableCell className="py-3 px-4 whitespace-nowrap">
+                                        {cbu.mstn_clear == null ? (
+                                            <span className="text-sm text-muted-foreground">—</span>
+                                        ) : (
+                                            <MstnBadge status={cbu.mstn_clear} />
+                                        )}
+                                    </TableCell>
                                     <TableCell className="py-3 px-4 whitespace-nowrap text-center">
                                         {cbu.predecessor_cbu_doh == null ? (
                                             <span className="text-sm text-muted-foreground">—</span>
@@ -107,14 +123,45 @@ const MaterialsTable = ({cbuData}:any, ref: any) => {
                                             size="sm" variant="ghost" 
                                             className="h-7 text-xs text-[#1f36c7] hover:text-[#1f36c7] hover:bg-[#1f36c7]/10 px-2" 
                                             data-testid={`btn-view-cbu-${cbu.id}`}
+                                            onClick={()=>navigate(`/view/${cbu.cbu_code}`)}
                                         >
                                             <Eye className="h-3.5 w-3.5" />
                                         </Button>
                                     </TableCell>
                                 </TableRow>
                                 {isExpanded && (
-                                    <TableRow >
-                                        <TableCell colSpan={11} className="p-3 bg-slate-100 border-b-1 border-oklch(44.6% 0.03 256.802)"></TableCell>
+                                    <TableRow className="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
+                                        <TableCell colSpan={13} className="align-middle [&:has([role=checkbox])]:pr-0 p-0 bg-slate-50/80 border-t border-dashed">
+
+                                            <div className="px-6 py-3.5">
+                                                <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-2.5">DC-wise MSTN levels</p>
+                                                <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2">
+
+                                                    <div className="flex flex-col gap-1 rounded-md px-2.5 py-2 border bg-red-50 border-red-200">
+                                                        <div className="flex items-center justify-between gap-1">
+                                                            <span className="font-mono text-xs font-medium text-slate-700 truncate">KOPH</span>
+                                                            <span className="text-xs font-bold flex-shrink-0 text-red-600">69%</span>
+                                                        </div>
+                                                        <div className="h-1 rounded-full bg-white/60 overflow-hidden">
+                                                            <div className="h-full rounded-full bg-red-400 w-[69%]" />
+                                                        </div>
+                                                    </div>
+
+
+                                                    <div className="flex flex-col gap-1 rounded-md px-2.5 py-2 border bg-emerald-50 border-emerald-200">
+                                                        <div className="flex items-center justify-between gap-1">
+                                                            <span className="font-mono text-xs font-medium text-slate-700 truncate">DLGH</span>
+                                                            <span className="text-xs font-bold flex-shrink-0 text-emerald-700">85%</span>
+                                                        </div>
+                                                        <div className="h-1 rounded-full bg-white/60 overflow-hidden">
+                                                            <div className="h-full rounded-full bg-emerald-500 w-[85%]" />
+                                                        </div>
+                                                    </div>
+
+                                                </div>
+                                            </div>
+
+                                        </TableCell>
                                     </TableRow>
                                 )}
                             </Fragment>
@@ -146,7 +193,7 @@ const BasepackTableRow = memo(({
     cancelEdit,
     saveEdit
 })=>{
-
+    const [, navigate] = useLocation();
     return(
         <Fragment key={bp.id}>
             <TableRow
@@ -246,6 +293,15 @@ const BasepackTableRow = memo(({
                 </TableCell>
                 <TableCell className="py-3">
                     <span className="text-xs text-muted-foreground">{bp.cbus} CBU{bp.cbus === 1 ? "" : "s"}</span>
+                </TableCell>
+                <TableCell className="py-3">
+                    <Button 
+                        size="sm" variant="ghost" 
+                        className="h-7 text-xs text-[#1f36c7] hover:text-[#1f36c7] hover:bg-[#1f36c7]/10 px-2" 
+                        onClick={()=>navigate(`/basepack-details/${bp.id}`)}
+                    >
+                        <Eye className="h-3.5 w-3.5" />
+                    </Button>
                 </TableCell>
             </TableRow>
             {isExpanded && (
@@ -473,6 +529,7 @@ const BasepackTable = forwardRef(({
                                     <TableHead className="text-xs font-semibold sticky top-0 z-20 bg-muted/60 shadow-[0_1px_0_0_hsl(var(--border))]">Basepack Status</TableHead>
                                     <TableHead className="text-xs font-semibold sticky top-0 z-20 bg-muted/60 shadow-[0_1px_0_0_hsl(var(--border))]">BG</TableHead>
                                     <TableHead className="text-xs font-semibold sticky top-0 z-20 bg-muted/60 w-20 shadow-[0_1px_0_0_hsl(var(--border))]">CBUs</TableHead>
+                                    <TableHead className="w-8 sticky top-0 z-20 bg-muted/60 shadow-[0_1px_0_0_hsl(var(--border))]" />
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -482,8 +539,8 @@ const BasepackTable = forwardRef(({
                                     expandedId={expandedId}
                                     editingId={editingId}
                                     expandedTab={expandedTab} 
-                                    setEditingId={(id)=>setEditingId(id)}
-                                    handleToggle={(id)=>toggleExpand(id)}
+                                    setEditingId={(id: any)=>setEditingId(id)}
+                                    handleToggle={(id: any)=>toggleExpand(id)}
                                     onChangeExpandedTab={(tab)=>setExpandedTab(tab)}
                                     selectedStatus={selectedStatus}
                                     setSelectedStatus={setSelectedStatus}
@@ -491,7 +548,6 @@ const BasepackTable = forwardRef(({
                                     isStatusesLoading={isStatusesLoading}
                                     handleBasepackStatusSave={(bp)=>handleBasepackStatusSave(bp)}
                                     handleEditStatusClick={(bp, e)=>handleEditStatusClick(bp, e)}
-                                    
                                 />
                             </TableBody>
                         </Table>

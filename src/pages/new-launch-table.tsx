@@ -91,9 +91,6 @@ const NewLaunchTableBody = ({ tableData, isLoading, columns }: { tableData?: any
                             variant="ghost"
                             size="sm"
                             className="h-6 px-2 text-xs gap-1 text-blue-600 hover:bg-transparent"
-                            // onClick={() => onViewFtr?.(r)}
-                            // disabled={!onViewFtr}
-                            // title={onViewFtr ? "View FTR" : "No action configured"}
                         >
                             <FileText className="h-3 w-3" />
                             View FTR

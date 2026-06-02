@@ -26,10 +26,12 @@ function Router() {
       <Route path="/dashboard" component={NetworkPlanningLayout} />
       <Route path="/my-queue" component={NetworkPlanningLayout} />
       <Route path="/edit/:id" component={NetworkPlanningLayout} />
+      <Route path="/view/:id" component={NetworkPlanningLayout} />
       {/* Paid Bible Route*/}
       <Route path="/overview" component={PaidBibleLayout} />
       <Route path="/network-updates" component={PaidBibleLayout} />
       <Route path="/service-requests" component={PaidBibleLayout} />
+      <Route path="/basepack-details/:bpCode" component={PaidBibleLayout} />
 
       <Route path="/notifications" component={NotificationRoute} />
       <Route component={NotFound} />

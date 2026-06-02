@@ -16,6 +16,7 @@ const NetworkPlanningLayout = () => {
                 <Route path="/dashboard" component={Dashboard} />
                 <Route path="/my-queue" component={MyQueuePage} />
                 <Route path="/edit/:id" component={EditEntry} />
+                <Route path="/view/:id" component={EditEntry} />
                 <Route path="/notifications" component={NotificationsPage} />
             </Switch>
         </div>

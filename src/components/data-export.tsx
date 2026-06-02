@@ -32,7 +32,7 @@ export const DataExporterDialog = ({open, onOpenChange}: Readonly<DataExporterDi
                 headers: {
                     ...(token && { Authorization: `Bearer ${token}` }),
                 },
-                body: {
+                body: JSON.stringify({
                     "basepack_codes": [],
                     "basepack_columns": [
                         "basepack_name",
@@ -76,7 +76,7 @@ export const DataExporterDialog = ({open, onOpenChange}: Readonly<DataExporterDi
                         "grammage",
                         "slob_risk"
                     ]
-                }
+                })
             });
 
             if (!response.ok) {
