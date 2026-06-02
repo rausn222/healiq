@@ -99,7 +99,6 @@ export default function HomePage() {
                     </li>
                   ))}
                 </ul>
-
               </button>
             );
           })}
