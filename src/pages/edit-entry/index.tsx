@@ -32,14 +32,14 @@ import { PricingTab } from "./PricingTab";
 import { SourcingMatrixTab } from "./SourcingMatrixTab";
 import { DistributionTab } from "./DistributionTab";
 import { AuditTrailTab } from "./AuditTrailTab";
-import { useParams } from "wouter";
+import { useLocation, useParams } from "wouter";
 import { TAB_CONFIG } from "@/lib/constants";
 
 export default function EditEntry() {
-
+    const [location] = useLocation();
     const params = useParams<{ id: string }>();
     const cbuId = params.id;
-
+    const isViewRoute = location.startsWith("/view/");
     const {
         clusters: apiClusters,
         geographyDepotMap: apiGeographyDepotMap,
@@ -515,7 +515,7 @@ export default function EditEntry() {
                             const showEditButton = isReadOnly && !isRestrictedStatus;
                             const showEditActions = !isReadOnly && !isRestrictedStatus;
 
-                            if (showEditButton) {
+                            if (!isViewRoute && showEditButton) {
                                 return (
                                     <TooltipProvider>
                                         <Tooltip open={getTooltip(canEditEntry())}>
