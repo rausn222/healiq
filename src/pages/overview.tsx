@@ -165,10 +165,8 @@ const Overview = () => {
     const basepackGridData = useMemo(() => {
         return basepacks?.map((basepack: any) => ({
             ...basepack, id: basepack.basepack_code,
-            cbu_data: basepack.cbus ? basepack.cbu_data.map((cbu: any)=> ({
-                ...cbu,
-                id: `${basepack.basepack_code}-${cbu.cbu_code}`
-            })): []
+            small_c: basepack.cbus ? basepack.cbu_data[0]?.small_c ?? null : null,
+            brand: basepack.cbus ? basepack.cbu_data[0]?.brand ?? null : null,
         }))
     }, [basepacks])
 

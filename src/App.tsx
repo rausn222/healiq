@@ -28,6 +28,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={LoginRoute} />
+      <Route path="/login" component={LoginRoute} />
       <Route path="/home" component={HomeRoute} />
       <Route path="/reports" component={ReportsRoute} />
       <Route path="/admin" component={AdminRoute} />
