@@ -16,6 +16,16 @@ import {
     Check,
 } from "lucide-react";
 import { GeographyDepot } from "../../components/GeographyDepot";
+import {
+    CHANNEL_BY_GEOGRAPHY,
+    COVERAGE_BY_GEO_DEPOT_AND_CHANNEL,
+    DEPOT, DEPOT_SELECTION_MESSAGE,
+    DISTRIBUTION_MATRIX_PREVIEW,
+    GEO,
+    GEOGRAPHY_AND_DEPOT,
+    SELECT_GEO_DEPOT_CHANNEL_TO_SEE_DISTRIBUTION,
+    STOCK_DISPATCHED
+} from "@/lib/constants";
 
 interface DistributionTabProps {
     distributionTab: "geo-depot" | "geo-channel" | "summary";
@@ -164,16 +174,16 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
                                 <Globe className="h-4 w-4 text-primary" />
-                                <h3 className="text-sm font-semibold">Geography & Depots</h3>
+                                <h3 className="text-sm font-semibold">{GEOGRAPHY_AND_DEPOT}</h3>
                                 <Badge variant="secondary" className="text-[10px]">
-                                    {selectedGeo.length}/{clusters.length} Geo
+                                    {selectedGeo.length}/{clusters.length} {GEO}
                                 </Badge>
                                 <Badge variant="outline" className="text-[10px]">
-                                    {selectedDepots.length}/{totalDepots} Depots
+                                    {selectedDepots.length}/{totalDepots} {DEPOT}
                                 </Badge>
                                 {selectedDepotsWithStockMovement > 0 && (
                                     <Badge className="text-[10px] bg-green-200 border-green-600 text-green-900">
-                                        {selectedDepotsWithStockMovement}/{selectedDepots.length} Stock Dispatched
+                                        {selectedDepotsWithStockMovement}/{selectedDepots.length} {STOCK_DISPATCHED}
                                     </Badge>
                                 )}
                             </div>
@@ -240,7 +250,7 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
                                 <Radio className="h-4 w-4 text-primary" />
-                                <h3 className="text-sm font-semibold">Channels by Geography</h3>
+                                <h3 className="text-sm font-semibold">{CHANNEL_BY_GEOGRAPHY}</h3>
                                 <Badge variant="secondary" className="text-[10px]">
                                     {selectedLeafCount} channel(s)
                                 </Badge>
@@ -248,8 +258,7 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                         </div>
                         {selectedGeo.length === 0 && (
                             <p className="text-xs text-muted-foreground mt-1">
-                                Select geographies in the "Geo → Depot" tab first to configure
-                                channels.
+                                {DEPOT_SELECTION_MESSAGE}
                             </p>
                         )}
                     </CardHeader>
@@ -455,9 +464,9 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                 <Card data-testid="distribution-matrix">
                     <CardHeader className="pb-3">
                         <div>
-                            <p className="text-sm font-semibold">Distribution Matrix Preview</p>
+                            <p className="text-sm font-semibold">{DISTRIBUTION_MATRIX_PREVIEW}</p>
                             <p className="text-[10px] text-muted-foreground mt-0.5">
-                                Shows coverage by geography, depot, and channel (per geography)
+                                {COVERAGE_BY_GEO_DEPOT_AND_CHANNEL}
                             </p>
                         </div>
                     </CardHeader>
@@ -556,8 +565,7 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                                 </div>
                             ) : (
                                 <p className="text-xs text-muted-foreground text-center py-6">
-                                    Select geography, depots, and channels to see the distribution
-                                    matrix.
+                                    {SELECT_GEO_DEPOT_CHANNEL_TO_SEE_DISTRIBUTION}
                                 </p>
                             );
                         })()}
