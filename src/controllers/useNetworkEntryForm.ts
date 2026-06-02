@@ -603,11 +603,22 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       navigate("/dashboard");
     },
     onError: (err) => {
+      const errorData = JSON.parse(err.message);
+      const errorCode = errorData?.error?.code;
+      const errorMessage = errorData?.error?.message;
+
       toast({
         title: "Activation Failed",
-        description: JSON.parse(err.message).error.code + ": " + JSON.parse(err.message).error.message,
+        description: errorCode + ": " + errorMessage,
         variant: "destructive",
       });
+
+      // Redirect to home if token is expired/unauthorized
+      if (errorCode === "UNAUTHORIZED") {
+        setTimeout(() => {
+          navigate("/");
+        }, 500);
+      }
     },
   });
 
@@ -939,7 +950,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     computedYear,
     isDraft,
     pricingData,
-    prevTabBasic, 
+    prevTabBasic,
     setPrevTabBasic
   };
 }
