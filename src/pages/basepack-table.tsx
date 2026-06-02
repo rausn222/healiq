@@ -123,7 +123,7 @@ const MaterialsTable = ({cbuData}:any, ref: any) => {
                                             size="sm" variant="ghost" 
                                             className="h-7 text-xs text-[#1f36c7] hover:text-[#1f36c7] hover:bg-[#1f36c7]/10 px-2" 
                                             data-testid={`btn-view-cbu-${cbu.id}`}
-                                            onClick={()=>navigate(`/view/${cbu.cbu_code}`)}
+                                            onClick={()=>navigate(`/view/${cbu.id}`)}
                                         >
                                             <Eye className="h-3.5 w-3.5" />
                                         </Button>
@@ -208,6 +208,11 @@ const BasepackTableRow = memo(({
                 <TableCell className="py-3">
                     <div>
                         <p className="text-sm font-medium">{bp.basepack_description}</p>
+                        <div className="flex items-center gap-1 text-[12px] text-muted-foreground flex-wrap">
+                            <span>{bp.small_c}</span>
+                            <span>.</span>
+                            <span>{bp.brand}</span>
+                        </div>
                     </div>
                 </TableCell>
                 <TableCell className="text-sm font-mono font-medium py-3">{bp.basepack_code}</TableCell>
