@@ -190,7 +190,7 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                                     data-testid="toggle-all-depots"
                                 >
                                     <Checkbox
-                                        checked={false}
+                                        checked={selectedDepots.length === totalDepots}
                                         onCheckedChange={
                                             isReadOnly ||
                                                 isDistributionSourcingDisabled ||
