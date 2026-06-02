@@ -215,7 +215,9 @@ export default function Dashboard() {
         setAssigneeFilterDisabledByBulk(true);
       }
     } else {
-      // Disabling bulk mode: clear disabled state but keep current filters
+      // Disabling bulk mode: reset filters and clear disabled states
+      setBgFilter(ALL);
+      setAssigneeFilter(ALL);
       setBgFilterDisabledByBulk(false);
       setAssigneeFilterDisabledByBulk(false);
     }

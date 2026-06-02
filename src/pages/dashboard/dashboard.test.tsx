@@ -96,9 +96,9 @@ const BASE_NETWORK_HOOK = {
     dashboardMeta: { total: 2 },
     userData: {
         data: {
-            full_name: "Test User",
-            email: "test@example.com",
-            azure_oid: "user-123",
+            full_name: "John Doe",
+            email: "john@example.com",
+            azure_oid: "john-123",
             business_groups: [{ bg: "BG1", bg_lead: false }],
         },
     },
@@ -130,6 +130,18 @@ vi.mock("@/controllers/useUserManagementEntries", () => ({
             {
                 full_name: "Jane Smith", email: "jane@example.com", azure_oid: "jane-123",
                 roles: [{ role_name: "Super User" }], business_groups: [{ bg: "BG2", bg_lead: true }]
+            },
+            {
+                full_name: "No BG User", email: "nobg@example.com", azure_oid: "nobg-123",
+                roles: [{ role_name: "Network Planner" }], business_groups: []
+            },
+            {
+                full_name: "BG Mapping User", email: "bgmap@example.com", azure_oid: "bgmap-123",
+                roles: [{ role_name: "Network Planner" }], business_groups: [{ bg: "BG1 Full", bg_lead: false }]
+            },
+            {
+                full_name: "Unknown BG User", email: "unknownbg@example.com", azure_oid: "unknownbg-123",
+                roles: [{ role_name: "Network Planner" }], business_groups: [{ bg: "UNKNOWN_BG", bg_lead: false }]
             },
         ],
     }),
@@ -222,6 +234,11 @@ vi.mock("@/components/ui/tabs", () => ({
     TabsContent: ({ children }: any) => <div>{children}</div>,
 }));
 vi.mock("@/components/ui/badge", () => ({ Badge: ({ children }: any) => <span>{children}</span> }));
+vi.mock("@/components/ui/tooltip", () => ({
+    Tooltip: ({ children }: any) => <>{children}</>,
+    TooltipTrigger: ({ children, asChild, ...p }: any) => asChild ? children : <div {...p}>{children}</div>,
+    TooltipContent: ({ children }: any) => <div>{children}</div>,
+}));
 vi.mock("lucide-react", async (importOriginal) => {
     const actual: any = await importOriginal();
     return {
@@ -477,21 +494,22 @@ describe("Dashboard – full coverage suite", () => {
         it("sets assignee filter for non-BG-lead user", () => {
             render(<Dashboard />);
             fireEvent.click(screen.getByTestId("button-bulk-action"));
-            expect(mockSetAssigneeFilter).toHaveBeenCalledWith("Test User");
+            expect(mockSetAssigneeFilter).toHaveBeenCalledWith("John Doe");
         });
         it("does NOT set assignee filter for BG lead", () => {
             mockUseNetworkEntries.mockImplementationOnce(() => ({
                 ...BASE_NETWORK_HOOK,
                 userData: {
                     data: {
-                        full_name: "Lead User", email: "lead@x.com", azure_oid: "l1",
-                        business_groups: [{ bg: "BG1 Full", bg_lead: true }]
+                        full_name: "Jane Smith", email: "jane@example.com", azure_oid: "jane-123",
+                        business_groups: [{ bg: "BG2", bg_lead: true }]
                     }
                 },
             }));
             render(<Dashboard />);
             fireEvent.click(screen.getByTestId("button-bulk-action"));
-            expect(mockSetAssigneeFilter).toHaveBeenCalledWith("Lead User");
+            // BG lead should NOT set assignee filter, so verify it wasn't called with assignee
+            expect(mockSetAssigneeFilter).not.toHaveBeenCalled();
         });
         it("toggling off resets BG and assignee filters to 'all'", () => {
             render(<Dashboard />);
@@ -540,7 +558,7 @@ describe("Dashboard – full coverage suite", () => {
                 ...BASE_NETWORK_HOOK,
                 userData: {
                     data: {
-                        full_name: "No BG", email: "x@x.com", azure_oid: "x",
+                        full_name: "No BG User", email: "nobg@example.com", azure_oid: "nobg-123",
                         business_groups: []
                     }
                 },
@@ -596,7 +614,7 @@ describe("Dashboard – full coverage suite", () => {
             render(<Dashboard />);
             activateBulkAndSelect(["1"]);
             fireEvent.click(screen.getByTestId("button-bulk-assign"));
-            fireEvent.click(screen.getByTestId("sel-John Doe")); // pick assignee
+            fireEvent.click(screen.getByTestId("sel-Jane Smith")); // pick assignee (Super User is always available)
             await act(async () => {
                 fireEvent.click(screen.getByTestId("button-confirm-bulk-assign"));
             });
@@ -605,8 +623,8 @@ describe("Dashboard – full coverage suite", () => {
                 expect.arrayContaining([
                     expect.objectContaining({
                         cbu_id: 1,
-                        new_assinged_person_name: "John Doe",
-                        new_assinged_person_email: "john@example.com",
+                        new_assinged_person_name: "Jane Smith",
+                        new_assinged_person_email: "jane@example.com",
                     }),
                 ])
             );
@@ -617,7 +635,7 @@ describe("Dashboard – full coverage suite", () => {
             render(<Dashboard />);
             activateBulkAndSelect(["1"]);
             fireEvent.click(screen.getByTestId("button-bulk-assign"));
-            fireEvent.click(screen.getByTestId("sel-John Doe"));
+            fireEvent.click(screen.getByTestId("sel-Jane Smith"));
             await act(async () => {
                 fireEvent.click(screen.getByTestId("button-confirm-bulk-assign"));
             });
@@ -630,7 +648,7 @@ describe("Dashboard – full coverage suite", () => {
             render(<Dashboard />);
             activateBulkAndSelect(["1"]);
             fireEvent.click(screen.getByTestId("button-bulk-assign"));
-            fireEvent.click(screen.getByTestId("sel-John Doe"));
+            fireEvent.click(screen.getByTestId("sel-Jane Smith"));
             await act(async () => {
                 fireEvent.click(screen.getByTestId("button-confirm-bulk-assign"));
             });
@@ -650,7 +668,7 @@ describe("Dashboard – full coverage suite", () => {
             render(<Dashboard />);
             activateBulkAndSelect(["1"]);
             fireEvent.click(screen.getByTestId("button-bulk-assign"));
-            fireEvent.click(screen.getByTestId("sel-John Doe"));
+            fireEvent.click(screen.getByTestId("sel-Jane Smith"));
 
             await act(async () => {
                 fireEvent.click(screen.getByTestId("button-confirm-bulk-assign"));
@@ -795,7 +813,7 @@ describe("Dashboard – full coverage suite", () => {
                 ...BASE_NETWORK_HOOK,
                 userData: {
                     data: {
-                        full_name: "Test User", email: "t@x.com", azure_oid: "t1",
+                        full_name: "BG Mapping User", email: "bgmap@example.com", azure_oid: "bgmap-123",
                         business_groups: [{ bg: "BG1 Full", bg_lead: false }]
                     }
                 },
@@ -810,7 +828,7 @@ describe("Dashboard – full coverage suite", () => {
                 ...BASE_NETWORK_HOOK,
                 userData: {
                     data: {
-                        full_name: "Test User", email: "t@x.com", azure_oid: "t1",
+                        full_name: "Unknown BG User", email: "unknownbg@example.com", azure_oid: "unknownbg-123",
                         business_groups: [{ bg: "UNKNOWN_BG", bg_lead: false }]
                     }
                 },
