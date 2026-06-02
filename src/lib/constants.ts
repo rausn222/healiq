@@ -1,5 +1,8 @@
 import { Category } from "@shared/types/notification";
+import { INavItem } from "@shared/types/header";
 import { Bell, BookOpen, Boxes, Info, Layers, Mail, MapPin, Network, Package, Ruler, Settings, Tag, UserCheck } from "lucide-react";
+
+export const API_BASE_ENV = import.meta.env.VITE_API_BASE_ENV;
 
 // Network Change Type mapping: code -> name
 export const NETWORK_CHANGE_TYPE_NAMES: Record<string, string> = {
@@ -106,7 +109,7 @@ export const MODULES = [
     description:
       "Centralized system for tracking, validating, and reporting all assortment across channels. Answers what to sell, where, to whom, how, and when.",
     icon: BookOpen,
-    path: "/paid-bible",
+    path: API_BASE_ENV ? "/paid-bible" : '/overview',
     accent: "from-[#0d8ecf] to-[#00b0d7]",
     features: ["Basepack & Material Matrix", "Geo Applicability", "Network Updates Feed", "Amendment Requests"],
     badge: "New",
@@ -161,6 +164,8 @@ export const CATEGORIES: { id: Category; label: string; icon: typeof Bell }[] = 
   { id: "assignment", label: "Assignment", icon: UserCheck },
   { id: "finance", label: "Finance", icon: Mail },
 ];
+
+
 
 export const rolePermission = {
   fullPermission: 'Full',

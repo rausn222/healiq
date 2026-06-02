@@ -1,9 +1,9 @@
-import { useLocation } from "wouter";
+import { useEffect } from "react";
+import { useLocation} from "wouter";
 import { Layers } from "lucide-react";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { UnileverHeader } from "@/components/unilever-header";
 import { home, MODULES } from "@/lib/constants";
-
 
 
 export default function HomePage() {
@@ -20,6 +20,15 @@ export default function HomePage() {
     }
     return true;
   });
+
+  const moduleRedirect = (path: string, title: string) => {
+    sessionStorage.setItem("moduleName", title);
+    navigate(path);
+  };
+
+  useEffect(()=>{
+    sessionStorage.removeItem("moduleName");
+  },[])
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#1f36c7] via-[#0d8ecf] to-[#00b0d7] flex flex-col">
@@ -59,7 +68,7 @@ export default function HomePage() {
               <button
                 key={mod.id}
                 data-testid={`module-card-${mod.id}`}
-                onClick={() => navigate(mod.path)}
+                onClick={() => moduleRedirect(mod.path, mod.title)}
                 className="group relative w-full max-w-md sm:max-w-none bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-5 sm:p-6 lg:p-8 text-left hover:bg-white/20 hover:border-white/40 hover:scale-[1.02] transition-all duration-200 shadow-xl hover:shadow-2xl"
               >
                 {/* Badge */}
@@ -90,7 +99,6 @@ export default function HomePage() {
                     </li>
                   ))}
                 </ul>
-
               </button>
             );
           })}

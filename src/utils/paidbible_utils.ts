@@ -1,0 +1,60 @@
+import {ComparableFieldValue} from "@/../shared/types/overview";
+
+export const decodeHtml = (s: string) => {
+    return s.replaceAll("&amp;amp;", "&amp;");
+};
+
+const normalizeChangedFieldValue = (value: ComparableFieldValue): string | undefined => {
+    if (value === null || value === undefined || value === "") return undefined;
+    if (typeof value === "string") return value;
+    if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") return String(value);
+    if (value instanceof Date) return value.toISOString();
+    return undefined;
+};
+
+export const toChangedField = (fromVal: ComparableFieldValue, toVal: ComparableFieldValue) => {
+    const from = normalizeChangedFieldValue(fromVal);
+    const to = normalizeChangedFieldValue(toVal);
+    if (from === undefined && to === undefined) return { changed: false }
+    if (from === undefined) return { changed: true, to };
+    if (to === undefined || from === to) return { changed: false };
+    return { changed: true, from, to };
+};
+
+
+export const formatMoneyINR = (val: number | null): string | null => {
+    if (val === null || val === undefined) return null;
+    return `₹${val}`;
+}
+
+
+export const formatLastUpdate = (iso: string): string => {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso;
+    const day = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short" }).format(d);
+    return `${day.replace(" ", "-")}`;
+}
+
+export const formatPriceValid = (priceValid: string | null): string => {
+    if (!priceValid) return "-";
+    if (priceValid.startsWith("9999")) return "9999 ∞";
+    // optional: format to DD-MMM-YY if you want; keeping as is for now
+    return priceValid;
+}
+
+
+export const parseNumericVal = (s: string): number | null => {
+    const normalizedValue = s.replaceAll(",", "");
+    const numericMatch = /[\d.]+/.exec(normalizedValue);
+    if (numericMatch === null) return null;
+    return Number.parseFloat(numericMatch[0]);
+}
+
+
+export const formatGrammage = (grammage: string|number|null|undefined, description: string) => {
+    if (grammage === null || grammage === undefined || grammage === "") return null;
+    const text = String(description ?? "");
+    const isMl = /\bml\b/i.test(text);
+    if (typeof grammage === "string" && /[a-z]/i.test(grammage)) return decodeHtml(grammage);
+    return `${grammage}${isMl ? "ml" : "g"}`;
+}

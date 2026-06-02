@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
-import { UnileverHeader } from "@/components/unilever-header";
 import { NetworkTable } from "@/components/network-table";
 import { StatsCards } from "@/components/stats-cards";
 import { ExportDialog } from "@/components/export-dialog";
@@ -114,7 +113,6 @@ export default function MyQueue() {
 
   return (
     <div className="min-h-screen bg-background">
-      <UnileverHeader />
       <main className="max-w-[1400px] mx-auto px-6 py-6 space-y-6">
         {loadingData
           ? (<div className="flex items-center justify-center h-screen">
