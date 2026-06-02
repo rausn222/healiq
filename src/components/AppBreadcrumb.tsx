@@ -1,9 +1,9 @@
 import { Link, useLocation } from "wouter";
-import { type TModule, INavItem} from "@shared/types/header";
+import { type TModule, INavItem } from "@shared/types/header";
 import { BREADCRUMB_LABELS } from "@/constants/header";
 
 
-export function AppBreadcrumb({module}: { readonly module?: TModule }) {
+export function AppBreadcrumb({ module }: { readonly module?: TModule }) {
   const [location] = useLocation();
 
   const segments = location
@@ -13,7 +13,7 @@ export function AppBreadcrumb({module}: { readonly module?: TModule }) {
 
   const crumbs: INavItem[] = [
     { label: "Home", path: "/home" },
-    ...(module ? [{ label: module }] : []),
+    ...(module ? [{ label: module, path: module === "Network Planning" ? "/dashboard" : undefined }] : []),
     ...segments.flatMap((segment, index) => {
       const breadcrumbsForSegment = [];
 
