@@ -1,5 +1,4 @@
 import { Category } from "@shared/types/notification";
-import { INavItem } from "@shared/types/header";
 import { Bell, BookOpen, Boxes, Info, Layers, Mail, MapPin, Network, Package, Ruler, Settings, Tag, UserCheck } from "lucide-react";
 
 export const API_BASE_ENV = import.meta.env.VITE_API_BASE_ENV;
@@ -206,3 +205,18 @@ export const DEPOT_SELECTION_MESSAGE = `Select geographies in the "Geo → Depot
 export const DISTRIBUTION_MATRIX_PREVIEW = "Distribution Matrix Preview";
 export const COVERAGE_BY_GEO_DEPOT_AND_CHANNEL = "Shows coverage by geography, depot, and channel (per geography)"
 export const SELECT_GEO_DEPOT_CHANNEL_TO_SEE_DISTRIBUTION = "Select geography, depots, and channels to see the distribution matrix.";
+export const BACK_TO_DASHBOARD = "Back to Dashboard";
+export const BACK_TO_OVERVIEW = "Back to Overview";
+export const EDIT = "Edit";
+export const RAISE_AMENDMENT_REQUEST = "Raise Amendment Request";
+export const ENTRY_NOT_FOUND = "Entry not found";
+export const STOCK_IN_MOTION = "Stock In Motion";
+export const FIELD_SOURCED_FROM_DATA_NOT_EDITABLE = "Fields sourced directly from data are read-only. Only manually entered fields can be edited."
+export const VIEWING_THIS_FROM_PAID_BIBLE = "You are viewing this entry from the Paid Bible. To request a change, use";
+export const CENTRALIZED_TO_DECENTRALIZED_SWITCH_MESSAGE = " You've selected all geographies and depots in Centralized mode — this is equivalent to Decentralized sourcing. Would you like to switch the toggle to Decentralized instead?"
+export const KEEP_SELECTING = "No, keep selecting";
+export const SWITCH_TO_DECENTRALIZED = "Yes, switch to Decentralized";
+
+export const NO_GEOGRAPHY_DATA_AVAILABLE = "No geography data available";
+export const GEOGRAPHY = "Geography";
+export const Available_Depots = "Available Depots";

@@ -1,5 +1,6 @@
 import { Checkbox } from "@/components/ui/checkbox";
 import { CardContent } from "@/components/ui/card";
+import { Available_Depots, GEOGRAPHY, NO_GEOGRAPHY_DATA_AVAILABLE } from "@/lib/constants";
 
 export interface GeographyDepotProps {
     selectedGeo: string[];
@@ -17,7 +18,7 @@ export const GeographyDepot = (props: GeographyDepotProps) => {
         return (
             <CardContent>
                 <div className="text-sm text-muted-foreground">
-                    No geography data available
+                    {NO_GEOGRAPHY_DATA_AVAILABLE}
                 </div>
             </CardContent>
         );
@@ -30,10 +31,10 @@ export const GeographyDepot = (props: GeographyDepotProps) => {
                     <thead>
                         <tr className="bg-muted/50 border-b">
                             <th className="py-2 px-3 text-xs w-[200px]">
-                                Geography
+                                {GEOGRAPHY}
                             </th>
                             <th className="py-2 px-3 text-xs">
-                                Available Depots
+                                {Available_Depots}
                             </th>
                         </tr>
                     </thead>

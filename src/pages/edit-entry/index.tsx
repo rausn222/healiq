@@ -33,7 +33,21 @@ import { SourcingMatrixTab } from "./SourcingMatrixTab";
 import { DistributionTab } from "./DistributionTab";
 import { AuditTrailTab } from "./AuditTrailTab";
 import { useLocation, useParams } from "wouter";
-import { TAB_CONFIG } from "@/lib/constants";
+import {
+    BACK_TO_DASHBOARD,
+    BACK_TO_OVERVIEW,
+    cancelButtonLabel,
+    CENTRALIZED_TO_DECENTRALIZED_SWITCH_MESSAGE,
+    EDIT,
+    ENTRY_NOT_FOUND,
+    FIELD_SOURCED_FROM_DATA_NOT_EDITABLE,
+    KEEP_SELECTING,
+    RAISE_AMENDMENT_REQUEST,
+    STOCK_IN_MOTION,
+    SWITCH_TO_DECENTRALIZED,
+    TAB_CONFIG,
+    VIEWING_THIS_FROM_PAID_BIBLE
+} from "@/lib/constants";
 import clsx from "clsx";
 
 export default function EditEntry() {
@@ -485,10 +499,16 @@ export default function EditEntry() {
             <div className="min-h-screen bg-background">
                 <main className="max-w-[1200px] mx-auto px-6 py-8">
                     <div className="text-center py-20">
-                        <p className="text-muted-foreground text-lg">Entry not found</p>
-                        <Button variant="outline" className="mt-4" onClick={() => navigate("/dashboard")}>
-                            Back to Dashboard
-                        </Button>
+                        <p className="text-muted-foreground text-lg">{ENTRY_NOT_FOUND}</p>
+                        {isViewRoute ? (
+                            <Button variant="outline" className="mt-4" onClick={() => navigate("/overview")}>
+                                {BACK_TO_OVERVIEW}
+                            </Button>
+                        ) : (
+                            <Button variant="outline" className="mt-4" onClick={() => navigate("/dashboard")}>
+                                {BACK_TO_DASHBOARD}
+                            </Button>
+                        )}
                     </div>
                 </main>
             </div>
@@ -511,7 +531,7 @@ export default function EditEntry() {
                                 {isViewRoute && isDistributionSourcingDisabled ? (
                                     <div className="flex items-center gap-1.5">
                                         <span className="inline-block w-2.5 h-2.5 rounded-full bg-red-600" data-testid="flag-edit" />
-                                        <span className="text-xs text-muted-foreground">Stock In Motion</span>
+                                        <span className="text-xs text-muted-foreground">{STOCK_IN_MOTION}</span>
                                     </div>
                                 ) : !isViewRoute && (
                                     <Badge variant={getStatusVariant(entry.networkStatus)} data-testid="badge-edit-status">
@@ -578,7 +598,7 @@ export default function EditEntry() {
                                                     disabled={!canEditEntry()}
                                                 >
                                                     <Edit2 className="h-4 w-4" />
-                                                    Edit
+                                                    {EDIT}
                                                 </Button>
                                             </TooltipTrigger>
                                             {!canEditEntry() && (
@@ -596,7 +616,7 @@ export default function EditEntry() {
                                     <>
                                         <Button variant="outline" onClick={handleCancel} data-testid="button-cancel" className="gap-2">
                                             <X className="h-4 w-4" />
-                                            Cancel
+                                            {cancelButtonLabel}
                                         </Button>
                                         {entry.networkStatus === "Draft" && (
                                             <SaveAsDraftButton
@@ -631,7 +651,7 @@ export default function EditEntry() {
                             className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 hover-elevate active-elevate-2 border [border-color:var(--button-outline)] shadow-xs active:shadow-none min-h-9 px-4 py-2 gap-2 border-amber-400 text-amber-700 hover:bg-amber-50" data-testid="button-raise-amendment"
                         >
                             <TriangleAlert className="h-3.5 w-3.5 text-amber-600 shrink-0" />
-                            Raise Amendment Request
+                            {RAISE_AMENDMENT_REQUEST}
                         </Button>
                     </div>
                 )}
@@ -645,7 +665,7 @@ export default function EditEntry() {
                             {isReadOnly ? (
                                 <>Click the <strong>Edit</strong> button to modify this entry. Fields sourced directly from data are read-only.</>
                             ) : (
-                                <>Fields sourced directly from data are read-only. Only manually entered fields can be edited.</>
+                                <>{FIELD_SOURCED_FROM_DATA_NOT_EDITABLE}</>
                             )}
                         </p>
                     </div>
@@ -656,8 +676,8 @@ export default function EditEntry() {
                         <TriangleAlert className="h-3.5 w-3.5 text-amber-600 shrink-0" />
                         <p className="text-xs text-amber-700">
                             <span className="font-semibold">View only</span>
-                            {' — '}You are viewing this entry from the Paid Bible. To request a change, use{' '}
-                            <span className="font-semibold">Raise Amendment Request</span> above.
+                            {' — '}{VIEWING_THIS_FROM_PAID_BIBLE}{' '}
+                            <span className="font-semibold">{RAISE_AMENDMENT_REQUEST}</span> above.
                         </p>
                     </div>
                 )}
@@ -779,7 +799,7 @@ export default function EditEntry() {
                                 Switch to Decentralized?
                             </DialogTitle>
                             <DialogDescription>
-                                You've selected all geographies and depots in Centralized mode — this is equivalent to Decentralized sourcing. Would you like to switch the toggle to Decentralized instead?
+                                {CENTRALIZED_TO_DECENTRALIZED_SWITCH_MESSAGE}
                             </DialogDescription>
                         </DialogHeader>
                         <DialogFooter className="gap-2 sm:gap-0">
@@ -788,7 +808,7 @@ export default function EditEntry() {
                                 data-testid="sourcing-all-keep-centralized"
                                 onClick={() => closeCentralizeSelectionDialogue()}
                             >
-                                No, keep selecting
+                                {KEEP_SELECTING}
                             </Button>
                             <Button
                                 data-testid="sourcing-all-switch-decentralized"
@@ -797,7 +817,7 @@ export default function EditEntry() {
                                     setShowSourcingAllDialog(false);
                                 }}
                             >
-                                Yes, switch to Decentralized
+                                {SWITCH_TO_DECENTRALIZED}
                             </Button>
                         </DialogFooter>
                     </DialogContent>
