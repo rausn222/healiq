@@ -201,7 +201,11 @@ export default function Dashboard() {
   };
 
   const toggleBulkMode = () => {
-    if (!bulkActionMode) {
+    if (bulkActionMode) {
+      // Disabling bulk mode: clear disabled states but keep current filters
+      setBgFilterDisabledByBulk(false);
+      setAssigneeFilterDisabledByBulk(false);
+    } else {
       // Enabling bulk mode
       setShowFilters(true);
 
@@ -225,10 +229,6 @@ export default function Dashboard() {
         setBgFilterDisabledByBulk(true);
         setAssigneeFilterDisabledByBulk(true);
       }
-    } else {
-      // Disabling bulk mode: clear disabled states but keep current filters
-      setBgFilterDisabledByBulk(false);
-      setAssigneeFilterDisabledByBulk(false);
     }
     setBulkActionMode(!bulkActionMode);
     setPage(0);
