@@ -134,7 +134,7 @@ export default function MyQueue() {
             </div>
 
             {/* Stats Cards */}
-            {/* <StatsCards stats={userQueueStats} /> */}
+            <StatsCards stats={userQueueStats} />
 
             <Tabs value="entries">
               <TabsContent value="entries" className="mt-0 space-y-6">
