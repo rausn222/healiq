@@ -164,6 +164,16 @@ export function useNetworkEntries() {
     enabled: !!cbuId,
   });
 
+  const { data: lifecycleData, isLoading: isLifecycleDataLoading } = useQuery<any>({
+    queryKey: [`${API_BASE}/api/v1/cbu-listings/lifecycle/${cbuId}`],
+    queryFn: async () => {
+      const res = await apiFetch(`${API_BASE}/api/v1/cbu-listings/lifecycle/${cbuId}`);
+      const json = await res?.json();
+      return { ...json };
+    },
+    enabled: !!cbuId,
+  });
+
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: InsertNetworkEntry }) =>
       apiRequest("PATCH", `/api/v1/cbu-listings/${id}`, data),
@@ -217,6 +227,8 @@ export function useNetworkEntries() {
     setCbuId,
     cbuIdData,
     isCbuIdDataLoading,
+    lifecycleData,
+    isLifecycleDataLoading,
     dashboardMeta: data?.meta,
     userData,
     bgData,

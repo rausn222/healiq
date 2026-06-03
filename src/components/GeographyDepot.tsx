@@ -1,5 +1,6 @@
 import { Checkbox } from "@/components/ui/checkbox";
 import { CardContent } from "@/components/ui/card";
+import { Available_Depots, GEOGRAPHY, NO_GEOGRAPHY_DATA_AVAILABLE } from "@/lib/constants";
 
 export interface GeographyDepotProps {
     selectedGeo: string[];
@@ -7,16 +8,17 @@ export interface GeographyDepotProps {
     toggleArrayItem: (type: "geography" | "depot", value: string) => void;
     disabled?: boolean;
     clusters: any[];
+    depotCodesForGreenHighlight?: string[];
 }
 
 export const GeographyDepot = (props: GeographyDepotProps) => {
-    const { clusters = [] } = props;
+    const { clusters = [], depotCodesForGreenHighlight = [] } = props;
 
     if (!clusters?.length) {
         return (
             <CardContent>
                 <div className="text-sm text-muted-foreground">
-                    No geography data available
+                    {NO_GEOGRAPHY_DATA_AVAILABLE}
                 </div>
             </CardContent>
         );
@@ -29,10 +31,10 @@ export const GeographyDepot = (props: GeographyDepotProps) => {
                     <thead>
                         <tr className="bg-muted/50 border-b">
                             <th className="py-2 px-3 text-xs w-[200px]">
-                                Geography
+                                {GEOGRAPHY}
                             </th>
                             <th className="py-2 px-3 text-xs">
-                                Available Depots
+                                {Available_Depots}
                             </th>
                         </tr>
                     </thead>
@@ -76,6 +78,9 @@ export const GeographyDepot = (props: GeographyDepotProps) => {
                                             <Checkbox
                                                 checked={isGeoSelected}
                                                 disabled={props.disabled}
+                                                className={someSelected && depotCodes.some((code: string) =>
+                                                    depotCodesForGreenHighlight.includes(code)
+                                                ) ? "border-green-800 bg-white text-green-800" : ""}
                                                 onCheckedChange={props.disabled ? undefined : () => {
                                                     const wasSelected =
                                                         props.selectedGeo.includes(
@@ -123,6 +128,12 @@ export const GeographyDepot = (props: GeographyDepotProps) => {
                                                 <label
                                                     className={`flex items-center gap-1 px-2 py-1 border rounded cursor-pointer
                             ${(() => {
+                                                            const hasHighlightedDepots = depotCodes.some((code: string) =>
+                                                                depotCodesForGreenHighlight.includes(code)
+                                                            );
+                                                            if (allSelected && hasHighlightedDepots) {
+                                                                return "bg-green-200 border-green-600 text-green-900";
+                                                            }
                                                             if (allSelected) {
                                                                 return "bg-primary/10 border-primary/30";
                                                             }
@@ -138,6 +149,9 @@ export const GeographyDepot = (props: GeographyDepotProps) => {
                                                             !isGeoSelected ||
                                                             props.disabled
                                                         }
+                                                        className={allSelected && depotCodes.some((code: string) =>
+                                                            depotCodesForGreenHighlight.includes(code)
+                                                        ) ? "border-green-800 bg-white text-green-800" : ""}
                                                         onCheckedChange={!isGeoSelected || props.disabled ? undefined : () => {
                                                             depotCodes.forEach(
                                                                 (code: string) => {
@@ -177,13 +191,15 @@ export const GeographyDepot = (props: GeographyDepotProps) => {
                                                         depotKey
                                                     );
 
+                                                const hoverCondition = isChecked ? "bg-primary/10 border-primary/20" : "border-transparent hover:bg-muted/50";
+
                                                 return (
                                                     <label
                                                         key={depot.depot_id}
-                                                        className={`flex items-center gap-1 px-2 py-1 rounded cursor-pointer
-                              ${isChecked
-                                                                ? "bg-primary/10"
-                                                                : "hover:bg-muted/50"
+                                                        className={`flex items-center gap-1 px-2 py-1 rounded cursor-pointer border
+                              ${isChecked && depotCodesForGreenHighlight.includes(depot.depot_code)
+                                                                ? "bg-green-200 border-green-700 text-green-900"
+                                                                : hoverCondition
                                                             }`}
                                                     >
                                                         <Checkbox
@@ -192,6 +208,7 @@ export const GeographyDepot = (props: GeographyDepotProps) => {
                                                                 !isGeoSelected ||
                                                                 props.disabled
                                                             }
+                                                            className={depotCodesForGreenHighlight.includes(depot.depot_code) && isChecked ? "border-green-800 bg-white text-green-800" : ""}
                                                             onCheckedChange={!isGeoSelected || props.disabled ? undefined : () => {
                                                                 /**
                                                                  * ✅ Selecting a depot
