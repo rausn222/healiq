@@ -79,6 +79,16 @@ export const ProductDetailsTab: React.FC<ProductDetailsTabProps> = ({
                         };
 
                         if (isRelaunchCBU && !isReadOnly) {
+                            const fallbackPredecessors = form.predecessorCode ? [form.predecessorCode] : [];
+                            const predecessorOptions = hasPredecessors
+                                ? entry.list_predecessors
+                                : fallbackPredecessors;
+
+                            // Ensure current value is in the list
+                            const allOptions = form.predecessorCode && hasPredecessors
+                                ? Array.from(new Set([form.predecessorCode, ...entry.list_predecessors]))
+                                : predecessorOptions;
+
                             return (
                                 <FormField label="Predecessor Code">
                                     <Select value={form.predecessorCode || ""} onValueChange={handlePredecessorChange}>
@@ -86,19 +96,11 @@ export const ProductDetailsTab: React.FC<ProductDetailsTabProps> = ({
                                             <SelectValue placeholder="Select predecessor code" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            {hasPredecessors ? (
-                                                entry.list_predecessors?.map((code: string) => (
-                                                    <SelectItem key={code} value={code}>
-                                                        {code}
-                                                    </SelectItem>
-                                                ))
-                                            ) : (
-                                                form.predecessorCode && (
-                                                    <SelectItem key={form.predecessorCode} value={form.predecessorCode}>
-                                                        {form.predecessorCode}
-                                                    </SelectItem>
-                                                )
-                                            )}
+                                            {allOptions.map((code: string) => (
+                                                <SelectItem key={code} value={code}>
+                                                    {code}
+                                                </SelectItem>
+                                            ))}
                                         </SelectContent>
                                     </Select>
                                 </FormField>
