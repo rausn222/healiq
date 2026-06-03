@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { ArrowLeft, Loader2, Save, Lock, AlertTriangle, LoaderCircle, Edit2, X } from "lucide-react";
+import { ArrowLeft, Loader2, Save, Lock, AlertTriangle, LoaderCircle, Edit2, X, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { getAvailableDepots, getStatusVariant, sortChannels } from "@/helpers/edit-entry/edit-entry-helper";
@@ -32,14 +32,15 @@ import { PricingTab } from "./PricingTab";
 import { SourcingMatrixTab } from "./SourcingMatrixTab";
 import { DistributionTab } from "./DistributionTab";
 import { AuditTrailTab } from "./AuditTrailTab";
-import { useParams } from "wouter";
+import { useLocation, useParams } from "wouter";
 import { TAB_CONFIG } from "@/lib/constants";
+import clsx from "clsx";
 
 export default function EditEntry() {
-
+    const [location] = useLocation();
     const params = useParams<{ id: string }>();
     const cbuId = params.id;
-
+    const isViewRoute = location.startsWith("/view/");
     const {
         clusters: apiClusters,
         geographyDepotMap: apiGeographyDepotMap,
@@ -499,7 +500,7 @@ export default function EditEntry() {
             <main className="max-w-[1200px] mx-auto px-6 py-6">
                 <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
                     <div className="flex items-center gap-4">
-                        <Button variant="ghost" size="icon" onClick={() => navigate("/dashboard")} data-testid="button-back">
+                        <Button variant="ghost" size="icon" onClick={() => navigate(isViewRoute ? "/overview" : "/dashboard")} data-testid="button-back">
                             <ArrowLeft className="h-5 w-5" />
                         </Button>
                         <div>
@@ -507,16 +508,56 @@ export default function EditEntry() {
                                 <h1 className="text-xl font-bold" data-testid="text-edit-title">
                                     {entry.materialDescription || entry.cbuCode || "Edit Entry"}
                                 </h1>
-                                <Badge variant={getStatusVariant(entry.networkStatus)} data-testid="badge-edit-status">
-                                    {entry.networkStatus || "Draft"}
-                                </Badge>
-                            </div>
-                            <p className="text-sm text-muted-foreground mt-0.5">
-                                CBU Code: <span className="font-mono">{entry.cbuCode}</span>
-                                {entry.assignedPerson && (
-                                    <span className="ml-3">Assigned to: <span className="font-medium text-foreground">{entry.assignedPerson}</span></span>
+                                {isViewRoute && isDistributionSourcingDisabled ? (
+                                    <div className="flex items-center gap-1.5">
+                                        <span className="inline-block w-2.5 h-2.5 rounded-full bg-red-600" data-testid="flag-edit" />
+                                        <span className="text-xs text-muted-foreground">Stock In Motion</span>
+                                    </div>
+                                ) : !isViewRoute && (
+                                    <Badge variant={getStatusVariant(entry.networkStatus)} data-testid="badge-edit-status">
+                                        {entry.networkStatus || "Draft"}
+                                    </Badge>
                                 )}
-                            </p>
+
+                            </div>
+                            <div
+                                className={clsx("text-sm text-muted-foreground",
+                                    isViewRoute ? "flex items-center gap-4 mt-1 flex-wrap text-sm" : "mt-0.5"
+                                )}
+                            >
+                                <span>CBU Code: <span className="font-mono">{entry.cbuCode}</span></span>
+                                {isViewRoute && entry.networkStatus && (
+                                    <>
+                                        <span className="text-muted-foreground/40" />
+                                        <span>
+                                            <span className="mr-2">Network Status:</span>
+                                            <Badge variant={getStatusVariant(entry.networkStatus)} data-testid="badge-edit-status">
+                                                {entry.networkStatus || "Draft"}
+                                            </Badge>
+                                        </span>
+                                    </>
+                                )}
+                                {isViewRoute && (
+                                    <>
+                                        <span className="text-muted-foreground/40" />
+                                        <span>
+                                            <span className="mr-2">Material Status:</span>
+                                            <Badge variant={getStatusVariant(entry.networkStatus)} data-testid="badge-edit-status">
+                                                {entry.networkStatus || "Draft"}
+                                            </Badge>
+                                        </span>
+                                    </>
+                                )}
+                                {entry.assignedPerson && (
+                                    <>
+                                        <span className="text-muted-foreground/40 ml-2" />
+                                        <span>
+                                            <span className="mr-2">{isViewRoute ? "Network Planner:" : "Assigned to:"}</span>
+                                            <span className="font-medium text-foreground">{entry.assignedPerson}</span>
+                                        </span>
+                                    </>
+                                )}
+                            </div>
                         </div>
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">
@@ -525,7 +566,7 @@ export default function EditEntry() {
                             const showEditButton = isReadOnly && !isRestrictedStatus;
                             const showEditActions = !isReadOnly && !isRestrictedStatus;
 
-                            if (showEditButton) {
+                            if (!isViewRoute && showEditButton) {
                                 return (
                                     <TooltipProvider>
                                         <Tooltip open={getTooltip(canEditEntry())}>
@@ -583,19 +624,43 @@ export default function EditEntry() {
                         })()}
                     </div>
                 </div>
+                {isViewRoute && (
+                    <div className="mb-6">
+                        <Button
+                            variant="outline"
+                            className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 hover-elevate active-elevate-2 border [border-color:var(--button-outline)] shadow-xs active:shadow-none min-h-9 px-4 py-2 gap-2 border-amber-400 text-amber-700 hover:bg-amber-50" data-testid="button-raise-amendment"
+                        >
+                            <TriangleAlert className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                            Raise Amendment Request
+                        </Button>
+                    </div>
+                )}
 
-                <StatusFlow currentStatus={entry.networkStatus} lifecycleData={lifecycleData} />
 
-                <div className="flex items-center gap-2 mb-5 px-1">
-                    <Lock className="h-3.5 w-3.5 text-muted-foreground" />
-                    <p className="text-xs text-muted-foreground">
-                        {isReadOnly ? (
-                            <>Click the <strong>Edit</strong> button to modify this entry. Fields sourced directly from data are read-only.</>
-                        ) : (
-                            <>Fields sourced directly from data are read-only. Only manually entered fields can be edited.</>
-                        )}
-                    </p>
-                </div>
+                {!isViewRoute && <StatusFlow currentStatus={entry.networkStatus} lifecycleData={lifecycleData} />}
+                {!isViewRoute && (
+                    <div className="flex items-center gap-2 mb-5 px-1">
+                        <Lock className="h-3.5 w-3.5 text-muted-foreground" />
+                        <p className="text-xs text-muted-foreground">
+                            {isReadOnly ? (
+                                <>Click the <strong>Edit</strong> button to modify this entry. Fields sourced directly from data are read-only.</>
+                            ) : (
+                                <>Fields sourced directly from data are read-only. Only manually entered fields can be edited.</>
+                            )}
+                        </p>
+                    </div>
+                )}
+
+                {isViewRoute && (
+                    <div className="flex items-center gap-2 mb-5 px-1 py-2.5 rounded-md bg-amber-50 border border-amber-200">
+                        <TriangleAlert className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                        <p className="text-xs text-amber-700">
+                            <span className="font-semibold">View only</span>
+                            {' — '}You are viewing this entry from the Paid Bible. To request a change, use{' '}
+                            <span className="font-semibold">Raise Amendment Request</span> above.
+                        </p>
+                    </div>
+                )}
 
                 <form onSubmit={handleSubmitWithValidation}>
                     <Tabs value={activeTab} onValueChange={(value) => {

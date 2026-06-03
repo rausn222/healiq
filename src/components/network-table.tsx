@@ -106,8 +106,6 @@ export function NetworkTable({
 
   const visiblePages = getVisiblePages();
 
-
-
   return (
     <TooltipProvider>
       <div data-testid="network-table-container">

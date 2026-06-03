@@ -1,3 +1,5 @@
+import React from "react";
+
 export function getAuditActionDescription(type: string): string {
     const descriptions: Record<string, string> = {
         sourcing_matrix_depot_added: "added Depot to Sourcing Matrix",
@@ -54,7 +56,36 @@ export function renderPresentableValue(value: any): React.ReactNode {
         try {
             const parsed = JSON.parse(value);
             if (Array.isArray(parsed)) {
-                return parsed.map(String).join(", ");
+                // Check if this is a distribution or sourcing matrix array
+                if (parsed.length > 0 && typeof parsed[0] === 'object' && 'cluster' in parsed[0]) {
+                    // Format distribution/sourcing matrix
+                    return React.createElement(
+                        "div",
+                        { className: "space-y-2" },
+                        parsed.map((item: any, idx: number) =>
+                            React.createElement(
+                                "div",
+                                { key: idx, className: "text-sm" },
+                                React.createElement("strong", null, item.cluster),
+                                item.depots && item.depots.length > 0 &&
+                                React.createElement(
+                                    "div",
+                                    { className: "ml-2 text-xs text-muted-foreground" },
+                                    "Depots: " + item.depots.join(", ")
+                                ),
+                                item.channels && item.channels.length > 0 &&
+                                React.createElement(
+                                    "div",
+                                    { className: "ml-2 text-xs text-muted-foreground" },
+                                    "Channels: " + item.channels.join(", ")
+                                )
+                            )
+                        )
+                    );
+                } else {
+                    // For other arrays, join the string representation
+                    return parsed.map(String).join(", ");
+                }
             } else {
                 return JSON.stringify(parsed, null, 2);
             }
