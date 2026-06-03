@@ -201,25 +201,34 @@ export default function Dashboard() {
   };
 
   const toggleBulkMode = () => {
-    if (!bulkActionMode && bgFilterValue) {
-      setBgFilter(bgFilterValue);
-      setBgFilterDisabledByBulk(true);
-      setShowFilters(true);
-
-      if (isBGLead) {
-        // BG Lead: Only filter by BG, assignee filter remains free
-        setAssigneeFilterDisabledByBulk(false);
-      } else {
-        // Non-BG Lead: Filter by both BG and assignee
-        setAssigneeFilter(currentUserName);
-        setAssigneeFilterDisabledByBulk(true);
-      }
-    } else {
-      // Disabling bulk mode: reset filters and clear disabled states
-      setBgFilter(ALL);
-      setAssigneeFilter(ALL);
+    if (bulkActionMode) {
+      // Disabling bulk mode: clear disabled states but keep current filters
       setBgFilterDisabledByBulk(false);
       setAssigneeFilterDisabledByBulk(false);
+    } else {
+      // Enabling bulk mode
+      setShowFilters(true);
+
+      if (isCurrentUserSuperUser) {
+        // Super User: don't disable any filters
+        setBgFilterDisabledByBulk(false);
+        setAssigneeFilterDisabledByBulk(false);
+      } else if (isBGLead) {
+        // BG Lead: set and disable BG filter, assignee filter remains free
+        if (bgFilterValue) {
+          setBgFilter(bgFilterValue);
+        }
+        setBgFilterDisabledByBulk(true);
+        setAssigneeFilterDisabledByBulk(false);
+      } else {
+        // Regular Network Planner: set and disable both BG and assignee filters
+        if (bgFilterValue) {
+          setBgFilter(bgFilterValue);
+        }
+        setAssigneeFilter(currentUserName);
+        setBgFilterDisabledByBulk(true);
+        setAssigneeFilterDisabledByBulk(true);
+      }
     }
     setBulkActionMode(!bulkActionMode);
     setPage(0);
