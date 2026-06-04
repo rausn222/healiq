@@ -122,7 +122,6 @@ const Overview = () => {
         search: basepackSearch
     }),[filters, basepackSearch, materialSearch, page]);
 
-    console.log("params: ", params);
 
     const {combineFilters, basepacks, meta, isLoading} = useOverview(params);
 
