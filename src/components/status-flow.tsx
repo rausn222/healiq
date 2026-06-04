@@ -5,24 +5,25 @@ import { Check, Circle } from "lucide-react";
 interface StatusFlowProps {
   currentStatus: string | null;
   colorFlag?: string | null;
+  lifecycleData?: any;
 }
 
-export function StatusFlow({ currentStatus, colorFlag }: Readonly<StatusFlowProps>) {
+export function StatusFlow({ currentStatus, colorFlag, lifecycleData }: Readonly<StatusFlowProps>) {
   const currentIndex = STATUS_FLOW.indexOf(currentStatus as any);
 
   return (
     <div className="w-full rounded-xl border border-slate-200 bg-gradient-to-r from-blue-50/40 via-cyan-50/40 to-teal-50/40 p-4 sm:p-6 mb-6" data-testid="status-flow-container">
       <p className="text-[10px] sm:text-[11px] font-bold text-slate-600 mb-4 sm:mb-6 uppercase tracking-widest">Status Progress</p>
       <div className="relative w-full overflow-x-auto">
-         {/* Connecting line background */}
+        {/* Connecting line background */}
         <div className="relative min-w-[600px] sm:min-w-0">
           <div className="absolute top-5 left-0 w-full h-1 bg-slate-300" />
           <div
             className="absolute top-5 left-0 h-1 bg-gradient-to-r from-[#0d8ecf] to-[#0d8ecf] transition-all duration-300"
             style={{
               width: currentIndex >= STATUS_FLOW.length - 1
-                  ? "100%"
-                  : `${((currentIndex + 1) / STATUS_FLOW.length) * 100}%`
+                ? "100%"
+                : `${((currentIndex + 1) / STATUS_FLOW.length) * 100}%`
             }}
           />
 
@@ -81,6 +82,17 @@ export function StatusFlow({ currentStatus, colorFlag }: Readonly<StatusFlowProp
                   >
                     {status}
                   </span>
+                  {status === "Stock Movement Initiated" && (() => {
+                    const stockMovementEntry = lifecycleData?.data?.lifecycle?.find(
+                      (item: any) => item.to_status === "Stock Movement Initiated"
+                    );
+                    const percentage = stockMovementEntry?.stockmovement_percentage;
+                    return percentage !== null && percentage !== undefined ? (
+                      <span className="text-[10px] font-semibold text-[#0d8ecf] mt-1">
+                        {Math.round(percentage)}%
+                      </span>
+                    ) : null;
+                  })()}
                 </div>
               );
             })}
