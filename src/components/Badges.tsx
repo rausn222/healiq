@@ -1,4 +1,54 @@
-import { GitCommit, ArrowRightLeft, Globe, Waypoints, Shuffle } from "lucide-react";
+import { 
+    GitCommit, ArrowRightLeft, Globe, Waypoints, Shuffle,
+    CheckCircle2, XCircle, Clock
+} from "lucide-react";
+import clsx from "clsx";
+
+
+export const MstnBadge = ({ status }: Readonly<{ status: string }>) => {
+    return status === "Yes" ? (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-emerald-50 text-emerald-700 border-emerald-200">
+            <CheckCircle2 className="h-3 w-3" /> Yes
+        </span>
+    ) : (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-red-50 text-red-600 border-red-200">
+            <XCircle className="h-3 w-3" /> No
+        </span>
+    );
+}
+
+
+
+export const MatStatusBadge = ({ status }: Readonly<{ status: string }>) => {
+    const map: Record<string, { cls: string; icon: JSX.Element }> = {
+        "OK": { cls: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: <CheckCircle2 className="h-3 w-3" /> },
+        "Issue": { cls: "bg-red-50 text-red-700 border-red-200", icon: <XCircle className="h-3 w-3" /> },
+        "In Progress": { cls: "bg-amber-50 text-amber-700 border-amber-200", icon: <Clock className="h-3 w-3" /> },
+    };
+    const s = map[status] ?? map["In Progress"];
+    return (
+        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border ${s.cls}`}>
+            {s.icon} {status}
+        </span>
+    );
+}
+
+
+
+export const YNBadge = ({ val }: Readonly<{ val: string }>) => {
+    return (
+        <span 
+            className={clsx(
+                "inline-block w-7 text-center text-xs font-semibold rounded px-1 py-0.5",
+                val === "Y" ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-400"
+            )}
+        >
+            {val}
+        </span>
+    );
+}
+
+
 
 export const BpStatusBadge = ({ status }: Readonly<{ status: string }>) => {
     const map: Record<string, string> = {
@@ -10,7 +60,12 @@ export const BpStatusBadge = ({ status }: Readonly<{ status: string }>) => {
         "Inactive Pack":       "bg-slate-100 text-slate-500 border-slate-200",
     };
     return (
-        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${map[status] ?? "bg-slate-100 text-slate-600 border-slate-200"}`}>
+        <span 
+            className={clsx(
+                "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border",
+                map[status] ?? "bg-slate-100 text-slate-600 border-slate-200"
+            )}
+        >
             {status}
         </span>
     );
@@ -27,7 +82,12 @@ export const NwStatusBadge = ({ status }: Readonly<{ status: string }>) => {
         "Network transition complete": "bg-emerald-100 text-emerald-800",
     };
     return (
-        <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${map[status] ?? "bg-slate-100 text-slate-600"}`}>
+        <span 
+            className={clsx(
+                "inline-flex items-center px-2 py-0.5 rounded text-xs font-medium",
+                map[status] ?? "bg-slate-100 text-slate-600"
+            )}
+        >
             {status}
         </span>
     );
