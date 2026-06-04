@@ -1,4 +1,4 @@
-import {type CardKey, type ShadcnCardKey, FilterConfig} from "@/../shared/types/overview";
+import {type TCardKey, type TShadcnCardKey, IFilterConfig} from "@/../shared/types/overview";
 
 
 export const activeBasepacks = "activeBasepacks";
@@ -16,7 +16,7 @@ export const mstns = "mstns"
 export const business_groups = "business_groups";
 
 
-export const kpiCards: { title: string; backgroundClass: string; key: CardKey }[] = [
+export const kpiCards: { title: string; backgroundClass: string; key: TCardKey }[] = [
     {
         title: "Total Active Basepacks",
         backgroundClass: "bg-[linear-gradient(135deg,_#1f36c7_0%,_#0d8ecf_100%)]",
@@ -35,7 +35,7 @@ export const kpiCards: { title: string; backgroundClass: string; key: CardKey }[
 ];
 
 
-export const shadcnCards: {title: string; rule: string; stakeholder: string; border: string; badge: string; key:ShadcnCardKey}[] = [
+export const shadcnCards: {title: string; rule: string; stakeholder: string; border: string; badge: string; key: TShadcnCardKey}[] = [
   {
     title: "Price Inactive", 
     rule: "MSTN coverage > 80% but price inactive for respective channel", 
@@ -63,7 +63,7 @@ export const shadcnCards: {title: string; rule: string; stakeholder: string; bor
 ]
 
 
-export const overviewFilters: FilterConfig[] = [
+export const overviewFilters: IFilterConfig[] = [
   {
     label: "Basepack Status",
     type: "multiselect",

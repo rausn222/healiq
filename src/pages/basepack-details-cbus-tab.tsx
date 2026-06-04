@@ -1,8 +1,8 @@
 import {useState, Fragment} from "react";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import {ChevronDown, ChevronRight, BarChart2} from "lucide-react";
+import {ChevronDown, ChevronRight, BarChart2, Package} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { ICbuRecord } from "@/shared/types/basepack-details";
+import { ICbuRecord } from "@/../shared/types/basepack-details";
 import { NwStatusBadge } from "@/components/Badges";
 import clsx from "clsx";
 
@@ -76,6 +76,11 @@ export const CbusTab = ({cbus}: { cbus: ICbuRecord[] }) => {
                     const mstnByDepot = cbu.mstnByDepot ?? {};
                     const hasDepotBreakdown = Object.keys(mstnByDepot).length > 0;
                     const isExpanded = expandedId === cbu.id;
+                    const geoCountSuffix = geos.length > 2 ? ` +${geos.length - 2}` : "";
+                    const geoDisplay = geos.length > 0
+                      ? geos.slice(0, 2).join(", ") + geoCountSuffix
+                      : "—";
+
                     return (
                         <Fragment key={cbu.id}>
                             <TableRow
@@ -96,10 +101,16 @@ export const CbusTab = ({cbus}: { cbus: ICbuRecord[] }) => {
                                 </TableCell>
                                 <TableCell className="py-3"><NwStatusBadge status={cbu.networkStatus ?? "Draft"} /></TableCell>
                                 <TableCell className="py-3 max-w-32 truncate text-muted-foreground" title={geos.join(", ")}>
-                                    {geos.length > 0 ? geos.slice(0, 2).join(", ") + (geos.length > 2 ? ` +${geos.length - 2}` : "") : "—"}
+                                  {geoDisplay}
                                 </TableCell>
                                 <TableCell className="py-3 max-w-32 truncate text-muted-foreground" title={depots.join(", ")}>
-                                    {depots.length > 0 ? depots.slice(0, 2).join(", ") + (depots.length > 2 ? ` +${depots.length - 2}` : "") : "—"}
+                                    {(() => {
+                                      const depotCountSuffix = depots.length > 2 ? ` +${depots.length - 2}` : "";
+                                      const depotDisplay = depots.length > 0
+                                        ? depots.slice(0, 2).join(", ") + depotCountSuffix
+                                        : "—";
+                                      return depotDisplay;
+                                    })()}
                                 </TableCell>
                                 <TableCell className="py-3">
                                     <div className="flex flex-wrap gap-1">
@@ -115,11 +126,11 @@ export const CbusTab = ({cbus}: { cbus: ICbuRecord[] }) => {
                                     </div>
                                 </TableCell>
                                 <TableCell className="py-3 text-right font-semibold">
-                                    {cbu.mstnPercentage != null ? (
+                                    {cbu.mstnPercentage == null ? "—" : (
                                     <span className={cbu.mstnPercentage >= 80 ? "text-emerald-600" : "text-amber-600"}>
                                         {cbu.mstnPercentage}%
                                     </span>
-                                    ) : "—"}
+                                    )}
                                 </TableCell>
                             </TableRow>
                             {isExpanded && hasDepotBreakdown && (
