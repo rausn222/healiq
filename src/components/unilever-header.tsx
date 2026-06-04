@@ -8,15 +8,12 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLab
 import { AppBreadcrumb } from "./AppBreadcrumb";
 import { applicationRole, header, notification } from "@/lib/constants";
 import NotificationsList from "./subcomponents/NotificationList";
-
-
 export interface IUnileverHeaderProps {
   module?: TModule;
   navItems?: INavItem[]
 }
 
-
-export function UnileverHeader({module, navItems}: Readonly<IUnileverHeaderProps>) {
+export function UnileverHeader({ module, navItems }: Readonly<IUnileverHeaderProps>) {
   const [location, navigate] = useLocation();
   const { userData } = useNetworkEntries();
   const { notifications, unreadCount, isLoading: isLoadingNotifications } = useNotifications();
@@ -44,7 +41,6 @@ export function UnileverHeader({module, navItems}: Readonly<IUnileverHeaderProps
     .join(", ");
   const isMinimal = location === "/" || location === "/home";
 
-
   return (
     <header className="sticky top-0 z-50" data-testid="header">
       <div className={`${isMinimal ? "" : "bg-gradient-to-r from-[#1f36c7] via-[#0d8ecf] to-[#00b0d7] text-white"}`}>
@@ -62,8 +58,8 @@ export function UnileverHeader({module, navItems}: Readonly<IUnileverHeaderProps
               <img src="/top_logo.png" alt="Unilever" className="w-28 opacity-80" />
             </button>
             {navItems && navItems?.length > 0 && (
-              <nav className="hidden lg:flex items-center">
-                <div className="bg-white/20 backdrop-blur-sm rounded-full px-2 py-1.5 flex items-center gap-0.5 shadow-inner shadow-black/10">
+              <nav className="flex items-center w-full">
+                <div className="flex flex-wrap justify-center bg-white/20 backdrop-blur-sm rounded-lg md:rounded-full px-2 py-1.5 gap-0.5 shadow-inner shadow-black/10">
                   {navItems.map((item) => (
                     <NavItem key={item.path} label={item.label} active={location === item.path} onClick={() => navigate(item.path!)} />
                   ))}
@@ -109,7 +105,6 @@ export function UnileverHeader({module, navItems}: Readonly<IUnileverHeaderProps
                         </span>
                       )}
                     </div>
-
                     {/* Notifications List */}
                     <div className="overflow-y-auto flex-1">
                       <NotificationsList
@@ -117,7 +112,6 @@ export function UnileverHeader({module, navItems}: Readonly<IUnileverHeaderProps
                         notifications={notifications}
                       />
                     </div>
-
                     {/* Footer - View All */}
                     <div className="border-t bg-muted/30 px-4 py-3">
                       <Button
@@ -150,7 +144,6 @@ export function UnileverHeader({module, navItems}: Readonly<IUnileverHeaderProps
                   <User className="h-4 w-4 shrink-0" />
                 </Button>
               </DropdownMenuTrigger>
-
               <DropdownMenuContent
                 align="end"
                 sideOffset={8}
@@ -170,9 +163,7 @@ export function UnileverHeader({module, navItems}: Readonly<IUnileverHeaderProps
                     </span>
                   </div>
                 </DropdownMenuLabel>
-
                 <DropdownMenuSeparator className="my-2" />
-
                 {/* Logout */}
                 <DropdownMenuItem
                   onClick={handleLogout}
@@ -187,7 +178,7 @@ export function UnileverHeader({module, navItems}: Readonly<IUnileverHeaderProps
           </div>
         </div>
       </div>
-      {!isMinimal && <AppBreadcrumb module={module}/>}
+      {!isMinimal && <AppBreadcrumb module={module} />}
     </header>
   );
 }
