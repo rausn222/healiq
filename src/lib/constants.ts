@@ -1,6 +1,8 @@
 import { Category } from "@shared/types/notification";
 import { Bell, BookOpen, Boxes, Info, Layers, Mail, MapPin, Network, Package, Ruler, Settings, Tag, UserCheck } from "lucide-react";
 
+export const API_BASE_ENV = import.meta.env.VITE_API_BASE_ENV;
+
 // Network Change Type mapping: code -> name
 export const NETWORK_CHANGE_TYPE_NAMES: Record<string, string> = {
   "CP_VALUE": "Consumer Promotion (Value)",
@@ -106,7 +108,7 @@ export const MODULES = [
     description:
       "Centralized system for tracking, validating, and reporting all assortment across channels. Answers what to sell, where, to whom, how, and when.",
     icon: BookOpen,
-    path: "/paid-bible",
+    path: API_BASE_ENV === 'qa' ? "/paid-bible" : '/overview',
     accent: "from-[#0d8ecf] to-[#00b0d7]",
     features: ["Basepack & Material Matrix", "Geo Applicability", "Network Updates Feed", "Amendment Requests"],
     badge: "New",
@@ -162,6 +164,8 @@ export const CATEGORIES: { id: Category; label: string; icon: typeof Bell }[] = 
   { id: "finance", label: "Finance", icon: Mail },
 ];
 
+
+
 export const rolePermission = {
   fullPermission: 'Full',
   partialPermission: 'Partial',
@@ -192,3 +196,29 @@ export const cancelButtonLabel = 'Cancel';
 export const assignButtonLabel = "Assign";
 export const filtersLabel = "Filters";
 export const exportLabel = "Export";
+export const PREDECESSOR_TOOLTIP_MESSAGE: string = "Predecessor code is only editable for Relaunch CBU";
+export const PREV_TAB_LINK_LABEL = "Basic Info";
+export const GEOGRAPHY_AND_DEPOT = "Geography & Depot";
+export const GEO = "Geo";
+export const DEPOT = "Depot";
+export const STOCK_DISPATCHED = "Stock Dispatched";
+export const CHANNEL_BY_GEOGRAPHY = "Channel by Geography";
+export const DEPOT_SELECTION_MESSAGE = `Select geographies in the "Geo → Depot" tab first to configure channels.`;
+export const DISTRIBUTION_MATRIX_PREVIEW = "Distribution Matrix Preview";
+export const COVERAGE_BY_GEO_DEPOT_AND_CHANNEL = "Shows coverage by geography, depot, and channel (per geography)"
+export const SELECT_GEO_DEPOT_CHANNEL_TO_SEE_DISTRIBUTION = "Select geography, depots, and channels to see the distribution matrix.";
+export const BACK_TO_DASHBOARD = "Back to Dashboard";
+export const BACK_TO_OVERVIEW = "Back to Overview";
+export const EDIT = "Edit";
+export const RAISE_AMENDMENT_REQUEST = "Raise Amendment Request";
+export const ENTRY_NOT_FOUND = "Entry not found";
+export const STOCK_IN_MOTION = "Stock In Motion";
+export const FIELD_SOURCED_FROM_DATA_NOT_EDITABLE = "Fields sourced directly from data are read-only. Only manually entered fields can be edited."
+export const VIEWING_THIS_FROM_PAID_BIBLE = "You are viewing this entry from the Paid Bible. To request a change, use";
+export const CENTRALIZED_TO_DECENTRALIZED_SWITCH_MESSAGE = " You've selected all geographies and depots in Centralized mode — this is equivalent to Decentralized sourcing. Would you like to switch the toggle to Decentralized instead?"
+export const KEEP_SELECTING = "No, keep selecting";
+export const SWITCH_TO_DECENTRALIZED = "Yes, switch to Decentralized";
+
+export const NO_GEOGRAPHY_DATA_AVAILABLE = "No geography data available";
+export const GEOGRAPHY = "Geography";
+export const Available_Depots = "Available Depots";
