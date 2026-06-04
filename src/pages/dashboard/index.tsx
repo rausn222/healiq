@@ -332,7 +332,7 @@ export default function Dashboard() {
               </TabsTrigger>
             </TabsList>
 
-            <TabsContent value={dashboardTabs?.entries?.toLocaleLowerCase()} className="mt-0 space-y-6">
+            <TabsContent value="entries" className="mt-0 space-y-6">
               <StatsCards stats={stats} />
               <Card>
                 <CardContent className="p-5">
