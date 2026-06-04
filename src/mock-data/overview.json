@@ -1,0 +1,13 @@
+{
+    "KPICard": {
+        "activeBasepacks": 0,
+        "mstnCleared": 0,
+        "draft": 100
+    },
+
+    "ShadcnCard": {
+        "priceInactive": 2,
+        "slobRisk": 3,
+        "mstnClearancePending": 4
+    }
+}
