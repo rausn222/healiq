@@ -1,68 +1,50 @@
-import { useState, useEffect, useMemo, useRef } from "react";
-import { useQueryClient } from '@tanstack/react-query';
-import useOverview from "@/controllers/useOverview";
-import PaidBibleContextHeader from "@/components/PaidBibleContextHeader";
+import { useState, useMemo, useRef, useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import useDebounce from "@/controllers/useDebounce";
+import useOverview from "@/controllers/useOverview";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import clsx from "clsx";
 import {type MultiSelectOption, MultiSelect} from "@/components/ui/multi-select";
-import { type CardKey, type ShadcnCardKey, type MultiSelectFilterKey, type InputFilterKey, FilterConfig, FiltersState, FiltersFieldProps} from "@/../shared/types/overview";
-import {kpiCards, shadcnCards, overviewFilters} from "@/constants/overview";
 import {multiSelectptionsMapper} from "@/utils/multiSelect_utils";
-import BasepackTable from "@/pages/basepack-table";
+import PaidBibleContextHeader from "@/components/PaidBibleContextHeader";
+import {kpiCards, shadcnCards, overviewFilters} from "@/constants/overview";
+import {KPICard, ShadcnCard} from "@/mock-data/overview.json";
+import BasepackTable from "./basepack-table";
+import {  
+    type TMultiSelectFilterKey, type TInputFilterKey, 
+    IFilterConfig, IFiltersState, 
+    IFiltersFieldProps, IBasepackGridRow,
+    type TBasepackRowId
+} from "@/../shared/types/overview";
+
 import {
     X, FileText, Zap, Activity, Search, Filter,
     Download, Ticket
 } from "lucide-react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
-import {DataExporterDialog} from "@/components/data-export";
+import clsx from "clsx";
 
 
-/**------------------------------------
- * * MOCK Data
- ---------------------------------------*/
+/*========================================*
+ *              Filter Fields             *
+ *========================================*/
 
-const KPICard: Record<CardKey, number> = {
-    activeBasepacks: 0,
-    mstnCleared: 0,
-    draft: 100
-}
-
-const ShadcnCard: Record<ShadcnCardKey, number>= {
-    priceInactive: 2,
-    slobRisk: 3,
-    mstnClearancePending: 4
-}
-
-/**-----------------------------------------**/
-
-
-
-const DemoModal = () => {
-    return(
-        <Dialog>
-            <DialogContent className="max-w-xl">Comming Soon</DialogContent>
-        </Dialog>
-    )
-}
-
-
-
-
-
-const FiltersField = ({ config, filters, setFilters, filterOptions,}: FiltersFieldProps) => {
+const FiltersField = ({ 
+    config, 
+    filters, 
+    setFilters, 
+    filterOptions
+}: IFiltersFieldProps) => {
     
-    const handleInputChange = (key: InputFilterKey, value: string) => {
+    const handleInputChange = (key: TInputFilterKey, value: string) => {
         setFilters((prev: any) => ({...prev, [key]: value,}));
     };
 
-    const handleMultiSelectChange = (key: MultiSelectFilterKey, value: string[]) => {
+    const handleMultiSelectChange = (key: TMultiSelectFilterKey, value: string[]) => {
         setFilters((prev: any) => ({...prev, [key]: value,}));
     }
 
-    return config.map((filter: FilterConfig) => {
+    return (config || []).map((filter: IFilterConfig) => {
         if (filter.type === "input") {
             return (
                 <div key={filter.key} className="space-y-1">
@@ -108,6 +90,9 @@ const FiltersField = ({ config, filters, setFilters, filterOptions,}: FiltersFie
 }
 
 
+
+
+
 const Overview = () => {
     const queryClient = useQueryClient();
     const pageSize = 20;
@@ -115,7 +100,7 @@ const Overview = () => {
     const [page, setPage] = useState(1);
     const [showFilters, setShowFilters] = useState(false);
     const [searchBP, setSearchBP] = useState("");
-    const [filters, setFilters] = useState<FiltersState>({
+    const [filters, setFilters] = useState<IFiltersState>({
         statuses: [], channels: [],
         material: "", clusters: [], mstns: [],
         business_groups: []
@@ -124,6 +109,7 @@ const Overview = () => {
     const basepackSearch = useDebounce(searchBP, 500);
     const materialSearch = useDebounce(filters.material, 500);
     const baspackTbl = useRef<any>(null);
+
 
     const params = useMemo(() => ({
         page_size: pageSize, page,
@@ -136,9 +122,11 @@ const Overview = () => {
         search: basepackSearch
     }),[filters, basepackSearch, materialSearch, page]);
 
+    console.log("params: ", params);
+
     const {combineFilters, basepacks, meta, isLoading} = useOverview(params);
 
-    const filterOptions = useMemo<Partial<Record<keyof FiltersState, MultiSelectOption[]>>>(()=>({
+    const filterOptions = useMemo<Partial<Record<keyof IFiltersState, MultiSelectOption[]>>>(()=>({
         statuses: multiSelectptionsMapper(combineFilters?.statuses ?? [], "status_name", "status_name"),
         channels: multiSelectptionsMapper(combineFilters?.channels ?? [], "channel_code", "channel_code"),
         clusters: multiSelectptionsMapper(combineFilters?.clusters ?? [], "cluster_name", "cluster_name"),
@@ -149,9 +137,8 @@ const Overview = () => {
         ]
     }),[combineFilters]);
 
-
     const activeFilterCount = useMemo(() => {
-        return (Object.keys(filters) as (keyof FiltersState)[]).filter((key) => {
+        return (Object.keys(filters) as (keyof IFiltersState)[]).filter((key) => {
             const value = filters[key];
             if (key === "material") {
                 return value !== "";
@@ -162,7 +149,7 @@ const Overview = () => {
     }, [filters]);
 
 
-    const basepackGridData = useMemo(() => {
+    const basepackGridData = useMemo<IBasepackGridRow[]>(() => {
         return basepacks?.map((basepack: any) => ({
             ...basepack, id: basepack.basepack_code,
             small_c: basepack.cbus ? basepack.cbu_data[0]?.small_c ?? null : null,
@@ -183,14 +170,60 @@ const Overview = () => {
     };
 
 
-    const onBasepackStatusChange = (bp: any, status: string) => {
-        const basepackCode = bp.basepack_code;
+    const restoreOverviewPageState = () => {
+        const overviewState = sessionStorage.getItem("overviewState");
+        if (!overviewState) return;
+        try{
+            const parsed = JSON.parse(overviewState);
+            const savedFilters = {...(parsed?.savedFilters ?? filters)};
+            const savedPage = parsed?.savedPage ?? page;
+            const savedShowFilters = parsed?.savedShowFilters ?? showFilters;
+            setFilters(savedFilters);
+            setPage(savedPage);
+            setShowFilters(savedShowFilters)
+        }catch(error){
+            console.error("Failed to restore overview:", error);
+        }
+    }
+
+
+    useEffect(()=>{
+        restoreOverviewPageState()
+    }, [])
+
+
+    useEffect(()=>{
+        const overviewState = sessionStorage.getItem("overviewState");
+        let overviewStateObj = {};
+
+        if(overviewState){
+            const parsed = JSON.parse(overviewState);
+            overviewStateObj = {
+                ...parsed,
+                savedFilters: {... filters},
+                savedPage:  page,
+                savedShowFilters:  showFilters
+            }
+        }else{
+            overviewStateObj = {
+                ...overviewStateObj,
+                savedFilters: {...filters},
+                savedPage: page,
+                savedShowFilters: showFilters 
+            }
+        }
+        sessionStorage.setItem("overviewState", JSON.stringify(overviewStateObj));
+    }, [filters, page])
+
+
+
+    const onBasepackStatusChange = (bpId: TBasepackRowId, status: string) => {
         queryClient.setQueryData(["basepacks", params], (oldData: any) => {
             if (!oldData) return oldData;
             return {
                 ...oldData,
                 basepacks: oldData?.basepacks?.map((item: any)=>{
-                    if(item.basepack_code === basepackCode){
+                    if(item.basepack_code === bpId){
                         return {...item, basepack_status: status}
                     }else{
                         return item
@@ -201,18 +234,13 @@ const Overview = () => {
     }
 
 
-    useEffect(()=>{
-        baspackTbl.current?.resetExpand?.();
-    },[filters])
-
 
     return (
         <div className="w-full">
             <main className="flex-1 overflow-y-auto">
                 <div className="px-6 py-6 max-w-[1600px] mx-auto w-full">
                     <PaidBibleContextHeader />
-
-                    <div className="space-y-5"> 
+                    <div className="space-y-5">
                         <div className="grid grid-cols-3 gap-3">
                             {kpiCards.map((kpiCard, idx)=>(
                                 <div 
@@ -314,20 +342,16 @@ const Overview = () => {
                         </div>
                         <BasepackTable 
                             ref={baspackTbl}
-                            basepackData={basepackGridData}
+                            page={page}
+                            gridData={basepackGridData}
                             metaData={meta}
                             isLoading={isLoading}
                             handlePageChange={setPage}
-                            onBasepackStatusChange={(bp: any, status: string)=>onBasepackStatusChange(bp, status)}
+                            onBasepackStatusChange={(bpId: TBasepackRowId, status: string)=>onBasepackStatusChange(bpId, status)}
                         />
                     </div>
                 </div>
             </main>
-
-            <DataExporterDialog 
-                open={isOpenExporter}
-                onOpenChange={setIsOpenExporter}
-            />
         </div>
     )
 }
