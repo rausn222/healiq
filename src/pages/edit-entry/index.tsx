@@ -103,6 +103,7 @@ export default function EditEntry() {
         mtSubChannels: MT_SUB_CHANNELS,
         clusters: CLUSTERS,
         channelsData: channels,
+        userDataFinal,
     });
 
     const { auditLogs, isLoading: auditLoading } = useAuditLogs(cbuId || undefined);
