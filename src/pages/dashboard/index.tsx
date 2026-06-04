@@ -254,7 +254,7 @@ export default function Dashboard() {
     const newSelection = new Set(selectedEntries);
 
     if (allCurrentPageSelected) {
-      // Deselect all on current page, preserve selections from other pages
+      // Deselect all on current page, preserve selection from other pages
       currentPageIds.forEach(id => newSelection.delete(id));
     } else {
       // Select all on current page, preserve selections from other pages
