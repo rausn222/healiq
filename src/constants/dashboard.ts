@@ -54,3 +54,12 @@ export const TOAST_MESSAGES = {
     variant: "destructive" as const,
   },
 };
+
+export const BulkActionAssigneeLabel = "Bulk Action for Assignee";
+export const SeachPlaceholderNetwork = "Search by CBU code, description, or brand...";
+export const tooltipForBulkAction = "Please select one BG from the BG filter to enable Bulk Action";
+export const statusLabel = "Status";
+export const bgLabel = "BG";
+export const assigneeLabel = "Assignee";
+export const monthLabel = "Month";
+export const yearLabel = "Year";
