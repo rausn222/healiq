@@ -586,6 +586,51 @@ describe("Dashboard – full coverage suite", () => {
         });
     });
 
+    /* ── 6.5. Multi-page bulk selection ── */
+    describe("Multi-page bulk selection", () => {
+        it("select all on current page selects all visible entries", () => {
+            render(<Dashboard />);
+            fireEvent.click(screen.getByTestId("button-bulk-action"));
+            fireEvent.click(screen.getByTestId("select-all-btn")); // select all on current page
+            expect(screen.getByTestId("bulk-action-bar")).toHaveTextContent("2 items selected"); // BASE_NETWORK_HOOK has 2 entries
+        });
+
+        it("deselecting all entries hides the bulk action bar", () => {
+            render(<Dashboard />);
+            fireEvent.click(screen.getByTestId("button-bulk-action"));
+            fireEvent.click(screen.getByTestId("select-all-btn")); // select all
+            fireEvent.click(screen.getByTestId("select-all-btn")); // deselect all
+            expect(screen.queryByTestId("bulk-action-bar")).not.toBeInTheDocument();
+        });
+
+        it("individual selection increments the selected count", () => {
+            render(<Dashboard />);
+            fireEvent.click(screen.getByTestId("button-bulk-action"));
+            fireEvent.click(screen.getByTestId("checkbox-1")); // select entry 1
+            expect(screen.getByTestId("bulk-action-bar")).toHaveTextContent("1 item selected");
+            fireEvent.click(screen.getByTestId("checkbox-2")); // select entry 2
+            expect(screen.getByTestId("bulk-action-bar")).toHaveTextContent("2 items selected");
+        });
+
+        it("deselecting a single entry decrements the selected count", () => {
+            render(<Dashboard />);
+            fireEvent.click(screen.getByTestId("button-bulk-action"));
+            fireEvent.click(screen.getByTestId("select-all-btn")); // select all (2 items)
+            expect(screen.getByTestId("bulk-action-bar")).toHaveTextContent("2 items selected");
+            fireEvent.click(screen.getByTestId("checkbox-1")); // deselect entry 1
+            expect(screen.getByTestId("bulk-action-bar")).toHaveTextContent("1 item selected");
+        });
+
+        it("select all toggles between select and deselect when all are already selected", () => {
+            render(<Dashboard />);
+            fireEvent.click(screen.getByTestId("button-bulk-action"));
+            fireEvent.click(screen.getByTestId("select-all-btn")); // select all
+            expect(screen.getByTestId("bulk-action-bar")).toHaveTextContent("2 items selected");
+            fireEvent.click(screen.getByTestId("select-all-btn")); // toggle to deselect all
+            expect(screen.queryByTestId("bulk-action-bar")).not.toBeInTheDocument();
+        });
+    });
+
 
     /* ── 7. Bulk assign dialog ── */
     describe("Bulk assign dialog", () => {

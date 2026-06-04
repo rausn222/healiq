@@ -226,11 +226,20 @@ export default function Dashboard() {
   };
 
   const toggleSelectAll = () => {
-    if (selectedEntries.size === entries.length) {
-      setSelectedEntries(new Set());
+    const currentPageIds = new Set(entries.map(e => e.id));
+    const allCurrentPageSelected = entries.every(e => selectedEntries.has(e.id));
+
+    const newSelection = new Set(selectedEntries);
+
+    if (allCurrentPageSelected) {
+      // Deselect all on current page, preserve selection from other pages
+      currentPageIds.forEach(id => newSelection.delete(id));
     } else {
-      setSelectedEntries(new Set(entries.map(e => e.id)));
+      // Select all on current page, preserve selections from other pages
+      currentPageIds.forEach(id => newSelection.add(id));
     }
+
+    setSelectedEntries(newSelection);
   };
 
   const { toast } = useToast();
