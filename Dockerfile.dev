@@ -1,7 +1,11 @@
 # ── Build stage ─────────────────────────────────────────────
 FROM node:20-alpine AS builder
 
-RUN apk add --no-cache curl libcurl
+# ✅ IMPORTANT: update all packages first
+RUN apk update && apk upgrade
+
+# ✅ Only install curl if really needed
+RUN apk add --no-cache curl
 
 WORKDIR /app
 
