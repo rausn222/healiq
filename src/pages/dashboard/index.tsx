@@ -17,7 +17,7 @@ import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip
 import { Filter, Search, X, BarChart3, LayoutList, PieChart, LoaderCircle, Users, Download } from "lucide-react";
 import { STATUS_FLOW, type NetworkEntry } from "@shared/schema";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { allAssigneesLabel, allBgsLabel, allMonthsLabel, allYearsLabel, assignToAssigneesLabel, BulkActionAssigneeLabel, currentYear, dashbaordDescription, dashboardHeader, dashboardTabs, dialogue, messages, SeachPlaceholderNetwork, startYear, TOAST_MESSAGES, tooltipForBulkAction } from "@/constants/dashboard";
+import { allAssigneesLabel, allBgsLabel, allMonthsLabel, allYearsLabel, assigneeLabel, assignToAssigneesLabel, bgLabel, BulkActionAssigneeLabel, currentYear, dashbaordDescription, dashboardHeader, dashboardTabs, dialogue, messages, monthLabel, SeachPlaceholderNetwork, startYear, statusLabel, TOAST_MESSAGES, tooltipForBulkAction, yearLabel } from "@/constants/dashboard";
 import { ALL, allStatusLabel, applicationRole, assignButtonLabel, cancelButtonLabel, clearFilterButtonLabel, exportLabel, filtersLabel, NA, unknownUser } from "@/lib/constants";
 import Summary from "./Summary";
 
@@ -324,7 +324,7 @@ export default function Dashboard() {
               </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="entries" className="mt-0 space-y-6">
+            <TabsContent value={dashboardTabs?.entries?.toLocaleLowerCase()} className="mt-0 space-y-6">
               <StatsCards stats={stats} />
               <Card>
                 <CardContent className="p-5">
@@ -367,7 +367,7 @@ export default function Dashboard() {
                                 onClick={toggleBulkMode}
                                 disabled={isCurrentUserSuperUser && bgFilter === ALL}
                                 data-testid="button-bulk-action"
-                                className="flex-1 sm:flex-none"
+                                className="flex-1 sm:flex-none disabled:cursor-not-allowed"
                               >
                                 <Users className="h-4 w-4 mr-1.5" />
                                 {BulkActionAssigneeLabel}
@@ -408,7 +408,7 @@ export default function Dashboard() {
                     <div className="flex items-center gap-3 mb-4 pb-4 border-b border-border flex-wrap" data-testid="filters-panel">
                       <div className="flex gap-4 flex-wrap">
                         <div className="space-y-1">
-                          <label htmlFor="statusselect" className="text-xs text-muted-foreground">Status</label>
+                          <label htmlFor="statusselect" className="text-xs text-muted-foreground">{statusLabel}</label>
                           <Select value={statusFilter} onValueChange={(e) => {
                             setStatusFilter(e);
                             setPage(0);
@@ -425,7 +425,7 @@ export default function Dashboard() {
                           </Select>
                         </div>
                         <div className="space-y-1">
-                          <label htmlFor="bgselect" className="text-xs text-muted-foreground">BG</label>
+                          <label htmlFor="bgselect" className="text-xs text-muted-foreground">{bgLabel}</label>
                           <Select value={bgFilter} onValueChange={(e) => {
                             setBgFilter(e);
                             setPage(0);
@@ -449,7 +449,7 @@ export default function Dashboard() {
                           </Select>
                         </div>
                         <div className="space-y-1">
-                          <label htmlFor="assigneeselect" className="text-xs text-muted-foreground">Assignee</label>
+                          <label htmlFor="assigneeselect" className="text-xs text-muted-foreground">{assigneeLabel}</label>
                           <Select value={assigneeFilter} onValueChange={(e) => {
                             setAssigneeFilter(e);
                             setPage(0);
@@ -468,7 +468,7 @@ export default function Dashboard() {
                           </Select>
                         </div>
                         <div className="space-y-1">
-                          <label htmlFor="monthselect" className="text-xs text-muted-foreground">Month</label>
+                          <label htmlFor="monthselect" className="text-xs text-muted-foreground">{monthLabel}</label>
                           <Select value={monthFilter} onValueChange={(e) => {
                             setMonthFilter(e);
                             setPage(0);
@@ -485,7 +485,7 @@ export default function Dashboard() {
                           </Select>
                         </div>
                         <div className="space-y-1">
-                          <label htmlFor="yearselect" className="text-xs text-muted-foreground">Year</label>
+                          <label htmlFor="yearselect" className="text-xs text-muted-foreground">{yearLabel}</label>
                           <Select value={yearFilter} onValueChange={(e) => {
                             setYearFilter(e);
                             setPage(0);
@@ -539,27 +539,18 @@ export default function Dashboard() {
                       >{assignToAssigneesLabel}</Button>
                     </div>
                   )}
-
-                  {loadingData ? (
-                    <div className="space-y-2">
-                      {[1, 2, 3, 4, 5].map(i => (
-                        <Skeleton key={i} className="h-12 w-full" />
-                      ))}
-                    </div>
-                  ) : (
-                    <NetworkTable
-                      page={page}
-                      setPage={setPage}
-                      paged={entries}
-                      onEdit={handleEdit}
-                      dashboardMeta={dashboardMeta}
-                      userData={userData}
-                      bulkActionMode={bulkActionMode}
-                      selectedEntries={selectedEntries}
-                      onToggleEntrySelection={toggleEntrySelection}
-                      onToggleSelectAll={toggleSelectAll}
-                    />
-                  )}
+                  <NetworkTable
+                    page={page}
+                    setPage={setPage}
+                    paged={entries}
+                    onEdit={handleEdit}
+                    dashboardMeta={dashboardMeta}
+                    userData={userData}
+                    bulkActionMode={bulkActionMode}
+                    selectedEntries={selectedEntries}
+                    onToggleEntrySelection={toggleEntrySelection}
+                    onToggleSelectAll={toggleSelectAll}
+                  />
                 </CardContent>
               </Card>
             </TabsContent>
