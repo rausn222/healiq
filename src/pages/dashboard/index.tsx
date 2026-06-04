@@ -1,10 +1,9 @@
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { UnileverHeader } from "@/components/unilever-header";
 import { StatsCards } from "@/components/stats-cards";
 import { NetworkTable } from "@/components/network-table";
 import { ExportDialog } from "@/components/export-dialog";
@@ -14,20 +13,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { Filter, Search, X, BarChart3, LayoutList, PieChart, LoaderCircle, Users, Download } from "lucide-react";
 import { STATUS_FLOW, type NetworkEntry } from "@shared/schema";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { allAssigneesLabel, allBgsLabel, allMonthsLabel, allYearsLabel, assignToAssigneesLabel, BulkActionAssigneeLabel, currentYear, dashbaordDescription, dashboardHeader, dashboardTabs, dialogue, messages, SeachPlaceholderNetwork, startYear, TOAST_MESSAGES } from "@/constants/dashboard";
+import { allAssigneesLabel, allBgsLabel, allMonthsLabel, allYearsLabel, assignToAssigneesLabel, BulkActionAssigneeLabel, currentYear, dashbaordDescription, dashboardHeader, dashboardTabs, dialogue, messages, SeachPlaceholderNetwork, startYear, TOAST_MESSAGES, tooltipForBulkAction } from "@/constants/dashboard";
 import { ALL, allStatusLabel, applicationRole, assignButtonLabel, cancelButtonLabel, clearFilterButtonLabel, exportLabel, filtersLabel, NA, unknownUser } from "@/lib/constants";
 import Summary from "./Summary";
 
 export default function Dashboard() {
   const [, navigate] = useLocation();
   const { entries, page, setPage, loadingData, stats, searchQuery,
-    setSearchQuery, statusFilter, setStatusFilter, bgFilter,
-    setBgFilter, assigneeFilter, setAssigneeFilter, monthFilter,
-    setMonthFilter, yearFilter, setYearFilter, showFilters,
-    setShowFilters, dashboardMeta, userData, bgData,
+    setSearchQuery, statusFilter, setStatusFilter, bgFilter, setBgFilter,
+    assigneeFilter, setAssigneeFilter, monthFilter, setMonthFilter, yearFilter,
+    setYearFilter, showFilters, setShowFilters, dashboardMeta, userData, bgData,
   } = useNetworkEntries();
   const { userDataFinal: userManagementUsers = [] } = useUserManagementEntries();
   const networkPlannerUsers = userManagementUsers.filter(
@@ -54,6 +53,7 @@ export default function Dashboard() {
     month: ALL,
     year: ALL,
   });
+  const networkPlannerInitialized = useRef(false);
 
   // Helper function to restore filters from sessionStorage
   const restoreFiltersFromSession = () => {
@@ -116,21 +116,6 @@ export default function Dashboard() {
 
   const currentUserFromAuth = userData?.data;
 
-  const filteredAssigneeOptions = useMemo(() => {
-    if (selectedEntriesBGs.length !== 1) {
-      return networkPlannerUsers.map((u: any) => u.full_name || u.azure_oid || unknownUser);
-    }
-
-    const selectedBG = selectedEntriesBGs[0];
-    return networkPlannerUsers
-      .filter((u: any) => {
-        const isSuperUser = u.roles?.some((r: any) => r.role_name === applicationRole?.superUser);
-        const matchesBG = u?.business_groups[0]?.bg === selectedBG;
-        return (isSuperUser || matchesBG) && u.full_name !== currentUserFromAuth?.full_name;
-      })
-      .map((u: any) => u.full_name || u.azure_oid || unknownUser);
-  }, [selectedEntriesBGs, networkPlannerUsers]);
-
   const currentUserFromList = userManagementUsers.find((u: any) =>
     u.full_name === currentUserFromAuth?.full_name ||
     u.email === currentUserFromAuth?.email
@@ -138,36 +123,91 @@ export default function Dashboard() {
   const currentUserBG = currentUserFromList?.business_groups[0]?.bg || currentUserFromAuth?.business_groups[0]?.bg;
   const currentUserName = currentUserFromAuth?.full_name || currentUserFromAuth?.azure_oid;
   const isBGLead = currentUserFromList?.business_groups[0]?.bg_lead === true;
+  const isCurrentUserSuperUser = currentUserFromList?.roles?.some(
+    (r: any) => r.role_name === applicationRole?.superUser
+  );
+  const isCurrentUserNetworkPlanner = currentUserFromList?.roles?.some(
+    (r: any) => r.role_name === applicationRole?.networkPlanner
+  );
+
+  const filteredAssigneeOptions = useMemo(() => {
+    // For bulk action dialog, use the BG filter value; otherwise use selected entries BGs
+    const bgsToCheck = bulkActionMode && bgFilter !== ALL ? [bgFilter] : selectedEntriesBGs;
+
+    if (bgsToCheck.length !== 1) {
+      return networkPlannerUsers.map((u: any) => u.full_name || u.azure_oid || unknownUser);
+    }
+
+    const selectedBG = bgsToCheck[0];
+    // Exclude current user if they are a network planner without BG lead role
+    const shouldExcludeCurrentUser = isCurrentUserNetworkPlanner && !isCurrentUserSuperUser && !isBGLead;
+
+    return networkPlannerUsers
+      .filter((u: any) => {
+        const isSuperUser = u.roles?.some((r: any) => r.role_name === applicationRole?.superUser);
+        const matchesBG = u?.business_groups[0]?.bg === selectedBG;
+        const isCurrentUser = u.full_name === currentUserFromAuth?.full_name || u.email === currentUserFromAuth?.email;
+
+        if (shouldExcludeCurrentUser && isCurrentUser) {
+          return false;
+        }
+        return isSuperUser || matchesBG;
+      })
+      .map((u: any) => u.full_name || u.azure_oid || unknownUser);
+  }, [selectedEntriesBGs, networkPlannerUsers, bulkActionMode, bgFilter, isCurrentUserNetworkPlanner, isCurrentUserSuperUser, isBGLead, currentUserFromAuth]);
+
   const bgFilterValue = useMemo(() => {
     if (!currentUserBG || !bgData?.data) return currentUserBG;
     const bgItem = bgData.data.find((bg: any) => bg.name === currentUserBG || bg.short_description === currentUserBG);
     return bgItem?.short_description || currentUserBG;
   }, [currentUserBG, bgData?.data]);
 
+  // Initialize filters for network planners on first mount only if sessionStorage is empty
+  useEffect(() => {
+    if (!networkPlannerInitialized.current && isCurrentUserNetworkPlanner && currentUserBG && currentUserName && bgFilterValue) {
+      const savedFilters = sessionStorage.getItem("dashboardFilters");
+      // Only initialize if no saved filters exist (first visit)
+      if (!savedFilters) {
+        setBgFilter(bgFilterValue);
+        setAssigneeFilter(currentUserName);
+      }
+      networkPlannerInitialized.current = true;
+    }
+  }, [isCurrentUserNetworkPlanner, currentUserBG, currentUserName, bgFilterValue]);
+
   const handleEdit = (entry: NetworkEntry) => {
     navigate(`/edit/${entry.id}`);
   };
 
   const toggleBulkMode = () => {
-    if (!bulkActionMode && bgFilterValue) {
-      setBgFilter(bgFilterValue);
-      setBgFilterDisabledByBulk(true);
-      setShowFilters(true);
-
-      if (isBGLead) {
-        // BG Lead: Only filter by BG, assignee filter remains free
-        setAssigneeFilterDisabledByBulk(false);
-      } else {
-        // Non-BG Lead: Filter by both BG and assignee
-        setAssigneeFilter(currentUserName);
-        setAssigneeFilterDisabledByBulk(true);
-      }
-    } else {
-      // Disabling bulk mode: reset filters and clear disabled state
-      setBgFilter(ALL);
-      setAssigneeFilter(ALL);
+    if (bulkActionMode) {
+      // Disabling bulk mode: clear disabled states but keep current filters
       setBgFilterDisabledByBulk(false);
       setAssigneeFilterDisabledByBulk(false);
+    } else {
+      // Enabling bulk mode
+      setShowFilters(true);
+
+      if (isCurrentUserSuperUser) {
+        // Super User: don't disable any filters
+        setBgFilterDisabledByBulk(false);
+        setAssigneeFilterDisabledByBulk(false);
+      } else if (isBGLead) {
+        // BG Lead: set and disable BG filter, assignee filter remains free
+        if (bgFilterValue) {
+          setBgFilter(bgFilterValue);
+        }
+        setBgFilterDisabledByBulk(true);
+        setAssigneeFilterDisabledByBulk(false);
+      } else {
+        // Regular Network Planner: set and disable both BG and assignee filters
+        if (bgFilterValue) {
+          setBgFilter(bgFilterValue);
+        }
+        setAssigneeFilter(currentUserName);
+        setBgFilterDisabledByBulk(true);
+        setAssigneeFilterDisabledByBulk(true);
+      }
     }
     setBulkActionMode(!bulkActionMode);
     setPage(0);
@@ -254,9 +294,7 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <UnileverHeader />
-
+    <>
       <main className="max-w-[1400px] mx-auto px-6 py-6 space-y-6">
         <div className="flex items-center justify-between gap-4 flex-wrap" data-testid="page-header">
           <div className="flex items-center gap-3">
@@ -319,16 +357,30 @@ export default function Dashboard() {
                       </div>
                     </div>
                     <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto">
-                      <Button
-                        variant={bulkActionMode ? "default" : "outline"}
-                        size="sm"
-                        onClick={toggleBulkMode}
-                        data-testid="button-bulk-action"
-                        className="flex-1 sm:flex-none"
-                      >
-                        <Users className="h-4 w-4 mr-1.5" />
-                        {BulkActionAssigneeLabel}
-                      </Button>
+                      {(isCurrentUserSuperUser || isCurrentUserNetworkPlanner) && (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <div>
+                              <Button
+                                variant={bulkActionMode ? "default" : "outline"}
+                                size="sm"
+                                onClick={toggleBulkMode}
+                                disabled={isCurrentUserSuperUser && bgFilter === ALL}
+                                data-testid="button-bulk-action"
+                                className="flex-1 sm:flex-none"
+                              >
+                                <Users className="h-4 w-4 mr-1.5" />
+                                {BulkActionAssigneeLabel}
+                              </Button>
+                            </div>
+                          </TooltipTrigger>
+                          {isCurrentUserSuperUser && bgFilter === ALL && (
+                            <TooltipContent>
+                              {tooltipForBulkAction}
+                            </TooltipContent>
+                          )}
+                        </Tooltip>
+                      )}
                       <Button
                         variant={showFilters ? "secondary" : "outline"}
                         size="sm"
@@ -377,6 +429,11 @@ export default function Dashboard() {
                           <Select value={bgFilter} onValueChange={(e) => {
                             setBgFilter(e);
                             setPage(0);
+                            // If bulk action is on, turn it off when BG filter changes
+                            if (bulkActionMode) {
+                              setBulkActionMode(false);
+                              setSelectedEntries(new Set());
+                            }
                           }} disabled={bgFilterDisabledByBulk}>
                             <SelectTrigger className="w-[160px]" data-testid="select-bg-filter" disabled={bgFilterDisabledByBulk}>
                               <SelectValue />
@@ -588,6 +645,6 @@ export default function Dashboard() {
         bgData={bgData}
         assigneeOptions={assigneeOptions}
       />
-    </div>
+    </>
   );
 }

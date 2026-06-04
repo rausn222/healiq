@@ -57,3 +57,4 @@ export const TOAST_MESSAGES = {
 
 export const BulkActionAssigneeLabel = "Bulk Action for Assignee";
 export const SeachPlaceholderNetwork = "Search by CBU code, description, or brand...";
+export const tooltipForBulkAction = "Please select one BG from the BG filter to enable Bulk Action";

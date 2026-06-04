@@ -18,10 +18,6 @@ export default function Summary() {
             pipelineKeyMap[label]
         ] ?? 0,
     }));
-    const cards = SUMMARY_CARDS.map((item) => ({
-        ...item,
-        value: summary.summaryData?.status_pipeline?.[item.key] ?? 0,
-    }));
 
     /* pending by assignee — all statuses except "Network transition complete" */
 
@@ -49,9 +45,7 @@ export default function Summary() {
         };
     });
 
-    const getTotalPendingCount = (
-        pendingByStatus: { count: number }[]
-    ): number => {
+    const getTotalPendingCount = (pendingByStatus: { count: number }[]): number => {
         return pendingByStatus.reduce(
             (total, item) => total + item.count,
             0
@@ -60,11 +54,7 @@ export default function Summary() {
 
     const totalPendingCount = getTotalPendingCount(pendingByStatus);
 
-    const mapStatusCounts = (
-        row: BgApiInput,
-        statusFlow: string[],
-        statusMeta: Record<string, StatusMeta>
-    ) => {
+    const mapStatusCounts = (row: BgApiInput, statusFlow: string[], statusMeta: Record<string, StatusMeta>) => {
         return statusFlow.map(status => ({
             status,
             count: row[pipelineKeyMap[status]] ?? 0,
@@ -88,6 +78,10 @@ export default function Summary() {
         STATUS_FLOW,
         STATUS_META
     );
+    const cards = SUMMARY_CARDS.map((item) => ({
+        ...item,
+        value: summary.summaryData?.status_pipeline?.[item.key] ?? 0,
+    }));
 
     return (
         <div className="space-y-5">
@@ -154,11 +148,11 @@ export default function Summary() {
                                     <thead>
                                         <tr className="border-y border-border/60 bg-muted/40">
                                             <th className="text-left font-semibold text-muted-foreground px-5 py-2 w-40">{pendingTableHeaders?.status}</th>
-                                            <th className="text-right font-semibold text-muted-foreground px-3 py-2">{pendingTableHeaders?.items}</th>
-                                            <th className="text-right font-semibold text-muted-foreground px-3 py-2">{pendingTableHeaders?.avgAge}</th>
-                                            <th className="text-right font-semibold text-muted-foreground px-3 py-2 text-amber-600">{pendingTableHeaders?.lessThan30}</th>
-                                            <th className="text-right font-semibold text-muted-foreground px-3 py-2 text-orange-600">{pendingTableHeaders?.between1to3}</th>
-                                            <th className="text-right font-semibold text-muted-foreground px-5 py-2 text-red-600">{pendingTableHeaders?.greaterThan3}</th>
+                                            <th className="text-center font-semibold text-muted-foreground px-3 py-2">{pendingTableHeaders?.items}</th>
+                                            <th className="text-center font-semibold text-muted-foreground px-3 py-2">{pendingTableHeaders?.avgAge}</th>
+                                            <th className="text-center font-semibold px-3 py-2 text-amber-600">{pendingTableHeaders?.lessThan30}</th>
+                                            <th className="text-center font-semibold px-3 py-2 text-orange-600">{pendingTableHeaders?.between1to3}</th>
+                                            <th className="text-center font-semibold px-5 py-2 text-red-600">{pendingTableHeaders?.greaterThan3}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -172,21 +166,21 @@ export default function Summary() {
                                                         <span className={`font-medium text-slate-700 `} title={r.status}>{r.status}</span>
                                                     </div>
                                                 </td>
-                                                <td className="px-3 py-2.5 text-right font-bold tabular-nums">{r.count}</td>
-                                                <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">
+                                                <td className="px-3 py-2.5 text-center font-bold tabular-nums">{r.count}</td>
+                                                <td className="px-3 py-2.5 text-center tabular-nums text-muted-foreground">
                                                     {r.avg_age}d
                                                 </td>
-                                                <td className="px-3 py-2.5 text-right tabular-nums">
+                                                <td className="px-3 py-2.5 text-center tabular-nums">
                                                     {r.lt_30_days > 0
                                                         ? <span className="font-semibold text-amber-600">{r.lt_30_days}</span>
                                                         : <span className="text-muted-foreground/40">—</span>}
                                                 </td>
-                                                <td className="px-3 py-2.5 text-right tabular-nums">
+                                                <td className="px-3 py-2.5 text-center tabular-nums">
                                                     {r.days_30_to_90 > 0
                                                         ? <span className="font-semibold text-orange-600">{r.days_30_to_90}</span>
                                                         : <span className="text-muted-foreground/40">—</span>}
                                                 </td>
-                                                <td className="px-5 py-2.5 text-right tabular-nums">
+                                                <td className="px-5 py-2.5 text-center tabular-nums">
                                                     {r.gt_90_days > 0
                                                         ? <span className="font-bold text-red-600">{r.gt_90_days}</span>
                                                         : <span className="text-muted-foreground/40">—</span>}
