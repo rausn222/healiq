@@ -1,12 +1,14 @@
 import { useLocation } from "wouter";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { API_BASE } from "@/lib/queryClient";
-import {IOverviewParams} from "@/../shared/types/overview";
+import { useToast } from "@/hooks/use-toast";
+import {IOverviewParams, IBasepacksQueryData} from "@/../shared/types/overview";
 
 
 
 const useOverview = (params: IOverviewParams) => {
     const [, navigate] = useLocation();
+    const { toast } = useToast();
 
 
     const buildQueryParams = (obj: IOverviewParams) => {
@@ -49,27 +51,67 @@ const useOverview = (params: IOverviewParams) => {
 
     });
 
-    const {data, isLoading} = useQuery<any>({
+
+    const { data, isLoading} = useQuery<IBasepacksQueryData, Error>({
         queryKey: ["basepacks", params],
-        queryFn: async () => {
-            const queryString = buildQueryParams(params);
-            const res = await fetch(`${API_BASE}/api/v1/paid-bible/basepacks?sort_by=basepack_code&sort_order=asc&${queryString}`, {
-                headers: {
-                    Authorization: `Bearer ${localStorage.getItem("id_token")}`,
-                },
-            });
+        queryFn: async (): Promise<IBasepacksQueryData> => {
+            try {
+                const queryString = buildQueryParams(params);
 
-            if (res.status === 401) {
-                localStorage.removeItem("id_token");
-                navigate("/", { replace: true });
-                throw new Error("Unauthorized");
+                const res = await fetch(
+                    `${API_BASE}/api/v1/paid-bible/basepacks?sort_by=basepack_code&sort_order=asc&${queryString}`,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${localStorage.getItem("id_token")}`,
+                        },
+                    }
+                );
+
+                if (res.status === 401) {
+                    localStorage.removeItem("id_token");
+                    toast({
+                        title: "Fetch failed",
+                        description: "Unauthorized. Please login again.",
+                        variant: "destructive",
+                    })
+                    navigate("/", { replace: true });
+                    throw new Error("Unauthorized");
+                }
+
+                if (!res.ok) {
+                    throw new Error(`Failed to fetch basepacks`);
+                }
+
+                const json = await res.json();
+
+                return {
+                    basepacks: json?.data ?? [],
+                    meta: json?.meta,
+                };
+            } catch (err) {
+                if (err instanceof Error) {
+                    toast({
+                        title: "Failed",
+                        description: err.message || "Something went wrong while fetching basepacks",
+                        variant: "destructive",
+                    });
+                    throw err;
+                }
+
+                const unexpectedError = new Error("Unexpected error occurred while fetching basepacks");
+                toast({
+                    title: "Failed",
+                    description: unexpectedError.message,
+                    variant: "destructive",
+                });
+                throw unexpectedError;
             }
-
-            const json = await res.json();
-            return {basepacks: json?.data, meta: json?.meta};
         },
-        placeholderData: keepPreviousData
-    })
+        placeholderData: keepPreviousData,
+    });
+
+
+
 
     return {
         combineFilters,

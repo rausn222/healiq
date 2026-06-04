@@ -1,7 +1,7 @@
 import { Route, Switch } from "wouter";
 import { UnileverHeader } from "@/components/unilever-header";
 import { PaidBibleNavItems } from "@/constants/header";
-import Overview from "@/pages/overview.tsx";
+import Overview from "@/pages/overview";
 import NetworkUpdates from "@/pages/network-updates";
 import ServiceRequests from "@/pages/service-requests";
 import NotificationsPage from "@/pages/notifications";

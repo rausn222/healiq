@@ -1,5 +1,4 @@
-import { useLocation } from "wouter";
-import { IStatusHistoryEntry,} from "@/shared/types/basepack-details";
+import { IStatusHistoryEntry,} from "@/../shared/types/basepack-details";
 import clsx from "clsx";
 import {
     History, ArrowRightLeft, ChevronRight,
@@ -11,7 +10,6 @@ import {
 
 
 export const StatusHistoryTab = ({ statusHistory }: { statusHistory: IStatusHistoryEntry[] }) => {
-    const [, navigate] = useLocation();
 
     if (!statusHistory.length) {
         return (
@@ -47,7 +45,6 @@ export const StatusHistoryTab = ({ statusHistory }: { statusHistory: IStatusHist
                             {entry.srId && (
                                 <button
                                     className="text-xs text-[#1f36c7] hover:underline font-mono flex items-center gap-0.5 ml-1"
-                                    // onClick={() => navigate(`/paid-bible/requests/${entry.srId}`)}
                                     data-testid={`history-sr-link-${entry.id}`}
                                 >
                                     <ExternalLink className="h-2.5 w-2.5" />

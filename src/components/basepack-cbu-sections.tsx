@@ -68,7 +68,7 @@ function computePriceActive(cbu: CbuSectionRecord): boolean | null {
   return priceExpired ? false : PRICE_ACTIVE_STATUSES.has(cbu.networkStatus);
 }
 
-export function NwStatusPill({ status }: { status: string }) {
+export function NwStatusPill({ status }: { readonly status: string }) {
   const map: Record<string, string> = {
     "Draft":                       "bg-slate-100 text-slate-600",
     "Active":                      "bg-emerald-100 text-emerald-700",
@@ -88,35 +88,35 @@ export function NwStatusPill({ status }: { status: string }) {
 export function fmtDateStr(val?: string | null): string {
   if (!val) return "—";
   const d = new Date(val);
-  if (isNaN(d.getTime())) return val;
+  if (Number.isNaN(d.getTime())) return val;
   return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
 export function getDepots(cbu: CbuSectionRecord): string[] {
   const raw = cbu.depots ?? cbu.depot;
-  return Array.isArray(raw) ? (raw as string[]) : [];
+  return Array.isArray(raw) ? raw : [];
 }
 
 const FALLBACK_LOTS: PriceLot[] = [
   {
-    id: "lot-01", priceLot: "01", mrp: 199.00, currency: "INR",
+    id: "lot-01", priceLot: "01", mrp: 199, currency: "INR",
     validFrom: "2024-01-01", validTo: "9999-12-31",
     allIndia: true, regions: [], channels: [], regionChannelPairs: [],
   },
   {
-    id: "lot-02", priceLot: "02", mrp: 215.00, currency: "INR",
+    id: "lot-02", priceLot: "02", mrp: 215, currency: "INR",
     validFrom: "2024-07-01", validTo: "9999-12-31",
     allIndia: false, channels: [], regionChannelPairs: [],
     regions: ["Kerala", "Rajasthan", "Tamil Nadu", "Punjab", "Gujarat", "West Bengal"],
   },
   {
-    id: "lot-03", priceLot: "03", mrp: 229.00, currency: "INR",
+    id: "lot-03", priceLot: "03", mrp: 229, currency: "INR",
     validFrom: "2025-01-01", validTo: "9999-12-31",
     allIndia: false, regions: [], regionChannelPairs: [],
     channels: ["GT", "CSD", "MT Retail", "KA"],
   },
   {
-    id: "lot-04", priceLot: "04", mrp: 245.00, currency: "INR",
+    id: "lot-04", priceLot: "04", mrp: 245, currency: "INR",
     validFrom: "2025-07-01", validTo: "9999-12-31",
     allIndia: false,
     regions: ["Maharashtra B", "Delhi", "Tamil Nadu", "West Bengal"],
@@ -148,10 +148,10 @@ function getScopePills(lot: PriceLot): ScopePill[] {
 
 // ─── Unified Collapsible CBU Detail Section ───────────────────────────────────
 
-export function CbuDetailSection({ cbus, pendingSrs = [] }: { cbus: CbuSectionRecord[]; pendingSrs?: PendingSrRef[] }) {
+export function CbuDetailSection({ cbus, pendingSrs = [] }: Readonly<{ cbus: CbuSectionRecord[]; pendingSrs?: PendingSrRef[] }>) {
   const [openIds, setOpenIds] = useState<Set<string>>(new Set());
 
-  if (!cbus.length) return null;
+  if (cbus.length === 0) return null;
 
   const toggle = (id: string) =>
     setOpenIds(prev => {
@@ -167,7 +167,7 @@ export function CbuDetailSection({ cbus, pendingSrs = [] }: { cbus: CbuSectionRe
         <BarChart2 className="h-3.5 w-3.5 text-muted-foreground" />
         <h3 className="text-sm font-semibold text-slate-700">CBU Detail</h3>
         <span className="ml-auto text-xs bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded-full font-medium">
-          {cbus.length} CBU{cbus.length !== 1 ? "s" : ""}
+          {cbus.length} CBU{cbus.length === 1 ? "" : "s"}
         </span>
       </div>
 
@@ -181,6 +181,16 @@ export function CbuDetailSection({ cbus, pendingSrs = [] }: { cbus: CbuSectionRe
             .filter(d => mstnByDepot[d] != null)
             .map(d => ({ depot: d, pct: mstnByDepot[d] }));
           const lots = cbu.priceLots ?? FALLBACK_LOTS;
+
+          
+          let percentageClass = "text-amber-600";
+
+          if (cbu.mstnPercentage == null) {
+            percentageClass = "text-muted-foreground";
+          } else if (cbu.mstnPercentage >= 80) {
+            percentageClass = "text-emerald-600";
+          }
+
 
           return (
             <div key={cbu.id}>
@@ -215,16 +225,10 @@ export function CbuDetailSection({ cbus, pendingSrs = [] }: { cbus: CbuSectionRe
                   {cbu.networkStatus && <NwStatusPill status={cbu.networkStatus} />}
 
                   <span
-                    className={`text-xs font-bold tabular-nums ${
-                      cbu.mstnPercentage == null
-                        ? "text-muted-foreground"
-                        : cbu.mstnPercentage >= 80
-                          ? "text-emerald-600"
-                          : "text-amber-600"
-                    }`}
+                    className={`text-xs font-bold tabular-nums ${percentageClass}`}
                     data-testid={`cbu-mstn-pct-${cbu.id}`}
                   >
-                    {cbu.mstnPercentage != null ? `${cbu.mstnPercentage}%` : "—"}
+                    {cbu.mstnPercentage == null ? "—" : `${cbu.mstnPercentage}%`}
                     <span className="font-normal text-muted-foreground"> MSTN</span>
                   </span>
 
@@ -309,7 +313,7 @@ export function CbuDetailSection({ cbus, pendingSrs = [] }: { cbus: CbuSectionRe
 
 // ─── Price Lots expandable table ──────────────────────────────────────────────
 
-function PriceLotsTable({ lots, cbuCode }: { lots: PriceLot[]; cbuCode?: string }) {
+function PriceLotsTable({ lots, cbuCode }: { readonly lots: ReadonlyArray<PriceLot>; readonly cbuCode?: string }) {
   const [expandedLots, setExpandedLots] = useState<Set<string>>(new Set());
 
   const toggleLot = (id: string) =>
@@ -341,8 +345,17 @@ function PriceLotsTable({ lots, cbuCode }: { lots: PriceLot[]; cbuCode?: string 
         const hasRxC = lot.regionChannelPairs.length > 0;
         const lotId = cbuCode ? `${cbuCode}-${lot.priceLot.padStart(2, "0")}` : lot.priceLot;
 
+
+        const enabledGridCount = [hasRegions, hasChannels, hasRxC].filter(Boolean).length;
+
+        const getGridClass = (count: number) => {
+          if (count === 1) return "grid-cols-1 max-w-sm";
+          if (count === 2) return "grid-cols-1 sm:grid-cols-2";
+          return "grid-cols-1 sm:grid-cols-3";
+        };
+
         return (
-          <div key={lot.id} className={!isLast ? "border-b border-slate-100" : ""}>
+          <div key={lot.id} className={isLast ? "": "border-b border-slate-100"}>
             {/* Summary row — clickable */}
             <button
               type="button"
@@ -386,7 +399,7 @@ function PriceLotsTable({ lots, cbuCode }: { lots: PriceLot[]; cbuCode?: string 
                 )}
 
                 {(hasRegions || hasChannels || hasRxC) && (
-                  <div className={`grid gap-4 ${[hasRegions, hasChannels, hasRxC].filter(Boolean).length === 1 ? "grid-cols-1 max-w-sm" : [hasRegions, hasChannels, hasRxC].filter(Boolean).length === 2 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-3"}`}>
+                  <div className={`grid gap-4 ${getGridClass(enabledGridCount)}}`}>
 
                     {hasRegions && (
                       <div>

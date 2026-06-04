@@ -139,59 +139,84 @@ export const ChannelsCell = ({ channels }: { channels: string | string[] }) => {
 
 
 
-export const ChangeCell = ({ field, mono= false, delta=false }: { field: any; mono?: boolean; delta?: boolean }) => {
-    if (!field.changed) {
-        return <span className="text-xs text-muted-foreground/60">—</span>;
-    }
-
-    // from + to (show strike-through old and new)
-    if (field.from && field.to) {
-        if (delta) {
-            const fromNum = parseNumericVal(field.from);
-            const toNum = parseNumericVal(field.to);
-            const hasDelta = fromNum !== null && toNum !== null && fromNum !== 0;
-
-            const pct = hasDelta ? ((toNum! - fromNum!) / fromNum!) * 100 : 0;
-            const up = pct >= 0;
-
-            return (
-                <div className={["flex flex-col gap-0.5", mono ? "font-mono" : ""].join(" ")}>
-                    <span className={["text-xs font-semibold", up ? "text-emerald-600" : "text-rose-600"].join(" ")}>
-                        {field.to}
-                    </span>
-                    {hasDelta && (
-                        <span
-                            className={[
-                                "inline-flex items-center gap-1 text-xs font-medium cursor-help",
-                                up ? "text-emerald-600" : "text-rose-600",
-                            ].join(" ")}
-                            title={`Was: ${field.from}`}
-                        >
-                            {up ? <MoveUp className="h-2.5 w-2.5 text-[10px]" /> : <MoveDown className="h-2.5 w-2.5 text-[10px]" />}
-                            {up ? "+" : ""}
-                            {pct.toFixed(1)}%
-                        </span>
-                    )}
-                </div>
-            );
-        }
-
-        return (
-            <div className={["flex flex-col gap-0.5", mono ? "font-mono" : ""].join(" ")}>
-                <span className="text-xs text-muted-foreground line-through">{field.from}</span>
-                <span className="text-xs font-semibold text-emerald-600">{field.to}</span>
-            </div>
-        );
-    }
-
-    // changed but only "to" exists
-    return (
-        <span className={["text-xs", mono ? "font-mono" : ""].join(" ")}>
-        {field.to ?? "Changed"}
-        </span>
-    );
+interface ChangeField {
+  changed: boolean;
+  from?: string | number | null;
+  to?: string | number | null;
 }
 
+interface ChangeCellProps {
+  field: ChangeField;
+  mono?: boolean;
+  delta?: boolean;
+}
+
+const getTextClass = (isPositive: boolean) =>
+  isPositive ? "text-emerald-600" : "text-rose-600";
+
+export const ChangeCell = ({
+  field,
+  mono = false,
+  delta = false,
+}: ChangeCellProps) => {
+  if (!field.changed) {
+    return <span className="text-xs text-muted-foreground/60">—</span>;
+  }
+
+  const wrapperClass = `flex flex-col gap-0.5 ${mono ? "font-mono" : ""}`.trim();
+  const hasFromAndTo = field.from != null && field.to != null;
+
+  if (!hasFromAndTo) {
+    return (
+      <span className={`text-xs ${mono ? "font-mono" : ""}`.trim()}>
+        {field.to ?? "Changed"}
+      </span>
+    );
+  }
+
+  if (!delta) {
+    return (
+      <div className={wrapperClass}>
+        <span className="text-xs text-muted-foreground line-through">
+          {field.from}
+        </span>
+        <span className="text-xs font-semibold text-emerald-600">
+          {field.to}
+        </span>
+      </div>
+    );
+  }
+
+    const fromNum = parseNumericVal(String(field.from ?? ""));
+    const toNum = parseNumericVal(String(field.to ?? ""));
+  const hasDelta = fromNum !== null && toNum !== null && fromNum !== 0;
+  const pct = hasDelta ? ((toNum - fromNum) / fromNum) * 100 : 0;
+  const isPositive = pct >= 0;
+  const deltaClass = getTextClass(isPositive);
+
+  return (
+    <div className={wrapperClass}>
+      <span className={`text-xs font-semibold ${deltaClass}`}>
+        {field.to}
+      </span>
+
+      {hasDelta ? (
+        <span
+          className={`inline-flex items-center gap-1 text-xs font-medium cursor-help ${deltaClass}`}
+          title={`Was: ${field.from}`}
+        >
+          {isPositive ? (
+            <MoveUp className="h-2.5 w-2.5 text-[10px]" />
+          ) : (
+            <MoveDown className="h-2.5 w-2.5 text-[10px]" />
+          )}
+          {isPositive ? "+" : ""}
+          {pct.toFixed(1)}%
+        </span>
+      ) : null}
+    </div>
+  );
+};
 
 
 
