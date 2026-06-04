@@ -362,10 +362,13 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                                                 >
                                                     {/* Cluster name */}
                                                     <td className="py-3 pl-6 pr-4">
-                                                        <div className="flex items-center gap-1.5">
+                                                        <div className="flex items-center gap-2">
                                                             <MapPin className="h-3 w-3 text-[#0d8ecf] shrink-0" />
                                                             <span className="text-[13px] font-medium text-[#00b0d7] capitalize leading-tight">
                                                                 {geo.toLowerCase()}
+                                                            </span>
+                                                            <span className="text-[11px] font-medium text-gray-600 bg-gray-100 px-2 py-0.5 rounded-full">
+                                                                {geoChannels.length}/{leafChannels.length}
                                                             </span>
                                                         </div>
                                                     </td>

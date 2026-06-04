@@ -122,7 +122,7 @@ export function NetworkTable({
                     >
                       <input
                         type="checkbox"
-                        checked={paged.length > 0 && selectedEntries.size === paged.length}
+                        checked={paged.length > 0 && paged.every(entry => selectedEntries.has(entry.id))}
                         onChange={() => { }}
                         className="w-4 h-4 cursor-pointer"
                       />
@@ -186,7 +186,7 @@ export function NetworkTable({
                       <TableCell className="text-sm font-medium">{entry.brand_name || "-"}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">{entry.business_group_description || "-"}</TableCell>
                       <TableCell data-testid={`text-network-type-${entry.id}`}>
-                        <NetworkChangeTypeCell code={entry.typeOfNetwork}/>
+                        <NetworkChangeTypeCell code={entry.typeOfNetwork} />
                       </TableCell>
                       <TableCell className="text-sm" data-testid={`text-assigned-${entry.id}`}>
                         {entry.assignedPerson ? (
