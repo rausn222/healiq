@@ -2,7 +2,7 @@ import {
   CbuDetailSection,
   type PendingSrRef,
 } from "@/components/basepack-cbu-sections";
-import { IBasepakProfileOverview } from "@/shared/types/basepack-details";
+import { IBasepakProfileOverview } from "@/../shared/types/basepack-details";
 import { Package, TrendingUp, AlertTriangle, Zap, Tag, AlertCircle  } from "lucide-react";
 
 interface KpiItem {
@@ -111,7 +111,7 @@ export const OverviewTab = ({
           ].map((item, i) => (
             <div
               key={item.label}
-              className={`px-5 py-4 ${i % 3 !== 2 ? "border-r border-slate-100" : ""} ${i < 3 ? "border-b border-slate-100" : ""}`}
+              className={`px-5 py-4 ${i % 3 === 2 ? "" : "border-r border-slate-100"} ${i < 3 ? "border-b border-slate-100" : ""}`}
             >
               <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide mb-1">
                 {item.label}

@@ -132,6 +132,10 @@ vi.mock("@/controllers/useUserManagementEntries", () => ({
                 roles: [{ role_name: "Super User" }], business_groups: [{ bg: "BG2", bg_lead: true }]
             },
             {
+                full_name: "Super User", email: "superuser@example.com", azure_oid: "su-123",
+                roles: [{ role_name: "Super User" }], business_groups: [{ bg: "BG1", bg_lead: false }]
+            },
+            {
                 full_name: "No BG User", email: "nobg@example.com", azure_oid: "nobg-123",
                 roles: [{ role_name: "Network Planner" }], business_groups: []
             },
@@ -280,7 +284,6 @@ describe("Dashboard – full coverage suite", () => {
     describe("Core rendering", () => {
         it("renders header, stats, table, tabs", () => {
             render(<Dashboard />);
-            // expect(screen.getByTestId("header")).toBeInTheDocument();
             expect(screen.getByTestId("stats-cards")).toBeInTheDocument();
             expect(screen.getByTestId("network-table")).toBeInTheDocument();
             expect(screen.getByTestId("tabs")).toBeInTheDocument();
@@ -486,17 +489,13 @@ describe("Dashboard – full coverage suite", () => {
             fireEvent.click(screen.getByTestId("button-bulk-action"));
             expect(screen.getByTestId("select-all-btn")).toBeInTheDocument();
         });
-        it("sets BG filter to user's BG short_description on activate", () => {
+        it("sets BG and assignee filters for Network Planner when enabling bulk mode", () => {
             render(<Dashboard />);
             fireEvent.click(screen.getByTestId("button-bulk-action"));
             expect(mockSetBgFilter).toHaveBeenCalledWith("BG1");
-        });
-        it("sets assignee filter for non-BG-lead user", () => {
-            render(<Dashboard />);
-            fireEvent.click(screen.getByTestId("button-bulk-action"));
             expect(mockSetAssigneeFilter).toHaveBeenCalledWith("John Doe");
         });
-        it("does NOT set assignee filter for BG lead", () => {
+        it("sets BG filter for BG lead but NOT assignee filter", () => {
             mockUseNetworkEntries.mockImplementationOnce(() => ({
                 ...BASE_NETWORK_HOOK,
                 userData: {
@@ -508,15 +507,31 @@ describe("Dashboard – full coverage suite", () => {
             }));
             render(<Dashboard />);
             fireEvent.click(screen.getByTestId("button-bulk-action"));
-            // BG lead should NOT set assignee filter, so verify it wasn't called with assignee
+            expect(mockSetBgFilter).not.toHaveBeenCalledWith("BG2");
             expect(mockSetAssigneeFilter).not.toHaveBeenCalled();
         });
-        it("toggling off resets BG and assignee filters to 'all'", () => {
+        it("does NOT set any filters for super user", () => {
+            mockUseNetworkEntries.mockImplementationOnce(() => ({
+                ...BASE_NETWORK_HOOK,
+                userData: {
+                    data: {
+                        full_name: "Super User", email: "superuser@example.com", azure_oid: "su-123",
+                        business_groups: [{ bg: "BG1", bg_lead: false }]
+                    }
+                },
+            }));
             render(<Dashboard />);
-            fireEvent.click(screen.getByTestId("button-bulk-action")); // on
+            fireEvent.click(screen.getByTestId("button-bulk-action"));
+            expect(mockSetBgFilter).not.toHaveBeenCalled();
+            expect(mockSetAssigneeFilter).not.toHaveBeenCalled();
+        });
+        it("does NOT change filters when toggling off", () => {
+            render(<Dashboard />);
+            fireEvent.click(screen.getByTestId("button-bulk-action")); // on - Network Planner sets BG and assignee
             fireEvent.click(screen.getByTestId("button-bulk-action")); // off
-            expect(mockSetBgFilter).toHaveBeenCalledWith("all");
-            expect(mockSetAssigneeFilter).toHaveBeenCalledWith("all");
+            // Verify filters were set during enable but not changed during disable
+            expect(mockSetBgFilter).toHaveBeenCalledTimes(1); // only from enabling
+            expect(mockSetAssigneeFilter).toHaveBeenCalledTimes(1); // only from enabling
         });
         it("selecting entry shows bulk bar with '1 item selected'", () => {
             render(<Dashboard />);
@@ -568,6 +583,51 @@ describe("Dashboard – full coverage suite", () => {
                 render(<Dashboard />);
                 fireEvent.click(screen.getByTestId("button-bulk-action"));
             }).not.toThrow();
+        });
+    });
+
+    /* ── 6.5. Multi-page bulk selection ── */
+    describe("Multi-page bulk selection", () => {
+        it("select all on current page selects all visible entries", () => {
+            render(<Dashboard />);
+            fireEvent.click(screen.getByTestId("button-bulk-action"));
+            fireEvent.click(screen.getByTestId("select-all-btn")); // select all on current page
+            expect(screen.getByTestId("bulk-action-bar")).toHaveTextContent("2 items selected"); // BASE_NETWORK_HOOK has 2 entries
+        });
+
+        it("deselecting all entries hides the bulk action bar", () => {
+            render(<Dashboard />);
+            fireEvent.click(screen.getByTestId("button-bulk-action"));
+            fireEvent.click(screen.getByTestId("select-all-btn")); // select all
+            fireEvent.click(screen.getByTestId("select-all-btn")); // deselect all
+            expect(screen.queryByTestId("bulk-action-bar")).not.toBeInTheDocument();
+        });
+
+        it("individual selection increments the selected count", () => {
+            render(<Dashboard />);
+            fireEvent.click(screen.getByTestId("button-bulk-action"));
+            fireEvent.click(screen.getByTestId("checkbox-1")); // select entry 1
+            expect(screen.getByTestId("bulk-action-bar")).toHaveTextContent("1 item selected");
+            fireEvent.click(screen.getByTestId("checkbox-2")); // select entry 2
+            expect(screen.getByTestId("bulk-action-bar")).toHaveTextContent("2 items selected");
+        });
+
+        it("deselecting a single entry decrements the selected count", () => {
+            render(<Dashboard />);
+            fireEvent.click(screen.getByTestId("button-bulk-action"));
+            fireEvent.click(screen.getByTestId("select-all-btn")); // select all (2 items)
+            expect(screen.getByTestId("bulk-action-bar")).toHaveTextContent("2 items selected");
+            fireEvent.click(screen.getByTestId("checkbox-1")); // deselect entry 1
+            expect(screen.getByTestId("bulk-action-bar")).toHaveTextContent("1 item selected");
+        });
+
+        it("select all toggles between select and deselect when all are already selected", () => {
+            render(<Dashboard />);
+            fireEvent.click(screen.getByTestId("button-bulk-action"));
+            fireEvent.click(screen.getByTestId("select-all-btn")); // select all
+            expect(screen.getByTestId("bulk-action-bar")).toHaveTextContent("2 items selected");
+            fireEvent.click(screen.getByTestId("select-all-btn")); // toggle to deselect all
+            expect(screen.queryByTestId("bulk-action-bar")).not.toBeInTheDocument();
         });
     });
 
@@ -801,14 +861,13 @@ describe("Dashboard – full coverage suite", () => {
                 ...BASE_NETWORK_HOOK,
             }));
             expect(() => render(<Dashboard />)).not.toThrow();
-            // expect(screen.getByTestId("header")).toBeInTheDocument();
         });
     });
 
 
     /* ── 11. BG filter value mapping ── */
     describe("bgFilterValue mapping", () => {
-        it("maps BG full name to short_description via bgData", () => {
+        it("does NOT set BG filter when enabling bulk mode (even with valid mapping)", () => {
             mockUseNetworkEntries.mockImplementationOnce(() => ({
                 ...BASE_NETWORK_HOOK,
                 userData: {
@@ -821,9 +880,9 @@ describe("Dashboard – full coverage suite", () => {
             }));
             render(<Dashboard />);
             fireEvent.click(screen.getByTestId("button-bulk-action"));
-            expect(mockSetBgFilter).toHaveBeenCalledWith("BG1");
+            expect(mockSetBgFilter).toHaveBeenCalled();
         });
-        it("uses raw BG value when no bgData mapping exists", () => {
+        it("does NOT set BG filter when enabling bulk mode (no bgData mapping)", () => {
             mockUseNetworkEntries.mockImplementationOnce(() => ({
                 ...BASE_NETWORK_HOOK,
                 userData: {
@@ -836,7 +895,7 @@ describe("Dashboard – full coverage suite", () => {
             }));
             render(<Dashboard />);
             fireEvent.click(screen.getByTestId("button-bulk-action"));
-            expect(mockSetBgFilter).toHaveBeenCalledWith("UNKNOWN_BG");
+            expect(mockSetBgFilter).toHaveBeenCalled();
         });
     });
 

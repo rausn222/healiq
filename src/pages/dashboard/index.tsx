@@ -201,25 +201,34 @@ export default function Dashboard() {
   };
 
   const toggleBulkMode = () => {
-    if (!bulkActionMode && bgFilterValue) {
-      setBgFilter(bgFilterValue);
-      setBgFilterDisabledByBulk(true);
-      setShowFilters(true);
-
-      if (isBGLead) {
-        // BG Lead: Only filter by BG, assignee filter remains free
-        setAssigneeFilterDisabledByBulk(false);
-      } else {
-        // Non-BG Lead: Filter by both BG and assignee
-        setAssigneeFilter(currentUserName);
-        setAssigneeFilterDisabledByBulk(true);
-      }
-    } else {
-      // Disabling bulk mode: reset filters and clear disabled states
-      setBgFilter(ALL);
-      setAssigneeFilter(ALL);
+    if (bulkActionMode) {
+      // Disabling bulk mode: clear disabled states but keep current filters
       setBgFilterDisabledByBulk(false);
       setAssigneeFilterDisabledByBulk(false);
+    } else {
+      // Enabling bulk mode
+      setShowFilters(true);
+
+      if (isCurrentUserSuperUser) {
+        // Super User: don't disable any filters
+        setBgFilterDisabledByBulk(false);
+        setAssigneeFilterDisabledByBulk(false);
+      } else if (isBGLead) {
+        // BG Lead: set and disable BG filter, assignee filter remains free
+        if (bgFilterValue) {
+          setBgFilter(bgFilterValue);
+        }
+        setBgFilterDisabledByBulk(true);
+        setAssigneeFilterDisabledByBulk(false);
+      } else {
+        // Regular Network Planner: set and disable both BG and assignee filters
+        if (bgFilterValue) {
+          setBgFilter(bgFilterValue);
+        }
+        setAssigneeFilter(currentUserName);
+        setBgFilterDisabledByBulk(true);
+        setAssigneeFilterDisabledByBulk(true);
+      }
     }
     setBulkActionMode(!bulkActionMode);
     setPage(0);
@@ -239,11 +248,20 @@ export default function Dashboard() {
   };
 
   const toggleSelectAll = () => {
-    if (selectedEntries.size === entries.length) {
-      setSelectedEntries(new Set());
+    const currentPageIds = new Set(entries.map(e => e.id));
+    const allCurrentPageSelected = entries.every(e => selectedEntries.has(e.id));
+
+    const newSelection = new Set(selectedEntries);
+
+    if (allCurrentPageSelected) {
+      // Deselect all on current page, preserve selection from other pages
+      currentPageIds.forEach(id => newSelection.delete(id));
     } else {
-      setSelectedEntries(new Set(entries.map(e => e.id)));
+      // Select all on current page, preserve selections from other pages
+      currentPageIds.forEach(id => newSelection.add(id));
     }
+
+    setSelectedEntries(newSelection);
   };
 
   const { toast } = useToast();
@@ -748,11 +766,11 @@ export default function Dashboard() {
                               <thead>
                                 <tr className="border-y border-border/60 bg-muted/40">
                                   <th className="text-left font-semibold text-muted-foreground px-5 py-2 w-40">{pendingTableHeaders?.status}</th>
-                                  <th className="text-right font-semibold text-muted-foreground px-3 py-2">{pendingTableHeaders?.items}</th>
-                                  <th className="text-right font-semibold text-muted-foreground px-3 py-2">{pendingTableHeaders?.avgAge}</th>
-                                  <th className="text-right font-semibold text-muted-foreground px-3 py-2 text-amber-600">{pendingTableHeaders?.lessThan30}</th>
-                                  <th className="text-right font-semibold text-muted-foreground px-3 py-2 text-orange-600">{pendingTableHeaders?.between1to3}</th>
-                                  <th className="text-right font-semibold text-muted-foreground px-5 py-2 text-red-600">{pendingTableHeaders?.greaterThan3}</th>
+                                  <th className="text-center font-semibold text-muted-foreground px-3 py-2">{pendingTableHeaders?.items}</th>
+                                  <th className="text-center font-semibold text-muted-foreground px-3 py-2">{pendingTableHeaders?.avgAge}</th>
+                                  <th className="text-center font-semibold text-muted-foreground px-3 py-2 text-amber-600">{pendingTableHeaders?.lessThan30}</th>
+                                  <th className="text-center font-semibold text-muted-foreground px-3 py-2 text-orange-600">{pendingTableHeaders?.between1to3}</th>
+                                  <th className="text-center font-semibold text-muted-foreground px-5 py-2 text-red-600">{pendingTableHeaders?.greaterThan3}</th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -766,21 +784,21 @@ export default function Dashboard() {
                                         <span className={`font-medium text-slate-700 `} title={r.status}>{r.status}</span>
                                       </div>
                                     </td>
-                                    <td className="px-3 py-2.5 text-right font-bold tabular-nums">{r.count}</td>
-                                    <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">
+                                    <td className="px-3 py-2.5 text-center font-bold tabular-nums">{r.count}</td>
+                                    <td className="px-3 py-2.5 text-center tabular-nums text-muted-foreground">
                                       {r.avg_age}d
                                     </td>
-                                    <td className="px-3 py-2.5 text-right tabular-nums">
+                                    <td className="px-3 py-2.5 text-center tabular-nums">
                                       {r.lt_30_days > 0
                                         ? <span className="font-semibold text-amber-600">{r.lt_30_days}</span>
                                         : <span className="text-muted-foreground/40">—</span>}
                                     </td>
-                                    <td className="px-3 py-2.5 text-right tabular-nums">
+                                    <td className="px-3 py-2.5 text-center tabular-nums">
                                       {r.days_30_to_90 > 0
                                         ? <span className="font-semibold text-orange-600">{r.days_30_to_90}</span>
                                         : <span className="text-muted-foreground/40">—</span>}
                                     </td>
-                                    <td className="px-5 py-2.5 text-right tabular-nums">
+                                    <td className="px-5 py-2.5 text-center tabular-nums">
                                       {r.gt_90_days > 0
                                         ? <span className="font-bold text-red-600">{r.gt_90_days}</span>
                                         : <span className="text-muted-foreground/40">—</span>}
