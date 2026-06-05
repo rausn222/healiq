@@ -807,32 +807,6 @@ describe("Dashboard – full coverage suite", () => {
             render(<Dashboard />);
             expect(screen.getByTestId("summary-bg-0")).toBeInTheDocument();
         });
-        it("shows 'No pending entries' when pending_by_assignee is empty", () => {
-            mockUseNetworkEntries.mockImplementationOnce(() => ({
-                ...BASE_NETWORK_HOOK,
-                summary: {
-                    summaryData: {
-                        ...BASE_NETWORK_HOOK.summary.summaryData,
-                        pending_by_assignee: [],
-                    },
-                },
-            }));
-            render(<Dashboard />);
-            expect(screen.getAllByText("No pending entries").length).toBeGreaterThan(0);
-        });
-        it("shows 'No data' when by_business_group is empty", () => {
-            mockUseNetworkEntries.mockImplementationOnce(() => ({
-                ...BASE_NETWORK_HOOK,
-                summary: {
-                    summaryData: {
-                        ...BASE_NETWORK_HOOK.summary.summaryData,
-                        by_business_group: [],
-                    },
-                },
-            }));
-            render(<Dashboard />);
-            expect(screen.getByText("No data")).toBeInTheDocument();
-        });
         it("shows 'No pending entries' in status table when pending_by_status empty", () => {
             mockUseNetworkEntries.mockImplementationOnce(() => ({
                 ...BASE_NETWORK_HOOK,

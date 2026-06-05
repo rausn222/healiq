@@ -65,7 +65,7 @@ export function renderPresentableValue(value: any): React.ReactNode {
                         parsed.map((item: any, idx: number) =>
                             React.createElement(
                                 "div",
-                                { key: idx, className: "text-sm" },
+                                { key: `${idx}-${item?.cluster}`, className: "text-sm" },
                                 React.createElement("strong", null, item.cluster),
                                 item.depots && item.depots.length > 0 &&
                                 React.createElement(
