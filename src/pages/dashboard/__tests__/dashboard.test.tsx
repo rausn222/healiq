@@ -2,7 +2,7 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import Dashboard from ".";
+import Dashboard from "..";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
@@ -117,6 +117,11 @@ const mockUseNetworkEntries = vi.fn(() => ({ ...BASE_NETWORK_HOOK }));
 vi.mock("@/controllers/useNetworkEntries", () => ({
     useNetworkEntries: () => mockUseNetworkEntries(),
 }));
+
+mockUseNetworkEntries.mockReturnValue({
+    ...BASE_NETWORK_HOOK,
+    entries: [],
+});
 
 
 /* ── user management — NP + SU ── */
@@ -258,7 +263,6 @@ vi.mock("lucide-react", async (importOriginal) => {
         Download: () => <span />,
     };
 });
-
 
 /* ======================================================
    HELPERS
@@ -877,13 +881,17 @@ describe("Dashboard – full coverage suite", () => {
     /* ── 12. Edge cases ── */
     describe("Edge cases", () => {
         it("renders with empty entries list", () => {
-            mockUseNetworkEntries.mockImplementationOnce(() => ({
-                ...BASE_NETWORK_HOOK, entries: [],
-            }));
+            mockUseNetworkEntries.mockReturnValue({
+                ...BASE_NETWORK_HOOK,
+                entries: [],
+            });
+
             render(<Dashboard />);
+
             expect(screen.getByTestId("network-table")).toBeInTheDocument();
             expect(screen.queryByTestId("entry-1")).not.toBeInTheDocument();
         });
+
         it("rerenders consistently", () => {
             const { rerender } = render(<Dashboard />);
             expect(screen.getByTestId("entry-1")).toBeInTheDocument();
