@@ -6,9 +6,11 @@ export type NeworkProps = {
     bgFilterDisabledByBulk: boolean,
     assigneeFilterDisabledByBulk: boolean,
     assigneeOptions: string[];
+    bgFilterValue: string;
+    currentUserName: string;
+    isBGLead: boolean;
     setBulkActionMode: (bulkActionMode: boolean) => void,
     setSelectedEntries: (selectedEntries: Set<string>) => void,
-    toggleBulkMode: () => void,
     setShowBulkAssignDialog: (showBulkAssignDialogue: boolean) => void,
     setShowExportDialog: (showExportDialogue: boolean) => void,
     setBgFilterDisabledByBulk: (bgFilterDisabledByBulk: boolean) => void,

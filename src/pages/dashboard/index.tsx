@@ -15,8 +15,7 @@ import Summary from "./Summary";
 import Network from "./Network";
 
 export default function Dashboard() {
-  const { entries, setPage, loadingData, searchQuery,
-    setSearchQuery, statusFilter, setStatusFilter, bgFilter, setBgFilter,
+  const { entries, loadingData, searchQuery, setSearchQuery, statusFilter, setStatusFilter, bgFilter, setBgFilter,
     assigneeFilter, setAssigneeFilter, monthFilter, setMonthFilter, yearFilter,
     setYearFilter, showFilters, setShowFilters, userData, bgData,
   } = useNetworkEntries();
@@ -166,42 +165,6 @@ export default function Dashboard() {
       networkPlannerInitialized.current = true;
     }
   }, [isCurrentUserNetworkPlanner, currentUserBG, currentUserName, bgFilterValue]);
-
-  const toggleBulkMode = () => {
-    if (bulkActionMode) {
-      // Disabling bulk mode: clear disabled states but keep current filters
-      setBgFilterDisabledByBulk(false);
-      setAssigneeFilterDisabledByBulk(false);
-    } else {
-      // Enabling bulk mode
-      setShowFilters(true);
-
-      if (isCurrentUserSuperUser) {
-        // Super User: don't disable any filters
-        setBgFilterDisabledByBulk(false);
-        setAssigneeFilterDisabledByBulk(false);
-      } else if (isBGLead) {
-        // BG Lead: set and disable BG filter, assignee filter remains free
-        if (bgFilterValue) {
-          setBgFilter(bgFilterValue);
-        }
-        setBgFilterDisabledByBulk(true);
-        setAssigneeFilterDisabledByBulk(false);
-      } else {
-        // Regular Network Planner: set and disable both BG and assignee filters
-        if (bgFilterValue) {
-          setBgFilter(bgFilterValue);
-        }
-        setAssigneeFilter(currentUserName);
-        setBgFilterDisabledByBulk(true);
-        setAssigneeFilterDisabledByBulk(true);
-      }
-    }
-    setBulkActionMode(!bulkActionMode);
-    setPage(0);
-    setSelectedEntries(new Set());
-  };
-
   const { toast } = useToast();
 
   const handleBulkAssign = async () => {
@@ -294,9 +257,9 @@ export default function Dashboard() {
 
             <TabsContent value="entries" className="mt-0 space-y-6">
               <Network isCurrentUserSuperUser={isCurrentUserSuperUser} isCurrentUserNetworkPlanner={isCurrentUserNetworkPlanner} bulkActionMode={bulkActionMode} setBulkActionMode={setBulkActionMode} selectedEntries={selectedEntries}
-                setSelectedEntries={setSelectedEntries} toggleBulkMode={toggleBulkMode} setShowBulkAssignDialog={setShowBulkAssignDialog} setShowExportDialog={setShowExportDialog}
+                setSelectedEntries={setSelectedEntries} setShowBulkAssignDialog={setShowBulkAssignDialog} setShowExportDialog={setShowExportDialog}
                 bgFilterDisabledByBulk={bgFilterDisabledByBulk} assigneeFilterDisabledByBulk={assigneeFilterDisabledByBulk} setAssigneeFilterDisabledByBulk={setAssigneeFilterDisabledByBulk} assigneeOptions={assigneeOptions}
-                setBgFilterDisabledByBulk={setBgFilterDisabledByBulk} />
+                setBgFilterDisabledByBulk={setBgFilterDisabledByBulk} isBGLead={isBGLead} currentUserName={currentUserName} bgFilterValue={bgFilterValue} />
             </TabsContent>
 
             <TabsContent value={dashboardTabs?.summary.toLocaleLowerCase()} className="mt-0">

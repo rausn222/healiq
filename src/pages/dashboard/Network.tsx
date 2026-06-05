@@ -13,9 +13,8 @@ import { NeworkProps } from "@shared/types/network";
 import { Download, Filter, Search, Users, X } from "lucide-react";
 import { useLocation } from "wouter";
 
-export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPlanner, bulkActionMode, setBulkActionMode, selectedEntries, setSelectedEntries,
-  toggleBulkMode, setShowBulkAssignDialog, setShowExportDialog, bgFilterDisabledByBulk, assigneeFilterDisabledByBulk, setAssigneeFilterDisabledByBulk,
-  assigneeOptions, setBgFilterDisabledByBulk, }: Readonly<NeworkProps>) {
+export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPlanner, bulkActionMode, setBulkActionMode, selectedEntries, setSelectedEntries, setShowBulkAssignDialog, setShowExportDialog, bgFilterDisabledByBulk, assigneeFilterDisabledByBulk, setAssigneeFilterDisabledByBulk,
+  assigneeOptions, setBgFilterDisabledByBulk, isBGLead, bgFilterValue, currentUserName }: Readonly<NeworkProps>) {
 
   const [, navigate] = useLocation();
   const { entries, stats, searchQuery, setSearchQuery, page, setPage, bgFilter, setBgFilter, showFilters, setShowFilters,
@@ -53,6 +52,40 @@ export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPl
 
   const handleEdit = (entry: NetworkEntry) => {
     navigate(`/edit/${entry.id}`);
+  };
+    const toggleBulkMode = () => {
+    if (bulkActionMode) {
+      // Disabling bulk mode: clear disabled states but keep current filters
+      setBgFilterDisabledByBulk(false);
+      setAssigneeFilterDisabledByBulk(false);
+    } else {
+      // Enabling bulk mode
+      setShowFilters(true);
+
+      if (isCurrentUserSuperUser) {
+        // Super User: don't disable any filters
+        setBgFilterDisabledByBulk(false);
+        setAssigneeFilterDisabledByBulk(false);
+      } else if (isBGLead) {
+        // BG Lead: set and disable BG filter, assignee filter remains free
+        if (bgFilterValue) {
+          setBgFilter(bgFilterValue);
+        }
+        setBgFilterDisabledByBulk(true);
+        setAssigneeFilterDisabledByBulk(false);
+      } else {
+        // Regular Network Planner: set and disable both BG and assignee filters
+        if (bgFilterValue) {
+          setBgFilter(bgFilterValue);
+        }
+        setAssigneeFilter(currentUserName);
+        setBgFilterDisabledByBulk(true);
+        setAssigneeFilterDisabledByBulk(true);
+      }
+    }
+    setBulkActionMode(!bulkActionMode);
+    setPage(0);
+    setSelectedEntries(new Set());
   };
 
   return (
