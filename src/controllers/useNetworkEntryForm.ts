@@ -16,6 +16,7 @@ interface UseNetworkEntryFormOptions {
   mtSubChannels?: ChannelDef[];
   clusters?: any[];
   channelsData?: any;
+  userDataFinal?: any[];
 }
 
 type TransitionResponse = {
@@ -31,6 +32,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     mtSubChannels = STATIC_MT_SUB_CHANNELS,
     clusters = [],
     channelsData = [],
+    userDataFinal = [],
   } = options;
 
   // Derive leafChannels from the provided channel arrays
@@ -728,50 +730,57 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       .filter(Boolean);
   };
 
-  const buildPatchPayload = (form: any, entry: any, apiClusters: any, sourcingMode?: string, centralizedGeo?: string[], centralizedDepots?: string[]) => ({
-    basepack_description: form.basepackDescription,
-    business_group: form.bg,
-    profit_centre: form.profitCentre,
-    sales_category: form.salesCategory,
-    small_c: form.smallC,
-    brand: form.brand,
-    format: form.format,
-    material_description: form.materialDescription,
-    network_type: form.typeOfNetwork,
-    copy_from_resource_code: form.copyCbu,
-    case_config: Number(form.caseConfig),
-    ean: form.ean,
-    itf: form.itf,
-    net_weight_g: Number(form.netWeight),
-    gross_weight_g: Number(form.grossWeight),
-    length_mm: Number(form.length),
-    width_mm: Number(form.width),
-    height_mm: Number(form.height),
-    predecessor_code: form.predecessorCode,
-    header_code: form.headerCode,
-    csd_index_no: form.csdIndexNo,
-    assigned_person: form.assignedPerson,
-    assigned_person_email: form.assignedPersonEmail,
-    network_change_date: form.networkChangeDate,
-    start_date: form.startDate,
-    end_date: form.endDate,
-    status: entry.networkStatus,
-    action: "save_changes",
-    distribution: buildDistribution(
-      form.geography,
-      form.depot,
-      form.channelMapping,
-      apiClusters
-    ),
-    sourcing_matrix: buildSourcingMatrix(
-      form.geography,
-      form.depot,
-      apiClusters,
-      sourcingMode,
-      centralizedGeo,
-      centralizedDepots
-    ),
-  });
+  const buildPatchPayload = (form: any, entry: any, apiClusters: any, sourcingMode?: string, centralizedGeo?: string[], centralizedDepots?: string[]) => {
+    // Look up the latest email based on current assigned person
+    const assignedPersonEmail = form.assignedPerson
+      ? (userDataFinal.find((u: any) => u.full_name === form.assignedPerson)?.email || form.assignedPersonEmail)
+      : form.assignedPersonEmail;
+
+    return {
+      basepack_description: form.basepackDescription,
+      business_group: form.bg,
+      profit_centre: form.profitCentre,
+      sales_category: form.salesCategory,
+      small_c: form.smallC,
+      brand: form.brand,
+      format: form.format,
+      material_description: form.materialDescription,
+      network_type: form.typeOfNetwork,
+      copy_from_resource_code: form.copyCbu,
+      case_config: Number(form.caseConfig),
+      ean: form.ean,
+      itf: form.itf,
+      net_weight_g: Number(form.netWeight),
+      gross_weight_g: Number(form.grossWeight),
+      length_mm: Number(form.length),
+      width_mm: Number(form.width),
+      height_mm: Number(form.height),
+      predecessor_code: form.predecessorCode,
+      header_code: form.headerCode,
+      csd_index_no: form.csdIndexNo,
+      assigned_person: form.assignedPerson,
+      assigned_person_email: assignedPersonEmail,
+      network_change_date: form.networkChangeDate,
+      start_date: form.startDate,
+      end_date: form.endDate,
+      status: entry.networkStatus,
+      action: "save_changes",
+      distribution: buildDistribution(
+        form.geography,
+        form.depot,
+        form.channelMapping,
+        apiClusters
+      ),
+      sourcing_matrix: buildSourcingMatrix(
+        form.geography,
+        form.depot,
+        apiClusters,
+        sourcingMode,
+        centralizedGeo,
+        centralizedDepots
+      ),
+    };
+  };
 
   const buildAssignee = (assignedPerson: string, assignedPersonEmail: string, cbu_id: string) => ([{
     new_assinged_person_name: assignedPerson,
@@ -798,6 +807,9 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ["cbu-listings"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: [`${API_BASE}/api/v1/cbu-listings/${id}`, "edit"],
       });
       queryClient.invalidateQueries({
         queryKey: ["api", "v1", "dashboard", "summary"],
