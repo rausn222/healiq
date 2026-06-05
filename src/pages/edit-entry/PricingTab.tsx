@@ -7,7 +7,6 @@ import { PREV_TAB_LINK_LABEL } from "@/lib/constants";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableHeader } from "@/components/ui/table";
 import { TableBody } from "@mui/material";
-import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { useNetworkEntryForm } from "@/controllers/useNetworkEntryForm";
 import { PriceTabs, pricingSummaryDescription, pricingSummaryHeader, tabList } from "@/constants/pricing";
 interface PricingTabProps {
