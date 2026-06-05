@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger, } from "@/components/ui/tooltip";
-import { Users, Search, Plus, CheckCircle2, XCircle, Pencil, ShieldCheck, LoaderCircle, } from "lucide-react";
+import { Users, Search, Plus, CheckCircle2, XCircle, Pencil, ShieldCheck, LoaderCircle, ShieldMinus, LucideShieldCheck, } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
@@ -25,7 +25,7 @@ export function UserManagementContent() {
   const [statusFilter, setStatusFilter] = useState<"All" | "Active" | "Inactive">("All");
   const [showDialog, setShowDialog] = useState<"add" | "edit" | null>(null);
   const [editTarget, setEditTarget] = useState<PortalUser | null>(null);
-  const { userDataFinal, addUserMutation, loading, reassignMutation, allEntries, updateUserMutation, setSelectedUser, } = useUserManagementEntries();
+  const { userDataFinal, addUserMutation, loading, reassignMutation, allEntries, updateUserMutation, deleteUserMutation, setSelectedUser, } = useUserManagementEntries();
   const { bgData } = useNetworkEntries();
   const bgDatas = bgData?.data?.map((s: any) => s.short_description);
 
@@ -115,7 +115,7 @@ export function UserManagementContent() {
     });
   };
 
-  /* Apply a pending change (deactivation or edit) to users via API */
+  /* Apply a pending change (deactivation, edit, or deletion) to users via API */
   const applyPendingChange = (pending: PendingChange) => {
     if (pending.type === "deactivate") {
       const user = finalUsers.find((u) => u.id === pending.userId);
@@ -128,6 +128,26 @@ export function UserManagementContent() {
             toast({
               title: "Error deactivating user",
               description: error.response?.data?.detail || error.message || "Failed to deactivate user",
+              variant: "destructive",
+            });
+          },
+        }
+      );
+    } else if (pending.type === "delete") {
+      const user = finalUsers.find((u) => u.id === pending.userId);
+      deleteUserMutation.mutate(
+        { id: pending.userId },
+        {
+          onSuccess: () =>
+            toast({
+              title: "User deleted",
+              description: `${user?.name ?? "User"} has been deleted.`,
+              className: "bg-emerald-400 text-white border-emerald-500"
+            }),
+          onError: (error: any) => {
+            toast({
+              title: "Error deleting user",
+              description: error.response?.data?.detail || error.message || "Failed to delete user",
               variant: "destructive",
             });
           },
@@ -359,6 +379,32 @@ export function UserManagementContent() {
     updateUserMutation.mutate(
       { id, isActive: false },
       { onSuccess: () => toast({ title: "User deactivated", description: `${user.name} is now inactive.` }) }
+    );
+  };
+
+  /* ── Delete user ──────────────────────────────────── */
+
+  const handleDelete = (id: string) => {
+    const user = finalUsers.find((u) => u.id === id);
+    if (!user) return;
+
+    deleteUserMutation.mutate(
+      { id },
+      {
+        onSuccess: () =>
+          toast({
+            title: "User deleted",
+            description: `${user.name} has been deleted.`,
+            className: "bg-emerald-400 text-white border-emerald-500"
+          }),
+        onError: (error: any) => {
+          toast({
+            title: "Error deleting user",
+            description: error.response?.data?.detail || error.message || "Failed to delete user",
+            variant: "destructive",
+          });
+        },
+      }
     );
   };
   /* Find all existing BG leads for a given BG (excluding the user being edited) */
@@ -638,36 +684,60 @@ export function UserManagementContent() {
                         {new Date(user.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
                       </TableCell>
                       <TableCell className="text-center">
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <button
-                              onClick={() => handleToggleStatus(user.id)}
-                              data-testid={`button-toggle-status-${user.id}`}
-                              className="inline-flex items-center gap-1 text-xs font-medium"
-                            >
-                              {user.isActive ? (
-                                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                              ) : (
-                                <XCircle className="h-4 w-4 text-slate-400" />
-                              )}
-                              <span className={user.isActive ? "text-emerald-700" : "text-slate-500"}>
-                                {user.isActive ? "Active" : "Inactive"}
-                              </span>
-                            </button>
-                          </TooltipTrigger>
-                          <TooltipContent>Click to {user.isActive ? "deactivate" : "activate"}</TooltipContent>
-                        </Tooltip>
+                        <div className="inline-flex items-center gap-1 text-xs font-medium">
+                          {user.isActive ? (
+                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                          ) : (
+                            <XCircle className="h-4 w-4 text-slate-400" />
+                          )}
+                          <span className={user.isActive ? "text-emerald-700" : "text-slate-500"}>
+                            {user.isActive ? "Active" : "Inactive"}
+                          </span>
+                        </div>
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => openEdit(user)}
-                          data-testid={`button-edit-user-${user.id}`}
-                          className="h-8 w-8 p-0"
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </Button>
+                        {user.isActive ? (
+                          <div>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => openEdit(user)}
+                              data-testid={`button-edit-user-${user.id}`}
+                              className="h-8 w-8 p-0"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </Button>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleDelete(user.id)}
+                                  data-testid={`button-delete-user-${user.id}`}
+                                  className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                                >
+                                  <ShieldMinus className="h-3.5 w-3.5" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>Click to Deactivate User</TooltipContent>
+                            </Tooltip>
+                          </div>) : (
+                          <>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  data-testid={`button-delete-user-${user.id}`}
+                                  className="h-8 w-8 p-0 text-emerald-600 hover:text-emerald-700"
+                                >
+                                  <LucideShieldCheck className="h-3.5 w-3.5" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>Click to Activate User</TooltipContent>
+                            </Tooltip>
+                          </>
+                        )}
                       </TableCell>
                     </TableRow>
                   ))
@@ -729,6 +799,7 @@ export function UserManagementContent() {
         userName={reassignState.userName}
         isPending={reassignMutation.isPending}
       />
-    </div>)}</>
+    </div >)
+    }</>
   );
 }
