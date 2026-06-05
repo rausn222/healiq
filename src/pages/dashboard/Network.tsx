@@ -13,8 +13,8 @@ import { NeworkProps } from "@shared/types/network";
 import { Download, Filter, Search, Users, X } from "lucide-react";
 import { useLocation } from "wouter";
 
-export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPlanner, bulkActionMode, setBulkActionMode, 
-  selectedEntries, setSelectedEntries, setShowBulkAssignDialog, setShowExportDialog, bgFilterDisabledByBulk, 
+export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPlanner, bulkActionMode, setBulkActionMode,
+  selectedEntries, setSelectedEntries, setShowBulkAssignDialog, setShowExportDialog, bgFilterDisabledByBulk,
   assigneeFilterDisabledByBulk, setAssigneeFilterDisabledByBulk, assigneeOptions, setBgFilterDisabledByBulk, isBGLead, bgFilterValue, currentUserName }: Readonly<NeworkProps>) {
 
   const [, navigate] = useLocation();
@@ -54,7 +54,7 @@ export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPl
   const handleEdit = (entry: NetworkEntry) => {
     navigate(`/edit/${entry.id}`);
   };
-    const toggleBulkMode = () => {
+  const toggleBulkMode = () => {
     if (bulkActionMode) {
       // Disabling bulk mode: clear disabled states but keep current filters
       setBgFilterDisabledByBulk(false);
