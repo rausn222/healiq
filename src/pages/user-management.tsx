@@ -270,6 +270,8 @@ export function UserManagementContent() {
           full_name: form.name,
           role: roles,
           business_groups: businessGroups,
+          is_active: true,
+
         },
         {
           onSuccess: () => {
@@ -676,15 +678,15 @@ export function UserManagementContent() {
                           <div className="flex flex-wrap gap-1">
                             {user.roles && user.roles.length > 0
                               ? user.roles.map((r: any) => (
-                                  <RoleBadge key={r.role_name} role={r.role_name as Role} />
-                                ))
+                                <RoleBadge key={r.role_name} role={r.role_name as Role} />
+                              ))
                               : <RoleBadge role={user.role} />
                             }
                           </div>
-                        ):(
+                        ) : (
                           <span className="text-sm text-muted-foreground">_</span>
                         )}
-                        
+
                       </TableCell>
                       <TableCell data-testid={`text-bg-${user.id}`}>
                         {user.isActive ? (
@@ -738,22 +740,22 @@ export function UserManagementContent() {
                               <TooltipContent>Click to Deactivate User</TooltipContent>
                             </Tooltip>
                           </div>) : (
-                          
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  data-testid={`button-delete-user-${user.id}`}
-                                  className="h-8 w-8 p-0 text-emerald-600 hover:text-emerald-700"
-                                  onClick={()=>openActivate(user)}
-                                >
-                                  <LucideShieldCheck className="h-3.5 w-3.5" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>Click to Activate User</TooltipContent>
-                            </Tooltip>
-                          
+
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                data-testid={`button-delete-user-${user.id}`}
+                                className="h-8 w-8 p-0 text-emerald-600 hover:text-emerald-700"
+                                onClick={() => openActivate(user)}
+                              >
+                                <LucideShieldCheck className="h-3.5 w-3.5" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Click to Activate User</TooltipContent>
+                          </Tooltip>
+
                         )}
                       </TableCell>
                     </TableRow>
