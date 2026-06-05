@@ -14,6 +14,7 @@ import {
     MapPin,
     Radio,
     Check,
+    Copy,
 } from "lucide-react";
 import { GeographyDepot } from "../../components/GeographyDepot";
 import {
@@ -52,6 +53,9 @@ interface DistributionTabProps {
     clusters: any[];
     sortChannels: (channels: string[]) => string[];
     depotCodesForGreenHighlight?: string[];
+    predecessorDistribution?: any[];
+    isCopyPredecessorChecked?: boolean;
+    onCopyPredecessorChange?: (checked: boolean) => void;
 }
 
 export const DistributionTab: React.FC<DistributionTabProps> = ({
@@ -79,6 +83,9 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
     clusters,
     sortChannels,
     depotCodesForGreenHighlight = [],
+    predecessorDistribution = [],
+    isCopyPredecessorChecked = false,
+    onCopyPredecessorChange,
 }) => {
     const isDistributionSourcingDisabled =
         entryNetworkStatus === "Stock Movement Initiated";
@@ -188,6 +195,27 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                                 )}
                             </div>
                             <div className="flex items-center gap-4">
+                                <label
+                                    className={`flex items-center gap-2 ${readOnlyClass(
+                                        isReadOnly || isDistributionSourcingDisabled
+                                    )}`}
+                                    data-testid="copy-predecessor"
+                                    title="Copy distribution from predecessor"
+                                >
+                                    <Checkbox
+                                        checked={isCopyPredecessorChecked}
+                                        onCheckedChange={
+                                            isReadOnly || isDistributionSourcingDisabled || !predecessorDistribution || predecessorDistribution.length === 0
+                                                ? undefined
+                                                : onCopyPredecessorChange
+                                        }
+                                        disabled={isReadOnly || isDistributionSourcingDisabled || !predecessorDistribution || predecessorDistribution.length === 0}
+                                    />
+                                    <div className="flex items-center gap-1">
+                                        <Copy className="h-3.5 w-3.5" />
+                                        <span className="text-xs font-medium">Copy Predecessor</span>
+                                    </div>
+                                </label>
                                 <label
                                     className={`flex items-center gap-2 ${readOnlyClass(
                                         isReadOnly || isDistributionSourcingDisabled
