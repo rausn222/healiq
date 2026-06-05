@@ -61,10 +61,12 @@ describe("Network Component", () => {
         isCurrentUserSuperUser: true,
         isCurrentUserNetworkPlanner: true,
         bulkActionMode: false,
+        bgFilterValue: "food",
+        currentUserName: "John",
+        isBGLead: false,
         setBulkActionMode: vi.fn(),
         selectedEntries: new Set<string>(),
         setSelectedEntries: vi.fn(),
-        toggleBulkMode: vi.fn(),
         setShowBulkAssignDialog: vi.fn(),
         setShowExportDialog: vi.fn(),
         bgFilterDisabledByBulk: false,
@@ -128,16 +130,6 @@ describe("Network Component", () => {
         render(<Network {...props} />);
 
         expect(screen.getByTestId("filters-panel")).toBeInTheDocument();
-    });
-
-    it("triggers bulk action toggle", () => {
-        mockHook.bgFilter = "foods";
-
-        render(<Network {...props} />);
-
-        fireEvent.click(screen.getByTestId("button-bulk-action"));
-
-        expect(props.toggleBulkMode).toHaveBeenCalled();
     });
     it("shows bulk action bar when items selected", () => {
         render(
