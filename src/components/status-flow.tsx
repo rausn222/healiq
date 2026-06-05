@@ -1,7 +1,7 @@
 import { getLifecycleFlagClasses } from "@/controllers/useLifecycleData";
 import { useNetworkEntryForm } from "@/controllers/useNetworkEntryForm";
+import { getLabelClasses, getStepClasses, getStepIcon, getStepState } from "@/helpers/status-flow/status-flow-helper";
 import { STATUS_FLOW } from "@shared/schema";
-import { Check, Circle } from "lucide-react";
 
 interface StatusFlowProps {
   currentStatus: string | null;
@@ -32,63 +32,21 @@ export function StatusFlow({ currentStatus, colorFlag, lifecycleData }: Readonly
           {/* Status items */}
           <div className="flex items-start justify-between relative z-10 overflow-visible">
             {STATUS_FLOW.map((status, idx) => {
-              const isCompleted = currentIndex > idx;
-              const isCurrent = currentIndex === idx;
-              const isPricingUpdated = status === "Pricing Updated";
-              const isPricingCompleted = pricingSummary?.data?.status === "Completely Updated";
-              const showAmber = isPricingUpdated && !isPricingCompleted;
+              const { isCompleted, isCurrent, showAmber } = getStepState({
+                status,
+                idx,
+                currentIndex,
+                pricingStatus: pricingSummary?.data?.status,
+              });
 
-              let stepClasses =
-                "flex items-center justify-center w-10 h-10 rounded-full border-2 shrink-0 transition-all duration-300 bg-white";
-              if (isCompleted) {
-                stepClasses +=
-                  " bg-gradient-to-br from-[#0d8ecf] to-[#0a6fa3] border-[#0d8ecf] text-white shadow-md";
-              } else if (isCurrent) {
-                stepClasses +=
-                  " bg-white border-[#0d8ecf] text-[#0d8ecf] ring-5 ring-[#0d8ecf]/30 shadow-lg";
-              } else {
-                stepClasses +=
-                  " bg-slate-100 border-slate-300 text-slate-400";
-              }
-              if (showAmber) {
-                stepClasses =
-                  "flex items-center justify-center w-10 h-10 rounded-full border-2 shrink-0 transition-all duration-300 " +
-                  "bg-amber-100 border-amber-400 text-amber-600 shadow-sm";
-              };
-
-              let labelClasses = "text-[11px] leading-snug text-center w-20";
-
-              if (isCurrent) {
-                labelClasses += " font-bold text-[#0d8ecf]";
-              } else if (isCompleted) {
-                labelClasses += " font-semibold text-slate-700";
-              } else {
-                labelClasses += " font-normal text-slate-500";
-              }
-
-              let stepIcon;
-              
-              if (isCompleted && !showAmber) {
-                stepIcon = <Check className="h-5 w-5 font-bold" />;
-              } else if (showAmber) {
-                stepIcon = (
-                  <Circle className="h-4 w-4 text-amber-500 fill-amber-500" />
-                );
-              } else {
-                stepIcon = (
-                  <Circle
-                    className={`h-3 w-3 ${isCurrent ? "fill-current" : ""}`}
-                  />
-                );
-              }
+              const stepClasses = getStepClasses({ isCompleted, isCurrent, showAmber });
+              const labelClasses = getLabelClasses({ isCompleted, isCurrent, showAmber });
+              const stepIcon = getStepIcon({ isCompleted, isCurrent, showAmber });
 
               return (
                 <div key={status} className="flex flex-col items-center">
                   <div className="relative mb-3">
-                    <div
-                      className={stepClasses}
-                      data-testid={`status-step-${idx}`}
-                    >
+                    <div className={stepClasses} data-testid={`status-step-${idx}`}>
                       {stepIcon}
 
                     </div>
@@ -100,7 +58,7 @@ export function StatusFlow({ currentStatus, colorFlag, lifecycleData }: Readonly
                     )}
                   </div>
                   <span
-                    className={`${labelClasses} ${showAmber ? "text-amber-500": ""}`}
+                    className={labelClasses}
                     data-testid={`status-label-${idx}`}
                   >
                     {status}
