@@ -13,8 +13,9 @@ import { NeworkProps } from "@shared/types/network";
 import { Download, Filter, Search, Users, X } from "lucide-react";
 import { useLocation } from "wouter";
 
-export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPlanner, bulkActionMode, setBulkActionMode, selectedEntries, setSelectedEntries, setShowBulkAssignDialog, setShowExportDialog, bgFilterDisabledByBulk, assigneeFilterDisabledByBulk, setAssigneeFilterDisabledByBulk,
-  assigneeOptions, setBgFilterDisabledByBulk, isBGLead, bgFilterValue, currentUserName }: Readonly<NeworkProps>) {
+export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPlanner, bulkActionMode, setBulkActionMode, 
+  selectedEntries, setSelectedEntries, setShowBulkAssignDialog, setShowExportDialog, bgFilterDisabledByBulk, 
+  assigneeFilterDisabledByBulk, setAssigneeFilterDisabledByBulk, assigneeOptions, setBgFilterDisabledByBulk, isBGLead, bgFilterValue, currentUserName }: Readonly<NeworkProps>) {
 
   const [, navigate] = useLocation();
   const { entries, stats, searchQuery, setSearchQuery, page, setPage, bgFilter, setBgFilter, showFilters, setShowFilters,

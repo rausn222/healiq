@@ -215,11 +215,7 @@ export default function Dashboard() {
         setBulkActionMode(false);
       }
     } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to assign entries",
-        variant: "destructive",
-      });
+      toast(TOAST_MESSAGES?.errorMessage);
       throw error;
     }
   };
