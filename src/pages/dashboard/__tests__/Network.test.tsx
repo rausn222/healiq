@@ -22,17 +22,6 @@ vi.mock("lucide-react", async (importOriginal) => {
         X: () => <span />,
     };
 });
-vi.mock("@/components/ui/select", () => ({
-  Select: ({ children, onValueChange }: any) => (
-    <div data-testid="select" onClick={() => onValueChange("2024")}>
-      {children}
-    </div>
-  ),
-  SelectTrigger: ({ children }: any) => <div>{children}</div>,
-  SelectContent: ({ children }: any) => <div>{children}</div>,
-  SelectItem: ({ children }: any) => <div>{children}</div>,
-  SelectValue: () => <div />,
-}));
 
 const mockHook = {
     entries: [],
