@@ -121,22 +121,6 @@ const BasepackDataExporter = ({
     }, [isIncludeCbu])
 
 
-    const resetExporterState = useCallback(() => {
-        setIsExporting(false);
-        setExportOption("all");
-        setSelectedRows([]);
-        setSelectedBasepackColumns(basepackColumns.map((bpc) => bpc.key));
-        setIsIncludeCbu(true);
-        setSelectedCbuColumns(cbuColumns.map((cc) => cc.key));
-    }, []);
-
-    useEffect(()=>{
-        if(open){
-            resetExporterState();
-        }
-    },[open, resetExporterState])
-
-
     const handleExport = async (requestBody) => {
         try{
             setIsExporting(true);
