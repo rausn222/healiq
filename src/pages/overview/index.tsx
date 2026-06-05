@@ -22,6 +22,7 @@ import {
     X, FileText, Zap, Activity, Search, Filter,
     Download, Ticket
 } from "lucide-react";
+import BasepackDataExporter from "./basepack-data-exporter";
 import clsx from "clsx";
 
 
@@ -351,6 +352,11 @@ const Overview = () => {
                     </div>
                 </div>
             </main>
+            <BasepackDataExporter 
+                open={isOpenExporter}
+                onOpenChange={(isOpen)=>setIsOpenExporter(isOpen)}
+                basepacks={basepackGridData}
+            />
         </div>
     )
 }

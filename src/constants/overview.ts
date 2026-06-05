@@ -107,3 +107,129 @@ export const overviewFilters: IFilterConfig[] = [
     placeholder: "All BGs",
   },
 ]
+
+
+export const basepackExportOptions = [
+  {
+    title: "All visible",
+    key: "all"
+  },
+  {
+    title: "All basepacks",
+    key: "allBasepacks"
+  },
+  {
+    title: "Choose specific",
+    key: "chooseSpecific"
+  }
+]
+
+export const basepackColumns = [
+  {
+    title: "Basepack Name",
+    key: "basepack_name"
+  },
+  {
+    title: "Basepack Code",
+    key: "basepack_code"
+  },
+  {
+    title: "Sales Category",
+    key: "sales_category"
+  },
+  {
+    title: "Brand",
+    key: "brand"
+  },
+  {
+    title: "Business Group",
+    key: "business_group"
+  },
+  {
+    title: "Location / Cluster",
+    key: "cluster"
+  },
+  {
+    title: "Channels",
+    key: "channels"
+  },
+  {
+    title: "Basepack Status",
+    key: "basepack_status"
+  },
+  {
+    title: "Network Planner",
+    key: "network_planner"
+  },
+  {
+    title: "PB Owner",
+    key: "pb_owner"
+  },
+  {
+    title: "MSTN Clearance (CBU)",
+    key: "mstn_clearance"
+  }
+]
+
+export const cbuColumns = [
+  {
+    title: "CBU Code",
+    key: "cbu_code"
+  },
+  {
+    title: "Description",
+    key: "description"
+  },
+  {
+    title: "NW Status",
+    key: "nw_status"
+  },
+  {
+    title: "Mat. Status",
+    key: "mat_status"
+  },
+  {
+    title: "Type of Network",
+    key: "type_of_network"
+  },
+  {
+    title: "MSTN %",
+    key: "mstn_percentage"
+  },
+  {
+    title: "NW Change Date",
+    key: "nw_change_date"
+  },
+  {
+    title: "MSTN Clear",
+    key: "mstn_clear"
+  },
+  {
+    title: "Predecessor DOH",
+    key: "predecessor_doh"
+  },
+  {
+    title: "Price Active",
+    key: "price_active"
+  },
+  {
+    title: "Price End",
+    key: "price_end"
+  },
+  {
+    title: "MRP",
+    key: "mrp"
+  },
+  {
+    title: "EAN",
+    key: "ean"
+  },
+  {
+    title: "Grammage",
+    key: "grammage"
+  },
+  {
+    title: "SLOB Risk",
+    key: "slob_risk"
+  }
+]
