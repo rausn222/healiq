@@ -95,7 +95,7 @@ export const PricingTab: React.FC<PricingTabProps> = ({ pricingData, prevTabBasi
                                         <th className="text-left py-3 font-medium">{regionColTitle}</th>
                                         <th className="text-left py-3 font-medium max-w-[180px]">{depotColTitle}</th>
                                         {pricingSummary?.data?.channels?.map((channel: string) => (
-                                            <th key={channel} className="text-left py-3 font-medium ml-0.5">
+                                            <th key={channel} className="py-3 font-medium ml-0.5 text-center">
                                                 {channel}
                                             </th>
                                         ))}
@@ -113,7 +113,7 @@ export const PricingTab: React.FC<PricingTabProps> = ({ pricingData, prevTabBasi
                                             {pricingSummary?.data?.channels?.map((channel: string) => {
                                                 const value = region.pricing?.[channel];
                                                 return (
-                                                    <td key={channel} className="py-3 ml-0.5">
+                                                    <td key={channel} className="py-3 ml-0.5 text-center">
                                                         {value ? (
                                                             <span className="text-blue-600 font-semibold cursor-pointer hover:underline">
                                                                 {value}
