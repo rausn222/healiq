@@ -23,7 +23,7 @@ export function UserManagementContent() {
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<Role | "All">("All");
   const [statusFilter, setStatusFilter] = useState<"All" | "Active" | "Inactive">("All");
-  const [showDialog, setShowDialog] = useState<"add" | "edit" | null>(null);
+  const [showDialog, setShowDialog] = useState<"add" | "edit" | "activate" | null>(null);
   const [editTarget, setEditTarget] = useState<PortalUser | null>(null);
   const { userDataFinal, addUserMutation, loading, reassignMutation, allEntries, updateUserMutation, deleteUserMutation, setSelectedUser, } = useUserManagementEntries();
   const { bgData } = useNetworkEntries();
@@ -85,6 +85,12 @@ export function UserManagementContent() {
     setEditTarget(user);
     setSelectedUser(user);
     setShowDialog("edit");
+  };
+
+  const openActivate = (user: PortalUser) => {
+    setEditTarget(user);
+    setSelectedUser(user);
+    setShowDialog("activate");
   };
 
   /** Entries assigned to a user that are NOT yet "Network transition complete" */
@@ -666,19 +672,29 @@ export function UserManagementContent() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <div className="flex flex-wrap gap-1">
-                          {user.roles && user.roles.length > 0
-                            ? user.roles.map((r: any) => (
-                              <RoleBadge key={r.role_name} role={r.role_name as Role} />
-                            ))
-                            : <RoleBadge role={user.role} />}
-                        </div>
+                        {user.isActive ? (
+                          <div className="flex flex-wrap gap-1">
+                            {user.roles && user.roles.length > 0
+                              ? user.roles.map((r: any) => (
+                                  <RoleBadge key={r.role_name} role={r.role_name as Role} />
+                                ))
+                              : <RoleBadge role={user.role} />
+                            }
+                          </div>
+                        ):(
+                          <span className="text-sm text-muted-foreground">_</span>
+                        )}
+                        
                       </TableCell>
                       <TableCell data-testid={`text-bg-${user.id}`}>
-                        <div className="flex flex-col gap-1">
-                          <span className="text-sm text-muted-foreground">{user.department || "—"}</span>
-                          {typeof user.bg_lead === "string" ? (user.bg_lead !== "—" && <BgLeadBadge bgList={user.bg_lead} />) : user.bg_lead && <BgLeadBadge />}
-                        </div>
+                        {user.isActive ? (
+                          <div className="flex flex-col gap-1">
+                            <span className="text-sm text-muted-foreground">{user.department || "—"}</span>
+                            {typeof user.bg_lead === "string" ? (user.bg_lead !== "—" && <BgLeadBadge bgList={user.bg_lead} />) : user.bg_lead && <BgLeadBadge />}
+                          </div>
+                        ) : (
+                          <span className="text-sm text-muted-foreground">_</span>
+                        )}
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground tabular-nums">
                         {new Date(user.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
@@ -722,7 +738,7 @@ export function UserManagementContent() {
                               <TooltipContent>Click to Deactivate User</TooltipContent>
                             </Tooltip>
                           </div>) : (
-                          <>
+                          
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <Button
@@ -730,13 +746,14 @@ export function UserManagementContent() {
                                   size="sm"
                                   data-testid={`button-delete-user-${user.id}`}
                                   className="h-8 w-8 p-0 text-emerald-600 hover:text-emerald-700"
+                                  onClick={()=>openActivate(user)}
                                 >
                                   <LucideShieldCheck className="h-3.5 w-3.5" />
                                 </Button>
                               </TooltipTrigger>
                               <TooltipContent>Click to Activate User</TooltipContent>
                             </Tooltip>
-                          </>
+                          
                         )}
                       </TableCell>
                     </TableRow>
@@ -785,6 +802,27 @@ export function UserManagementContent() {
             bg_lead_for: editTarget.business_groups?.filter((bg: any) => bg.bg_lead).map((bg: any) => bg.bg) || [],
             admin: editTarget.roles?.some((r: any) => r.role_name === "Admin") || false,
           }}
+        />
+      )}
+      {showDialog === "activate" && editTarget && (
+        <UserDialog
+          open
+          mode="edit"
+          editingUserId={editTarget.id}
+          onClose={() => { setShowDialog(null); setEditTarget(null); }}
+          onSave={handleEdit}
+          existingBgLead={getExistingBgLead}
+          bgDatas={bgDatas}
+          allUsers={finalUsers}
+          initial={{
+            name: editTarget.name,
+            email: editTarget.email,
+            role: "Viewer",
+            departments: editTarget.departments || [],
+            bg_lead_for: editTarget.business_groups?.filter((bg: any) => bg.bg_lead).map((bg: any) => bg.bg) || [],
+            admin: false,
+          }}
+          frmType="activate"
         />
       )}
 

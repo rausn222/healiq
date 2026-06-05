@@ -14,7 +14,7 @@ import { Button } from "../ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 
 export default function UserDialog({
-    open, onClose, onSave, initial, mode, existingBgLead, editingUserId, bgDatas, allUsers, }: Readonly<{
+    open, onClose, onSave, initial, mode, existingBgLead, editingUserId, bgDatas, allUsers, frmType}: Readonly<{
         open: boolean;
         onClose: () => void;
         onSave: (data: UserFormState, onComplete: () => void) => void;
@@ -24,6 +24,7 @@ export default function UserDialog({
         editingUserId?: string;
         bgDatas: any;
         allUsers: PortalUser[];
+        frmType?: string;
     }>) {
     const [form, setForm] = useState<UserFormState>({ ...EMPTY_FORM, ...initial });
     const [confirmOpen, setConfirmOpen] = useState(false);
@@ -180,6 +181,7 @@ export default function UserDialog({
                                 type="email"
                                 placeholder="name@unilever.com"
                                 value={form.email}
+                                readOnly={frmType ? frmType === "activate" : false}
                                 onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
                             />
                         </div>
