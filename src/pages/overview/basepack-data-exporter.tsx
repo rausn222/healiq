@@ -248,7 +248,7 @@ const BasepackDataExporter = ({
                     </div>
 
                     {exportOption === "chooseSpecific" && (
-                        <div className="rounded-md border max-h-44 overflow-y-auto relative">
+                        <div className="rounded-md border max-h-40 overflow-y-auto relative">
                             <div className="sticky top-0 z-10 flex items-center gap-2 px-3 py-2 border-b bg-background">
                                 <Checkbox
                                     className="peer h-4 w-4 shrink-0 rounded-sm border border-primary ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
