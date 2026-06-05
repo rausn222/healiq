@@ -1,4 +1,5 @@
 import { getLifecycleFlagClasses } from "@/controllers/useLifecycleData";
+import { useNetworkEntryForm } from "@/controllers/useNetworkEntryForm";
 import { STATUS_FLOW } from "@shared/schema";
 import { Check, Circle } from "lucide-react";
 
@@ -10,6 +11,7 @@ interface StatusFlowProps {
 
 export function StatusFlow({ currentStatus, colorFlag, lifecycleData }: Readonly<StatusFlowProps>) {
   const currentIndex = STATUS_FLOW.indexOf(currentStatus as any);
+  const { pricingSummary } = useNetworkEntryForm();
 
   return (
     <div className="w-full rounded-xl border border-slate-200 bg-gradient-to-r from-blue-50/40 via-cyan-50/40 to-teal-50/40 p-4 sm:p-6 mb-6" data-testid="status-flow-container">
@@ -32,6 +34,9 @@ export function StatusFlow({ currentStatus, colorFlag, lifecycleData }: Readonly
             {STATUS_FLOW.map((status, idx) => {
               const isCompleted = currentIndex > idx;
               const isCurrent = currentIndex === idx;
+              const isPricingUpdated = status === "Pricing Updated";
+              const isPricingCompleted = pricingSummary?.data?.status === "Completely Updated";
+              const showAmber = isPricingUpdated && !isPricingCompleted;
 
               let stepClasses =
                 "flex items-center justify-center w-10 h-10 rounded-full border-2 shrink-0 transition-all duration-300 bg-white";
@@ -45,6 +50,11 @@ export function StatusFlow({ currentStatus, colorFlag, lifecycleData }: Readonly
                 stepClasses +=
                   " bg-slate-100 border-slate-300 text-slate-400";
               }
+              if (showAmber) {
+                stepClasses =
+                  "flex items-center justify-center w-10 h-10 rounded-full border-2 shrink-0 transition-all duration-300 " +
+                  "bg-amber-100 border-amber-400 text-amber-600 shadow-sm";
+              };
 
               let labelClasses = "text-[11px] leading-snug text-center w-20";
 
@@ -56,6 +66,22 @@ export function StatusFlow({ currentStatus, colorFlag, lifecycleData }: Readonly
                 labelClasses += " font-normal text-slate-500";
               }
 
+              let stepIcon;
+              
+              if (isCompleted && !showAmber) {
+                stepIcon = <Check className="h-5 w-5 font-bold" />;
+              } else if (showAmber) {
+                stepIcon = (
+                  <Circle className="h-4 w-4 text-amber-500 fill-amber-500" />
+                );
+              } else {
+                stepIcon = (
+                  <Circle
+                    className={`h-3 w-3 ${isCurrent ? "fill-current" : ""}`}
+                  />
+                );
+              }
+
               return (
                 <div key={status} className="flex flex-col items-center">
                   <div className="relative mb-3">
@@ -63,11 +89,8 @@ export function StatusFlow({ currentStatus, colorFlag, lifecycleData }: Readonly
                       className={stepClasses}
                       data-testid={`status-step-${idx}`}
                     >
-                      {isCompleted ? (
-                        <Check className="h-5 w-5 font-bold" />
-                      ) : (
-                        <Circle className={`h-3 w-3 ${isCurrent ? "fill-current" : ""}`} />
-                      )}
+                      {stepIcon}
+
                     </div>
                     {isCurrent && colorFlag && (
                       <span
@@ -77,7 +100,7 @@ export function StatusFlow({ currentStatus, colorFlag, lifecycleData }: Readonly
                     )}
                   </div>
                   <span
-                    className={labelClasses}
+                    className={`${labelClasses} ${showAmber ? "text-amber-500": ""}`}
                     data-testid={`status-label-${idx}`}
                   >
                     {status}
