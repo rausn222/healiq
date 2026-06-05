@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useEffect } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import useDebounce from "@/controllers/useDebounce";
 import useOverview from "@/controllers/useOverview";
@@ -109,8 +109,6 @@ const Overview = () => {
 
     const basepackSearch = useDebounce(searchBP, 500);
     const materialSearch = useDebounce(filters.material, 500);
-    const baspackTbl = useRef<any>(null);
-
 
     const params = useMemo(() => ({
         page_size: pageSize, page,
@@ -340,8 +338,7 @@ const Overview = () => {
                             <span className="font-semibold text-slate-600 mx-1">Draft → Active Pack</span>, 
                             click the pencil icon next to the status. A criteria check will run automatically.
                         </div>
-                        <BasepackTable 
-                            ref={baspackTbl}
+                        <BasepackTable
                             page={page}
                             gridData={basepackGridData}
                             metaData={meta}

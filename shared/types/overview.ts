@@ -127,5 +127,6 @@ export interface IBasepackGridRow extends IBasepackData {
 
 export type TBasepackRowId = IBasepackGridRow["id"] | IBasepackGridRow["basepack_code"];
 
+export type TOverviewAction = "navigate" | "paginate" | null;
 
  
