@@ -17,7 +17,7 @@ const moduleNavItemsMap: Record<string, { module: TModule; navItems: INavItem[] 
 
 const NotificationRoute = () => {
   const moduleName = sessionStorage.getItem("moduleName");
-  const moduleKey = moduleName?.toLowerCase().replace(/\s+/g, "-");
+  const moduleKey = moduleName?.toLowerCase().replaceAll(/\s+/g, "-");
   const moduleConfig = moduleKey ? moduleNavItemsMap[moduleKey] : undefined;
 
     return (

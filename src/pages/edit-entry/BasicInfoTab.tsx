@@ -88,7 +88,7 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({
                     <button
                         type="button"
                         className="flex items-center gap-2 mb-5 px-1 cursor-pointer text-xs text-blue-700 underline bg-transparent p-0"
-                        onClick={() =>{setPrevTabBasic(true);  setActiveTab("price")}}
+                        onClick={() => { setPrevTabBasic(true); setActiveTab("price") }}
                     >
                         See Pricing Matrix
                     </button>
@@ -160,6 +160,7 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({
                         <Input
                             type="date"
                             value={form.startDate || ""}
+                            min={form.cbuCreatedDate || undefined}
                             max={form.networkChangeDate || undefined}
                             onChange={(e) => updateField("startDate", e.target.value)}
                             data-testid="input-start-date"
