@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableHeader } from "@/components/ui/table";
 import { TableBody } from "@mui/material";
 import { useNetworkEntryForm } from "@/controllers/useNetworkEntryForm";
-import { PriceTabs, pricingSummaryDescription, pricingSummaryHeader, tabList } from "@/constants/pricing";
+import { depotColTitle, PriceTabs, pricingNotAvailable, pricingSummaryDescription, pricingSummaryHeader, regionColTitle, tabList } from "@/constants/pricing";
 interface PricingTabProps {
     pricingData: any;
     prevTabBasic: boolean;
@@ -92,8 +92,8 @@ export const PricingTab: React.FC<PricingTabProps> = ({ pricingData, prevTabBasi
                             <Table className="w-full text-sm min-w-[700px]">
                                 <TableHeader>
                                     <tr className="text-xs text-muted-foreground border-b border-gray-200">
-                                        <th className="text-left py-3 font-medium">Region</th>
-                                        <th className="text-left py-3 font-medium max-w-[180px]">Depot</th>
+                                        <th className="text-left py-3 font-medium">{regionColTitle}</th>
+                                        <th className="text-left py-3 font-medium max-w-[180px]">{depotColTitle}</th>
                                         {pricingSummary?.data?.channels?.map((channel: string) => (
                                             <th key={channel} className="text-left py-3 font-medium ml-0.5">
                                                 {channel}
@@ -120,7 +120,7 @@ export const PricingTab: React.FC<PricingTabProps> = ({ pricingData, prevTabBasi
                                                             </span>
                                                         ) : (
                                                             <span className="text-gray-400 italic text-xs">
-                                                                NA
+                                                                {pricingNotAvailable}
                                                             </span>
                                                         )}
                                                     </td>
