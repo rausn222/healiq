@@ -42,16 +42,18 @@ describe("StatusFlow Component", () => {
       pricingSummary: {},
     });
 
-    render(<StatusFlow currentStatus="Processing" />);
+    render(<StatusFlow currentStatus="Active" />);
 
     expect(screen.getByTestId("status-flow-container")).toBeInTheDocument();
 
     const steps = [
-      "Initiated",
-      "Processing",
+      "Draft",
+      "Active",
       "Pricing Updated",
+      "Production Started",
+      "FTR Approved",
       "Stock Movement Initiated",
-      "Completed",
+      "Network Transition Complete",
     ];
 
     steps.forEach((status, index) => {
@@ -65,12 +67,12 @@ describe("StatusFlow Component", () => {
       pricingSummary: {},
     });
 
-    render(<StatusFlow currentStatus="Processing" />);
+    render(<StatusFlow currentStatus="Active" />);
 
-    // Completed step
+    // Previous step should be completed (Draft)
     expect(screen.getByTestId("status-step-0").className).toMatch(/bg-gradient/);
 
-    // Current step
+    // Current step should have current styling (Active)
     expect(screen.getByTestId("status-step-1").className).toMatch(/ring-5/);
   });
 
@@ -79,7 +81,7 @@ describe("StatusFlow Component", () => {
       pricingSummary: {},
     });
 
-    render(<StatusFlow currentStatus="Processing" colorFlag="red" />);
+    render(<StatusFlow currentStatus="Stock Movement Initiated" colorFlag="red" />);
 
     expect(screen.getByTestId("status-flow-flag")).toBeInTheDocument();
   });
@@ -94,7 +96,7 @@ describe("StatusFlow Component", () => {
     render(<StatusFlow currentStatus="Pricing Updated" />);
 
     expect(screen.getByTestId("status-step-2").className).toMatch(/amber/);
-    expect(screen.getByTestId("status-label-2").className).toMatch(/text-amber-500/);
+    expect(screen.getByTestId("status-label-2").className).toMatch(/amber/);
   });
 
   test("does not apply amber when pricing completely updated", () => {

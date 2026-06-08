@@ -131,14 +131,18 @@ vi.mock("@/components/ui/tabs", () => ({
   TabsContent: ({ children }: any) => <div>{children}</div>,
 }));
 
-vi.mock("lucide-react", () => ({
-  LayoutList: () => <span />,
-  Filter: () => <span />,
-  Search: () => <span />,
-  X: () => <span />,
-  Download: () => <span />,
-  LoaderCircle: () => <span data-testid="loader" />,
-}));
+vi.mock("lucide-react", async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    LayoutList: () => <span />,
+    Filter: () => <span />,
+    Search: () => <span />,
+    X: () => <span />,
+    Download: () => <span />,
+    LoaderCircle: () => <span data-testid="loader" />,
+  };
+});
 
 vi.mock("@/components/export-dialog", () => ({
   ExportDialog: () => <div data-testid="export-dialog" />,
