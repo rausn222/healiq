@@ -87,6 +87,7 @@ export function UserManagementContent() {
     setShowDialog("edit");
   };
 
+  /** Entries assigned to a user that are NOT yet "Network Transition Complete" */
   const openActivate = (user: PortalUser) => {
     setEditTarget(user);
     setSelectedUser(user);

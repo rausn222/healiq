@@ -4,7 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { API_BASE } from "@/lib/queryClient";
-import { STATUS_FLOW } from "@shared/schema";
+import { STATUS_FLOW } from "@/lib/constants";
 import { useLocation } from "wouter";
 
 interface ExportDialogProps {

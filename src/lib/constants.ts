@@ -222,3 +222,26 @@ export const SWITCH_TO_DECENTRALIZED = "Yes, switch to Decentralized";
 export const NO_GEOGRAPHY_DATA_AVAILABLE = "No geography data available";
 export const GEOGRAPHY = "Geography";
 export const Available_Depots = "Available Depots";
+
+// Network Status Flow - enum as key-value pairs
+export const NETWORK_STATUS = {
+  DRAFT: "Draft",
+  ACTIVE: "Active",
+  PRICING_UPDATED: "Pricing Updated",
+  PRODUCTION_STARTED: "Production Started",
+  FTR_APPROVED: "FTR Approved",
+  STOCK_MOVEMENT_INITIATED: "Stock Movement Initiated",
+  NETWORK_TRANSITION_COMPLETE: "Network Transition Complete",
+} as const;
+
+export const STATUS_FLOW = Object.values(NETWORK_STATUS) as const;
+
+export const PIPELINE_KEY_MAP: Record<string, string> = {
+  "Draft": "draft",
+  "Active": "active",
+  "Pricing Updated": "price_circular_updated",
+  "Production Started": "production_started",
+  "FTR Approved": "ftr_approved",
+  "Stock Movement Initiated": "stock_movement_initiated",
+  "Network Transition Complete": "nw_complete",
+};

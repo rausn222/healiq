@@ -1,7 +1,8 @@
 import { getLifecycleFlagClasses } from "@/controllers/useLifecycleData";
+import { STATUS_FLOW } from "@/lib/constants";
+import { Check, Circle } from "lucide-react";
 import { useNetworkEntryForm } from "@/controllers/useNetworkEntryForm";
 import { getLabelClasses, getStepClasses, getStepIcon, getStepState } from "@/helpers/status-flow/status-flow-helper";
-import { STATUS_FLOW } from "@shared/schema";
 
 interface StatusFlowProps {
   currentStatus: string | null;

@@ -54,8 +54,8 @@ vi.mock("@/utils/types", () => ({
 }));
 
 describe("Summary Component", () => {
- 
-beforeEach(() => {
+
+  beforeEach(() => {
     vi.clearAllMocks();
   });
 
@@ -98,12 +98,12 @@ beforeEach(() => {
 
     render(<Summary />);
 
-    expect(screen.getByTestId("summary-status-New")).toBeInTheDocument();
+    expect(screen.getByTestId("summary-status-Draft")).toBeInTheDocument();
     expect(
-      screen.getByTestId("summary-status-In Progress")
+      screen.getByTestId("summary-status-Active")
     ).toBeInTheDocument();
     expect(
-      screen.getByTestId("summary-status-Completed")
+      screen.getByTestId("summary-status-Network Transition Complete")
     ).toBeInTheDocument();
   });
 

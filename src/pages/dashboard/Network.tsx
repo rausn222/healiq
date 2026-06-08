@@ -7,8 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { allAssigneesLabel, allBgsLabel, allMonthsLabel, allYearsLabel, assigneeLabel, assignToAssigneesLabel, bgLabel, BulkActionAssigneeLabel, currentYear, monthLabel, SeachPlaceholderNetwork, startYear, statusLabel, tooltipForBulkAction, yearLabel } from "@/constants/dashboard";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
-import { ALL, allStatusLabel, clearFilterButtonLabel, exportLabel, filtersLabel } from "@/lib/constants";
-import { NetworkEntry, STATUS_FLOW } from "@shared/schema";
+import { ALL, allStatusLabel, clearFilterButtonLabel, exportLabel, filtersLabel, STATUS_FLOW } from "@/lib/constants";
+import type { NetworkEntry } from "@shared/schema";
 import { NeworkProps } from "@shared/types/network";
 import { Download, Filter, Search, Users, X } from "lucide-react";
 import { useLocation } from "wouter";
