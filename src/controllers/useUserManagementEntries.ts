@@ -62,6 +62,19 @@ export const useUserManagementEntries = () => {
         }
     });
 
+    const deleteUserMutation = useMutation({
+        mutationFn: ({ id, ...data }: Partial<any> & { id: string }) =>
+            apiRequest("DELETE", `/api/v1/users/${id}`, data),
+        onSuccess: () => {
+            queryClient.invalidateQueries({
+                queryKey: ["api", "v1", "users"],
+            });
+            queryClient.invalidateQueries({
+                queryKey: ["api", "v1", "auth", "me"],
+            });
+        }
+    });
+
     const userDataFinal = userData?.data || [];
     const roleDataFinal = roleData?.data || [];
 
@@ -75,6 +88,7 @@ export const useUserManagementEntries = () => {
         reassignMutation,
         allEntries: allEntries.data,
         updateUserMutation,
+        deleteUserMutation,
         selectedUser,
         setSelectedUser,
     }
