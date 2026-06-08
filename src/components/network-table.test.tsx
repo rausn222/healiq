@@ -288,7 +288,7 @@ describe("NetworkTable – high coverage suite", () => {
             "Pricing Updated",
             "FTR Approved",
             "Stock Movement Initiated",
-            "Network transition complete",
+            "Network Transition Complete",
             "Unknown",
         ];
 

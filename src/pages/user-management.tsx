@@ -87,7 +87,7 @@ export function UserManagementContent() {
     setShowDialog("edit");
   };
 
-  /** Entries assigned to a user that are NOT yet "Network transition complete" */
+  /** Entries assigned to a user that are NOT yet "Network Transition Complete" */
   const getAffectedEntries = allEntries;
 
   /** Available planners for reassignment — same BG, active NPs, not the user themselves */

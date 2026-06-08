@@ -1,8 +1,8 @@
 export const startYear = 2025;
 export const currentYear = new Date().getFullYear();
 export const dashboardTabs = {
-    summary: "Summary",
-    entries: "Network"
+  summary: "Summary",
+  entries: "Network"
 };
 export const dashboardHeader = "Network Visibility";
 export const dashbaordDescription = "Central portal for managing network visibility across all categories";
@@ -12,33 +12,33 @@ export const allMonthsLabel = "All Months";
 export const allYearsLabel = "All Years";
 export const assignToAssigneesLabel = "Assign to Assignee";
 export const messages = {
-    networkTransitionComplete: "Network transition complete",
-    noPendingMessage: "No pending entries",
-    noDataMessage: "No data",
-    noBgFoundMessage: "No network planners found for this BG",
+  networkTransitionComplete: "Network Transition Complete",
+  noPendingMessage: "No pending entries",
+  noDataMessage: "No data",
+  noBgFoundMessage: "No network planners found for this BG",
 };
 export const pipelineStatus = "Status Pipeline"
 export const businessGroupStatus = "By Business Group";
 export const pendingByStatusLabel = "Pending by Status";
 export const pendingByassigneeLabel = "Pending by Assignee";
 export const pendingTableHeaders = {
-    status: "Status",
-    items: "Items",
-    avgAge: "Avg Age",
-    lessThan30: "< 30 days",
-    between1to3: "1-3 months",
-    greaterThan3: "> 3 months"
+  status: "Status",
+  items: "Items",
+  avgAge: "Avg Age",
+  lessThan30: "< 30 days",
+  between1to3: "1-3 months",
+  greaterThan3: "> 3 months"
 };
 export const businessGroupLabel = "Business Group";
 export const totalLabel = "Total";
 export const dialogue = {
-    title: "Assign Selected Entries",
-    description : (count: number) =>
+  title: "Assign Selected Entries",
+  description: (count: number) =>
     `Assign the ${count} selected entries to a network planner`,
-    selectAssigneeLabel: 'Select Assignee',
-    filterNeworkPlannerBgMessage: 'Filtering network planners for Business Group:',
-    selectedEntryDifferentBgMessage: "Selected entries have different Business Groups:",
-    showingNetwrokPlannerMessage: "Showing network planners from all groups."
+  selectAssigneeLabel: 'Select Assignee',
+  filterNeworkPlannerBgMessage: 'Filtering network planners for Business Group:',
+  selectedEntryDifferentBgMessage: "Selected entries have different Business Groups:",
+  showingNetwrokPlannerMessage: "Showing network planners from all groups."
 };
 export const SUMMARY_CARDS = [
   { key: "total_entries", label: "Total Entries", accent: "from-[#1f36c7] to-[#0d8ecf]", testId: "summary-total" },

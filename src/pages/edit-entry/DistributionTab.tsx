@@ -81,7 +81,7 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
     depotCodesForGreenHighlight = [],
 }) => {
     const isDistributionSourcingDisabled =
-        entryNetworkStatus === "Stock Movement Initiated";
+        entryNetworkStatus === "Stock Movement Initiated" || entryNetworkStatus === "Network Transition Complete";
 
     // Calculate count of selected depots with stock movement initiated
     const selectedDepotsWithStockMovement = selectedDepots.filter((depot: string) =>

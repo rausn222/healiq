@@ -34,7 +34,7 @@ export function getStatusVariant(status: string | null): "default" | "secondary"
         case "Pricing Updated": return "outline";
         case "FTR Approved": return "default";
         case "Stock Movement Initiated": return "default";
-        case "Network transition complete": return "default";
+        case "Network Transition Complete": return "default";
         default: return "secondary";
     }
 }

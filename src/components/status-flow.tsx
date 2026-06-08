@@ -1,5 +1,5 @@
 import { getLifecycleFlagClasses } from "@/controllers/useLifecycleData";
-import { STATUS_FLOW } from "@shared/schema";
+import { STATUS_FLOW } from "@/lib/constants";
 import { Check, Circle } from "lucide-react";
 
 interface StatusFlowProps {

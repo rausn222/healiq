@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { businessGroupLabel, businessGroupStatus, messages, pendingByassigneeLabel, pendingByStatusLabel, pendingTableHeaders, pipelineStatus, SUMMARY_CARDS, totalLabel } from "@/constants/dashboard";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { BgApiInput, DEFAULT_META, STATUS_META, StatusMeta } from "@/utils/types";
-import { pipelineKeyMap, STATUS_FLOW } from "@shared/schema";
+import { STATUS_FLOW, PIPELINE_KEY_MAP as pipelineKeyMap } from "@/lib/constants";
 
 export default function Summary() {
     const { entries, summary } = useNetworkEntries();
@@ -19,7 +19,7 @@ export default function Summary() {
         ] ?? 0,
     }));
 
-    /* pending by assignee — all statuses except "Network transition complete" */
+    /* pending by assignee — all statuses except "Network Transition Complete" */
 
     const pendingAssigneeData = summary.summaryData?.pending_by_assignee ?? [];
     const pendingEntries = entries.filter(e => e.networkStatus !== messages?.networkTransitionComplete);

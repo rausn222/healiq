@@ -5,6 +5,14 @@ import { useState } from "react";
 import type { NetworkEntry, InsertNetworkEntry } from "@shared/schema";
 import { apiFetch } from "@/services/api";
 
+// Normalize status values from API to match schema
+const normalizeStatus = (status: string): string => {
+  if (status === "Network transition complete") {
+    return "Network Transition Complete";
+  }
+  return status;
+};
+
 export interface CbuListingResponse {
   success: boolean;
   data: NetworkEntry[];
@@ -106,7 +114,7 @@ export function useNetworkEntries() {
           cbuCreatedDate: item.cbu_created_date,
           materialDescription: item.material_description,
           typeOfNetwork: item.network_type_code,
-          networkStatus: item.status,
+          networkStatus: normalizeStatus(item.status),
         })),
       };
     },

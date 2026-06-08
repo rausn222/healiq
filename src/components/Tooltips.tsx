@@ -1,7 +1,7 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { CircleDot, MapPin, MoveDown, MoveUp } from "lucide-react";
-import {decodeHtml, parseNumericVal} from "@/utils/paidbible_utils";
-import {STATUS_FLOW} from "@/../shared/schema";
+import { decodeHtml, parseNumericVal } from "@/utils/paidbible_utils";
+import { STATUS_FLOW } from "@/lib/constants";
 
 interface ChangeField {
     changed: boolean;
@@ -19,7 +19,7 @@ const getTextClass = (isPositive: boolean) => isPositive ? "text-emerald-600" : 
 
 
 export const TitleCell = ({ title }: { title: string }) => {
-    if(!title){
+    if (!title) {
         return <span className="text-xs text-muted-foreground/60">—</span>;
     }
 
@@ -37,7 +37,7 @@ export const TitleCell = ({ title }: { title: string }) => {
 
 
 export const ClustersCell = ({ clusters }: { clusters: string | string[] }) => {
-    
+
     let normalized: string[];
 
     if (Array.isArray(clusters)) {
@@ -97,7 +97,7 @@ export const ClustersCell = ({ clusters }: { clusters: string | string[] }) => {
 
 
 export const ChannelsCell = ({ channels }: { channels: string | string[] }) => {
-    
+
     let items: string[];
 
     if (Array.isArray(channels)) {
@@ -139,7 +139,7 @@ export const ChannelsCell = ({ channels }: { channels: string | string[] }) => {
                                 key={ch}
                                 className="inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] leading-4 bg-slate-50 text-slate-700 border-slate-200"
                             >
-                                <CircleDot className="h-2.5 w-2.5 text-blue-600 flex-shrink-0 mr-2"/>
+                                <CircleDot className="h-2.5 w-2.5 text-blue-600 flex-shrink-0 mr-2" />
                                 {ch}
                             </span>
                         ))}
@@ -147,7 +147,7 @@ export const ChannelsCell = ({ channels }: { channels: string | string[] }) => {
                 </div>
             </TooltipContent>
         </Tooltip>
-  );
+    );
 }
 
 
@@ -155,7 +155,7 @@ export const ChannelsCell = ({ channels }: { channels: string | string[] }) => {
 
 
 
-export const ChangeCell = ({field, mono = false, delta = false}: ChangeCellProps) => {
+export const ChangeCell = ({ field, mono = false, delta = false }: ChangeCellProps) => {
     if (!field.changed) {
         return <span className="text-xs text-muted-foreground/60">—</span>;
     }
@@ -218,8 +218,8 @@ export const ChangeCell = ({field, mono = false, delta = false}: ChangeCellProps
 
 
 const SMI_INDEX = STATUS_FLOW.indexOf("Stock Movement Initiated");
-type StatusPillProps = Readonly<{status: string;}>;
-export const StatusPill = ({ status }: StatusPillProps) =>{
+type StatusPillProps = Readonly<{ status: string; }>;
+export const StatusPill = ({ status }: StatusPillProps) => {
     const idx = STATUS_FLOW.indexOf(status as (typeof STATUS_FLOW)[number]);
     let cls = "bg-amber-50 text-amber-700 border-amber-200";
     if (idx < 0) {

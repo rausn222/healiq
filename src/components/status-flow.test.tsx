@@ -8,7 +8,7 @@ import { StatusFlow } from "./status-flow";
 ────────────────────────────────────────────── */
 
 // Mock STATUS_FLOW
-vi.mock("@shared/schema", () => ({
+vi.mock("@/lib/constants", () => ({
   STATUS_FLOW: ["Draft", "Active", "Completed"],
 }));
 
