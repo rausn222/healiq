@@ -194,26 +194,28 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                                 )}
                             </div>
                             <div className="flex items-center gap-4">
-                                <label
-                                    className={`flex items-center gap-2 ${readOnlyClass(
-                                        isReadOnly || isDistributionSourcingDisabled
-                                    )}`}
-                                    data-testid="copy-predecessor"
-                                    title="Copy distribution from predecessor"
-                                >
-                                    <Checkbox
-                                        checked={isCopyPredecessorChecked}
-                                        onCheckedChange={
-                                            isReadOnly || isDistributionSourcingDisabled || !predecessorDistribution || predecessorDistribution.length === 0
-                                                ? undefined
-                                                : onCopyPredecessorChange
-                                        }
-                                        disabled={isReadOnly || isDistributionSourcingDisabled || !predecessorDistribution || predecessorDistribution.length === 0}
-                                    />
-                                    <div className="flex items-center gap-1">
-                                        <span className="text-xs font-medium">Copy Predecessor</span>
-                                    </div>
-                                </label>
+                                {predecessorDistribution && predecessorDistribution.length > 0 && (
+                                    <label
+                                        className={`flex items-center gap-2 ${readOnlyClass(
+                                            isReadOnly || isDistributionSourcingDisabled
+                                        )}`}
+                                        data-testid="copy-predecessor"
+                                        title="Copy distribution from predecessor"
+                                    >
+                                        <Checkbox
+                                            checked={isCopyPredecessorChecked}
+                                            onCheckedChange={
+                                                isReadOnly || isDistributionSourcingDisabled
+                                                    ? undefined
+                                                    : onCopyPredecessorChange
+                                            }
+                                            disabled={isReadOnly || isDistributionSourcingDisabled}
+                                        />
+                                        <div className="flex items-center gap-1">
+                                            <span className="text-xs font-medium">Copy Predecessor</span>
+                                        </div>
+                                    </label>
+                                )}
                                 <label
                                     className={`flex items-center gap-2 ${readOnlyClass(
                                         isReadOnly || isDistributionSourcingDisabled

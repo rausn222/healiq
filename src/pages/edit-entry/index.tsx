@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ArrowLeft, Loader2, Save, Lock, AlertTriangle, LoaderCircle, Edit2, X, TriangleAlert } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { getAvailableDepots, getStatusVariant, sortChannels } from "@/helpers/edit-entry/edit-entry-helper";
 import { ConfirmDialog } from "./confirmDialog";
@@ -120,6 +120,9 @@ export default function EditEntry() {
     const [isReadOnly, setIsReadOnly] = useState(true);
     const [originalFormData, setOriginalFormData] = useState<any>(null);
     const [isCopyPredecessorChecked, setIsCopyPredecessorChecked] = useState(false);
+
+    // Track if user manually toggled the checkbox to prevent auto-check from overriding
+    const manualToggleRef = useRef(false);
 
     // Check if distribution and sourcing tabs should be disabled based on network status
     const isDistributionSourcingDisabled = entry?.networkStatus === "Stock Movement Initiated";
@@ -234,6 +237,12 @@ export default function EditEntry() {
     // Auto-check Copy Predecessor if distribution matches predecessor_distribution
     // Auto-check Copy Predecessor if all predecessor items are selected
     useEffect(() => {
+        // Skip auto-check if user just manually toggled the checkbox
+        if (manualToggleRef.current) {
+            manualToggleRef.current = false;
+            return;
+        }
+
         if (!cbuIdData?.data?.predecessor_distribution || cbuIdData.data.predecessor_distribution.length === 0) {
             setIsCopyPredecessorChecked(false);
             return;
@@ -243,8 +252,6 @@ export default function EditEntry() {
 
         // Check if selections exactly match predecessor_distribution (no more, no less)
         const areAllPredecessorItemsSelected = () => {
-            // Extract all predecessor cluster IDs, depots, and channels
-            const predecessorClusterIds = new Set(predecessorDist.map((d: any) => d.cluster_id));
             const predecessorGeos = new Set<string>();
             const predecessorDepotKeys = new Set<string>();
             const predecessorChannelsByGeo = new Map<string, Set<string>>();
@@ -286,18 +293,19 @@ export default function EditEntry() {
                 return false;
             }
 
-            // Check if channels exactly match
-            for (const [geo, geoChannels] of Object.entries(channelMapping)) {
+            // Check if channels exactly match for each geo
+            for (const geo of predecessorGeos) {
+                const currentGeoChannels = new Set(channelMapping[geo] || []);
                 const predecessorGeoChannels = predecessorChannelsByGeo.get(geo) || new Set();
-                if (geoChannels.length !== predecessorGeoChannels.size || !geoChannels.every((c: string) => predecessorGeoChannels.has(c))) {
+
+                if (currentGeoChannels.size !== predecessorGeoChannels.size) {
                     return false;
                 }
-            }
 
-            // Check that no extra geos have channels
-            for (const [geo, predecessorGeoChannels] of predecessorChannelsByGeo) {
-                if (!channelMapping[geo]) {
-                    return false;
+                for (const ch of predecessorGeoChannels) {
+                    if (!currentGeoChannels.has(ch)) {
+                        return false;
+                    }
                 }
             }
 
@@ -510,6 +518,8 @@ export default function EditEntry() {
     };
 
     const handleCopyPredecessorChange = (checked: boolean) => {
+        // Mark that user manually toggled the checkbox
+        manualToggleRef.current = true;
         setIsCopyPredecessorChecked(checked);
 
         // When checked, populate from predecessor_distribution
