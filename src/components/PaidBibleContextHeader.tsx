@@ -1,8 +1,14 @@
 import {BookOpen, MapPin, Clock} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {getCurrentMoc} from "@/utils/util_calculator"; 
+import {type TCurrentMoc} from "@/../shared/types/overview";
 
-const PaidBibleContextHeader = () => {
+interface PaidBibleContextHeaderProps {
+    mocInfo: TCurrentMoc
+}
+
+
+const PaidBibleContextHeader = ({mocInfo}: PaidBibleContextHeaderProps) => {
     const moc = getCurrentMoc();
     return (
         <div className="mb-6">
@@ -21,7 +27,7 @@ const PaidBibleContextHeader = () => {
                         <MapPin className="h-3 w-3" /> All India
                     </Badge>
                     <Badge variant="outline" className="gap-1.5 text-xs">
-                        <Clock className="h-3 w-3" /> MOC {moc.number} · {moc.label}
+                        <Clock className="h-3 w-3" /> {mocInfo ?? `MOC ${moc.number} · ${moc.label}`}
                     </Badge>
                     {/* <Button size="sm" variant="outline" className="gap-1.5">
                         <RefreshCw className="h-3.5 w-3.5" /> Sync Listing Master

@@ -11,7 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Filter, Search, X, LayoutList, LoaderCircle, Download } from "lucide-react";
-import { STATUS_FLOW, type NetworkEntry } from "@shared/schema";
+import type { NetworkEntry } from "@shared/schema";
+import { STATUS_FLOW } from "@/lib/constants";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 
 export default function MyQueue() {

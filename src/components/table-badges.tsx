@@ -1,6 +1,6 @@
 import { CheckCircle2, CircleX, Clock, XCircle, CircleCheck } from "lucide-react";
-import {Status} from "@/../shared/types/service-requests";
-import {pending, approved} from "@/constants/service-requests";
+import { Status } from "@/../shared/types/service-requests";
+import { pending, approved } from "@/constants/service-requests";
 
 
 export const MstnBadge = ({ status }: Readonly<{ status: "Yes" | "No" }>) => {
@@ -17,7 +17,7 @@ export const MstnBadge = ({ status }: Readonly<{ status: "Yes" | "No" }>) => {
 
 
 
-export const NwStatusBadge = ({ status }: Readonly<{ status: string }>) =>{
+export const NwStatusBadge = ({ status }: Readonly<{ status: string }>) => {
     const map: Record<string, string> = {
         "Draft": "bg-slate-100 text-slate-600",
         "Active": "bg-emerald-100 text-emerald-700",
@@ -25,7 +25,7 @@ export const NwStatusBadge = ({ status }: Readonly<{ status: string }>) =>{
         "Production Started": "bg-amber-100 text-amber-700",
         "FTR Approved": "bg-cyan-100 text-cyan-700",
         "Stock Movement Initiated": "bg-violet-100 text-violet-700",
-        "Network transition complete": "bg-emerald-100 text-emerald-800",
+        "Network Transition Complete": "bg-emerald-100 text-emerald-800",
     };
     return (
         <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${map[status] ?? "bg-slate-100 text-slate-600"}`}>
@@ -44,7 +44,7 @@ export const MatStatusBadge = ({ status }: Readonly<{ status: string }>) => {
     const s = map[status] ?? map["In Progress"];
     return (
         <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border ${s.cls}`}>
-        {s.icon} {status}
+            {s.icon} {status}
         </span>
     );
 }
@@ -58,7 +58,7 @@ export const StatusIcon = ({ status }: Readonly<{ status: Status }>) => {
 }
 
 
-export const MSTNIconBadge = ({ label, tone }: Readonly<{ label: string; tone?: "good" | "bad" }>) =>{
+export const MSTNIconBadge = ({ label, tone }: Readonly<{ label: string; tone?: "good" | "bad" }>) => {
     const cls = tone === "bad" ? "bg-red-50 text-red-600 border-red-200" : "bg-emerald-50 text-emerald-700 border-emerald-200";
     const Icon = tone === "bad" ? CircleX : CircleCheck;
     return (

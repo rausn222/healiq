@@ -10,6 +10,14 @@ import type { GeographyDepotMap, ChannelDef } from "@/controllers/useReferenceDa
 import { toCamelCaseObject } from "@/lib/utils";
 import { apiFetch } from "@/services/api";
 
+// Normalize status values from API to match schema
+const normalizeStatus = (status: string): string => {
+  if (status === "Network transition complete") {
+    return "Network Transition Complete";
+  }
+  return status;
+};
+
 interface UseNetworkEntryFormOptions {
   geographyDepotMap?: GeographyDepotMap;
   topChannels?: ChannelDef[];
@@ -161,7 +169,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         length: cbuIdData.data.length_mm,
         width: cbuIdData.data.width_mm,
         height: cbuIdData.data.height_mm,
-        networkStatus: cbuIdData.data.status
+        networkStatus: normalizeStatus(cbuIdData.data.status)
       };
     },
   });

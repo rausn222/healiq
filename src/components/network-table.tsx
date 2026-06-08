@@ -49,7 +49,7 @@ function getStatusVariant(status: string | null): "default" | "secondary" | "des
     case "Pricing Updated": return "outline";
     case "FTR Approved": return "default";
     case "Stock Movement Initiated": return "default";
-    case "Network transition complete": return "default";
+    case "Network Transition Complete": return "default";
     default: return "secondary";
   }
 }
@@ -90,7 +90,7 @@ export function NetworkTable({
   onToggleEntrySelection,
   onToggleSelectAll
 }: Readonly<NetworkTableProps>) {
-  const totalPages = Math.max(1, Math.ceil(dashboardMeta.total / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(dashboardMeta?.total / PAGE_SIZE));
   const getVisiblePages = () => {
     const start = Math.max(0, page - 1);
     const end = Math.min(totalPages - 1, start + 2);
@@ -224,8 +224,8 @@ export function NetworkTable({
           <div className="flex items-center justify-between gap-2 mt-4 px-1">
             <p className="text-sm text-muted-foreground" data-testid="text-pagination-info">
               Showing {page * PAGE_SIZE + 1}-
-              {Math.min((page + 1) * PAGE_SIZE, dashboardMeta.total)} of{" "}
-              {dashboardMeta.total}
+              {Math.min((page + 1) * PAGE_SIZE, dashboardMeta?.total)} of{" "}
+              {dashboardMeta?.total}
             </p>
 
             <div className="flex items-center gap-1">

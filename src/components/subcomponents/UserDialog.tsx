@@ -14,7 +14,7 @@ import { Button } from "../ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 
 export default function UserDialog({
-    open, onClose, onSave, initial, mode, existingBgLead, editingUserId, bgDatas, allUsers, }: Readonly<{
+    open, onClose, onSave, initial, mode, existingBgLead, editingUserId, bgDatas, allUsers, frmType }: Readonly<{
         open: boolean;
         onClose: () => void;
         onSave: (data: UserFormState, onComplete: () => void) => void;
@@ -24,6 +24,7 @@ export default function UserDialog({
         editingUserId?: string;
         bgDatas: any;
         allUsers: PortalUser[];
+        frmType?: string;
     }>) {
     const [form, setForm] = useState<UserFormState>({ ...EMPTY_FORM, ...initial });
     const [confirmOpen, setConfirmOpen] = useState(false);
@@ -150,12 +151,22 @@ export default function UserDialog({
         setForm(prev => updateBgLeadFor(prev, bg, checked));
     };
 
+    let headerText;
+
+    if (mode === "add") {
+        headerText = "Add New User";
+    } else if (frmType === "activate") {
+        headerText = "Activate User";
+    } else {
+        headerText = "Edit User";
+    }
+
     return (
         <>
             <Dialog open={open} onOpenChange={(v) => { if (!v && !confirmOpen) onClose(); }}>
                 <DialogContent className="sm:max-w-md max-h-[90vh] flex flex-col">
                     <DialogHeader>
-                        <DialogTitle>{mode === "add" ? "Add New User" : "Edit User"}</DialogTitle>
+                        <DialogTitle>{headerText}</DialogTitle>
                     </DialogHeader>
 
                     <div className="space-y-4 py-2 overflow-y-auto flex-1 pr-4 pl-2">
@@ -180,6 +191,7 @@ export default function UserDialog({
                                 type="email"
                                 placeholder="name@unilever.com"
                                 value={form.email}
+                                readOnly={frmType ? frmType === "activate" : false}
                                 onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
                             />
                         </div>

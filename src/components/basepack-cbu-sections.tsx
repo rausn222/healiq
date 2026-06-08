@@ -44,21 +44,21 @@ export interface PendingSrRef {
 }
 
 export const SR_TYPE_LABEL: Record<string, string> = {
-  "geo-extension":      "Geo Extension",
-  "channel-extension":  "Channel Extension",
+  "geo-extension": "Geo Extension",
+  "channel-extension": "Channel Extension",
   "sourcing-amendment": "Sourcing Amendment",
 };
 
 export const SR_TYPE_COLOR: Record<string, string> = {
-  "geo-extension":      "bg-emerald-100 text-emerald-700 border-emerald-300",
-  "channel-extension":  "bg-violet-100 text-violet-700 border-violet-300",
+  "geo-extension": "bg-emerald-100 text-emerald-700 border-emerald-300",
+  "channel-extension": "bg-violet-100 text-violet-700 border-violet-300",
   "sourcing-amendment": "bg-amber-100 text-amber-700 border-amber-300",
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const PRICE_ACTIVE_STATUSES = new Set([
-  "Active", "FTR Approved", "Stock Movement Initiated", "Network transition complete",
+  "Active", "FTR Approved", "Stock Movement Initiated", "Network Transition Complete",
 ]);
 
 function computePriceActive(cbu: CbuSectionRecord): boolean | null {
@@ -69,13 +69,13 @@ function computePriceActive(cbu: CbuSectionRecord): boolean | null {
 
 export function NwStatusPill({ status }: { readonly status: string }) {
   const map: Record<string, string> = {
-    "Draft":                       "bg-slate-100 text-slate-600",
-    "Active":                      "bg-emerald-100 text-emerald-700",
-    "Pricing Updated":             "bg-blue-100 text-blue-700",
-    "Production Started":          "bg-amber-100 text-amber-700",
-    "FTR Approved":                "bg-cyan-100 text-cyan-700",
-    "Stock Movement Initiated":    "bg-violet-100 text-violet-700",
-    "Network transition complete": "bg-emerald-100 text-emerald-800",
+    "Draft": "bg-slate-100 text-slate-600",
+    "Active": "bg-emerald-100 text-emerald-700",
+    "Pricing Updated": "bg-blue-100 text-blue-700",
+    "Production Started": "bg-amber-100 text-amber-700",
+    "FTR Approved": "bg-cyan-100 text-cyan-700",
+    "Stock Movement Initiated": "bg-violet-100 text-violet-700",
+    "Network Transition Complete": "bg-emerald-100 text-emerald-800",
   };
   return (
     <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium whitespace-nowrap ${map[status] ?? "bg-slate-100 text-slate-600"}`}>
@@ -181,7 +181,7 @@ export function CbuDetailSection({ cbus, pendingSrs = [] }: Readonly<{ cbus: Cbu
             .map(d => ({ depot: d, pct: mstnByDepot[d] }));
           const lots = cbu.priceLots ?? FALLBACK_LOTS;
 
-          
+
           let percentageClass = "text-amber-600";
 
           if (cbu.mstnPercentage == null) {
@@ -354,7 +354,7 @@ function PriceLotsTable({ lots, cbuCode }: { readonly lots: ReadonlyArray<PriceL
         };
 
         return (
-          <div key={lot.id} className={isLast ? "": "border-b border-slate-100"}>
+          <div key={lot.id} className={isLast ? "" : "border-b border-slate-100"}>
             {/* Summary row — clickable */}
             <button
               type="button"
