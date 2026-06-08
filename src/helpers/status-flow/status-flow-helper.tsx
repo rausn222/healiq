@@ -19,7 +19,7 @@ export function getStepState({
   return {
     isCompleted: currentIndex > idx || isForcedCompleted,
     isCurrent: currentIndex === idx && !isForcedCompleted,
-    showAmber: isPricingStep && !isPricingCompleted,
+    showAmber: isPricingStep && !isPricingCompleted && currentIndex === idx,
   };
 }
 
