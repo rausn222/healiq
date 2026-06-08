@@ -7,11 +7,11 @@ import {type MultiSelectOption} from "@/components/ui/multi-select";
 
 export interface IOverviewParams{
     basepack_status: string | string[];
-    cluster_name: string;
-    channel_code: string;
-    basepack_code: string;
-    business_group: string;
-    mstn: string;
+    cluster_name: string | string[];
+    channel_code: string | string[];
+    cbu_code: string;
+    business_group: string | string[];
+    mstn: string | string[];
     search: string;
     page: number
     page_size: number;
@@ -23,6 +23,17 @@ export type TCardKey = typeof activeBasepacks | typeof mstnCleared | typeof draf
 export type TShadcnCardKey = typeof priceInactive | typeof slobRisk | typeof mstnClearancePending;
 export type TMultiSelectFilterKey = typeof statuses | typeof channels | typeof clusters | typeof mstns | typeof business_groups;
 export type TInputFilterKey = typeof material;
+
+
+export interface IBasepackStatus {
+    activeCount: number;
+    draftCount: number;
+    mstnClearedCount: number;
+    currentMoc: string;
+}
+
+export type TCurrentMoc = IBasepackStatus["currentMoc"];
+
 
 export type IFilterConfig =
     |  {

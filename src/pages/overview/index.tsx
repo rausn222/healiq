@@ -9,13 +9,12 @@ import {type MultiSelectOption, MultiSelect} from "@/components/ui/multi-select"
 import {multiSelectptionsMapper} from "@/utils/multiSelect_utils";
 import PaidBibleContextHeader from "@/components/PaidBibleContextHeader";
 import {kpiCards, shadcnCards, overviewFilters} from "@/constants/overview";
-import {KPICard, ShadcnCard} from "@/mock-data/overview.json";
+import {ShadcnCard} from "@/mock-data/overview.json";
 import BasepackTable from "./basepack-table";
 import {  
-    type TMultiSelectFilterKey, type TInputFilterKey, 
-    IFilterConfig, IFiltersState, 
-    IFiltersFieldProps, IBasepackGridRow,
-    type TBasepackRowId
+    type TMultiSelectFilterKey, type TInputFilterKey,
+    IFiltersFieldProps, IBasepackGridRow, IFilterConfig,
+    type TBasepackRowId, IFiltersState
 } from "@/../shared/types/overview";
 
 import {
@@ -112,17 +111,17 @@ const Overview = () => {
 
     const params = useMemo(() => ({
         page_size: pageSize, page,
-        basepack_status: filters.statuses.join(",").trim(),
-        cluster_name: filters.clusters.join(",").trim(),
-        channel_code: filters.channels.join(",").trim(),
-        business_group: filters.business_groups.join(",").trim(),
-        mstn: filters.mstns.join(",").trim(),
-        basepack_code: materialSearch,
+        basepack_status: filters.statuses?.length? filters.statuses : filters.statuses.join(",").trim(),
+        cluster_name: filters.clusters?.length? filters.clusters : filters.clusters.join(",").trim(),
+        channel_code: filters.channels?.length? filters.channels : filters.channels.join(",").trim(),
+        business_group: filters.business_groups?.length? filters.business_groups : filters.business_groups.join(",").trim(),
+        mstn: filters.mstns?.length? filters.mstns : filters.mstns.join(",").trim(),
+        cbu_code: materialSearch,
         search: basepackSearch
     }),[filters, basepackSearch, materialSearch, page]);
 
 
-    const {combineFilters, basepacks, meta, isLoading} = useOverview(params);
+    const {combineFilters, basepackStatus, basepacks, meta, isLoading} = useOverview(params);
 
     const filterOptions = useMemo<Partial<Record<keyof IFiltersState, MultiSelectOption[]>>>(()=>({
         statuses: multiSelectptionsMapper(combineFilters?.statuses ?? [], "status_name", "status_name"),
@@ -237,7 +236,9 @@ const Overview = () => {
         <div className="w-full">
             <main className="flex-1 overflow-y-auto">
                 <div className="px-6 py-6 max-w-[1600px] mx-auto w-full">
-                    <PaidBibleContextHeader />
+                    <PaidBibleContextHeader 
+                        mocInfo={basepackStatus?.currentMoc ?? ""}
+                    />
                     <div className="space-y-5">
                         <div className="grid grid-cols-3 gap-3">
                             {kpiCards.map((kpiCard, idx)=>(
@@ -247,7 +248,7 @@ const Overview = () => {
                                     className={`relative rounded-xl p-5 overflow-hidden text-white flex flex-col justify-between min-h-[100px] ${kpiCard.backgroundClass}`}
                                 >
                                     <p className="text-xs font-medium text-white/80">{kpiCard.title}</p>
-                                    <p className="text-3xl font-bold mt-1">{KPICard[kpiCard.key]}</p>
+                                    <p className="text-3xl font-bold mt-1">{basepackStatus?.[kpiCard.key] ?? 0}</p>
                                     <FileText className="absolute right-4 top-1/2 -translate-y-1/2 h-10 w-10 text-white/20" />
                                 </div>
                             ))}
