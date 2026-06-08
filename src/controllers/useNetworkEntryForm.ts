@@ -140,6 +140,14 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     }
   })
 
+  const { data: pricingSummary, isLoading: isPricingSummaryLoading } = useQuery<any>({
+    queryKey: [`${API_BASE}/api/v1/price-data/pricing-status/${id}`],
+    queryFn: async () => {
+      const res = await apiFetch(`${API_BASE}/api/v1/price-data/pricing-status/${id}`);
+      return await res?.json();
+    }
+  })
+
   const { data: entry, isLoading: isCbuIdDataLoading } = useQuery<NetworkEntry>({
     queryKey: [`${API_BASE}/api/v1/cbu-listings/${id}`, "edit"],
     queryFn: async () => {
@@ -938,7 +946,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   return {
     entry,
     form,
-    isLoading: isCbuIdDataLoading || isPricingDataLoading || distributionDataLoading,
+    isLoading: isCbuIdDataLoading || isPricingDataLoading || distributionDataLoading || isPricingSummaryLoading,
     activeTab,
     setActiveTab,
     showConfirmDialog,
@@ -970,6 +978,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     computedYear,
     isDraft,
     pricingData,
+    pricingSummary,
     prevTabBasic,
     setPrevTabBasic
   };

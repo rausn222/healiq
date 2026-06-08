@@ -53,6 +53,11 @@ export const TOAST_MESSAGES = {
     description: "Please select entries and an assignee",
     variant: "destructive" as const,
   },
+  errorMessage: {
+    title: "Error",
+    description: "Failed to assign entries",
+    variant: "destructive" as const,
+  }
 };
 
 export const BulkActionAssigneeLabel = "Bulk Action for Assignee";

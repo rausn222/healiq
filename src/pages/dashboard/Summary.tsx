@@ -21,7 +21,7 @@ export default function Summary() {
 
     /* pending by assignee — all statuses except "Network Transition Complete" */
 
-    const pendingAssigneeData = summary.summaryData?.pending_by_assignee ?? [];
+    const pendingAssigneeData = summary?.summaryData?.pending_by_assignee ?? [];
     const pendingEntries = entries.filter(e => e.networkStatus !== messages?.networkTransitionComplete);
     const maxPending = pendingAssigneeData[0]?.pending ?? 1;
     /* ageing helpers */
@@ -33,7 +33,7 @@ export default function Summary() {
         const rows = pendingEntries.filter(e => e.networkStatus === s);
         const ages = rows.map(e => ageInDays(e.cbuCreatedDate));
         const avgAge = ages.length ? Math.round(ages.reduce((a, b) => a + b, 0) / ages.length) : 0;
-        const pipelineValue = summary.summaryData?.status_pipeline?.[pipelineKeyMap[s]] ?? 0;
+        const pipelineValue = summary?.summaryData?.status_pipeline?.[pipelineKeyMap[s]] ?? 0;
         return {
             status: s,
             meta: STATUS_META[s] ?? DEFAULT_META,
@@ -74,13 +74,13 @@ export default function Summary() {
         }));
     }
     const byBG = mapBgApiArrayToUi(
-        summary.summaryData?.by_business_group ?? [],
+        summary?.summaryData?.by_business_group ?? [],
         STATUS_FLOW,
         STATUS_META
     );
     const cards = SUMMARY_CARDS.map((item) => ({
         ...item,
-        value: summary.summaryData?.status_pipeline?.[item.key] ?? 0,
+        value: summary?.summaryData?.status_pipeline?.[item.key] ?? 0,
     }));
 
     return (
@@ -156,7 +156,7 @@ export default function Summary() {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {summary.summaryData?.pending_by_status.map((r: any, i: any) => (
+                                        {summary?.summaryData?.pending_by_status.map((r: any, i: any) => (
                                             <tr key={r.status}
                                                 data-testid={`summary-pending-status-${r.status}`}
                                                 className={`border-b border-border/40 last:border-0 ${i % 2 === 1 ? "bg-muted/20" : ""}`}>
@@ -244,7 +244,7 @@ export default function Summary() {
                                 ))}
                             </div>
                             <div className="max-h-80 overflow-y-auto">
-                                {summary.summaryData?.by_business_group.length === 0 ? (
+                                {summary?.summaryData?.by_business_group.length === 0 ? (
                                     <p className="text-sm text-muted-foreground italic px-5 py-4">{messages?.noDataMessage}</p>
                                 ) : byBG.map((row, i) => (
                                     <div key={row.bg} data-testid={`summary-bg-${i}`}

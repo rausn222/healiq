@@ -1,6 +1,8 @@
 import { getLifecycleFlagClasses } from "@/controllers/useLifecycleData";
 import { STATUS_FLOW } from "@/lib/constants";
 import { Check, Circle } from "lucide-react";
+import { useNetworkEntryForm } from "@/controllers/useNetworkEntryForm";
+import { getLabelClasses, getStepClasses, getStepIcon, getStepState } from "@/helpers/status-flow/status-flow-helper";
 
 interface StatusFlowProps {
   currentStatus: string | null;
@@ -10,6 +12,7 @@ interface StatusFlowProps {
 
 export function StatusFlow({ currentStatus, colorFlag, lifecycleData }: Readonly<StatusFlowProps>) {
   const currentIndex = STATUS_FLOW.indexOf(currentStatus as any);
+  const { pricingSummary } = useNetworkEntryForm();
 
   return (
     <div className="w-full rounded-xl border border-slate-200 bg-gradient-to-r from-blue-50/40 via-cyan-50/40 to-teal-50/40 p-4 sm:p-6 mb-6" data-testid="status-flow-container">
@@ -30,44 +33,23 @@ export function StatusFlow({ currentStatus, colorFlag, lifecycleData }: Readonly
           {/* Status items */}
           <div className="flex items-start justify-between relative z-10 overflow-visible">
             {STATUS_FLOW.map((status, idx) => {
-              const isCompleted = currentIndex > idx;
-              const isCurrent = currentIndex === idx;
+              const { isCompleted, isCurrent, showAmber } = getStepState({
+                status,
+                idx,
+                currentIndex,
+                pricingStatus: pricingSummary?.data?.status,
+              });
 
-              let stepClasses =
-                "flex items-center justify-center w-10 h-10 rounded-full border-2 shrink-0 transition-all duration-300 bg-white";
-              if (isCompleted) {
-                stepClasses +=
-                  " bg-gradient-to-br from-[#0d8ecf] to-[#0a6fa3] border-[#0d8ecf] text-white shadow-md";
-              } else if (isCurrent) {
-                stepClasses +=
-                  " bg-white border-[#0d8ecf] text-[#0d8ecf] ring-5 ring-[#0d8ecf]/30 shadow-lg";
-              } else {
-                stepClasses +=
-                  " bg-slate-100 border-slate-300 text-slate-400";
-              }
-
-              let labelClasses = "text-[11px] leading-snug text-center w-20";
-
-              if (isCurrent) {
-                labelClasses += " font-bold text-[#0d8ecf]";
-              } else if (isCompleted) {
-                labelClasses += " font-semibold text-slate-700";
-              } else {
-                labelClasses += " font-normal text-slate-500";
-              }
+              const stepClasses = getStepClasses({ isCompleted, isCurrent, showAmber });
+              const labelClasses = getLabelClasses({ isCompleted, isCurrent, showAmber });
+              const stepIcon = getStepIcon({ isCompleted, isCurrent, showAmber });
 
               return (
                 <div key={status} className="flex flex-col items-center">
                   <div className="relative mb-3">
-                    <div
-                      className={stepClasses}
-                      data-testid={`status-step-${idx}`}
-                    >
-                      {isCompleted ? (
-                        <Check className="h-5 w-5 font-bold" />
-                      ) : (
-                        <Circle className={`h-3 w-3 ${isCurrent ? "fill-current" : ""}`} />
-                      )}
+                    <div className={stepClasses} data-testid={`status-step-${idx}`}>
+                      {stepIcon}
+
                     </div>
                     {isCurrent && colorFlag && (
                       <span

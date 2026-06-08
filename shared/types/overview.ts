@@ -125,7 +125,7 @@ export interface IBasepackGridRow extends IBasepackData {
 }
 
 
-export type TBasepackRowId = IBasepackGridRow["id"];
+export type TBasepackRowId = IBasepackGridRow["id"] | IBasepackGridRow["basepack_code"];
 
 
  
