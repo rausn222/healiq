@@ -352,44 +352,6 @@ export function UserManagementContent() {
     }
   };
 
-  /* ── Toggle active/inactive ──────────────────────────────────── */
-
-  const handleToggleStatus = (id: string) => {
-    const user = finalUsers.find((u) => u.id === id);
-    if (!user) return;
-
-    /* Activating: no affected-entry check needed */
-    if (!user.isActive) {
-      updateUserMutation.mutate(
-        { id, isActive: true },
-        { onSuccess: () => toast({ title: "User activated", description: `${user.name} is now active.` }) }
-      );
-      return;
-    }
-
-    /* Deactivating a Network Planner — check for affected entries */
-    if (user.role === "Network Planner") {
-      const affected = getAffectedEntries(user.name);
-      if (affected.length > 0) {
-        setReassignState({
-          open: true,
-          pending: { type: "deactivate", userId: id },
-          affectedEntries: affected,
-          availablePlanners: getAvailablePlanners(user.department || "", user.name),
-          trigger: "deactivation",
-          userName: user.name,
-        });
-        return;
-      }
-    }
-
-    /* No affected entries — deactivate directly */
-    updateUserMutation.mutate(
-      { id, isActive: false },
-      { onSuccess: () => toast({ title: "User deactivated", description: `${user.name} is now inactive.` }) }
-    );
-  };
-
   /* ── Delete user ──────────────────────────────────── */
 
   const handleDelete = (id: string) => {

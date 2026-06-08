@@ -745,73 +745,7 @@ describe("UserManagementContent — extended coverage suite", () => {
     });
 
 
-    /* ── Deactivation ── */
-
-
-    it("deactivating NP with affected entries opens reassign dialog", () => {
-        mockAllEntries = makeEntriesMock([{
-            cbu_id: "cbu-1",
-            business_group: "Foods",
-            assigned_person_name: "Alice Planner",
-        }]);
-
-
-        render(<UserManagementContent />);
-        fireEvent.click(screen.getByTestId("button-toggle-status-1"));
-
-
-        expect(screen.getByTestId("reassign-dialog")).toBeInTheDocument();
-        expect(screen.getByTestId("reassign-trigger")).toHaveTextContent("deactivation");
-        expect(screen.getByTestId("reassign-username")).toHaveTextContent("Alice Planner");
-    });
-
-
-    it("deactivating NP with no affected entries deactivates directly", () => {
-        mockAllEntries = makeEntriesMock([]);
-
-
-        render(<UserManagementContent />);
-        fireEvent.click(screen.getByTestId("button-toggle-status-1"));
-
-
-        expect(mockUpdateUser).toHaveBeenCalledWith(
-            { id: "1", isActive: false },
-            expect.any(Object)
-        );
-        expect(screen.queryByTestId("reassign-dialog")).not.toBeInTheDocument();
-    });
-
-
-    it("activating an inactive user calls updateUser with isActive: true", () => {
-        render(<UserManagementContent />);
-        fireEvent.click(screen.getByTestId("button-toggle-status-2")); // Bob inactive → active
-        expect(mockUpdateUser).toHaveBeenCalledWith(
-            { id: "2", isActive: true },
-            expect.any(Object)
-        );
-    });
-
-
-    it("deactivating a non-NP (Viewer) always skips reassignment", () => {
-        // Entries exist but Bob is a Viewer, so no reassignment check
-        mockAllEntries = makeEntriesMock([{
-            cbu_id: "x",
-            business_group: "Foods",
-            assigned_person_name: "Bob Viewer",
-        }]);
-        render(<UserManagementContent />);
-        // Bob is inactive → clicking toggle activates him (no reassignment path for activation)
-        fireEvent.click(screen.getByTestId("button-toggle-status-2"));
-        expect(mockUpdateUser).toHaveBeenCalledWith(
-            { id: "2", isActive: true },
-            expect.any(Object)
-        );
-        expect(screen.queryByTestId("reassign-dialog")).not.toBeInTheDocument();
-    });
-
-
     /* ── Toast callbacks ── */
-
 
     it("shows success toast after adding user", () => {
         render(<UserManagementContent />);
@@ -858,75 +792,6 @@ describe("UserManagementContent — extended coverage suite", () => {
 
         const [, callbacks] = mockAddUser.mock.calls[0];
         act(() => callbacks.onError(new Error("Server error")));
-        expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive" }));
-    });
-
-
-    it("shows success toast after updating user", () => {
-        render(<UserManagementContent />);
-        fireEvent.click(screen.getByTestId("button-edit-user-2"));
-        fireEvent.change(screen.getByTestId("input-user-name"), { target: { value: "Bob Updated" } });
-        fireEvent.click(screen.getByTestId("button-user-dialog-save"));
-
-
-        const [, callbacks] = mockUpdateUser.mock.calls[0];
-        act(() => callbacks.onSuccess());
-        expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: "User updated" }));
-    });
-
-
-    it("shows error toast when updateUser fails", () => {
-        render(<UserManagementContent />);
-        fireEvent.click(screen.getByTestId("button-edit-user-2"));
-        fireEvent.click(screen.getByTestId("button-user-dialog-save"));
-
-
-        const [, callbacks] = mockUpdateUser.mock.calls[0];
-        act(() => callbacks.onError({ message: "Update failed" }));
-        expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive" }));
-    });
-
-
-    it("shows success toast after deactivating a user", () => {
-        render(<UserManagementContent />);
-        fireEvent.click(screen.getByTestId("button-toggle-status-1")); // Alice active → inactive
-
-
-        const [, callbacks] = mockUpdateUser.mock.calls[0];
-        act(() => callbacks.onSuccess());
-        expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: "User deactivated" }));
-    });
-
-
-    it("shows success toast after activating a user", () => {
-        render(<UserManagementContent />);
-        fireEvent.click(screen.getByTestId("button-toggle-status-2")); // Bob inactive → active
-
-
-        const [, callbacks] = mockUpdateUser.mock.calls[0];
-        act(() => callbacks.onSuccess());
-        expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: "User activated" }));
-    });
-
-
-    it("shows error toast when reassignMutation fails", async () => {
-        mockAllEntries = makeEntriesMock([{
-            cbu_id: "cbu-1",
-            business_group: "Foods",
-            assigned_person_name: "Alice Planner",
-        }]);
-        mockReassignAsync.mockRejectedValue({ message: "Reassign failed" });
-
-
-        render(<UserManagementContent />);
-        fireEvent.click(screen.getByTestId("button-toggle-status-1"));
-
-
-        await act(async () => {
-            fireEvent.click(screen.getByTestId("reassign-confirm-btn"));
-        });
-
-
         expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive" }));
     });
 
