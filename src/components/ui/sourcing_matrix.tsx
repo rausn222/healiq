@@ -65,11 +65,6 @@ export default function SourcingMatrix({
                             Centralized
                         </button>
                     </div>
-                    {isDecentralized && (
-                        <Badge variant="secondary" className="text-[10px] gap-1">
-                            <Lock className="h-2.5 w-2.5" /> Read-only · from Distribution
-                        </Badge>
-                    )}
                 </div>
                 <div className="flex items-center gap-2">
                     <Badge variant="outline" className="text-[10px]">{selectedGeoCount} geo selected</Badge>

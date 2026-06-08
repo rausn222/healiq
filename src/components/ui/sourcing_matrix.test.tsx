@@ -67,9 +67,6 @@ describe("SourcingMatrix", () => {
         // ✅ Mode toggle buttons
         expect(screen.getByTestId("toggle-decentralized")).toBeInTheDocument();
         expect(screen.getByTestId("toggle-centralized")).toBeInTheDocument();
-
-        // ✅ Read-only badge in decentralized mode
-        expect(screen.getByText(/Read-only/i)).toBeInTheDocument();
     });
 
     it("renders sourcing matrix table when geography is selected", () => {
