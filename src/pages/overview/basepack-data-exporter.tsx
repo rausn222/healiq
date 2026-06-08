@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -18,6 +18,15 @@ interface DataExporterDialogProps {
     onOpenChange: (open: boolean) => void;
     basepacks: IBasepackGridRow[];
 }
+
+
+interface ExportRequestBody {
+  basepack_codes: TBasepackRowId[];
+  basepack_columns: string[];
+  include_cbu_data: boolean;
+  cbu_columns: string[];
+}
+
 
 const BasepackDataExporter = ({
     open,
@@ -121,7 +130,7 @@ const BasepackDataExporter = ({
     }, [isIncludeCbu])
 
 
-    const handleExport = async (requestBody) => {
+    const handleExport = async (requestBody: ExportRequestBody) => {
         try{
             setIsExporting(true);
             const endpoint = "/api/v1/paid-bible/basepacks/export";
@@ -288,11 +297,10 @@ const BasepackDataExporter = ({
                                     <span className="text-xs text-muted-foreground font-mono shrink-0">
                                         {bp.basepack_code}
                                     </span>
-                                    {bp.cbus && (
-                                        <span className="text-xs text-muted-foreground shrink-0">
-                                            {`${bp.cbus}CBU${bp.cbus > 1 ? "s" : ""}`}
-                                        </span>
-                                    )}
+                                    <span className="text-xs text-muted-foreground shrink-0">
+                                        {`${bp.cbus}CBU${bp.cbus > 1 ? "s" : ""}`}
+                                    </span>
+                                    
                                 </div>
                             ))}
                         </div>
@@ -394,7 +402,7 @@ const BasepackDataExporter = ({
                         )}
 
                         {isIncludeCbu && (
-                            <div className="grid grid-cols-3 gap-x-2 gap-y-0.5">
+                            <div className="grid grid-cols-3 gap-x-2 gap-y-0.5 max-h-25 overflow-y-auto">
                                 {cbuColumns.map((cc) => (
                                     <div
                                         className="flex items-center gap-2 rounded px-2 py-1.5 cursor-pointer hover:bg-muted/50 select-none"
