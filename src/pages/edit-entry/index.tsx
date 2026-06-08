@@ -583,7 +583,7 @@ export default function EditEntry() {
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">
                         {(() => {
-                            const isRestrictedStatus = entry?.networkStatus === "Stock Movement Initiated" || entry?.networkStatus === "Network transition complete";
+                            const isRestrictedStatus = entry?.networkStatus === "Stock Movement Initiated" || entry?.networkStatus === "Network Transition Complete";
                             const showEditButton = isReadOnly && !isRestrictedStatus;
                             const showEditActions = !isReadOnly && !isRestrictedStatus;
 

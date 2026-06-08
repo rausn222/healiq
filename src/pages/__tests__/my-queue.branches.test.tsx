@@ -113,14 +113,18 @@ vi.mock("@/components/ui/skeleton", () => ({
   Skeleton: () => <div />,
 }));
 
-vi.mock("lucide-react", () => ({
-  Filter: () => <span />,
-  Search: () => <span />,
-  X: () => <span />,
-  LayoutList: () => <span />,
-  Download: () => <span />,
-  LoaderCircle: () => <span />,
-}));
+vi.mock("lucide-react", async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    Filter: () => <span />,
+    Search: () => <span />,
+    X: () => <span />,
+    LayoutList: () => <span />,
+    Download: () => <span />,
+    LoaderCircle: () => <span />,
+  };
+});
 
 vi.mock("@/components/export-dialog", () => ({
   ExportDialog: () => <div />,

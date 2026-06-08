@@ -22,6 +22,7 @@ import {
     X, FileText, Zap, Activity, Search, Filter,
     Download, Ticket
 } from "lucide-react";
+import BasepackDataExporter from "./basepack-data-exporter";
 import clsx from "clsx";
 
 
@@ -306,7 +307,7 @@ const Overview = () => {
                                         {activeFilterCount > 0 && <span className="ml-1 bg-[#1f36c7] text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">{activeFilterCount}</span>}
                                     </Button>
                                     <div className="ml-auto flex items-center gap-2">
-                                        <Button size="sm" variant="outline" className="gap-1.5" data-testid="button-export" onClick={()=>setIsOpenExporter(!!isOpenExporter)}>
+                                        <Button size="sm" variant="outline" className="gap-1.5" data-testid="button-export" onClick={()=>setIsOpenExporter(true)}>
                                             <Download className="h-3.5 w-3.5" /> Export
                                         </Button>
                                         <Button size="sm" variant="outline" className="gap-1.5" data-testid="button-raise-ticket">
@@ -351,6 +352,13 @@ const Overview = () => {
                     </div>
                 </div>
             </main>
+            {isOpenExporter && (
+                <BasepackDataExporter 
+                    open={isOpenExporter}
+                    onOpenChange={(isOpen)=>setIsOpenExporter(isOpen)}
+                    basepacks={basepackGridData}
+                />
+            )}
         </div>
     )
 }

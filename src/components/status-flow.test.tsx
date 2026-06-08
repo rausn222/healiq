@@ -1,6 +1,7 @@
-import { describe, it, expect, vi } from "vitest";
+import React from "react";
 import { render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
+import { describe, test, expect, vi, beforeEach } from "vitest";
 import { StatusFlow } from "./status-flow";
 
 /* ─────────────────────────────────────────────
@@ -8,133 +9,141 @@ import { StatusFlow } from "./status-flow";
 ────────────────────────────────────────────── */
 
 // Mock STATUS_FLOW
-vi.mock("@shared/schema", () => ({
-  STATUS_FLOW: ["Draft", "Active", "Completed"],
+vi.mock("@/lib/constants", () => ({
+  STATUS_FLOW: [
+    "Draft",
+    "Active",
+    "Pricing Updated",
+    "Production Started",
+    "FTR Approved",
+    "Stock Movement Initiated",
+    "Network Transition Complete",
+  ],
 }));
 
 // Mock lifecycle flag helper
 vi.mock("@/controllers/useLifecycleData", () => ({
-  getLifecycleFlagClasses: (flag: string) => `flag-${flag}`,
+  getLifecycleFlagClasses: vi.fn(() => "mock-flag-class"),
 }));
 
-/* ─────────────────────────────────────────────
-   TESTS
-────────────────────────────────────────────── */
+vi.mock("@/controllers/useNetworkEntryForm", () => ({
+  useNetworkEntryForm: vi.fn(),
+}));
 
-describe("StatusFlow", () => {
-  it("renders container and heading", () => {
-    render(<StatusFlow currentStatus="Draft" />);
+import { useNetworkEntryForm } from "@/controllers/useNetworkEntryForm";
 
-    expect(
-      screen.getByTestId("status-flow-container")
-    ).toBeInTheDocument();
-
-    expect(
-      screen.getByText("Status Progress")
-    ).toBeInTheDocument();
+describe("StatusFlow Component", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
   });
 
-  it("renders all status labels from STATUS_FLOW", () => {
-    render(<StatusFlow currentStatus="Draft" />);
+  test("renders all status steps", () => {
+    (useNetworkEntryForm as any).mockReturnValue({
+      pricingSummary: {},
+    });
 
-    expect(screen.getByText("Draft")).toBeInTheDocument();
-    expect(screen.getByText("Active")).toBeInTheDocument();
-    expect(screen.getByText("Completed")).toBeInTheDocument();
-  });
-
-  it("marks first status as current when currentStatus is Draft", () => {
-    render(<StatusFlow currentStatus="Draft" />);
-
-    const currentStep = screen.getByTestId("status-step-0");
-    const nextStep = screen.getByTestId("status-step-1");
-
-    expect(currentStep).toHaveClass("border-[#0d8ecf]");
-    expect(nextStep).toHaveClass("border-slate-300");
-  });
-
-  it("marks previous steps as completed", () => {
     render(<StatusFlow currentStatus="Active" />);
 
-    const completedStep = screen.getByTestId("status-step-0");
-    const currentStep = screen.getByTestId("status-step-1");
+    expect(screen.getByTestId("status-flow-container")).toBeInTheDocument();
 
-    expect(completedStep).toHaveClass("bg-gradient-to-br");
-    expect(currentStep).toHaveClass("ring-5");
+    const steps = [
+      "Draft",
+      "Active",
+      "Pricing Updated",
+      "Production Started",
+      "FTR Approved",
+      "Stock Movement Initiated",
+      "Network Transition Complete",
+    ];
+
+    steps.forEach((status, index) => {
+      expect(screen.getByTestId(`status-step-${index}`)).toBeInTheDocument();
+      expect(screen.getByTestId(`status-label-${index}`)).toHaveTextContent(status);
+    });
   });
 
-  it("renders check icon for completed statuses", () => {
+  test("marks completed and current steps correctly", () => {
+    (useNetworkEntryForm as any).mockReturnValue({
+      pricingSummary: {},
+    });
+
     render(<StatusFlow currentStatus="Active" />);
 
-    // Completed step should render Check (svg)
-    const completed = screen.getByTestId("status-step-0").querySelector("svg");
-    expect(completed).toBeInTheDocument();
+    // Previous step should be completed (Draft)
+    expect(screen.getByTestId("status-step-0").className).toMatch(/bg-gradient/);
+
+    // Current step should have current styling (Active)
+    expect(screen.getByTestId("status-step-1").className).toMatch(/ring-5/);
   });
 
-  it("renders circle icon for current and future statuses", () => {
-    render(<StatusFlow currentStatus="Draft" />);
+  test("shows lifecycle flag when current + colorFlag exists", () => {
+    (useNetworkEntryForm as any).mockReturnValue({
+      pricingSummary: {},
+    });
 
-    const currentIcon = screen
-      .getByTestId("status-step-0")
-      .querySelector("svg");
+    render(<StatusFlow currentStatus="Stock Movement Initiated" colorFlag="red" />);
 
-    expect(currentIcon).toBeInTheDocument();
+    expect(screen.getByTestId("status-flow-flag")).toBeInTheDocument();
   });
 
-  it("applies bold label style to current status", () => {
-    render(<StatusFlow currentStatus="Active" />);
+  test("applies amber styling when pricing not completely updated", () => {
+    (useNetworkEntryForm as any).mockReturnValue({
+      pricingSummary: {
+        data: { status: "Pending" },
+      },
+    });
 
-    const activeLabel = screen.getByTestId("status-label-1");
-    expect(activeLabel).toHaveClass("font-bold");
+    render(<StatusFlow currentStatus="Pricing Updated" />);
+
+    expect(screen.getByTestId("status-step-2").className).toMatch(/amber/);
+    expect(screen.getByTestId("status-label-2").className).toMatch(/amber/);
   });
 
-  it("renders lifecycle color flag on current status when colorFlag is provided", () => {
+  test("does not apply amber when pricing completely updated", () => {
+    (useNetworkEntryForm as any).mockReturnValue({
+      pricingSummary: {
+        data: { status: "Completely Updated" },
+      },
+    });
+
+    render(<StatusFlow currentStatus="Pricing Updated" />);
+
+    expect(screen.getByTestId("status-step-2").className).not.toMatch(/amber/);
+  });
+
+  test("shows stock movement percentage", () => {
+    (useNetworkEntryForm as any).mockReturnValue({
+      pricingSummary: {},
+    });
+
+    const lifecycleData = {
+      data: {
+        lifecycle: [
+          {
+            to_status: "Stock Movement Initiated",
+            stockmovement_percentage: 42.6,
+          },
+        ],
+      },
+    };
+
     render(
-      <StatusFlow currentStatus="Active" colorFlag="red" />
+      <StatusFlow
+        currentStatus="Stock Movement Initiated"
+        lifecycleData={lifecycleData}
+      />
     );
 
-    const flag = screen.getByTestId("status-flow-flag");
-    expect(flag).toBeInTheDocument();
-    expect(flag).toHaveClass("flag-red");
+    expect(screen.getByText("43%")).toBeInTheDocument();
   });
 
-  it("does not render lifecycle flag when colorFlag is not provided", () => {
-    render(<StatusFlow currentStatus="Active" />);
+  test("does not show percentage if not available", () => {
+    (useNetworkEntryForm as any).mockReturnValue({
+      pricingSummary: {},
+    });
 
-    expect(
-      screen.queryByTestId("status-flow-flag")
-    ).not.toBeInTheDocument();
-  });
+    render(<StatusFlow currentStatus="Stock Movement Initiated" />);
 
-  it("sets progress bar width to 100% when last status is current", () => {
-    render(<StatusFlow currentStatus="Completed" />);
-
-    const progressBars = document.querySelectorAll(
-      ".absolute.top-5.left-0.h-1"
-    );
-
-    // foreground progress bar is the second one
-    const progress = progressBars[1] as HTMLElement;
-
-    expect(progress).toHaveStyle({ width: "100%" });
-  });
-
-  it("calculates progress bar width correctly for intermediate status", () => {
-    render(<StatusFlow currentStatus="Active" />);
-
-    const progressBars = document.querySelectorAll(
-      ".absolute.top-5.left-0.h-1"
-    );
-
-    const progress = progressBars[1] as HTMLElement;
-
-    // (currentIndex + 1) / total = (1 + 1) / 3 = 66.66%
-    expect(progress.style.width).toContain("66");
-  });
-
-  it("handles null currentStatus gracefully", () => {
-    render(<StatusFlow currentStatus={null} />);
-
-    // No crash, still renders labels
-    expect(screen.getByText("Draft")).toBeInTheDocument();
+    expect(screen.queryByText(/%/)).not.toBeInTheDocument();
   });
 });

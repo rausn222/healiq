@@ -85,7 +85,7 @@ vi.mock("@/components/ui/button", () => ({
     ),
 }));
 
-vi.mock("@shared/schema", () => ({
+vi.mock("@/lib/constants", () => ({
     STATUS_FLOW: ["Draft", "Active", "Inactive"],
 }));
 

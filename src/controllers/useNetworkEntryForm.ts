@@ -10,6 +10,14 @@ import type { GeographyDepotMap, ChannelDef } from "@/controllers/useReferenceDa
 import { toCamelCaseObject } from "@/lib/utils";
 import { apiFetch } from "@/services/api";
 
+// Normalize status values from API to match schema
+const normalizeStatus = (status: string): string => {
+  if (status === "Network transition complete") {
+    return "Network Transition Complete";
+  }
+  return status;
+};
+
 interface UseNetworkEntryFormOptions {
   geographyDepotMap?: GeographyDepotMap;
   topChannels?: ChannelDef[];
@@ -132,6 +140,14 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     }
   })
 
+  const { data: pricingSummary, isLoading: isPricingSummaryLoading } = useQuery<any>({
+    queryKey: [`${API_BASE}/api/v1/price-data/pricing-status/${id}`],
+    queryFn: async () => {
+      const res = await apiFetch(`${API_BASE}/api/v1/price-data/pricing-status/${id}`);
+      return await res?.json();
+    }
+  })
+
   const { data: entry, isLoading: isCbuIdDataLoading } = useQuery<NetworkEntry>({
     queryKey: [`${API_BASE}/api/v1/cbu-listings/${id}`, "edit"],
     queryFn: async () => {
@@ -153,7 +169,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         length: cbuIdData.data.length_mm,
         width: cbuIdData.data.width_mm,
         height: cbuIdData.data.height_mm,
-        networkStatus: cbuIdData.data.status
+        networkStatus: normalizeStatus(cbuIdData.data.status)
       };
     },
   });
@@ -930,7 +946,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   return {
     entry,
     form,
-    isLoading: isCbuIdDataLoading || isPricingDataLoading || distributionDataLoading,
+    isLoading: isCbuIdDataLoading || isPricingDataLoading || distributionDataLoading || isPricingSummaryLoading,
     activeTab,
     setActiveTab,
     showConfirmDialog,
@@ -962,6 +978,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     computedYear,
     isDraft,
     pricingData,
+    pricingSummary,
     prevTabBasic,
     setPrevTabBasic
   };
