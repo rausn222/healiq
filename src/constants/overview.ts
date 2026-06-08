@@ -1,9 +1,8 @@
 import {type TCardKey, type TShadcnCardKey, IFilterConfig} from "@/../shared/types/overview";
 
-
-export const activeBasepacks = "activeBasepacks";
-export const mstnCleared = "mstnCleared";
-export const draft = "draft";
+export const activeBasepacks = "activeCount";
+export const mstnCleared = "mstnClearedCount";
+export const draft = "draftCount";
 export const priceInactive = "priceInactive";
 export const slobRisk = "slobRisk";
 export const mstnClearancePending = "mstnClearancePending";
@@ -20,17 +19,17 @@ export const kpiCards: { title: string; backgroundClass: string; key: TCardKey }
     {
         title: "Total Active Basepacks",
         backgroundClass: "bg-[linear-gradient(135deg,_#1f36c7_0%,_#0d8ecf_100%)]",
-        key: "activeBasepacks",
+        key: "activeCount",
     },
     {
         title: "MSTN Cleared",
         backgroundClass: "bg-[linear-gradient(135deg,_#059669_0%,_#10b981_100%)]",
-        key: "mstnCleared",
+        key: "mstnClearedCount",
     },
     {
         title: "Draft",
         backgroundClass: "bg-[linear-gradient(135deg,_#f59e0b_0%,_#f97316_100%)]",
-        key: "draft",
+        key: "draftCount",
     },
 ];
 
