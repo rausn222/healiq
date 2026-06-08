@@ -241,68 +241,67 @@ export default function EditEntry() {
 
         const predecessorDist = cbuIdData.data.predecessor_distribution;
 
-        // Check if all predecessor items are selected
+        // Check if selections exactly match predecessor_distribution (no more, no less)
         const areAllPredecessorItemsSelected = () => {
             // Extract all predecessor cluster IDs, depots, and channels
             const predecessorClusterIds = new Set(predecessorDist.map((d: any) => d.cluster_id));
-            const predecessorDepotsByCluster = new Map<number, Set<number>>();
-            const predecessorChannelsByCluster = new Map<number, Set<number>>();
+            const predecessorGeos = new Set<string>();
+            const predecessorDepotKeys = new Set<string>();
+            const predecessorChannelsByGeo = new Map<string, Set<string>>();
 
-            predecessorDist.forEach((dist: any) => {
-                const depotIds: Set<number> = new Set((dist.depots || []).map((d: any) => d.depot_id));
-                const channelIds: Set<number> = new Set((dist.channels || []).map((c: any) => c.channel_id));
-                predecessorDepotsByCluster.set(dist.cluster_id, depotIds);
-                predecessorChannelsByCluster.set(dist.cluster_id, channelIds);
-            });
-
-            // Check if all predecessor clusters are selected
-            let allPredecessorClustersSelected = true;
-            predecessorClusterIds.forEach(clusterId => {
-                const cluster = CLUSTERS.find((c: any) => c.cluster_id === clusterId);
-                if (!cluster || !selectedGeo.includes(cluster.cluster_name)) {
-                    allPredecessorClustersSelected = false;
-                }
-            });
-
-            if (!allPredecessorClustersSelected) return false;
-
-            // Check if all predecessor depots are selected
-            let allPredecessorDepotsSelected = true;
-            predecessorDist.forEach((dist: any) => {
-                const cluster = CLUSTERS.find((c: any) => c.cluster_id === dist.cluster_id);
-                if (!cluster) return;
-
-                dist.depots?.forEach((depot: any) => {
-                    const depotCode = cluster.depots?.find((d: any) => d.depot_id === depot.depot_id)?.depot_code;
-                    if (depotCode) {
-                        const depotKey = `${cluster.cluster_name}::${depotCode}`;
-                        if (!selectedDepotKeys.includes(depotKey)) {
-                            allPredecessorDepotsSelected = false;
-                        }
-                    }
-                });
-            });
-
-            if (!allPredecessorDepotsSelected) return false;
-
-            // Check if all predecessor channels are selected
-            let allPredecessorChannelsSelected = true;
             predecessorDist.forEach((dist: any) => {
                 const cluster = CLUSTERS.find((c: any) => c.cluster_id === dist.cluster_id);
                 if (!cluster) return;
 
                 const geoName = cluster.cluster_name;
-                const currentGeoChannels = channelMapping[geoName] || [];
+                predecessorGeos.add(geoName);
 
+                // Add depots
+                dist.depots?.forEach((depot: any) => {
+                    const depotCode = cluster.depots?.find((d: any) => d.depot_id === depot.depot_id)?.depot_code;
+                    if (depotCode) {
+                        predecessorDepotKeys.add(`${geoName}::${depotCode}`);
+                    }
+                });
+
+                // Add channels
+                if (!predecessorChannelsByGeo.has(geoName)) {
+                    predecessorChannelsByGeo.set(geoName, new Set());
+                }
                 dist.channels?.forEach((ch: any) => {
                     const channelObj = (channels as any[]).find((c: any) => c.id === ch.channel_id);
-                    if (channelObj && !currentGeoChannels.includes(channelObj.code)) {
-                        allPredecessorChannelsSelected = false;
+                    if (channelObj) {
+                        predecessorChannelsByGeo.get(geoName)!.add(channelObj.code);
                     }
                 });
             });
 
-            return allPredecessorChannelsSelected;
+            // Check if geos exactly match (no more, no less)
+            if (selectedGeo.length !== predecessorGeos.size || !selectedGeo.every(g => predecessorGeos.has(g))) {
+                return false;
+            }
+
+            // Check if depots exactly match
+            if (selectedDepotKeys.length !== predecessorDepotKeys.size || !selectedDepotKeys.every(d => predecessorDepotKeys.has(d))) {
+                return false;
+            }
+
+            // Check if channels exactly match
+            for (const [geo, geoChannels] of Object.entries(channelMapping)) {
+                const predecessorGeoChannels = predecessorChannelsByGeo.get(geo) || new Set();
+                if (geoChannels.length !== predecessorGeoChannels.size || !geoChannels.every((c: string) => predecessorGeoChannels.has(c))) {
+                    return false;
+                }
+            }
+
+            // Check that no extra geos have channels
+            for (const [geo, predecessorGeoChannels] of predecessorChannelsByGeo) {
+                if (!channelMapping[geo]) {
+                    return false;
+                }
+            }
+
+            return true;
         };
 
         const isChecked = areAllPredecessorItemsSelected();

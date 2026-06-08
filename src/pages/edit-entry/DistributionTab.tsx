@@ -14,7 +14,6 @@ import {
     MapPin,
     Radio,
     Check,
-    Copy,
 } from "lucide-react";
 import { GeographyDepot } from "../../components/GeographyDepot";
 import {
@@ -212,7 +211,6 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                                         disabled={isReadOnly || isDistributionSourcingDisabled || !predecessorDistribution || predecessorDistribution.length === 0}
                                     />
                                     <div className="flex items-center gap-1">
-                                        <Copy className="h-3.5 w-3.5" />
                                         <span className="text-xs font-medium">Copy Predecessor</span>
                                     </div>
                                 </label>
