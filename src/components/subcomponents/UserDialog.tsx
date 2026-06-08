@@ -151,7 +151,15 @@ export default function UserDialog({
         setForm(prev => updateBgLeadFor(prev, bg, checked));
     };
 
-    const headerText = mode === "add" ? "Add New User" : frmType === "activate" ? "Activate User" : "Edit User";
+    let headerText;
+
+    if (mode === "add") {
+        headerText = "Add New User";
+    } else if (frmType === "activate") {
+        headerText = "Activate User";
+    } else {
+        headerText = "Edit User";
+    }
 
     return (
         <>

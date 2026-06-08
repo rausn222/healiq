@@ -52,6 +52,9 @@ interface DistributionTabProps {
     clusters: any[];
     sortChannels: (channels: string[]) => string[];
     depotCodesForGreenHighlight?: string[];
+    predecessorDistribution?: any[];
+    isCopyPredecessorChecked?: boolean;
+    onCopyPredecessorChange?: (checked: boolean) => void;
 }
 
 export const DistributionTab: React.FC<DistributionTabProps> = ({
@@ -79,6 +82,9 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
     clusters,
     sortChannels,
     depotCodesForGreenHighlight = [],
+    predecessorDistribution = [],
+    isCopyPredecessorChecked = false,
+    onCopyPredecessorChange,
 }) => {
     const isDistributionSourcingDisabled =
         entryNetworkStatus === "Stock Movement Initiated" || entryNetworkStatus === "Network Transition Complete";
@@ -188,6 +194,28 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                                 )}
                             </div>
                             <div className="flex items-center gap-4">
+                                {predecessorDistribution && predecessorDistribution.length > 0 && (
+                                    <label
+                                        className={`flex items-center gap-2 ${readOnlyClass(
+                                            isReadOnly || isDistributionSourcingDisabled
+                                        )}`}
+                                        data-testid="copy-predecessor"
+                                        title="Copy distribution from predecessor"
+                                    >
+                                        <Checkbox
+                                            checked={isCopyPredecessorChecked}
+                                            onCheckedChange={
+                                                isReadOnly || isDistributionSourcingDisabled
+                                                    ? undefined
+                                                    : onCopyPredecessorChange
+                                            }
+                                            disabled={isReadOnly || isDistributionSourcingDisabled}
+                                        />
+                                        <div className="flex items-center gap-1">
+                                            <span className="text-xs font-medium">Copy Predecessor</span>
+                                        </div>
+                                    </label>
+                                )}
                                 <label
                                     className={`flex items-center gap-2 ${readOnlyClass(
                                         isReadOnly || isDistributionSourcingDisabled

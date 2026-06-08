@@ -1,4 +1,4 @@
-import { Fragment, forwardRef, memo, useImperativeHandle, useState, useEffect, type MouseEvent } from "react";
+import { Fragment, memo, useState, useEffect, type MouseEvent } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
@@ -354,14 +354,14 @@ const BasepackTableBody = ({
 *                             Main Component                                *
 *===========================================================================*/
 
-const BasepackTable = forwardRef (({
+const BasepackTable = ({
     page,
     gridData, 
     metaData, 
     isLoading, 
     handlePageChange,
     onBasepackStatusChange
-}:IBasepackTableProps, ref: any ) => {
+}:IBasepackTableProps) => {
     const [, navigate] = useLocation();
     const { toast } = useToast();
 
@@ -385,10 +385,6 @@ const BasepackTable = forwardRef (({
         setEditingId(null);
         setCbuExpandedId(null);
     }
-
-    useImperativeHandle(ref, () => ({
-        resetExpand: resetExpand,
-    }));
 
 
     const handleEditStatusClick = (bp: IBasepackGridRow, e: MouseEvent) => {
@@ -419,9 +415,9 @@ const BasepackTable = forwardRef (({
         }
     }
 
-    useEffect(()=> {
+    useEffect(()=>{
         storeBasepackTableState();
-    }, [])
+    },[])
 
     useEffect(() => {
         const overviewState = sessionStorage.getItem("overviewState");
@@ -550,12 +546,15 @@ const BasepackTable = forwardRef (({
                         pageSize={metaData?.size ?? 0}
                         totalPages={metaData?.pages ?? 0}
                         totalRecords={metaData?.total ?? 0}
-                        handlePageChange={(page)=>handlePageChange(page)}
+                        handlePageChange={(page)=>{
+                            resetExpand();
+                            handlePageChange(page);
+                        }}
                     />
                 )}
             </CardContent>
         </Card>
     )
-})
+}
 
 export default BasepackTable;

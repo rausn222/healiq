@@ -15,6 +15,7 @@ interface ProductDetailsTabProps {
     entry: any;
     isReadOnly: boolean;
     updateField: (key: string, value: any) => void;
+    savePredecessorButton?: React.ReactNode;
 }
 
 export const ProductDetailsTab: React.FC<ProductDetailsTabProps> = ({
@@ -22,6 +23,7 @@ export const ProductDetailsTab: React.FC<ProductDetailsTabProps> = ({
     entry,
     isReadOnly,
     updateField,
+    savePredecessorButton,
 }) => {
     return (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -90,20 +92,26 @@ export const ProductDetailsTab: React.FC<ProductDetailsTabProps> = ({
                                 : predecessorOptions;
 
                             return (
-                                <FormField label="Predecessor Code">
-                                    <Select value={form.predecessorCode || ""} onValueChange={handlePredecessorChange}>
-                                        <SelectTrigger data-testid="select-predecessor-code">
-                                            <SelectValue placeholder="Select predecessor code" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {allOptions.map((code: string) => (
-                                                <SelectItem key={code} value={code}>
-                                                    {code}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </FormField>
+                                <div className="space-y-2">
+                                    <label className="text-sm font-medium">Predecessor Code</label>
+                                    <div className="flex gap-2 items-end">
+                                        <div className="flex-1">
+                                            <Select value={form.predecessorCode || ""} onValueChange={handlePredecessorChange}>
+                                                <SelectTrigger data-testid="select-predecessor-code">
+                                                    <SelectValue placeholder="Select predecessor code" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {allOptions.map((code: string) => (
+                                                        <SelectItem key={code} value={code}>
+                                                            {code}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                        {savePredecessorButton && savePredecessorButton}
+                                    </div>
+                                </div>
                             );
                         }
 
