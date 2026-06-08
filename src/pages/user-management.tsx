@@ -94,9 +94,6 @@ export function UserManagementContent() {
     setShowDialog("activate");
   };
 
-  /** Entries assigned to a user that are NOT yet "Network transition complete" */
-  const getAffectedEntries = allEntries;
-
   /** Available planners for reassignment — same BG, active NPs, not the user themselves */
   const getAvailablePlanners = (bg: string, excludeName: string): PortalUser[] => {
     // Parse the bg string (could be "B&W, FOODS, OTHERS" or just "B&W")
