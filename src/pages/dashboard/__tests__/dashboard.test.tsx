@@ -37,12 +37,10 @@ const mockToast = vi.fn();
 const mockApi = vi.fn();
 const mockInvalidate = vi.fn();
 
-/* ✅ toast */
 vi.mock("@/hooks/use-toast", () => ({
     useToast: () => ({ toast: mockToast }),
 }));
 
-/* ✅ API */
 vi.mock("@/lib/queryClient", () => ({
     apiRequest: (...args: any) => mockApi(...args),
     queryClient: {
@@ -64,7 +62,6 @@ vi.mock("@/components/ui/tabs", () => ({
     },
 }));
 
-/* ✅ Dialog */
 vi.mock("@/components/ui/dialog", () => ({
     Dialog: ({ children, open }: any) =>
         open ? <div data-testid="dialog-bulk-assign">{children}</div> : null,
@@ -75,7 +72,6 @@ vi.mock("@/components/ui/dialog", () => ({
     DialogFooter: ({ children }: any) => <div>{children}</div>,
 }));
 
-/* ✅ Select */
 vi.mock("@/components/ui/select", () => ({
     Select: ({ onValueChange, children }: any) => (
         <div>
@@ -92,7 +88,6 @@ vi.mock("@/components/ui/select", () => ({
     SelectValue: () => <div />,
 }));
 
-/* ✅ Icons */
 vi.mock("lucide-react", async (importOriginal) => {
     const actual: any = await importOriginal();
     return {
@@ -113,7 +108,6 @@ vi.mock("@/components/ui/tooltip", async (importOriginal) => {
     };
 });
 
-/* ✅ Other UI */
 vi.mock("@/components/export-dialog", () => ({
     ExportDialog: () => null,
 }));
