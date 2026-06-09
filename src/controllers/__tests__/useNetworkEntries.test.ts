@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import { useNetworkEntries } from "./useNetworkEntries";
+import { normalizeStatus, useNetworkEntries } from "../useNetworkEntries";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "../lib/queryClient";
+import { queryClient, apiRequest } from "../../lib/queryClient";
 
 /* ======================================================
    HOIST‑SAFE SPIES
@@ -419,5 +419,54 @@ describe("useNetworkEntries", () => {
     await expect(userStatsCall?.[0].queryFn()).rejects.toThrow(
       "Failed to fetch user stats"
     );
+  });
+});
+describe("updateMutation", () => {
+  it("handles error flow", () => {
+    let onError!: (err: Error) => void;
+
+    mockUseMutation.mockImplementation(({ onError }) => {
+      return {
+        mutate: vi.fn(),
+        isPending: false,
+        onError: (err: Error) => onError(err),
+      };
+    });
+
+    // capture onError separately
+    mockUseMutation.mockImplementation(({ onError: errCb }) => {
+      onError = errCb;
+
+      return {
+        mutate: vi.fn(),
+        isPending: false,
+      };
+    });
+
+    renderHook(() => useNetworkEntries("123" as any));
+
+    const error = new Error("Something failed");
+
+    act(() => {
+      onError(error);
+    });
+
+    expect(toastSpy).toHaveBeenCalledWith({
+      title: "Error",
+      description: "Something failed",
+      variant: "destructive",
+    });
+  });
+});
+
+describe("normalizeStatus", () => {
+  it("transforms exact lowercase string", () => {
+    expect(
+      normalizeStatus("Network transition complete")
+    ).toBe("Network Transition Complete");
+  });
+
+  it("returns original value for other inputs", () => {
+    expect(normalizeStatus("Draft")).toBe("Draft");
   });
 });

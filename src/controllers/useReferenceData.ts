@@ -206,7 +206,7 @@ export function useReferenceData() {
 // HELPER FUNCTIONS FOR API MUTATIONS
 
 // Adds a depot
-async function addDepot(data: { depot_code: string; depot_name: string; cluster_id?: string | null; attachment: string }) {
+export async function addDepot(data: { depot_code: string; depot_name: string; cluster_id?: string | null; attachment: string }) {
   const res = await fetch(`${API_BASE}/api/v1/master-data/depots`, {
     method: "POST",
     headers: {
@@ -231,7 +231,7 @@ async function addDepot(data: { depot_code: string; depot_name: string; cluster_
 }
 
 // Adds a channel
-async function addChannel(data: { channel_code: string; channel_name: string; parent_id?: string | null; attachment: string }) {
+export async function addChannel(data: { channel_code: string; channel_name: string; parent_id?: string | null; attachment: string }) {
   const res = await fetch(`${API_BASE}/api/v1/master-data/channels`, {
     method: "POST",
     headers: {
@@ -256,7 +256,7 @@ async function addChannel(data: { channel_code: string; channel_name: string; pa
 }
 
 // Adds a change type
-async function addChangeType(data: { network_type_code: string; network_type_name: string; category?: string; attachment: string }) {
+export async function addChangeType(data: { network_type_code: string; network_type_name: string; category?: string; attachment: string }) {
   const res = await fetch(`${API_BASE}/api/v1/master-data/network-types`, {
     method: "POST",
     headers: {
@@ -281,7 +281,7 @@ async function addChangeType(data: { network_type_code: string; network_type_nam
 }
 
 // Adds a cluster
-async function addCluster(data: { cluster_code: string; cluster_name: string; state_codes: string[]; depot_codes: string[]; attachment: string }) {
+export async function addCluster(data: { cluster_code: string; cluster_name: string; state_codes: string[]; depot_codes: string[]; attachment: string }) {
   const res = await fetch(`${API_BASE}/api/v1/master-data/clusters`, {
     method: "POST",
     headers: {

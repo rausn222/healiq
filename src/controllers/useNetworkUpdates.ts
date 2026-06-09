@@ -6,7 +6,7 @@ import {INetworkUpdatesParams} from "@/../shared/types/network-updates";
 
 
 
-const buildQS = (page: number, pageSize: number) => {
+export const buildQS = (page: number, pageSize: number) => {
     const qs = new URLSearchParams();
     // Always set them (instead of conditionally appending) to keep keys stable
     qs.set("page", String(page));
