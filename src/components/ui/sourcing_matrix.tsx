@@ -1,6 +1,6 @@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { Building2, Boxes, Lock } from "lucide-react";
+import { Building2, Boxes } from "lucide-react";
 import { Card, CardContent, CardHeader } from "./card";
 import { useReferenceData } from "@/controllers/useReferenceData";
 
