@@ -127,8 +127,8 @@ export const GeographyDepot = (props: GeographyDepotProps) => {
                                             {geoDepots.length > 1 && (
                                                 <label
                                                     className={`flex items-center gap-1 px-2 py-1 border rounded cursor-pointer
-                            ${(() => {
-                                                            const hasHighlightedDepots = depotCodes.some((code: string) =>
+                                                        ${(() => {
+                                                            const hasHighlightedDepots = depotCodes.every((code: string) =>
                                                                 depotCodesForGreenHighlight.includes(code)
                                                             );
                                                             if (allSelected && hasHighlightedDepots) {
@@ -197,7 +197,7 @@ export const GeographyDepot = (props: GeographyDepotProps) => {
                                                     <label
                                                         key={depot.depot_id}
                                                         className={`flex items-center gap-1 px-2 py-1 rounded cursor-pointer border
-                              ${isChecked && depotCodesForGreenHighlight.includes(depot.depot_code)
+                                                            ${isChecked && depotCodesForGreenHighlight.includes(depot.depot_code)
                                                                 ? "bg-green-200 border-green-700 text-green-900"
                                                                 : hoverCondition
                                                             }`}

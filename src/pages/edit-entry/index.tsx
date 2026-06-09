@@ -97,7 +97,8 @@ export default function EditEntry() {
         selectedGeo, selectedDepotKeys, selectedDepots, channelMapping,
         allClustersSelected,
         selectedLeafCount,
-        computedYear, pricingData, setPrevTabBasic, prevTabBasic
+        computedYear, pricingData, setPrevTabBasic, prevTabBasic,
+        refetchEntry
     } = useNetworkEntryForm({
         geographyDepotMap: GEOGRAPHY_DEPOT_MAP,
         topChannels: TOP_CHANNELS,
@@ -176,12 +177,9 @@ export default function EditEntry() {
 
     // Handle restore on cancel
     const handleCancel = () => {
-        if (originalFormData && form) {
-            // Restore all form fields to original values
-            (Object.keys(originalFormData) as Array<keyof typeof originalFormData>).forEach(key => {
-                updateField(key as keyof typeof form, originalFormData[key]);
-            });
-        }
+        // Refetch entry data from API - this will trigger useEffect to reinitialize form
+        refetchEntry();
+        setOriginalFormData(null);
         setIsReadOnly(true);
     };
 
@@ -913,10 +911,12 @@ export default function EditEntry() {
                                     className="flex items-center gap-1.5 sm:gap-2 px-3 py-2 text-xs sm:text-sm whitespace-nowrap shrink-0"
                                 >
                                     <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                                    <span>{label[0]}</span>
-                                    {label[1] && (
-                                        <span className="hidden sm:inline"> {label[1]}</span>
-                                    )}
+                                    <span className="flex items-center gap-1">
+                                        <span>{label[0]}</span>
+                                        {label[1] && (
+                                            <span className="hidden sm:inline"> {label[1]}</span>
+                                        )}
+                                    </span>
                                 </TabsTrigger>
                             ))}
                         </TabsList>
