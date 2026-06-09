@@ -97,7 +97,8 @@ export default function EditEntry() {
         selectedGeo, selectedDepotKeys, selectedDepots, channelMapping,
         allClustersSelected,
         selectedLeafCount,
-        computedYear, pricingData, setPrevTabBasic, prevTabBasic
+        computedYear, pricingData, setPrevTabBasic, prevTabBasic,
+        refetchEntry
     } = useNetworkEntryForm({
         geographyDepotMap: GEOGRAPHY_DEPOT_MAP,
         topChannels: TOP_CHANNELS,
@@ -176,12 +177,9 @@ export default function EditEntry() {
 
     // Handle restore on cancel
     const handleCancel = () => {
-        if (originalFormData && form) {
-            // Restore all form fields to original values
-            (Object.keys(originalFormData) as Array<keyof typeof originalFormData>).forEach(key => {
-                updateField(key as keyof typeof form, originalFormData[key]);
-            });
-        }
+        // Refetch entry data from API - this will trigger useEffect to reinitialize form
+        refetchEntry();
+        setOriginalFormData(null);
         setIsReadOnly(true);
     };
 

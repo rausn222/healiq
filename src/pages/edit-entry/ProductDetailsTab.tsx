@@ -93,11 +93,11 @@ export const ProductDetailsTab: React.FC<ProductDetailsTabProps> = ({
 
                             return (
                                 <div className="space-y-2">
-                                    <label className="text-sm font-medium">Predecessor Code</label>
+                                    <label htmlFor="predecessor-code-select" className="text-sm font-medium">Predecessor Code</label>
                                     <div className="flex gap-2 items-end">
                                         <div className="flex-1">
                                             <Select value={form.predecessorCode || ""} onValueChange={handlePredecessorChange}>
-                                                <SelectTrigger data-testid="select-predecessor-code">
+                                                <SelectTrigger id="predecessor-code-select" data-testid="select-predecessor-code">
                                                     <SelectValue placeholder="Select predecessor code" />
                                                 </SelectTrigger>
                                                 <SelectContent>
@@ -109,7 +109,7 @@ export const ProductDetailsTab: React.FC<ProductDetailsTabProps> = ({
                                                 </SelectContent>
                                             </Select>
                                         </div>
-                                        {savePredecessorButton && savePredecessorButton}
+                                        {savePredecessorButton}
                                     </div>
                                 </div>
                             );
