@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, type Mock } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { useUserManagementEntries } from "../useUserManagementEntries";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient } from "../../lib/queryClient";
+import { apiRequest, queryClient } from "../../lib/queryClient";
 
 /* ======================================================
    SHARED SPIES
@@ -200,5 +200,48 @@ describe("useUserManagementEntries", () => {
     it("returns allEntries from by-user query", () => {
         const { result } = renderHook(() => useUserManagementEntries());
         expect(result.current.allEntries?.length).toBe(1);
+    });
+});
+
+describe("updateUserMutation", () => {
+    it("calls API and invalidates queries on success", async () => {
+        let mutationFn!: any;
+        let onSuccess!: () => void;
+        //Capture mutation config
+        mockUseMutation.mockImplementation(({ mutationFn: fn, onSuccess: success }) => {
+            mutationFn = fn;
+            onSuccess = success;
+
+            return {
+                mutate: vi.fn(),
+                isPending: false,
+            };
+        });
+
+        renderHook(() => useUserManagementEntries());
+        // Mock API
+        (apiRequest as any).mockResolvedValue({ success: true });
+        // Call mutationFn manually
+        await mutationFn({
+            id: "123",
+            name: "John",
+        });
+        // API assertion
+        expect(apiRequest).toHaveBeenCalledWith(
+            "DELETE",
+            "/api/v1/users/123",
+            { name: "John" }
+        );
+        // Trigger success manually
+        act(() => {
+            onSuccess();
+        });
+        // Assertions
+        expect(queryClient.invalidateQueries).toHaveBeenCalledWith({
+            queryKey: ["api", "v1", "users"],
+        });
+        expect(queryClient.invalidateQueries).toHaveBeenCalledWith({
+            queryKey: ["api", "v1", "auth", "me"],
+        });
     });
 });
