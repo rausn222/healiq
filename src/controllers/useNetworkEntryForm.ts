@@ -148,7 +148,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     }
   })
 
-  const { data: entry, isLoading: isCbuIdDataLoading } = useQuery<NetworkEntry>({
+  const { data: entry, isLoading: isCbuIdDataLoading, refetch: refetchEntry } = useQuery<NetworkEntry>({
     queryKey: [`${API_BASE}/api/v1/cbu-listings/${id}`, "edit"],
     queryFn: async () => {
       const res = await apiFetch(`${API_BASE}/api/v1/cbu-listings/${id}`);
@@ -980,6 +980,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     pricingData,
     pricingSummary,
     prevTabBasic,
-    setPrevTabBasic
+    setPrevTabBasic,
+    refetchEntry,
   };
 }
