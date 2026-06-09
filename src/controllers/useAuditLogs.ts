@@ -23,7 +23,7 @@ interface AuditLogsResponse {
     error: any;
 }
 
-const fetchAuditLogs = async (cbuId: string, navigate: any): Promise<AuditLog[]> => {
+export const fetchAuditLogs = async (cbuId: string, navigate: any): Promise<AuditLog[]> => {
     const res = await apiFetch(`${API_BASE}/api/v1/cbu-listings/${cbuId}/audit-logs`);
     const data: AuditLogsResponse = await res?.json();
 
