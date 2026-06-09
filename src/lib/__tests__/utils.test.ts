@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { toCamelCaseKey, toCamelCaseObject } from "./utils";
+import { toCamelCaseKey, toCamelCaseObject } from "../utils";
 
 describe("toCamelCaseKey", () => {
 

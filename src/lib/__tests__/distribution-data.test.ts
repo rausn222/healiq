@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { getAvailableDepots } from "./distribution-data";
+import { getAvailableDepots } from "../distribution-data";
 
 describe("getAvailableDepots", () => {
     const geographyDepotMap = {

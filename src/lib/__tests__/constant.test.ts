@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
-import { getNetworkChangeTypeName } from "./constants";
+import { getNetworkChangeTypeName } from "../constants";
 
 // partial mock
 vi.mock("./constants", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./constants")>();
+  const actual = await importOriginal<typeof import("../constants")>();
 
   return {
     ...actual,
