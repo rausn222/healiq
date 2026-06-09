@@ -1,7 +1,7 @@
 import { renderHook, act } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-import { useSaveAsDraft } from "./useSaveAsDraft";
+import { useSaveAsDraft } from "../useSaveAsDraft";
 
 // mocks
 const toastMock = vi.fn();

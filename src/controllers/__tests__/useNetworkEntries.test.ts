@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import { useNetworkEntries } from "./useNetworkEntries";
+import { useNetworkEntries } from "../useNetworkEntries";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "../lib/queryClient";
+import { queryClient, apiRequest } from "../../lib/queryClient";
 
 /* ======================================================
    HOIST‑SAFE SPIES

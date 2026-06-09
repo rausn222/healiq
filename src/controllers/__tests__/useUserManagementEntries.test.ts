@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import { useUserManagementEntries } from "./useUserManagementEntries";
+import { useUserManagementEntries } from "../useUserManagementEntries";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient } from "../lib/queryClient";
+import { queryClient } from "../../lib/queryClient";
 
 /* ======================================================
    SHARED SPIES

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
-import { useIntegrationMonitoring } from "./useIntegrationMonitoring";
+import { useIntegrationMonitoring } from "../useIntegrationMonitoring";
 import { useQuery } from "@tanstack/react-query";
 
 // ✅ Mock react-query
