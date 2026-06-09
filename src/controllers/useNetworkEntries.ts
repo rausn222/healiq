@@ -6,7 +6,7 @@ import type { NetworkEntry, InsertNetworkEntry } from "@shared/schema";
 import { apiFetch } from "@/services/api";
 
 // Normalize status values from API to match schema
-const normalizeStatus = (status: string): string => {
+export const normalizeStatus = (status: string): string => {
   if (status === "Network transition complete") {
     return "Network Transition Complete";
   }
