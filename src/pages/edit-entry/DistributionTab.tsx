@@ -368,6 +368,8 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                                     <tbody>
                                         {selectedGeo.map((geo, idx) => {
                                             const geoChannels = channelMapping[geo] || [];
+                                            // Filter out "MT" as it's just a helper code, not an actual channel
+                                            const actualSelectedChannels = geoChannels.filter(c => c !== "MT");
                                             const allGeoSelected = leafChannels.every((c) =>
                                                 geoChannels.includes(c.code)
                                             );
@@ -396,7 +398,7 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                                                                 {geo.toLowerCase()}
                                                             </span>
                                                             <span className="text-[11px] font-medium text-gray-600 bg-gray-100 px-2 py-0.5 rounded-full">
-                                                                {geoChannels.length}/{leafChannels.length}
+                                                                {actualSelectedChannels.length}/{leafChannels.length}
                                                             </span>
                                                         </div>
                                                     </td>
