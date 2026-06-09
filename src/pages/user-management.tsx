@@ -637,9 +637,17 @@ export function UserManagementContent() {
                         {user.isActive ? (
                           <div className="flex flex-wrap gap-1">
                             {user.roles && user.roles.length > 0
-                              ? user.roles.map((r: any) => (
-                                <RoleBadge key={r.role_name} role={r.role_name as Role} />
-                              ))
+                              ? user.roles
+                                .slice()
+                                .sort((a: any, b: any) => {
+                                  // Admin always comes last
+                                  if (a.role_name === "Admin") return 1;
+                                  if (b.role_name === "Admin") return -1;
+                                  return 0;
+                                })
+                                .map((r: any) => (
+                                  <RoleBadge key={r.role_name} role={r.role_name as Role} />
+                                ))
                               : <RoleBadge role={user.role} />
                             }
                           </div>
