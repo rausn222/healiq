@@ -505,16 +505,26 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                     </CardHeader>
                     <CardContent>
                         {(() => {
-                            const allMatrixChannels = sortChannels(
-                                Array.from(
-                                    new Set(
-                                        selectedGeo.flatMap((g) =>
-                                            (channelMapping[g] || []).filter((c) => c !== "MT")
-                                        )
+                            const mtSubCodes = new Set(mtSubChannels.map((c) => c.code));
+
+                            // Collect all channels from selected geographies
+                            const allChannels = Array.from(
+                                new Set(
+                                    selectedGeo.flatMap((g) =>
+                                        (channelMapping[g] || [])
                                     )
                                 )
                             );
-                            const mtSubCodes = new Set(mtSubChannels.map((c) => c.code));
+
+                            // Separate channels into MT (parent) and non-MT groups
+                            const nonMtChannels = allChannels.filter((c) => !mtSubCodes.has(c));
+                            const mtChannels = allChannels.filter((c) => mtSubCodes.has(c));
+
+                            // Sort each group separately, then concatenate with MT at the end
+                            const allMatrixChannels = [
+                                ...sortChannels(nonMtChannels),
+                                ...sortChannels(mtChannels)
+                            ];
                             return selectedGeo.length > 0 &&
                                 selectedDepots.length > 0 &&
                                 allMatrixChannels.length > 0 ? (
@@ -558,7 +568,7 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                                                     (depot: any) => selectedDepots.includes(depot)
                                                 );
                                                 const geoChannels = new Set(
-                                                    (channelMapping[geo] || []).filter((c) => c !== "MT")
+                                                    (channelMapping[geo] || [])
                                                 );
 
                                                 return (
