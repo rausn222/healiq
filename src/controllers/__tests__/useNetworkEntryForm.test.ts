@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import { useNetworkEntryForm } from "./useNetworkEntryForm";
+import { useNetworkEntryForm } from "../useNetworkEntryForm";
 
 /* ===== Mocks ===== */
 

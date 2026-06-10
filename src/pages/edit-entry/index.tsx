@@ -97,7 +97,8 @@ export default function EditEntry() {
         selectedGeo, selectedDepotKeys, selectedDepots, channelMapping,
         allClustersSelected,
         selectedLeafCount,
-        computedYear, pricingData, setPrevTabBasic, prevTabBasic
+        computedYear, pricingData, setPrevTabBasic, prevTabBasic,
+        refetchEntry
     } = useNetworkEntryForm({
         geographyDepotMap: GEOGRAPHY_DEPOT_MAP,
         topChannels: TOP_CHANNELS,
@@ -176,12 +177,9 @@ export default function EditEntry() {
 
     // Handle restore on cancel
     const handleCancel = () => {
-        if (originalFormData && form) {
-            // Restore all form fields to original values
-            (Object.keys(originalFormData) as Array<keyof typeof originalFormData>).forEach(key => {
-                updateField(key as keyof typeof form, originalFormData[key]);
-            });
-        }
+        // Refetch entry data from API - this will trigger useEffect to reinitialize form
+        refetchEntry();
+        setOriginalFormData(null);
         setIsReadOnly(true);
     };
 
@@ -234,6 +232,65 @@ export default function EditEntry() {
         }
     }, [isSourcingMatrixInitialized, entry, selectedGeo, CLUSTERS]);
 
+    // Helper: Process predecessor distribution items to build geo/depot/channel sets
+    const processPredecessorDistribution = (dist: any, accumulators: { geoSet: Set<string>; depotSet: Set<string>; channelMap: Record<string, Set<string>> }) => {
+        const cluster = CLUSTERS.find((c: any) => c.cluster_id === dist.cluster_id);
+        if (!cluster) return;
+
+        const geoName = cluster.cluster_name;
+        accumulators.geoSet.add(geoName);
+
+        // Add depots
+        dist.depots?.forEach((depot: any) => {
+            const depotCode = cluster.depots?.find((d: any) => d.depot_id === depot.depot_id)?.depot_code;
+            if (depotCode) {
+                accumulators.depotSet.add(`${geoName}::${depotCode}`);
+            }
+        });
+
+        // Add channels
+        if (!accumulators.channelMap[geoName]) {
+            accumulators.channelMap[geoName] = new Set();
+        }
+        dist.channels?.forEach((ch: any) => {
+            const channelObj = channels.find((c: any) => c.id === ch.channel_id);
+            if (channelObj) {
+                accumulators.channelMap[geoName].add(channelObj.code);
+            }
+        });
+    };
+
+    // Helper: Check if all predecessor items are selected
+    const checkAllPredecessorItemsSelected = (predecessorDist: any, predecessorGeos: Set<string>, predecessorDepotKeys: Set<string>, predecessorChannelsByGeo: Map<string, Set<string>>) => {
+        // Check if geos exactly match
+        if (selectedGeo.length !== predecessorGeos.size || !selectedGeo.every(g => predecessorGeos.has(g))) {
+            return false;
+        }
+
+        // Check if depots exactly match
+        if (selectedDepotKeys.length !== predecessorDepotKeys.size || !selectedDepotKeys.every(d => predecessorDepotKeys.has(d))) {
+            return false;
+        }
+
+        // Check if channels exactly match for each geo
+        for (const geo of predecessorGeos) {
+            const currentGeoChannels = new Set(channelMapping[geo] || []);
+            const predecessorGeoChannels = predecessorChannelsByGeo.get(geo) || new Set();
+
+            if (currentGeoChannels.size !== predecessorGeoChannels.size) {
+                return false;
+            }
+
+            for (const ch of predecessorGeoChannels) {
+                if (!currentGeoChannels.has(ch)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    };
+
     // Auto-check Copy Predecessor if distribution matches predecessor_distribution
     // Auto-check Copy Predecessor if all predecessor items are selected
     useEffect(() => {
@@ -251,68 +308,19 @@ export default function EditEntry() {
         const predecessorDist = cbuIdData.data.predecessor_distribution;
 
         // Check if selections exactly match predecessor_distribution (no more, no less)
-        const areAllPredecessorItemsSelected = () => {
-            const predecessorGeos = new Set<string>();
-            const predecessorDepotKeys = new Set<string>();
-            const predecessorChannelsByGeo = new Map<string, Set<string>>();
+        const predecessorGeos = new Set<string>();
+        const predecessorDepotKeys = new Set<string>();
+        const predecessorChannelsByGeo = new Map<string, Set<string>>();
 
-            predecessorDist.forEach((dist: any) => {
-                const cluster = CLUSTERS.find((c: any) => c.cluster_id === dist.cluster_id);
-                if (!cluster) return;
-
-                const geoName = cluster.cluster_name;
-                predecessorGeos.add(geoName);
-
-                // Add depots
-                dist.depots?.forEach((depot: any) => {
-                    const depotCode = cluster.depots?.find((d: any) => d.depot_id === depot.depot_id)?.depot_code;
-                    if (depotCode) {
-                        predecessorDepotKeys.add(`${geoName}::${depotCode}`);
-                    }
-                });
-
-                // Add channels
-                if (!predecessorChannelsByGeo.has(geoName)) {
-                    predecessorChannelsByGeo.set(geoName, new Set());
-                }
-                dist.channels?.forEach((ch: any) => {
-                    const channelObj = (channels as any[]).find((c: any) => c.id === ch.channel_id);
-                    if (channelObj) {
-                        predecessorChannelsByGeo.get(geoName)!.add(channelObj.code);
-                    }
-                });
+        predecessorDist.forEach((dist: any) => {
+            processPredecessorDistribution(dist, {
+                geoSet: predecessorGeos,
+                depotSet: predecessorDepotKeys,
+                channelMap: Object.fromEntries(predecessorChannelsByGeo),
             });
+        });
 
-            // Check if geos exactly match (no more, no less)
-            if (selectedGeo.length !== predecessorGeos.size || !selectedGeo.every(g => predecessorGeos.has(g))) {
-                return false;
-            }
-
-            // Check if depots exactly match
-            if (selectedDepotKeys.length !== predecessorDepotKeys.size || !selectedDepotKeys.every(d => predecessorDepotKeys.has(d))) {
-                return false;
-            }
-
-            // Check if channels exactly match for each geo
-            for (const geo of predecessorGeos) {
-                const currentGeoChannels = new Set(channelMapping[geo] || []);
-                const predecessorGeoChannels = predecessorChannelsByGeo.get(geo) || new Set();
-
-                if (currentGeoChannels.size !== predecessorGeoChannels.size) {
-                    return false;
-                }
-
-                for (const ch of predecessorGeoChannels) {
-                    if (!currentGeoChannels.has(ch)) {
-                        return false;
-                    }
-                }
-            }
-
-            return true;
-        };
-
-        const isChecked = areAllPredecessorItemsSelected();
+        const isChecked = checkAllPredecessorItemsSelected(predecessorDist, predecessorGeos, predecessorDepotKeys, predecessorChannelsByGeo);
         setIsCopyPredecessorChecked(isChecked);
     }, [selectedGeo, selectedDepotKeys, channelMapping, cbuIdData?.data?.predecessor_distribution, CLUSTERS, channels]);
 
@@ -440,14 +448,6 @@ export default function EditEntry() {
         setDistributionTab(nextTab);
     };
 
-    useEffect(() => {
-        // Show dialog whenever all selectable depots are selected in centralized mode
-        if (sourcingMode !== "centralized" || selectedGeo.length === 0 || depotsForSourcingMatrix.length === 0) return;
-        // Check if ALL depots that can be selected in the sourcing matrix are selected
-        const allSelectableDepotsSelected = depotsForSourcingMatrix.every(d => filteredCentralizedDepots.includes(d));
-        if (allSelectableDepotsSelected) setShowSourcingAllDialog(true);
-    }, [centralizedGeo, filteredCentralizedDepots, sourcingMode, selectedGeo, depotsForSourcingMatrix]);
-
     const toggleCentralizedGeo = (geoName: string) => {
         setCentralizedGeo(prev => {
             const next = prev.includes(geoName) ? prev.filter(g => g !== geoName) : [...prev, geoName];
@@ -517,6 +517,80 @@ export default function EditEntry() {
         }
     };
 
+    // Helper: Apply selections when Copy Predecessor is checked
+    const applyPredecessorSelections = (geoSet: Set<string>, depotKeySet: Set<string>, channelMap: Record<string, Set<string>>) => {
+        // First, deselect all current geos
+        selectedGeo.forEach(geo => {
+            toggleArrayItem("geography", geo);
+        });
+
+        // Deselect all current depots
+        selectedDepotKeys.forEach(depotKey => {
+            toggleArrayItem("depot", depotKey);
+        });
+
+        // Deselect all current channels
+        Object.entries(channelMapping).forEach(([geo, channels]) => {
+            channels.forEach(ch => {
+                toggleGeoChannel(geo, ch);
+            });
+        });
+
+        // Select geos
+        geoSet.forEach(geo => {
+            toggleArrayItem("geography", geo);
+        });
+
+        // Select depots
+        depotKeySet.forEach(depotKey => {
+            toggleArrayItem("depot", depotKey);
+        });
+
+        // Select channels
+        Object.entries(channelMap).forEach(([geo, targetChannels]) => {
+            targetChannels.forEach(ch => {
+                toggleGeoChannel(geo, ch);
+            });
+        });
+    };
+
+    // Helper: Remove predecessor selections when Copy Predecessor is unchecked
+    const removePredecessorSelections = (geoSet: Set<string>, depotKeySet: Set<string>, channelMap: Record<string, Set<string>>) => {
+        // Deselect geos only if ALL their depots are from predecessor
+        geoSet.forEach(geo => {
+            const cluster = CLUSTERS.find((c: any) => c.cluster_name === geo);
+            if (!cluster) return;
+
+            // Check if all selected depots for this geo are in predecessor
+            const geoDepotKeys = selectedDepotKeys.filter(dk => dk.startsWith(geo + "::"));
+            const allDepotsAreFromPredecessor = geoDepotKeys.every(dk => depotKeySet.has(dk));
+
+            if (allDepotsAreFromPredecessor && geoDepotKeys.length > 0) {
+                // Deselect this cluster
+                if (selectedGeo.includes(geo)) {
+                    toggleArrayItem("geography", geo);
+                }
+            }
+        });
+
+        // Deselect depots
+        depotKeySet.forEach(depotKey => {
+            if (selectedDepotKeys.includes(depotKey)) {
+                toggleArrayItem("depot", depotKey);
+            }
+        });
+
+        // Deselect channels
+        Object.entries(channelMap).forEach(([geo, targetChannels]) => {
+            const currentGeoChannels = new Set(channelMapping[geo] || []);
+            targetChannels.forEach(ch => {
+                if (currentGeoChannels.has(ch)) {
+                    toggleGeoChannel(geo, ch);
+                }
+            });
+        });
+    };
+
     const handleCopyPredecessorChange = (checked: boolean) => {
         // Mark that user manually toggled the checkbox
         manualToggleRef.current = true;
@@ -534,104 +608,19 @@ export default function EditEntry() {
             const channelMap: Record<string, Set<string>> = {};
 
             predecessorDist.forEach((dist: any) => {
-                const cluster = CLUSTERS.find((c: any) => (c as any).cluster_id === dist.cluster_id);
-                if (!cluster) return;
-
-                const geoName = cluster.cluster_name;
-                geoSet.add(geoName);
-
-                // Add depots
-                dist.depots?.forEach((depot: any) => {
-                    const depotCode = (cluster as any)?.depots?.find((d: any) => d.depot_id === depot.depot_id)?.depot_code;
-                    if (depotCode) {
-                        depotKeySet.add(`${geoName}::${depotCode}`);
-                    }
-                });
-
-                // Add channels
-                if (!channelMap[geoName]) {
-                    channelMap[geoName] = new Set();
-                }
-                dist.channels?.forEach((ch: any) => {
-                    const channelObj = channels.find((c: any) => c.id === ch.channel_id);
-                    if (channelObj) {
-                        channelMap[geoName].add(channelObj.code);
-                    }
+                processPredecessorDistribution(dist, {
+                    geoSet,
+                    depotSet: depotKeySet,
+                    channelMap,
                 });
             });
 
             if (checked) {
                 // User checked the box - wipe out all selections and only select predecessor items
-
-                // First, deselect all current geos
-                selectedGeo.forEach(geo => {
-                    toggleArrayItem("geography", geo);
-                });
-
-                // Deselect all current depots
-                selectedDepotKeys.forEach(depotKey => {
-                    toggleArrayItem("depot", depotKey);
-                });
-
-                // Deselect all current channels
-                Object.entries(channelMapping).forEach(([geo, channels]) => {
-                    channels.forEach(ch => {
-                        toggleGeoChannel(geo, ch);
-                    });
-                });
-
-                // Now select only the predecessor items
-                // Select geos
-                geoSet.forEach(geo => {
-                    toggleArrayItem("geography", geo);
-                });
-
-                // Select depots
-                depotKeySet.forEach(depotKey => {
-                    toggleArrayItem("depot", depotKey);
-                });
-
-                // Select channels
-                Object.entries(channelMap).forEach(([geo, targetChannels]) => {
-                    targetChannels.forEach(ch => {
-                        toggleGeoChannel(geo, ch);
-                    });
-                });
+                applyPredecessorSelections(geoSet, depotKeySet, channelMap);
             } else {
                 // User unchecked the box - deselect only the predecessor items
-                // Deselect geos only if ALL their depots are from predecessor
-                geoSet.forEach(geo => {
-                    const cluster = CLUSTERS.find((c: any) => c.cluster_name === geo);
-                    if (!cluster) return;
-
-                    // Check if all selected depots for this geo are in predecessor
-                    const geoDepotKeys = selectedDepotKeys.filter(dk => dk.startsWith(geo + "::"));
-                    const allDepotsAreFromPredecessor = geoDepotKeys.every(dk => depotKeySet.has(dk));
-
-                    if (allDepotsAreFromPredecessor && geoDepotKeys.length > 0) {
-                        // Deselect this cluster
-                        if (selectedGeo.includes(geo)) {
-                            toggleArrayItem("geography", geo);
-                        }
-                    }
-                });
-
-                // Deselect depots
-                depotKeySet.forEach(depotKey => {
-                    if (selectedDepotKeys.includes(depotKey)) {
-                        toggleArrayItem("depot", depotKey);
-                    }
-                });
-
-                // Deselect channels
-                Object.entries(channelMap).forEach(([geo, targetChannels]) => {
-                    const currentGeoChannels = new Set(channelMapping[geo] || []);
-                    targetChannels.forEach(ch => {
-                        if (currentGeoChannels.has(ch)) {
-                            toggleGeoChannel(geo, ch);
-                        }
-                    });
-                });
+                removePredecessorSelections(geoSet, depotKeySet, channelMap);
             }
         } catch (error) {
             console.error("Error toggling predecessor distribution:", error);

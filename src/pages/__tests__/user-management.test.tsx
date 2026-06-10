@@ -856,4 +856,64 @@ describe("UserManagementContent — extended coverage suite", () => {
         render(<UserManagementContent />);
         expect(screen.getByText("oid-abc")).toBeInTheDocument();
     });
+
+    /* ── Role ordering: Admin badge after main role ── */
+
+    it("renders Admin badge after main role for user with multiple roles", () => {
+        render(<UserManagementContent />);
+        
+        // Find Dave Admin's row - he has Network Planner + Admin roles
+        const row = screen.getByTestId("row-user-4");
+        const roleCell = row.querySelector("td:nth-child(2)");
+        expect(roleCell).toBeInTheDocument();
+        
+        // Admin should appear after Network Planner in rendering order
+        const badges = roleCell?.querySelectorAll("span.inline-flex");
+        expect(badges?.length).toBe(2); // Network Planner + Admin
+        
+        // Check text content order
+        const badgesText = Array.from(badges || []).map(b => b.textContent?.trim());
+        expect(badgesText[0]).toBe("Network Planner");
+        expect(badgesText[1]).toBe("Admin");
+    });
+
+    it("renders Admin badge last regardless of role when user has Admin", () => {
+        // Test with a custom user having Admin + Super User
+        mockUserDataFinal = [
+            {
+                user_id: "6",
+                full_name: "Frank Admin SuperUser",
+                email: "frank@test.com",
+                is_active: true,
+                effective_role: "Admin",
+                roles: [{ role_name: "Admin" }, { role_name: "Super User" }],
+                business_groups: [],
+                created_at: "2024-01-06",
+            }
+        ];
+        render(<UserManagementContent />);
+        
+        const row = screen.getByTestId("row-user-6");
+        const roleCell = row.querySelector("td:nth-child(2)");
+        const badges = roleCell?.querySelectorAll("span.inline-flex");
+        
+        expect(badges?.length).toBe(2);
+        const badgesText = Array.from(badges || []).map(b => b.textContent?.trim());
+        
+        // Admin should be last (at index 1)
+        expect(badgesText[1]).toBe("Admin");
+    });
+
+    it("single role user (no Admin) renders correctly", () => {
+        render(<UserManagementContent />);
+        
+        // Alice Planner has only Network Planner role
+        const row = screen.getByTestId("row-user-1");
+        const roleCell = row.querySelector("td:nth-child(2)");
+        const badges = roleCell?.querySelectorAll("span.inline-flex");
+        
+        expect(badges?.length).toBe(1);
+        expect(badges?.[0].textContent?.trim()).toBe("Network Planner");
+    });
+
 });

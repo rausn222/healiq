@@ -1,6 +1,6 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
-import UserDialog from "./UserDialog";
+import UserDialog from "../UserDialog";
 
 // mock helpers (important!)
 vi.mock("@/helpers/user-management/user-management-helper", () => ({
@@ -86,7 +86,7 @@ describe("UserDialog", () => {
             "@/helpers/user-management/user-management-helper"
         );
 
-        (isFormValid as any).mockReturnValue(false);
+        (isFormValid).mockReturnValue(false);
 
         render(<UserDialog {...defaultProps} />);
 
@@ -121,10 +121,10 @@ describe("UserDialog", () => {
         );
 
         // ensure form validation passes
-        (isFormValid as any).mockReturnValue(true);
+        (isFormValid).mockReturnValue(true);
 
         // force conflict
-        (checkBgLeadConflicts as any).mockReturnValue([
+        (checkBgLeadConflicts).mockReturnValue([
             { bg: "BG1", users: [{ name: "Alice", id: "1" }] },
         ]);
 
@@ -156,8 +156,8 @@ describe("UserDialog", () => {
         } = await import(
             "@/helpers/user-management/user-management-helper"
         );
-        (isFormValid as any).mockReturnValue(true);
-        (checkBgLeadConflicts as any).mockReturnValue([
+        (isFormValid).mockReturnValue(true);
+        (checkBgLeadConflicts).mockReturnValue([
             { bg: "BG1", users: [{ name: "Alice", id: "1" }] },
         ]);
 
@@ -209,8 +209,8 @@ describe("UserDialog", () => {
         );
 
         // ✅ trigger confirm dialog
-        (isFormValid as any).mockReturnValue(true);
-        (checkBgLeadConflicts as any).mockReturnValue([
+        (isFormValid).mockReturnValue(true);
+        (checkBgLeadConflicts).mockReturnValue([
             { bg: "BG1", users: [{ name: "Alice" }] },
         ]);
 
@@ -247,7 +247,7 @@ describe("UserDialog useEffect cleanup", () => {
     it("runs cleanup when dialog closes (open becomes false)", () => {
         // mock RAF
         const rafSpy = vi
-            .spyOn(window, "requestAnimationFrame")
+            .spyOn(globalThis, "requestAnimationFrame")
             .mockImplementation((cb: any) => {
                 cb(); // run immediately
                 return 0;
@@ -255,11 +255,11 @@ describe("UserDialog useEffect cleanup", () => {
 
         // add fake overlay elements
         const overlay = document.createElement("div");
-        overlay.setAttribute("data-radix-dialog-overlay", "");
+        overlay.dataset.radixDialogOverlay = "";
         document.body.appendChild(overlay);
 
         const alertOverlay = document.createElement("div");
-        alertOverlay.setAttribute("data-radix-alert-dialog-overlay", "");
+        alertOverlay.dataset.radixAlertDialogOverlay = "";
         document.body.appendChild(alertOverlay);
 
         const props = {

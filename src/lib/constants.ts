@@ -245,3 +245,5 @@ export const PIPELINE_KEY_MAP: Record<string, string> = {
   "Stock Movement Initiated": "stock_movement_initiated",
   "Network Transition Complete": "nw_complete",
 };
+export const YES_LABEL = 'Yes';
+export const NO_LABEL = 'No';
