@@ -2,10 +2,12 @@ import { Fragment } from "react";
 import {useLocation} from "wouter";
 import { Button } from "@/components/ui/button";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { TitleCell } from "@/components/table-tooltip";
+import { TitleCell } from "@/components/Tooltips";
 import {MstnBadge, NwStatusBadge, MatStatusBadge} from "@/components/Badges";
 import {ChevronDown, ChevronRight, Eye} from "lucide-react";
+import {formatDate} from "@/utils/paidbible_utils";
 import { ICBUData } from "@/../shared/types/overview";
+import MSTNDepots from "./mstn-depots";
 import clsx from "clsx";
 
 
@@ -66,7 +68,11 @@ const CbusTable = ({
                                         <TitleCell title={cbu.description} />
                                     </TableCell>
                                     <TableCell className="py-3 px-4">
-                                        <NwStatusBadge status={cbu.network_status} />
+                                        {cbu.network_status == null ? (
+                                            <span className="text-sm text-muted-foreground">—</span>
+                                        ):(
+                                            <NwStatusBadge status={cbu.network_status} />
+                                        )}
                                     </TableCell>
                                     <TableCell className="py-3 px-4">
                                         {cbu.mat_status == null ? (
@@ -90,7 +96,7 @@ const CbusTable = ({
                                         {cbu.network_change_date == null ? (
                                             <span className="text-sm text-muted-foreground">—</span>
                                         ) : (
-                                            <span className="text-sm text-muted-foreground">{cbu.network_change_date}</span>
+                                            <span className="text-sm text-muted-foreground font-medium">{formatDate(cbu.network_change_date)}</span>
                                         )}
                                     </TableCell>
                                     <TableCell className="py-3 px-4 whitespace-nowrap">
@@ -139,35 +145,7 @@ const CbusTable = ({
                                 {isExpanded && (
                                     <TableRow className="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
                                         <TableCell colSpan={13} className="align-middle [&:has([role=checkbox])]:pr-0 p-0 bg-slate-50/80 border-t border-dashed">
-
-                                            <div className="px-6 py-3.5">
-                                                <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-2.5">DC-wise MSTN levels</p>
-                                                <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2">
-
-                                                    <div className="flex flex-col gap-1 rounded-md px-2.5 py-2 border bg-red-50 border-red-200">
-                                                        <div className="flex items-center justify-between gap-1">
-                                                            <span className="font-mono text-xs font-medium text-slate-700 truncate">KOPH</span>
-                                                            <span className="text-xs font-bold flex-shrink-0 text-red-600">69%</span>
-                                                        </div>
-                                                        <div className="h-1 rounded-full bg-white/60 overflow-hidden">
-                                                            <div className="h-full rounded-full bg-red-400 w-[69%]" />
-                                                        </div>
-                                                    </div>
-
-
-                                                    <div className="flex flex-col gap-1 rounded-md px-2.5 py-2 border bg-emerald-50 border-emerald-200">
-                                                        <div className="flex items-center justify-between gap-1">
-                                                            <span className="font-mono text-xs font-medium text-slate-700 truncate">DLGH</span>
-                                                            <span className="text-xs font-bold flex-shrink-0 text-emerald-700">85%</span>
-                                                        </div>
-                                                        <div className="h-1 rounded-full bg-white/60 overflow-hidden">
-                                                            <div className="h-full rounded-full bg-emerald-500 w-[85%]" />
-                                                        </div>
-                                                    </div>
-
-                                                </div>
-                                            </div>
-
+                                            <MSTNDepots cbuCode={cbu.cbu_code}/>
                                         </TableCell>
                                     </TableRow>
                                 )}

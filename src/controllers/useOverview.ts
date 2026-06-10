@@ -2,7 +2,11 @@ import { useLocation } from "wouter";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { API_BASE } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import {IOverviewParams, IBasepacksQueryData, IBasepackStatus} from "@/../shared/types/overview";
+import {
+    IOverviewParams, IBasepacksQueryData, IBasepackStatus, 
+    IPriceInactiveData, IMstnClearancePendingData,
+    ITriggerImprovementsQueryData
+} from "@/../shared/types/overview";
 
 
 
@@ -37,6 +41,10 @@ const useOverview = (params: IOverviewParams) => {
                     localStorage.removeItem("id_token");
                     navigate("/", { replace: true });
                     throw new Error("Unauthorized");
+                }
+
+                if (!res.ok) {
+                    throw new Error(`Failed to fetch basepacks`);
                 }
 
                 const json = await res.json();
@@ -83,6 +91,10 @@ const useOverview = (params: IOverviewParams) => {
                     localStorage.removeItem("id_token");
                     navigate("/", { replace: true });
                     throw new Error("Unauthorized");
+                }
+
+                if (!res.ok) {
+                    throw new Error(`Failed to fetch basepacks`);
                 }
 
                 const json = await res.json();
@@ -174,6 +186,66 @@ const useOverview = (params: IOverviewParams) => {
         placeholderData: keepPreviousData,
     });
 
+    const { data: triggerImprovements, isLoading: triggerImprovementsLoading } = useQuery<ITriggerImprovementsQueryData, Error>({
+        queryKey: ["triggerImprovements"],
+        queryFn: async () => {
+            const fetchWithAuth = async <T,>(url: string): Promise<T> => {
+                const response = await fetch(`${API_BASE}${url}`, {
+                    headers: {
+                        Authorization: `Bearer ${localStorage.getItem("id_token")}`,
+                    },
+                });
+
+                if (response.status === 401) {
+                    localStorage.removeItem("id_token");
+                    navigate("/", { replace: true });
+                    throw new Error("Unauthorized");
+                }
+
+                if (!response.ok) {
+                    throw new Error(`Failed to fetch basepacks`);
+                }
+
+                return response.json() as Promise<T>;
+            }
+            try{
+
+                const [priceInactiveRes, mstnClearancePendingRes] = await Promise.allSettled([
+                    fetchWithAuth<{success: boolean; data:IPriceInactiveData; meta: null; error: string|null}>("/api/v1/paid-bible/price-inactive/pending"),
+                    fetchWithAuth<{success: boolean; data:IMstnClearancePendingData; meta: null; error: string|null}>("/api/v1/paid-bible/mstn-clearance/pending")
+                ]);
+
+                const priceInactive = priceInactiveRes.status === "fulfilled" ? priceInactiveRes.value.data : null;
+                const mstnClearancePending =  mstnClearancePendingRes.status === "fulfilled" ? mstnClearancePendingRes.value.data : null;
+
+                return {
+                    priceInactive,
+                    slobRisk: null,
+                    mstnClearancePending,
+                };
+
+            }catch(err){
+                if (err instanceof Error) {
+                    toast({
+                        title: "Failed",
+                        description: err.message || "Something went wrong while fetching basepacks",
+                        variant: "destructive",
+                    });
+                    throw err;
+                }
+
+                const unexpectedError = new Error("Unexpected error occurred while fetching basepacks");
+                toast({
+                    title: "Failed",
+                    description: unexpectedError.message,
+                    variant: "destructive",
+                });
+                throw unexpectedError;
+            }
+        },
+        placeholderData: keepPreviousData,
+    })
+
 
 
 
@@ -181,7 +253,9 @@ const useOverview = (params: IOverviewParams) => {
         combineFilters, basepackStatus,
         basepacks: data?.basepacks ?? [], 
         meta: data?.meta,
-        isLoading
+        triggerImprovements,
+        triggerImprovementsLoading,
+        isLoading,
     };
 }
 
