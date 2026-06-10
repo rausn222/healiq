@@ -1,12 +1,26 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, it, beforeEach, expect, vi } from "vitest";
-import { UnileverHeader } from "./unilever-header";
+import { UnileverHeader } from "../unilever-header";
 
-vi.mock("lucide-react", () => ({
-    Bell: () => <span data-testid="icon-bell" />,
+vi.mock("lucide-react", async (importOriginal) => {
+  const actual = await importOriginal<any>();
+
+  return {
+    ...actual,
+     Bell: () => <span data-testid="icon-bell" />,
     User: () => <span data-testid="icon-user" />,
     BarChart3: () => <span data-testid="icon-chart" />,
-}));
+  };
+});
+
+vi.mock("wouter", async (importOriginal) => {
+  const actual = await importOriginal<any>();
+
+  return {
+    ...actual,
+    useLocation: vi.fn(),
+  };
+});
 
 vi.mock("@/controllers/useNetworkEntries", () => ({
     useNetworkEntries: () => ({
@@ -30,9 +44,15 @@ vi.mock("@/controllers/useNotifications", () => ({
 }));
 
 const mockNavigate = vi.fn();
-vi.mock("wouter", () => ({
-    useLocation: () => ["/dashboard", mockNavigate],
-}));
+
+vi.mock("wouter", async (importOriginal) => {
+  const actual = await importOriginal<any>();
+
+  return {
+    ...actual,
+    useLocation: vi.fn(() => ["/dashboard", mockNavigate]),
+  };
+});
 
 vi.mock("@/lib/constants", () => ({
     applicationRole: {
@@ -121,7 +141,7 @@ describe("UnileverHeader", () => {
     });
 
     it("renders breadcrumb in non-minimal mode", () => {
-        render(<UnileverHeader navItems={navItems} module="DASHBOARD" />);
+        render(<UnileverHeader navItems={navItems} module="Network Planning" />);
 
         expect(screen.getByTestId("breadcrumb")).toBeInTheDocument();
     });

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
 import React from "react";
 
-import { PeoplePicker } from "./people-picker";
+import { PeoplePicker } from "../people-picker";
 import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
 
 /* ───────────────────────── MOCKS ───────────────────────── */
