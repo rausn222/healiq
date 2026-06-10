@@ -3,21 +3,20 @@ import {
     CheckCircle2, XCircle, Clock
 } from "lucide-react";
 import clsx from "clsx";
+import { NO_LABEL, YES_LABEL } from "@/lib/constants";
 
 
 export const MstnBadge = ({ status }: Readonly<{ status: string }>) => {
-    return status === "Yes" ? (
+    return status === YES_LABEL ? (
         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-emerald-50 text-emerald-700 border-emerald-200">
-            <CheckCircle2 className="h-3 w-3" /> Yes
+            <CheckCircle2 className="h-3 w-3" /> {YES_LABEL}
         </span>
     ) : (
         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-red-50 text-red-600 border-red-200">
-            <XCircle className="h-3 w-3" /> No
+            <XCircle className="h-3 w-3" /> {NO_LABEL}
         </span>
     );
 }
-
-
 
 export const MatStatusBadge = ({ status }: Readonly<{ status: string }>) => {
     const map: Record<string, { cls: string; icon: JSX.Element }> = {
@@ -33,8 +32,6 @@ export const MatStatusBadge = ({ status }: Readonly<{ status: string }>) => {
     );
 }
 
-
-
 export const YNBadge = ({ val }: Readonly<{ val: string }>) => {
     return (
         <span
@@ -47,8 +44,6 @@ export const YNBadge = ({ val }: Readonly<{ val: string }>) => {
         </span>
     );
 }
-
-
 
 export const BpStatusBadge = ({ status }: Readonly<{ status: string }>) => {
     const map: Record<string, string> = {

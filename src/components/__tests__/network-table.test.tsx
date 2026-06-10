@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import { NetworkTable } from "./network-table";
+import { NetworkTable } from "../network-table";
 
 /* ======================================================
    MOCKS

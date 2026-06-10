@@ -5,7 +5,7 @@ import {
     ApiError,
     API_BASE,
     queryClient,
-} from "./queryClient";
+} from "../queryClient";
 
 /* --------------------------------------------------
    GLOBAL MOCKS

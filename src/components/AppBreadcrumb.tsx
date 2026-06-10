@@ -34,7 +34,7 @@ export function AppBreadcrumb({ module }: { readonly module?: TModule }) {
   ];
 
   return (
-    <div className="bg-white border-b border-border">
+    <div data-testid="breadcrumb" className="bg-white border-b border-border">
       <div className="px-6 py-2 flex items-center gap-2">
         {crumbs.map((crumb, index) => {
           const isLast = index === crumbs.length - 1;

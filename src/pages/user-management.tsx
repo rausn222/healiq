@@ -16,6 +16,7 @@ import { FILTER_ROLES, PendingChange, Role, ROLE_CONFIG, ROLES, SubTab, UserForm
 import { AvatarInitials, BgLeadBadge, RoleBadge, StatCard, userHasRole } from "@/helpers/user-management/user-management-helper";
 import RolesPermissionsTab from "@/components/subcomponents/RolesPermissionTab";
 import UserDialog from "@/components/subcomponents/UserDialog";
+import { applicationRole } from "@/lib/constants";
 
 export function UserManagementContent() {
   const { toast } = useToast();
@@ -637,9 +638,17 @@ export function UserManagementContent() {
                         {user.isActive ? (
                           <div className="flex flex-wrap gap-1">
                             {user.roles && user.roles.length > 0
-                              ? user.roles.map((r: any) => (
-                                <RoleBadge key={r.role_name} role={r.role_name as Role} />
-                              ))
+                              ? user.roles
+                                .slice()
+                                .sort((a: any, b: any) => {
+                                  // Admin always comes last
+                                  if (a.role_name === applicationRole.admin) return 1;
+                                  if (b.role_name === applicationRole.admin) return -1;
+                                  return 0;
+                                })
+                                .map((r: any) => (
+                                  <RoleBadge key={r.role_name} role={r.role_name as Role} />
+                                ))
                               : <RoleBadge role={user.role} />
                             }
                           </div>
