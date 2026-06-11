@@ -1,9 +1,8 @@
 import React from "react";
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
-import { useQuery } from "@tanstack/react-query";
 
 import Overview from "../index";
 
@@ -206,48 +205,58 @@ vi.mock("@/constants/overview", () => ({
   ],
 }));
 
+
 vi.mock("../price-inactive-popup", () => ({
   default: ({ open, total, items }: any) =>
     open ? (
-      <div role="dialog" data-testid="price-inactive-popup">
+      <dialog
+        open
+        data-testid="price-inactive-popup"
+        aria-label="Price inactive popup"
+      >
         Price Inactive Popup - total {total} - items {items.length}
-      </div>
+      </dialog>
     ) : null,
 }));
+
 
 vi.mock("../slob-risk-popup", () => ({
   default: ({ open, total, items }: any) =>
     open ? (
-      <div role="dialog" data-testid="slob-risk-popup">
+      <dialog 
+        open 
+        data-testid="slob-risk-popup"
+        aria-label="slob-risk-popup"
+       >
         SLOB Risk Popup - total {total} - items {items.length}
-      </div>
+      </dialog>
     ) : null,
 }));
 
 vi.mock("../mstn-clearance-pending-popup", () => ({
   default: ({ open, total, items }: any) =>
     open ? (
-      <div role="dialog" data-testid="mstn-popup">
+      <dialog open data-testid="mstn-popup" aria-label="mstn-popup">
         MSTN Popup - total {total} - items {items.length}
-      </div>
+      </dialog>
     ) : null,
 }));
 
 vi.mock("../basepack-data-exporter", () => ({
   default: ({ open, basepacks }: any) =>
     open ? (
-      <div role="dialog" data-testid="basepack-exporter">
+      <dialog open data-testid="basepack-exporter" aria-label="basepack-exporter">
         Exporter opened - {basepacks.length} rows
-      </div>
+      </dialog>
     ) : null,
 }));
 
 vi.mock("../activation-check-dialog", () => ({
   default: ({ bpId, onOpenChange }: any) => (
-    <div role="dialog" data-testid="activation-check-dialog">
+    <dialog open data-testid="activation-check-dialog" aria-label="activation-check-dialog">
       Activation check for {bpId}
       <button onClick={onOpenChange}>Close activation dialog</button>
-    </div>
+    </dialog>
   ),
 }));
 
