@@ -1,7 +1,7 @@
 import * as React from "react";
 import {
     activeBasepacks, mstnCleared, draft, priceInactive, slobRisk, mstnClearancePending, 
-    material, statuses, channels, clusters, mstns, business_groups
+    material, statuses, channels, clusters, mstns, business_groups,
 } from "@/constants/overview";
 import {type MultiSelectOption} from "@/components/ui/multi-select";
 
@@ -18,7 +18,7 @@ export interface IOverviewParams{
 }
 
 
-
+export type TMatStatus = "OK" | "Issue" | "In Progress";
 export type TCardKey = typeof activeBasepacks | typeof mstnCleared | typeof draft;
 export type TShadcnCardKey = typeof priceInactive | typeof slobRisk | typeof mstnClearancePending;
 export type TMultiSelectFilterKey = typeof statuses | typeof channels | typeof clusters | typeof mstns | typeof business_groups;
@@ -89,7 +89,7 @@ export interface ICBUData {
     network_status: string;
     type_of_network: string;
     network_change_date: string; // or Date if you parse it
-    mat_status: string | null;
+    mat_status: TMatStatus | null;
     mstn_percentage: number | null;
     mstn_clear: string | null;
     predecessor_cbu_doh: string | null;
@@ -137,7 +137,119 @@ export interface IBasepackGridRow extends IBasepackData {
 
 
 export type TBasepackRowId = IBasepackGridRow["id"] | IBasepackGridRow["basepack_code"];
-
+export type TCbuCode = ICBUData["id"] | ICBUData["cbu_code"];
 export type TOverviewAction = "navigate" | "paginate" | null;
 
  
+export interface IDepot {
+    depot_code: string;
+    mstn_percentage: number | null;
+}
+
+export interface IMstnDepots {
+    cbu_code: TCbuCode;
+    depots: IDepot[]
+}
+
+
+export interface IPriceInactiveItem{
+    cbu_code: string;
+    description: string;
+    mat_status: TMatStatus | null;
+    price_active: boolean | null;
+    price_end: string | null;
+}
+
+
+export interface IPriceInactiveQueryData {
+    items: IPriceInactiveItem[];
+    total: number;
+    page: number;
+    page_size: number;
+}
+
+
+
+
+
+export interface IPriceInactiveItem{
+    cbu_code: string;
+    description: string;
+    mat_status: TMatStatus | null;
+    price_active: boolean | null;
+    price_end: string | null;
+}
+export interface IPriceInactiveData{
+    items: IPriceInactiveItem[];
+    total: number;
+    page: number;
+    page_size: number;
+}
+
+
+export interface ISlobRiskData{
+    items: unknown[];
+    total: number;
+    page: number;
+    page_size: number;
+}
+
+
+export interface IMstnClearanceItem{
+    cbu_code: string;
+    description: string;
+    mat_status: TMatStatus;
+    network_status: string;
+    mstn_percentage: number;
+    network_change_date: string;
+    mstn_clear: string;
+    depots: IDepot[];
+}
+export interface IMstnClearancePendingData{
+    items: IMstnClearanceItem[];
+    total: number;
+    page: number;
+    page_size: number;
+    moc_number: number;
+    moc_window_start: string;
+    moc_window_end: string;
+}
+
+
+export interface ITriggerImprovementsQueryData{
+    priceInactive: IPriceInactiveData | null;
+    slobRisk: ISlobRiskData | null;
+    mstnClearancePending: IMstnClearancePendingData | null;
+} 
+
+
+
+export interface IPopupProps {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    items: IPriceInactiveItem[] | IMstnClearanceItem[] | unknown[] | null;
+    total: number;
+    pageSize: number
+};
+
+
+
+
+export interface IActiveDialogCbuDetails{
+   cbu_code: string;
+   description: string;
+   network_change_date: string;
+   mstn_cleared: boolean;
+   last_updated: string;
+   depots: IDepot[]
+}
+
+export interface IActiveDialogBasepack {
+    basepack_code: TBasepackRowId;
+    basepack_description: string;
+    mstn_all_cleared: boolean;
+    mstn_moc_code: string;
+    criteria_met: boolean;
+    approvals_required: string[];
+    cbu_details: IActiveDialogCbuDetails[]
+}

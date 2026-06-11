@@ -2,12 +2,13 @@ import {
     GitCommit, ArrowRightLeft, Globe, Waypoints, Shuffle,
     CheckCircle2, XCircle, Clock
 } from "lucide-react";
+import {type TMatStatus} from "@/../shared/types/overview";
 import clsx from "clsx";
 import { NO_LABEL, YES_LABEL } from "@/lib/constants";
 
 
 export const MstnBadge = ({ status }: Readonly<{ status: string }>) => {
-    return status === YES_LABEL ? (
+    return status === "Yes" || status.startsWith("Y") ? (
         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-emerald-50 text-emerald-700 border-emerald-200">
             <CheckCircle2 className="h-3 w-3" /> {YES_LABEL}
         </span>
@@ -18,8 +19,10 @@ export const MstnBadge = ({ status }: Readonly<{ status: string }>) => {
     );
 }
 
-export const MatStatusBadge = ({ status }: Readonly<{ status: string }>) => {
-    const map: Record<string, { cls: string; icon: JSX.Element }> = {
+
+
+export const MatStatusBadge = ({ status }: Readonly<{ status: TMatStatus }>) => {
+    const map: Record<TMatStatus, { cls: string; icon: JSX.Element }> = {
         "OK": { cls: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: <CheckCircle2 className="h-3 w-3" /> },
         "Issue": { cls: "bg-red-50 text-red-700 border-red-200", icon: <XCircle className="h-3 w-3" /> },
         "In Progress": { cls: "bg-amber-50 text-amber-700 border-amber-200", icon: <Clock className="h-3 w-3" /> },

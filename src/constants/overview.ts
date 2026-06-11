@@ -1,8 +1,9 @@
-import {type TCardKey, type TShadcnCardKey, IFilterConfig} from "@/../shared/types/overview";
+import {type TCardKey, type TShadcnCardKey, IFilterConfig } from "@/../shared/types/overview";
 
 export const activeBasepacks = "activeCount";
 export const mstnCleared = "mstnClearedCount";
 export const draft = "draftCount";
+
 export const priceInactive = "priceInactive";
 export const slobRisk = "slobRisk";
 export const mstnClearancePending = "mstnClearancePending";
