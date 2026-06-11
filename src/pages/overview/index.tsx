@@ -60,10 +60,11 @@ const FiltersField = ({
         if (filter.type === "input") {
             return (
                 <div key={filter.key} className="space-y-1">
-                    <label className="text-xs text-muted-foreground font-medium">{filter.label}</label>
+                    <label htmlFor={filter.key} className="text-xs text-muted-foreground font-medium">{filter.label}</label>
                     <div className="relative">
                         <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                         <Input
+                            id={filter.key}
                             className={`pl-8 h-9 ${filter.width}`}
                             placeholder={filter.placeholder}
                             name={filter.key}

@@ -19,19 +19,13 @@ vi.mock("@tanstack/react-query", async (importOriginal) => {
 
   return {
     ...actual,
-
-    // override only the hooks you need for this test
     useQuery: vi.fn(),
     useMutation: vi.fn(),
+    useQueryClient: () => ({
+      setQueryData: mocks.setQueryData,
+    }),
   }
-})
-
-
-vi.mock("@tanstack/react-query", () => ({
-  useQueryClient: () => ({
-    setQueryData: mocks.setQueryData,
-  }),
-}));
+});
 
 vi.mock("@/controllers/useDebounce", () => ({
   default: (value: unknown) => value,
@@ -212,7 +206,7 @@ vi.mock("@/constants/overview", () => ({
   ],
 }));
 
-vi.mock("./price-inactive-popup", () => ({
+vi.mock("../price-inactive-popup", () => ({
   default: ({ open, total, items }: any) =>
     open ? (
       <div role="dialog" data-testid="price-inactive-popup">
@@ -221,7 +215,7 @@ vi.mock("./price-inactive-popup", () => ({
     ) : null,
 }));
 
-vi.mock("./slob-risk-popup", () => ({
+vi.mock("../slob-risk-popup", () => ({
   default: ({ open, total, items }: any) =>
     open ? (
       <div role="dialog" data-testid="slob-risk-popup">
@@ -230,7 +224,7 @@ vi.mock("./slob-risk-popup", () => ({
     ) : null,
 }));
 
-vi.mock("./mstn-clearance-pending-popup", () => ({
+vi.mock("../mstn-clearance-pending-popup", () => ({
   default: ({ open, total, items }: any) =>
     open ? (
       <div role="dialog" data-testid="mstn-popup">
@@ -239,7 +233,7 @@ vi.mock("./mstn-clearance-pending-popup", () => ({
     ) : null,
 }));
 
-vi.mock("./basepack-data-exporter", () => ({
+vi.mock("../basepack-data-exporter", () => ({
   default: ({ open, basepacks }: any) =>
     open ? (
       <div role="dialog" data-testid="basepack-exporter">
@@ -248,7 +242,7 @@ vi.mock("./basepack-data-exporter", () => ({
     ) : null,
 }));
 
-vi.mock("./activation-check-dialog", () => ({
+vi.mock("../activation-check-dialog", () => ({
   default: ({ bpId, onOpenChange }: any) => (
     <div role="dialog" data-testid="activation-check-dialog">
       Activation check for {bpId}
@@ -257,7 +251,7 @@ vi.mock("./activation-check-dialog", () => ({
   ),
 }));
 
-vi.mock("./basepack-table", () => ({
+vi.mock("../basepack-table", () => ({
   default: ({
     page,
     gridData,
