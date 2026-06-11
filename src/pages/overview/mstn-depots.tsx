@@ -3,7 +3,7 @@ import { Skeleton  } from "@mui/material";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { API_BASE } from "@/lib/queryClient";
-import { useLocation } from "wouter";
+import { apiFetch } from "@/services/api";
 import { History } from "lucide-react";
 import clsx from "clsx";
 
@@ -11,57 +11,22 @@ import clsx from "clsx";
 const MSTNDepots = ({cbuCode}: {cbuCode: TCbuCode}) => {
 
     const { toast } = useToast();
-    const [, navigate] = useLocation();
 
     const {data, isLoading} = useQuery<IMstnDepots, Error>({
         queryKey: ["mstnDepots", cbuCode],
         queryFn: async (): Promise<IMstnDepots> => {
-            try{
-                const endPoint = `/api/v1/paid-bible/cbu/${cbuCode}/mstn-depots`;
-                const res = await fetch(
-                    `${API_BASE}${endPoint}`,
-                    {
-                        headers: {
-                            Authorization: `Bearer ${localStorage.getItem("id_token")}`,
-                        },
-                    }
-                );
 
-                if (res.status === 401) {
-                    localStorage.removeItem("id_token");
-                    toast({
-                        title: "Fetch failed",
-                        description: "Unauthorized. Please login again.",
-                        variant: "destructive",
-                    })
-                    navigate("/", { replace: true });
-                    throw new Error("Unauthorized");
-                }
-
-                if (!res.ok) {
-                    throw new Error(`Failed to fetch basepacks`);
-                }
-
-                const json = await res.json();
-                return json?.data ?? {};
-
-            }catch(err){
-                if (err instanceof Error) {
-                    toast({
-                        title: "Failed",
-                        description: err.message || "Something went wrong while fetching basepacks",
-                        variant: "destructive",
-                    });
-                    throw err;
-                }
-                const unexpectedError = new Error("Unexpected error occurred while fetching basepacks");
+            const response = await apiFetch(`${API_BASE}/api/v1/paid-bible/cbu/${cbuCode}/mstn-depots`);
+            const json = await response?.json();
+            if (!json.success) {
                 toast({
                     title: "Failed",
-                    description: unexpectedError.message,
+                    description: json.error || "Failed to fetch basepacks",
                     variant: "destructive",
                 });
-                throw unexpectedError;
+                throw new Error(json.error || "Failed to fetch basepacks");
             }
+            return json?.data ?? {}
         },
         enabled: !!cbuCode,
         refetchOnMount: "always",

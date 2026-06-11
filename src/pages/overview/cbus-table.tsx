@@ -50,7 +50,7 @@ const CbusTable = ({
                 <TableBody>
                     {cbuData.length === 0 ? (
                         <TableRow>
-                            <TableCell colSpan={11} className="text-center text-muted-foreground py-5">No basepacks found — try adjusting your filters</TableCell>
+                            <TableCell colSpan={11} className="text-center text-muted-foreground py-5">No CBU found</TableCell>
                         </TableRow>
                     ): cbuData.map((cbu: any, idx: number)=>{
                         const isExpanded = cbuExpandedId === cbu.id;
