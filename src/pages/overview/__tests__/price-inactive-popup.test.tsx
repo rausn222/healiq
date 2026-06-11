@@ -13,7 +13,7 @@ vi.mock("lucide-react", async (importOriginal) => {
 vi.mock("clsx", () => ({ default: (...a: any[]) => a.filter(Boolean).join(" ") }));
 
 vi.mock("@/components/ui/dialog", () => ({
-    Dialog: ({ open, children }: any) => open ? <div role="dialog">{children}</div> : null,
+    Dialog: ({ open, children }: any) => open ? <dialog open>{children}</dialog> : null,
     DialogContent:     ({ children }: any) => <div>{children}</div>,
     DialogHeader:      ({ children }: any) => <div>{children}</div>,
     DialogTitle:       ({ children }: any) => <h2>{children}</h2>,
