@@ -14,7 +14,7 @@ import { Button } from "../ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 
 export default function UserDialog({
-    open, onClose, onSave, initial, mode, existingBgLead, editingUserId, bgDatas, allUsers, frmType }: Readonly<{
+    open, onClose, onSave, initial, mode, existingBgLead, editingUserId, bgDatas, allUsers, }: Readonly<{
         open: boolean;
         onClose: () => void;
         onSave: (data: UserFormState, onComplete: () => void) => void;
@@ -24,7 +24,6 @@ export default function UserDialog({
         editingUserId?: string;
         bgDatas: any;
         allUsers: PortalUser[];
-        frmType?: string;
     }>) {
     const [form, setForm] = useState<UserFormState>({ ...EMPTY_FORM, ...initial });
     const [confirmOpen, setConfirmOpen] = useState(false);
@@ -40,10 +39,8 @@ export default function UserDialog({
     const bgLeadsRemovedByRoleChange = getBgLeadsRemovedByRoleChange(mode, initialBgLeadFor, form.role);
     // Detect BG leads being removed due to BG change
     const bgLeadsRemovedByBgChange = getBgLeadsRemovedByBgChange(mode, initialBgLeadFor, initial, form.departments);
-    // When deactivating, all current BG leads are being removed
-    const bgLeadsRemovedByDeactivation = frmType === "deactivate" ? initialBgLeadFor : [];
     // All BG leads being removed
-    const allRemovedBgLeads = Array.from(new Set([...removedBgLeads, ...bgLeadsRemovedByRoleChange, ...bgLeadsRemovedByBgChange, ...bgLeadsRemovedByDeactivation]));
+    const allRemovedBgLeads = Array.from(new Set([...removedBgLeads, ...bgLeadsRemovedByRoleChange, ...bgLeadsRemovedByBgChange]));
     // Check if all removed BG leads have replacements
     const allReplacementsSelected = allRemovedBgLeads.every(bg => replacementBgLeads[bg]);
     const isValid = isFormValid(form, allReplacementsSelected);
@@ -77,10 +74,17 @@ export default function UserDialog({
 
     // Set role to "Viewer" when entering deactivate mode
     useEffect(() => {
-        if (frmType === "deactivate" && form.role !== "Viewer") {
-            setForm((p) => ({ ...p, role: "Viewer" }));
+        if (mode === "deactivate") {
+            setForm((p) => ({
+                ...p,
+                role: "Viewer",
+                departments: [],
+                bg_lead_for: []
+            }));
         }
-    }, [frmType]);
+    }, [mode]);
+
+    console.log(form);
 
     // Reset state and cleanup when dialog closes
     // Cleanup when main dialog closes
@@ -160,19 +164,21 @@ export default function UserDialog({
         setForm(prev => updateBgLeadFor(prev, bg, checked));
     };
 
-    let headerText;
+    let headerText, buttonText;
 
     if (mode === "add") {
         headerText = "Add New User";
-    } else if (frmType === "activate") {
+        buttonText = "Add User";
+    } else if (mode === "activate") {
         headerText = "Activate User";
-    } else if (frmType === "deactivate") {
+        buttonText = "Activate";
+    } else if (mode === "deactivate") {
         headerText = "Deactivate User";
+        buttonText = "Deactivate";
     } else {
         headerText = "Edit User";
+        buttonText = "Save Changes";
     }
-
-    const deactivateOrSaveChange = frmType === "deactivate" ? "Deactivate" : "Save Changes";
 
     return (
         <>
@@ -191,8 +197,7 @@ export default function UserDialog({
                                 data-testid="input-user-name"
                                 placeholder="e.g. Priya Patel"
                                 value={form.name}
-                                readOnly={frmType === "deactivate"}
-                                disabled={frmType === "deactivate"}
+                                disabled={mode === "deactivate" || mode === "activate"}
                                 onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
                             />
                         </div>
@@ -206,115 +211,81 @@ export default function UserDialog({
                                 type="email"
                                 placeholder="name@unilever.com"
                                 value={form.email}
-                                readOnly={frmType ? frmType === "activate" || frmType === "deactivate" : false}
-                                disabled={frmType === "deactivate"}
+                                disabled={mode === "deactivate" || mode === "activate"}
                                 onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
                             />
                         </div>
 
-                        {/* BG Lead Removal Notice for Deactivation */}
-                        {frmType === "deactivate" && initialBgLeadFor.length > 0 && (
-                            <div className="mt-2 p-3 rounded bg-red-50 border border-red-200 space-y-2">
-                                <p className="text-xs font-semibold text-red-800">
-                                    ⚠️ BG Lead Removal Notice
-                                </p>
-                                <p className="text-xs text-red-700">
-                                    By deactivating this user, they will be removed as BG Lead for: <span className="font-semibold">{initialBgLeadFor.join(", ")}</span>.
-                                </p>
-                                {initialBgLeadFor.map((bg) => (
-                                    <div key={bg} className="space-y-1">
-                                        <label className="text-xs font-medium text-red-800">Select new BG Lead for {bg} <span className="text-red-600">*</span></label>
-                                        <Select value={replacementBgLeads[bg] || ""} onValueChange={(value) => setReplacementBgLeads(prev => ({ ...prev, [bg]: value }))}>
-                                            <SelectTrigger className="h-8 text-xs" data-testid={`select-replacement-bg-lead-deactivate-${bg}`}>
-                                                <SelectValue placeholder={`Choose a BG Lead for ${bg}`} />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {allUsers?.filter((u: PortalUser) => u.id !== editingUserId && u.business_groups?.some((bg_item: any) => bg_item.bg === bg)).map((user: PortalUser) => (
-                                                    <SelectItem key={user.id} value={user.name}>
-                                                        {user.name}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-
-                        {/* Role - Hidden in deactivate mode */}
-                        {frmType !== "deactivate" && (
-                            <div className="space-y-1.5">
-                                <Label htmlFor="um-role">Role <span className="text-destructive">*</span></Label>
-                                <Select
-                                    value={form.role}
-                                    disabled={frmType === "deactivate"}
-                                    onValueChange={(v) => {
-                                        const newRole = v as Role;
-                                        if (["Viewer", "Super User"].includes(newRole)) {
-                                            setForm((p) => ({
-                                                ...p,
-                                                departments: [],
-                                                bg_lead_for: [],
-                                            }));
-                                        }
+                        {/* Role */}
+                        <div className="space-y-1.5">
+                            <Label htmlFor="um-role">Role <span className="text-destructive">*</span></Label>
+                            <Select
+                                value={form.role}
+                                onValueChange={(v) => {
+                                    const newRole = v as Role;
+                                    if (["Viewer", "Super User"].includes(newRole)) {
                                         setForm((p) => ({
                                             ...p,
-                                            role: newRole,
+                                            departments: [],
+                                            bg_lead_for: [],
                                         }));
-                                    }}
-                                >
-                                    <SelectTrigger id="um-role" data-testid="select-user-role" disabled={frmType === "deactivate"}>
-                                        <SelectValue placeholder="Select a role" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {ROLES.filter((r) => ["Network Planner", "Viewer", "Super User"].includes(r)).map((r) => (
-                                            <SelectItem key={r} value={r} data-testid={`option-role-${r}`}>{r}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                {form.role && (
-                                    <p className="text-xs text-muted-foreground">{ROLE_CONFIG[form.role]?.description}</p>
-                                )}
-                                {shouldRemoveBgLeadsByRole(mode, initialBgLeadFor, form.role) && (
-                                    <div className="mt-2 p-3 rounded bg-red-50 border border-red-200 space-y-2">
-                                        <p className="text-xs font-semibold text-red-800">
-                                            ⚠️ BG Lead Removal Notice
-                                        </p>
-                                        <p className="text-xs text-red-700">
-                                            By changing the role to {form.role}, this user will be removed as BG Lead for: <span className="font-semibold">{initialBgLeadFor.join(", ")}</span>.
-                                        </p>
-                                        {initialBgLeadFor.map((bg) => (
-                                            <div key={bg} className="space-y-1">
-                                                <label className="text-xs font-medium text-red-800">Select new BG Lead for {bg} <span className="text-red-600">*</span></label>
-                                                <Select value={replacementBgLeads[bg] || ""} onValueChange={(value) => setReplacementBgLeads(prev => ({ ...prev, [bg]: value }))}>
-                                                    <SelectTrigger className="h-8 text-xs" data-testid={`select-replacement-bg-lead-role-${bg}`}>
-                                                        <SelectValue placeholder={`Choose a BG Lead for ${bg}`} />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        {allUsers?.filter((u: PortalUser) => u.id !== editingUserId && u.business_groups?.some((bg_item: any) => bg_item.bg === bg)).map((user: PortalUser) => (
-                                                            <SelectItem key={user.id} value={user.name}>
-                                                                {user.name}
-                                                            </SelectItem>
-                                                        ))}
-                                                    </SelectContent>
-                                                </Select>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        )}
+                                    }
+                                    setForm((p) => ({
+                                        ...p,
+                                        role: newRole,
+                                    }));
+                                }}
+                            >
+                                <SelectTrigger id="um-role" data-testid="select-user-role">
+                                    <SelectValue placeholder="Select a role" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {ROLES.filter((r) => ["Network Planner", "Viewer", "Super User"].includes(r)).map((r) => (
+                                        <SelectItem key={r} value={r} data-testid={`option-role-${r}`}>{r}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            {form.role && (
+                                <p className="text-xs text-muted-foreground">{ROLE_CONFIG[form.role]?.description}</p>
+                            )}
+                            {shouldRemoveBgLeadsByRole(mode, initialBgLeadFor, form.role) && (
+                                <div className="mt-2 p-3 rounded bg-red-50 border border-red-200 space-y-2">
+                                    <p className="text-xs font-semibold text-red-800">
+                                        ⚠️ BG Lead Removal Notice
+                                    </p>
+                                    <p className="text-xs text-red-700">
+                                        By changing the role to {form.role}, this user will be removed as BG Lead for: <span className="font-semibold">{initialBgLeadFor.join(", ")}</span>.
+                                    </p>
+                                    {initialBgLeadFor.map((bg) => (
+                                        <div key={bg} className="space-y-1">
+                                            <label className="text-xs font-medium text-red-800">Select new BG Lead for {bg} <span className="text-red-600">*</span></label>
+                                            <Select value={replacementBgLeads[bg] || ""} onValueChange={(value) => setReplacementBgLeads(prev => ({ ...prev, [bg]: value }))}>
+                                                <SelectTrigger className="h-8 text-xs" data-testid={`select-replacement-bg-lead-role-${bg}`}>
+                                                    <SelectValue placeholder={`Choose a BG Lead for ${bg}`} />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {allUsers?.filter((u: PortalUser) => u.id !== editingUserId && u.business_groups?.some((bg_item: any) => bg_item.bg === bg)).map((user: PortalUser) => (
+                                                        <SelectItem key={user.id} value={user.name}>
+                                                            {user.name}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
 
                         {/* Business Group - Single Select Dropdown */}
-                        {!frmType && !!["Viewer", "Super User"].includes(form.role) || (frmType !== "deactivate" && !["Viewer", "Super User"].includes(form.role)) && (
+                        {!["Viewer", "Super User"].includes(form.role) && (
                             <div className="space-y-1.5">
                                 <Label htmlFor="um-bg">Business Group <span className="text-destructive">*</span></Label>
                                 <Select
                                     value={form.departments[0] || ""}
-                                    disabled={frmType === "deactivate"}
                                     onValueChange={(value) => handleBgChange(value)}
                                 >
-                                    <SelectTrigger id="um-bg" data-testid="select-user-bg" disabled={frmType === "deactivate"}>
+                                    <SelectTrigger id="um-bg" data-testid="select-user-bg">
                                         <SelectValue placeholder="Select a business group" />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -361,30 +332,27 @@ export default function UserDialog({
                             </div>
                         )}
 
-                        {/* Admin checkbox - Hidden in deactivate mode */}
-                        {frmType !== "deactivate" && (
-                            <div className="flex items-start gap-3 rounded-lg border bg-blue-50/50 border-blue-100 px-3 py-3">
-                                <Checkbox
-                                    id="um-admin"
-                                    data-testid="checkbox-admin"
-                                    checked={form.admin}
-                                    disabled={frmType === "deactivate"}
-                                    onCheckedChange={(checked) =>
-                                        setForm((p) => ({ ...p, admin: checked === true }))
-                                    }
-                                    className="mt-0.5 border-blue-400 data-[state=checked]:bg-blue-500 data-[state=checked]:border-blue-500"
-                                />
-                                <div className="flex-1">
-                                    <Label htmlFor="um-admin" className="cursor-pointer font-medium flex items-center gap-1.5">
-                                        <ShieldCheck className="h-3.5 w-3.5 text-blue-600" />
-                                        Admin
-                                    </Label>
-                                    <p className="text-xs text-muted-foreground mt-0.5">
-                                        Full system access — users, config, all entries
-                                    </p>
-                                </div>
+                        {/* Admin checkbox */}
+                        <div className="flex items-start gap-3 rounded-lg border bg-blue-50/50 border-blue-100 px-3 py-3">
+                            <Checkbox
+                                id="um-admin"
+                                data-testid="checkbox-admin"
+                                checked={form.admin}
+                                onCheckedChange={(checked) =>
+                                    setForm((p) => ({ ...p, admin: checked === true }))
+                                }
+                                className="mt-0.5 border-blue-400 data-[state=checked]:bg-blue-500 data-[state=checked]:border-blue-500"
+                            />
+                            <div className="flex-1">
+                                <Label htmlFor="um-admin" className="cursor-pointer font-medium flex items-center gap-1.5">
+                                    <ShieldCheck className="h-3.5 w-3.5 text-blue-600" />
+                                    Admin
+                                </Label>
+                                <p className="text-xs text-muted-foreground mt-0.5">
+                                    Full system access — users, config, all entries
+                                </p>
                             </div>
-                        )}
+                        </div>
 
                         {/* BG Lead checkboxes — shown for each selected BG */}
                         {form.role !== "Viewer" && form.departments.length > 0 && (
@@ -397,7 +365,6 @@ export default function UserDialog({
                                                 id={`bg-lead-${bg}`}
                                                 data-testid={`checkbox-bg-lead-${bg}`}
                                                 checked={form.bg_lead_for.includes(bg)}
-                                                disabled={frmType === "deactivate"}
                                                 onCheckedChange={handleBgLeadChange(bg)}
                                             />
                                             <Label htmlFor={`bg-lead-${bg}`} className="cursor-pointer font-normal flex items-center gap-1.5">
@@ -451,7 +418,7 @@ export default function UserDialog({
                             data-testid="button-user-dialog-save"
                             className="bg-gradient-to-r from-[#1f36c7] to-[#0d8ecf] text-white hover:opacity-90"
                         >
-                            {mode === "add" ? "Add User" : deactivateOrSaveChange}
+                            {buttonText}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
