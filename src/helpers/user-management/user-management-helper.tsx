@@ -97,7 +97,7 @@ export function StatCard({ label, value, color, testId }: Readonly<{ label: stri
 
 /* Helper: Get BG leads removed by role change */
 export const getBgLeadsRemovedByRoleChange = (mode: string, initialBgLeadFor: string[], role: Role | ""): string[] => {
-  if (mode === "edit" && initialBgLeadFor.length > 0) {
+  if ((mode === "edit" || mode === "deactivate") && initialBgLeadFor.length > 0) {
     return ["Viewer", "Super User"].includes(role) ? initialBgLeadFor : [];
   }
   return [];
@@ -112,17 +112,17 @@ export const getBgLeadsRemovedByBgChange = (mode: string, initialBgLeadFor: stri
 };
 
 /* Helper: Check if form is valid */
-export const isFormValid = (form: UserFormState, allReplacementsSelected: boolean): boolean => {
-  const nameValid = form.name.trim();
-  const emailValid = form.email.trim();
-  const roleValid = form.role;
-  const deptsValid = form.role === "Viewer" || form.role === "Super User" || form.departments.length > 0;
+export const isFormValid = (form: UserFormState, allReplacementsSelected: boolean, mode?: string): boolean => {
+  const nameValid = form.name.trim().length > 0;
+  const emailValid = form.email.trim().length > 0;
+  const roleValid = form.role !== "";
+  const deptsValid = mode === "deactivate" || form.role === "Viewer" || form.role === "Super User" || form.departments.length > 0;
   return nameValid && emailValid && roleValid && deptsValid && allReplacementsSelected;
 };
 
 /* Helper: Check if role change removes BG leads */
 export const shouldRemoveBgLeadsByRole = (mode: string, initialBgLeadFor: string[], role: Role | ""): boolean => {
-  return mode === "edit" && initialBgLeadFor.length > 0 && ["Viewer", "Super User"].includes(role);
+  return (mode === "edit" || mode === "deactivate") && initialBgLeadFor.length > 0 && ["Viewer", "Super User"].includes(role);
 };
 
 /* Helper: Check for BG lead conflicts */
