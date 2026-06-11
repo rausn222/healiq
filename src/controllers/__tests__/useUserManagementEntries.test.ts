@@ -62,7 +62,7 @@ const mockQueriesSafe = () => {
                 };
             }
 
-            if (typeof queryKey[0] === "string" && queryKey[0].includes("by-user")) {
+            if (queryKey.join("/").includes("by-user")) {
                 return {
                     data: { data: [{ id: "net-1" }] },
                     isLoading: false,
