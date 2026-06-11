@@ -1,5 +1,6 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { queryClient, apiRequest, API_BASE } from "@/lib/queryClient";
+import { apiFetch } from "@/services/api";
 import { toast } from "@/hooks/use-toast";
 import { useState } from "react";
 import { PortalUser } from "@/lib/users-data";
@@ -45,9 +46,18 @@ export const useUserManagementEntries = () => {
     });
 
     /* Fetch all network entries (background — used for affected-entry detection) */
-    const { data: allEntries = [] } = useQuery<any>({
-        queryKey: [`api/v1/cbu-listings/by-user?email=${selectedUser?.email}`],
+    const { data: allEntriesResponse = { data: [] } } = useQuery<any>({
+        queryKey: ["api", "v1", "cbu-listings", "by-user", selectedUser?.email || ""],
+        queryFn: async () => {
+            if (!selectedUser?.email) return { data: [] };
+            const res = await apiFetch(`${API_BASE}/api/v1/cbu-listings/by-user?email=${encodeURIComponent(selectedUser.email)}`);
+            const json = await res?.json();
+            return json || { data: [] };
+        },
+        enabled: !!selectedUser?.email,
     });
+    
+    const allEntries = allEntriesResponse?.data || [];
 
     const updateUserMutation = useMutation({
         mutationFn: ({ id, ...data }: Partial<any> & { id: string }) =>
@@ -86,7 +96,7 @@ export const useUserManagementEntries = () => {
         addUserMutation,
         loading,
         reassignMutation,
-        allEntries: allEntries.data,
+        allEntries,
         updateUserMutation,
         deleteUserMutation,
         selectedUser,

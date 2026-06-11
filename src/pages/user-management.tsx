@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, } from "@/components/ui/select";
@@ -24,7 +24,7 @@ export function UserManagementContent() {
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<Role | "All">("All");
   const [statusFilter, setStatusFilter] = useState<"All" | "Active" | "Inactive">("All");
-  const [showDialog, setShowDialog] = useState<"add" | "edit" | "activate" | null>(null);
+  const [showDialog, setShowDialog] = useState<"add" | "edit" | "activate" | "deactivate" | null>(null);
   const [editTarget, setEditTarget] = useState<PortalUser | null>(null);
   const { userDataFinal, addUserMutation, loading, reassignMutation, allEntries, updateUserMutation, deleteUserMutation, setSelectedUser, } = useUserManagementEntries();
   const { bgData } = useNetworkEntries();
@@ -71,6 +71,13 @@ export function UserManagementContent() {
     return { total: finalUsers.length, active, inactive: finalUsers.length - active, byRole };
   }, [finalUsers]);
 
+  /* ── Pending deactivation state ─────────────────────────────── */
+  const [pendingDeactivationData, setPendingDeactivationData] = useState<{
+    form: UserFormState;
+    allRemovedBgLeads: string[];
+    replacementBgLeads: Record<string, string>;
+  } | null>(null);
+
   /* ── Reassignment dialog state ─────────────────────────────── */
   const [reassignState, setReassignState] = useState<{
     open: boolean;
@@ -81,6 +88,59 @@ export function UserManagementContent() {
     userName: string;
     onComplete?: () => void;
   }>({ open: false, pending: null, affectedEntries: [], availablePlanners: [], trigger: "deactivation", userName: "" });
+
+  /* ── Handle pending deactivation when allEntries becomes available ─────────────────────────── */
+  useEffect(() => {
+    if (!pendingDeactivationData || !editTarget) return;
+
+    // Check for entries assigned to the user
+    const affected = allEntries.filter((entry: any) =>
+      entry.assigned_person_name === editTarget.name
+    );
+
+    if (affected.length > 0) {
+      // Show reassignment dialog if there are affected entries
+      const planners = getAvailablePlanners(editTarget.department || "", editTarget.name);
+
+      const onReassignmentComplete = () => {
+        // After reassignment is done, deactivate the user
+        handleDeactivateWithReplacements(
+          pendingDeactivationData.form,
+          () => {
+            setShowDialog(null);
+            setEditTarget(null);
+            setPendingDeactivationData(null);
+          },
+          pendingDeactivationData.allRemovedBgLeads,
+          pendingDeactivationData.replacementBgLeads
+        );
+      };
+
+      setReassignState({
+        open: true,
+        pending: { type: "deactivate", userId: editTarget.id },
+        affectedEntries: affected,
+        availablePlanners: planners,
+        trigger: "deactivation",
+        userName: editTarget.name,
+        onComplete: onReassignmentComplete,
+      });
+
+      setPendingDeactivationData(null);
+    } else {
+      // No affected entries, directly proceed with deactivation
+      handleDeactivateWithReplacements(
+        pendingDeactivationData.form,
+        () => {
+          setShowDialog(null);
+          setEditTarget(null);
+          setPendingDeactivationData(null);
+        },
+        pendingDeactivationData.allRemovedBgLeads,
+        pendingDeactivationData.replacementBgLeads
+      );
+    }
+  }, [pendingDeactivationData, allEntries, editTarget]);
 
   const openEdit = (user: PortalUser) => {
     setEditTarget(user);
@@ -93,6 +153,12 @@ export function UserManagementContent() {
     setEditTarget(user);
     setSelectedUser(user);
     setShowDialog("activate");
+  };
+
+  const openDeactivate = (user: PortalUser) => {
+    setEditTarget(user);
+    setSelectedUser(user);
+    setShowDialog("deactivate");
   };
 
   /** Available planners for reassignment — same BG, active NPs, not the user themselves */
@@ -297,6 +363,79 @@ export function UserManagementContent() {
     }
   };
 
+  /* Deactivate user with BG lead replacements */
+  const handleDeactivateWithReplacements = (form: UserFormState, onComplete: () => void, allRemovedBgLeads: string[] = [], replacementBgLeads: Record<string, string> = {}) => {
+    if (!editTarget) return;
+    const id = editTarget.id;
+
+    if (allRemovedBgLeads && allRemovedBgLeads.length > 0) {
+      // First deactivate the user
+      deleteUserMutation.mutate(
+        { id },
+        {
+          onSuccess: () => {
+            // Then handle BG lead replacements
+            const replacementPromises = allRemovedBgLeads.map((bg) => createReplacementPromise(bg, replacementBgLeads));
+            Promise.all(replacementPromises)
+              .then(() => {
+                toast({
+                  title: "User deactivated",
+                  description: `${form.name} has been deactivated and BG leads have been reassigned.`,
+                  className: "bg-emerald-400 text-white border-emerald-500"
+                });
+                setEditTarget(null);
+                setShowDialog(null);
+                onComplete();
+              })
+              .catch(() => {
+                toast({
+                  title: "Warning",
+                  description: "User deactivated but there was an issue updating BG lead assignments.",
+                  variant: "destructive",
+                });
+                setEditTarget(null);
+                setShowDialog(null);
+                onComplete();
+              });
+          },
+          onError: (error: any) => {
+            toast({
+              title: "Error deactivating user",
+              description: error.response?.data?.detail || error.message || "Failed to deactivate user",
+              variant: "destructive",
+            });
+            onComplete();
+          }
+        }
+      );
+    } else {
+      // No BG lead replacements, directly deactivate
+      deleteUserMutation.mutate(
+        { id },
+        {
+          onSuccess: () => {
+            toast({
+              title: "User deactivated",
+              description: `${form.name} has been deactivated.`,
+              className: "bg-emerald-400 text-white border-emerald-500"
+            });
+            setEditTarget(null);
+            setShowDialog(null);
+            onComplete();
+          },
+          onError: (error: any) => {
+            toast({
+              title: "Error deactivating user",
+              description: error.response?.data?.detail || error.message || "Failed to deactivate user",
+              variant: "destructive",
+            });
+            onComplete();
+          }
+        }
+      );
+    }
+  };
+
   /* Reassignment dialog handlers */
   const handleReassignCancel = () => {
     /* Cancel — close the dialog; the pending user change is NOT applied */
@@ -340,8 +479,17 @@ export function UserManagementContent() {
 
       await reassignMutation.mutateAsync(payload);
       const pending = reassignState.pending;
-      setReassignState((s) => ({ ...s, open: false, pending: null }));
-      if (pending) applyPendingChange(pending);
+      const { onComplete } = reassignState;
+      setReassignState((s) => ({ ...s, open: false, pending: null, onComplete: undefined }));
+
+      if (pending) {
+        if (pending.type === "deactivate") {
+          // For deactivation, the onComplete callback will handle calling handleDelete
+          if (onComplete) onComplete();
+        } else {
+          applyPendingChange(pending);
+        }
+      }
     } catch (error: any) {
       toast({
         title: "Error reassigning entries",
@@ -376,6 +524,27 @@ export function UserManagementContent() {
       }
     );
   };
+
+  const handleDeactivate = (form: UserFormState, onComplete: () => void, allRemovedBgLeads?: string[], replacementBgLeads?: Record<string, string>) => {
+    if (!editTarget) {
+      onComplete();
+      return;
+    }
+
+    // Store pending deactivation data and start fetching entries
+    setPendingDeactivationData({
+      form,
+      allRemovedBgLeads: allRemovedBgLeads || [],
+      replacementBgLeads: replacementBgLeads || {},
+    });
+
+    // Trigger entry fetching by setting selected user
+    setSelectedUser(editTarget);
+
+    // Set isSaving state
+    // Note: onComplete will be called by the useEffect after deactivation completes
+  };
+
   /* Find all existing BG leads for a given BG (excluding the user being edited) */
   const getExistingBgLead = (bg: BusinessGroup): PortalUser[] =>
     finalUsers.filter((u) => {
@@ -699,7 +868,7 @@ export function UserManagementContent() {
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  onClick={() => handleDelete(user.id)}
+                                  onClick={() => openDeactivate(user)}
                                   data-testid={`button-delete-user-${user.id}`}
                                   className="h-8 w-8 p-0 text-destructive hover:text-destructive"
                                 >
@@ -794,6 +963,27 @@ export function UserManagementContent() {
             admin: false,
           }}
           frmType="activate"
+        />
+      )}
+      {showDialog === "deactivate" && editTarget && (
+        <UserDialog
+          open
+          mode="edit"
+          editingUserId={editTarget.id}
+          onClose={() => { setShowDialog(null); setEditTarget(null); }}
+          onSave={handleDeactivate}
+          existingBgLead={getExistingBgLead}
+          bgDatas={bgDatas}
+          allUsers={finalUsers}
+          initial={{
+            name: editTarget.name,
+            email: editTarget.email,
+            role: ((editTarget.roles?.find((r: any) => r.role_name !== "Admin")?.role_name as Role) || "Viewer"),
+            departments: editTarget.departments || [],
+            bg_lead_for: editTarget.business_groups?.filter((bg: any) => bg.bg_lead).map((bg: any) => bg.bg) || [],
+            admin: editTarget.roles?.some((r: any) => r.role_name === "Admin") || false,
+          }}
+          frmType="deactivate"
         />
       )}
 
