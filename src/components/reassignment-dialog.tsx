@@ -206,7 +206,7 @@ export function ReassignmentDialog({
     return groups;
   }, [affectedEntries]);
 
-  const bgList = useMemo(() => Object.keys(entriesByBg).sort(), [entriesByBg]);
+  const bgList = useMemo(() => Object.keys(entriesByBg).sort((a, b) => a.localeCompare(b)), [entriesByBg]);
 
   const totalEntries: number = useMemo(() => {
     const entries: any[] = Array.isArray(affectedEntries) ? affectedEntries : [...affectedEntries];
