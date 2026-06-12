@@ -11,7 +11,7 @@ import { useUserManagementEntries } from "@/controllers/useUserManagementEntries
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { BusinessGroup, PortalUser } from "@/lib/users-data";
 import { NetworkEntry } from "@shared/schema";
-import { ReassignmentDialog, ReassignTrigger } from "@/components/reassignment-dialog";
+import { ReassignmentDialog, REASSIGN_TRIGGER, ReassignTrigger } from "@/components/reassignment-dialog";
 import { FILTER_ROLES, PendingChange, Role, ROLE_CONFIG, ROLES, SubTab, UserFormState } from "@shared/types/user";
 import { AvatarInitials, BgLeadBadge, RoleBadge, StatCard, userHasRole } from "@/helpers/user-management/user-management-helper";
 import RolesPermissionsTab from "@/components/subcomponents/RolesPermissionTab";
@@ -35,7 +35,7 @@ export function UserManagementContent() {
       id: String(u.user_id),
       name: u.full_name || u.azure_oid || "Unknown User",
       email: u.email ?? "—",
-      role: u.effective_role || u.roles?.[0]?.role_name || "Viewer",
+      role: u.effective_role || u.roles?.[0]?.role_name || applicationRole.viewer,
       roles: u.roles,
       department: (u.business_groups?.map((bg: any) => bg.bg).sort().join(", ")) || (u.bg ?? "—"),
       departments: (u.business_groups?.map((bg: any) => bg.bg) || []).sort(),
@@ -81,7 +81,7 @@ export function UserManagementContent() {
     userName: string;
     onComplete?: () => void;   // called after successful reassignment + action
     onCancel?: () => void;     // called when reassign dialog is dismissed (resets UserDialog)
-  }>({ open: false, pending: null, affectedEntries: [], availablePlanners: [], trigger: "deactivation", userName: "" });
+  }>({ open: false, pending: null, affectedEntries: [], availablePlanners: [], trigger: REASSIGN_TRIGGER.deactivation, userName: "" });
 
   const openEdit = (user: PortalUser) => {
     setEditTarget(user);
@@ -120,11 +120,11 @@ export function UserManagementContent() {
       if (!bgArray.some((userBg) => p.departments?.includes(userBg))) return false;
 
       // Must have Network Planner role (check roles array, which is more reliable for multi-role users)
-      const hasNP = p.roles && Array.isArray(p.roles) && p.roles.some((r: any) => r.role_name === "Network Planner");
+      const hasNP = p.roles && Array.isArray(p.roles) && p.roles.some((r: any) => r.role_name === applicationRole.networkPlanner);
       if (hasNP) return true;
 
       // Fallback: also check if main role is Network Planner
-      return p.role === "Network Planner";
+      return p.role === applicationRole.networkPlanner;
     });
   };
 
@@ -216,7 +216,7 @@ export function UserManagementContent() {
     const id = editTarget.id;
 
     const roles = [form.role];
-    if (form.admin) roles.push("Admin");
+    if (form.admin) roles.push(applicationRole.admin);
 
     const businessGroups = form.departments.map((bg) => ({
       bg,
@@ -382,7 +382,7 @@ export function UserManagementContent() {
     // Build roles array
     const roles = [form.role];
     if (form.admin) {
-      roles.push("Admin");
+      roles.push(applicationRole.admin);
     }
 
     // Build business_groups array
@@ -432,14 +432,15 @@ export function UserManagementContent() {
     /* For deactivate: check if user has any CBUs assigned and offer reassignment first */
     if (isDeactivate) {
       if (allEntries.length > 0) {
-        console.log(allEntries);
-        const planners = getAvailablePlanners(allEntries[0].business_group || "", editTarget.name);
+        // Collect all unique BGs across all entries so planners from every BG are available
+        const allBgs = Array.from(new Set((allEntries as any[]).map((e: any) => e.business_group).filter(Boolean))).join(",");
+        const planners = getAvailablePlanners(allBgs, editTarget.name);
         setReassignState({
           open: true,
           pending: { type: "deactivate", userId: editTarget.id },
           affectedEntries: allEntries,
           availablePlanners: planners,
-          trigger: "deactivation",
+          trigger: REASSIGN_TRIGGER.deactivation,
           userName: editTarget.name,
           onComplete: () => handleEditApply(form, onComplete, allRemovedBgLeads || [], replacementBgLeads || {}, true),
           onCancel: onComplete,  // resets isSaving in UserDialog so it reopens cleanly
@@ -450,19 +451,29 @@ export function UserManagementContent() {
       return;
     }
 
-    /* For edit: check if NP's role/BG changed and entries need reassigning */
-    const wasNP = (editTarget.roles
-      ?.find((r: any) => r.role_name !== "Admin")
-      ?.role_name as Role) === "Network Planner";
-    const roleChanged = wasNP && form.role !== "Network Planner";
-    const oldDepts = editTarget.department ? [editTarget.department] : [];
-    const bgRemoved = oldDepts.some((dept) => !form.departments.includes(dept));
+    /* For edit: check if NP or Super User's role/BG changed and entries need reassigning */
+    const primaryRole = (editTarget.roles
+      ?.find((r: any) => r.role_name !== applicationRole.admin)
+      ?.role_name as Role);
+    const wasNP = primaryRole === applicationRole.networkPlanner;
+    const wasSU = primaryRole === applicationRole.superUser;
 
-    if (wasNP && (roleChanged || bgRemoved) && form.role !== "Super User") {
-      const affected = allEntries.filter((entry: { business_group: string; }) => !form.departments.includes(entry.business_group));
+    const roleChanged = wasNP && form.role !== applicationRole.networkPlanner;
+    const suRoleChanged = wasSU && form.role !== applicationRole.superUser;
+    const oldDepts = editTarget.department ? [editTarget.department] : [];
+    const bgRemoved = wasNP && oldDepts.some((dept) => !form.departments.includes(dept));
+
+    if ((wasNP && (roleChanged || bgRemoved)) || (wasSU && suRoleChanged)) {
+      // For SU role change: all entries need reassignment; for NP: only entries in removed BGs
+      const affected = suRoleChanged
+        ? [...(allEntries as any[])]
+        : (allEntries as any[]).filter((entry: { business_group: string }) => !form.departments.includes(entry.business_group));
+
       if (affected.length > 0) {
-        const trigger: ReassignTrigger = roleChanged ? "role-change" : "bg-change";
-        const planners = getAvailablePlanners(editTarget.department || "", editTarget.name);
+        const trigger: ReassignTrigger = roleChanged || suRoleChanged ? REASSIGN_TRIGGER.roleChange : REASSIGN_TRIGGER.bgChange;
+        // Collect all unique BGs from affected entries for a comprehensive planner list
+        const affectedBgs = Array.from(new Set(affected.map((e: any) => e.business_group).filter(Boolean))).join(",");
+        const planners = getAvailablePlanners(affectedBgs, editTarget.name);
         setReassignState({
           open: true,
           pending: { type: "edit", form, removedBgLeads: allRemovedBgLeads || [], replacementBgLeads: replacementBgLeads || {} },
@@ -778,12 +789,12 @@ export function UserManagementContent() {
             email: editTarget.email,
             role:
               ((editTarget.roles
-                ?.find((r: any) => r.role_name !== "Admin")
+                ?.find((r: any) => r.role_name !== applicationRole.admin)
                 ?.role_name as Role)
-                || "Viewer"),
+                || applicationRole.viewer),
             departments: editTarget.departments || [],
             bg_lead_for: editTarget.business_groups?.filter((bg: any) => bg.bg_lead).map((bg: any) => bg.bg) || [],
-            admin: editTarget.roles?.some((r: any) => r.role_name === "Admin") || false,
+            admin: editTarget.roles?.some((r: any) => r.role_name === applicationRole.admin) || false,
           }}
         />
       )}
@@ -800,7 +811,7 @@ export function UserManagementContent() {
           initial={{
             name: editTarget.name,
             email: editTarget.email,
-            role: "Viewer",
+            role: applicationRole.viewer,
             departments: editTarget.departments || [],
             bg_lead_for: editTarget.business_groups?.filter((bg: any) => bg.bg_lead).map((bg: any) => bg.bg) || [],
             admin: false,
@@ -820,10 +831,10 @@ export function UserManagementContent() {
           initial={{
             name: editTarget.name,
             email: editTarget.email,
-            role: ((editTarget.roles?.find((r: any) => r.role_name !== "Admin")?.role_name as Role) || "Viewer"),
+            role: ((editTarget.roles?.find((r: any) => r.role_name !== applicationRole.admin)?.role_name as Role) || applicationRole.viewer),
             departments: editTarget.departments || [],
             bg_lead_for: editTarget.business_groups?.filter((bg: any) => bg.bg_lead).map((bg: any) => bg.bg) || [],
-            admin: editTarget.roles?.some((r: any) => r.role_name === "Admin") || false,
+            admin: editTarget.roles?.some((r: any) => r.role_name === applicationRole.admin) || false,
           }}
         />
       )}
