@@ -153,4 +153,238 @@ describe("useOverview", () => {
         const calls = mocks.useQuery.mock.calls;
         expect(calls[3][0].queryKey).toContain("triggerImprovements");
     });
+
+    // ─── queryFn coverage: lines 17-24 (buildQueryParams) ─────────────────────
+
+    it("combineFilters queryFn: success path returns mapped data", async () => {
+        stubAllQueries();
+        renderHook(() => useOverview(makeParams()));
+        const calls = mocks.useQuery.mock.calls;
+        const queryFn = calls[0][0].queryFn;
+
+        const mockRes = {
+            json: vi.fn().mockResolvedValue({
+                success: true,
+                data: {
+                    clusters: ["North"],
+                    channels: ["GT"],
+                    business_groups: ["Foods"],
+                    statuses: ["Active"],
+                },
+            }),
+        };
+        mocks.apiFetch.mockResolvedValue(mockRes);
+
+        const result = await queryFn();
+        expect(result).toEqual({
+            clusters: ["North"],
+            channels: ["GT"],
+            business_groups: ["Foods"],
+            statuses: ["Active"],
+        });
+    });
+
+    it("combineFilters queryFn: failure path calls toast and throws", async () => {
+        stubAllQueries();
+        renderHook(() => useOverview(makeParams()));
+        const calls = mocks.useQuery.mock.calls;
+        const queryFn = calls[0][0].queryFn;
+
+        const mockRes = {
+            json: vi.fn().mockResolvedValue({
+                success: false,
+                error: "fetch error",
+            }),
+        };
+        mocks.apiFetch.mockResolvedValue(mockRes);
+
+        await expect(queryFn()).rejects.toThrow("fetch error");
+        expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive" }));
+    });
+
+    it("combineFilters queryFn: missing data falls back to empty arrays", async () => {
+        stubAllQueries();
+        renderHook(() => useOverview(makeParams()));
+        const calls = mocks.useQuery.mock.calls;
+        const queryFn = calls[0][0].queryFn;
+
+        const mockRes = {
+            json: vi.fn().mockResolvedValue({ success: true, data: {} }),
+        };
+        mocks.apiFetch.mockResolvedValue(mockRes);
+
+        const result = await queryFn();
+        expect(result.clusters).toEqual([]);
+        expect(result.channels).toEqual([]);
+    });
+
+    // ─── queryFn coverage: lines 53-63 (basepackStatus) ──────────────────────
+
+    it("basepackStatus queryFn: success path returns mapped status", async () => {
+        stubAllQueries();
+        renderHook(() => useOverview(makeParams()));
+        const calls = mocks.useQuery.mock.calls;
+        const queryFn = calls[1][0].queryFn;
+
+        const mockRes = {
+            json: vi.fn().mockResolvedValue({
+                success: true,
+                data: {
+                    active_count: 10,
+                    draft_count: 3,
+                    mstn_cleared_count: 2,
+                    current_moc: "Jul 2024",
+                },
+            }),
+        };
+        mocks.apiFetch.mockResolvedValue(mockRes);
+
+        const result = await queryFn();
+        expect(result).toEqual({
+            activeCount: 10,
+            draftCount: 3,
+            mstnClearedCount: 2,
+            currentMoc: "Jul 2024",
+        });
+    });
+
+    it("basepackStatus queryFn: failure path calls toast and throws", async () => {
+        stubAllQueries();
+        renderHook(() => useOverview(makeParams()));
+        const calls = mocks.useQuery.mock.calls;
+        const queryFn = calls[1][0].queryFn;
+
+        const mockRes = {
+            json: vi.fn().mockResolvedValue({ success: false, error: "status error" }),
+        };
+        mocks.apiFetch.mockResolvedValue(mockRes);
+
+        await expect(queryFn()).rejects.toThrow("status error");
+        expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive" }));
+    });
+
+    it("basepackStatus queryFn: missing data fields default to zeros/empty", async () => {
+        stubAllQueries();
+        renderHook(() => useOverview(makeParams()));
+        const calls = mocks.useQuery.mock.calls;
+        const queryFn = calls[1][0].queryFn;
+
+        const mockRes = {
+            json: vi.fn().mockResolvedValue({ success: true, data: {} }),
+        };
+        mocks.apiFetch.mockResolvedValue(mockRes);
+
+        const result = await queryFn();
+        expect(result.activeCount).toBe(0);
+        expect(result.draftCount).toBe(0);
+        expect(result.currentMoc).toBe("");
+    });
+
+    // ─── queryFn coverage: lines 76-87 (basepacks) ────────────────────────────
+
+    it("basepacks queryFn: success path returns basepacks and meta", async () => {
+        stubAllQueries();
+        renderHook(() => useOverview(makeParams({ page: 1, search: "dove" })));
+        const calls = mocks.useQuery.mock.calls;
+        const queryFn = calls[2][0].queryFn;
+
+        const mockData = [{ basepack_code: "BP-001" }];
+        const mockMeta = { page: 1, total: 10 };
+        const mockRes = {
+            json: vi.fn().mockResolvedValue({ success: true, data: mockData, meta: mockMeta }),
+        };
+        mocks.apiFetch.mockResolvedValue(mockRes);
+
+        const result = await queryFn();
+        expect(result.basepacks).toEqual(mockData);
+        expect(result.meta).toEqual(mockMeta);
+    });
+
+    it("basepacks queryFn: failure path calls toast and throws", async () => {
+        stubAllQueries();
+        renderHook(() => useOverview(makeParams()));
+        const calls = mocks.useQuery.mock.calls;
+        const queryFn = calls[2][0].queryFn;
+
+        const mockRes = {
+            json: vi.fn().mockResolvedValue({ success: false }),
+        };
+        mocks.apiFetch.mockResolvedValue(mockRes);
+
+        await expect(queryFn()).rejects.toThrow();
+        expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive" }));
+    });
+
+    it("basepacks queryFn: null data defaults to empty array", async () => {
+        stubAllQueries();
+        renderHook(() => useOverview(makeParams()));
+        const calls = mocks.useQuery.mock.calls;
+        const queryFn = calls[2][0].queryFn;
+
+        const mockRes = {
+            json: vi.fn().mockResolvedValue({ success: true, data: null }),
+        };
+        mocks.apiFetch.mockResolvedValue(mockRes);
+
+        const result = await queryFn();
+        expect(result.basepacks).toEqual([]);
+    });
+
+    // ─── queryFn coverage: lines 99-111 (triggerImprovements) ─────────────────
+
+    it("triggerImprovements queryFn: both requests fulfilled", async () => {
+        stubAllQueries();
+        renderHook(() => useOverview(makeParams()));
+        const calls = mocks.useQuery.mock.calls;
+        const queryFn = calls[3][0].queryFn;
+
+        const makeJsonRes = (data: any) => Promise.resolve({ ok: true, json: () => Promise.resolve(data) });
+        vi.stubGlobal("fetch", vi.fn()
+            .mockImplementationOnce(() => makeJsonRes({ priceInactive: true }))
+            .mockImplementationOnce(() => makeJsonRes({ mstn: true }))
+        );
+
+        mocks.apiFetch
+            .mockResolvedValueOnce({ json: () => Promise.resolve({ priceInactive: true }) })
+            .mockResolvedValueOnce({ json: () => Promise.resolve({ mstn: true }) });
+
+        const result = await queryFn();
+        expect(result).toHaveProperty("priceInactive");
+        expect(result).toHaveProperty("slobRisk");
+        expect(result).toHaveProperty("mstnClearancePending");
+    });
+
+    it("triggerImprovements queryFn: rejected promises result in null values", async () => {
+        stubAllQueries();
+        renderHook(() => useOverview(makeParams()));
+        const calls = mocks.useQuery.mock.calls;
+        const queryFn = calls[3][0].queryFn;
+
+        // apiFetch rejects for both
+        mocks.apiFetch.mockRejectedValue(new Error("network error"));
+
+        const result = await queryFn();
+        expect(result.priceInactive).toBeNull();
+        expect(result.mstnClearancePending).toBeNull();
+        expect(result.slobRisk).toBeNull();
+    });
+
+    it("buildQueryParams filters out undefined/null/empty values", async () => {
+        stubAllQueries();
+        const params = makeParams({ page: 2, search: "", cluster: undefined, page_size: 20 });
+        renderHook(() => useOverview(params));
+        const calls = mocks.useQuery.mock.calls;
+        const queryFn = calls[2][0].queryFn;
+
+        const mockRes = {
+            json: vi.fn().mockResolvedValue({ success: true, data: [], meta: {} }),
+        };
+        mocks.apiFetch.mockResolvedValue(mockRes);
+
+        await queryFn();
+        const fetchedUrl = mocks.apiFetch.mock.calls[0][0] as string;
+        // search="" should NOT be in URL, page=2 should be
+        expect(fetchedUrl).toContain("page=2");
+        expect(fetchedUrl).not.toContain("search=");
+    });
 });

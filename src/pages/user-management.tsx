@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger, } from "@/components/ui/tooltip";
-import { Users, Search, Plus, CheckCircle2, XCircle, Pencil, ShieldCheck, LoaderCircle, ShieldMinus, LucideShieldCheck, } from "lucide-react";
+import { Users, Search, Plus, CheckCircle2, XCircle, Pencil, ShieldCheck, LoaderCircle, LucideShieldCheck, ShieldMinus, } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
@@ -24,7 +24,7 @@ export function UserManagementContent() {
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<Role | "All">("All");
   const [statusFilter, setStatusFilter] = useState<"All" | "Active" | "Inactive">("All");
-  const [showDialog, setShowDialog] = useState<"add" | "edit" | "activate" | null>(null);
+  const [showDialog, setShowDialog] = useState<"add" | "edit" | "activate" | "deactivate" | null>(null);
   const [editTarget, setEditTarget] = useState<PortalUser | null>(null);
   const { userDataFinal, addUserMutation, loading, reassignMutation, allEntries, updateUserMutation, deleteUserMutation, setSelectedUser, } = useUserManagementEntries();
   const { bgData } = useNetworkEntries();
@@ -79,7 +79,8 @@ export function UserManagementContent() {
     availablePlanners: PortalUser[];
     trigger: ReassignTrigger;
     userName: string;
-    onComplete?: () => void;
+    onComplete?: () => void;   // called after successful reassignment + action
+    onCancel?: () => void;     // called when reassign dialog is dismissed (resets UserDialog)
   }>({ open: false, pending: null, affectedEntries: [], availablePlanners: [], trigger: "deactivation", userName: "" });
 
   const openEdit = (user: PortalUser) => {
@@ -95,8 +96,15 @@ export function UserManagementContent() {
     setShowDialog("activate");
   };
 
+  const openDeactivate = (user: PortalUser) => {
+    setEditTarget(user);
+    setSelectedUser(user);
+    setShowDialog("deactivate");
+  };
+
   /** Available planners for reassignment — same BG, active NPs, not the user themselves */
   const getAvailablePlanners = (bg: string, excludeName: string): PortalUser[] => {
+    console.log(bg, excludeName);
     // Parse the bg string (could be "B&W, FOODS, OTHERS" or just "B&W")
     const bgArray = bg.split(",").map((b) => b.trim()).filter(Boolean);
 
@@ -120,7 +128,7 @@ export function UserManagementContent() {
     });
   };
 
-  /* Apply a pending change (deactivation, edit, or deletion) to users via API */
+  /* Apply a pending change (deactivation or edit) to users via API */
   const applyPendingChange = (pending: PendingChange) => {
     if (pending.type === "deactivate") {
       const user = finalUsers.find((u) => u.id === pending.userId);
@@ -133,26 +141,6 @@ export function UserManagementContent() {
             toast({
               title: "Error deactivating user",
               description: error.response?.data?.detail || error.message || "Failed to deactivate user",
-              variant: "destructive",
-            });
-          },
-        }
-      );
-    } else if (pending.type === "delete") {
-      const user = finalUsers.find((u) => u.id === pending.userId);
-      deleteUserMutation.mutate(
-        { id: pending.userId },
-        {
-          onSuccess: () =>
-            toast({
-              title: "User deleted",
-              description: `${user?.name ?? "User"} has been deleted.`,
-              className: "bg-emerald-400 text-white border-emerald-500"
-            }),
-          onError: (error: any) => {
-            toast({
-              title: "Error deleting user",
-              description: error.response?.data?.detail || error.message || "Failed to delete user",
               variant: "destructive",
             });
           },
@@ -223,87 +211,115 @@ export function UserManagementContent() {
   };
 
   /* Low-level apply for edit (no trigger checks) */
-  const handleEditApply = (form: UserFormState, onComplete: () => void, allRemovedBgLeads: string[] = [], replacementBgLeads: Record<string, string> = {}) => {
+  const handleEditApply = (form: UserFormState, onComplete: () => void, allRemovedBgLeads: string[] = [], replacementBgLeads: Record<string, string> = {}, isDeactivate = false) => {
     if (!editTarget) return;
     const id = editTarget.id;
 
     const roles = [form.role];
-    if (form.admin) {
-      roles.push("Admin");
-    }
+    if (form.admin) roles.push("Admin");
 
     const businessGroups = form.departments.map((bg) => ({
       bg,
       bg_lead: form.bg_lead_for.includes(bg),
     }));
 
-    if (allRemovedBgLeads && allRemovedBgLeads.length > 0) {
-      updateUserMutation.mutate(
-        {
-          id,
-          full_name: form.name,
-          role: roles,
-          business_groups: businessGroups,
-        },
-        {
-          onSuccess: () => {
-            const replacementPromises = allRemovedBgLeads.map((bg) => createReplacementPromise(bg, replacementBgLeads));
-            Promise.all(replacementPromises)
-              .then(() => handleReplacementSuccess(form, onComplete))
-              .catch(() => handleReplacementError(onComplete));
-          },
-          onError: (error: any) => {
-            toast({
-              title: "Error updating user",
-              description: error.response?.data?.detail || error.message || "Failed to update user",
-              variant: "destructive",
-            });
-            onComplete();
+    /* Final mutation: delete (deactivate) or update (edit) */
+    const applyFinalMutation = () => {
+      if (isDeactivate) {
+        deleteUserMutation.mutate(
+          { id },
+          {
+            onSuccess: () => {
+              toast({
+                title: "User deactivated",
+                description: `${form.name} has been deactivated.`,
+                className: "bg-emerald-400 text-white border-emerald-500",
+              });
+              setEditTarget(null);
+              setShowDialog(null);
+              onComplete();
+            },
+            onError: (error: any) => {
+              toast({
+                title: "Error deactivating user",
+                description: error.response?.data?.detail || error.message || "Failed to deactivate user",
+                variant: "destructive",
+              });
+              onComplete();
+            },
           }
-        }
-      );
-    } else {
-      updateUserMutation.mutate(
-        {
-          id,
-          full_name: form.name,
-          role: roles,
-          business_groups: businessGroups,
-          is_active: true,
+        );
+      } else {
+        updateUserMutation.mutate(
+          { id, full_name: form.name, role: roles, business_groups: businessGroups, is_active: true },
+          {
+            onSuccess: () => {
+              const bgText = form.bg_lead_for.length > 0 ? ` and BG Lead for ${form.bg_lead_for.join(", ")}` : "";
+              toast({
+                title: "User updated",
+                description: `${form.name}'s details have been updated${bgText}.`,
+                className: "bg-emerald-400 text-white border-emerald-500",
+              });
+              setEditTarget(null);
+              setShowDialog(null);
+              onComplete();
+            },
+            onError: (error: any) => {
+              toast({
+                title: "Error updating user",
+                description: error.response?.data?.detail || error.message || "Failed to update user",
+                variant: "destructive",
+              });
+              onComplete();
+            },
+          }
+        );
+      }
+    };
 
-        },
-        {
-          onSuccess: () => {
-            const bgText = form.bg_lead_for.length > 0 ? ` and BG Lead for ${form.bg_lead_for.join(", ")}` : "";
-            toast({
-              title: "User updated",
-              description: `${form.name}'s details have been updated${bgText}.`,
-              className: "bg-emerald-400 text-white border-emerald-500"
-            });
-            setEditTarget(null);
-            setShowDialog(null);
-            onComplete();
-          },
-          onError: (error: any) => {
-            toast({
-              title: "Error updating user",
-              description: error.response?.data?.detail || error.message || "Failed to update user",
-              variant: "destructive",
-            });
-            onComplete();
-          },
-        }
-      );
+    if (allRemovedBgLeads.length > 0) {
+      /* First update BG lead replacements, then apply the final mutation */
+      if (!isDeactivate) {
+        updateUserMutation.mutate(
+          { id, full_name: form.name, role: roles, business_groups: businessGroups },
+          {
+            onSuccess: () => {
+              const replacementPromises = allRemovedBgLeads.map((bg) => createReplacementPromise(bg, replacementBgLeads));
+              Promise.all(replacementPromises)
+                .then(() => handleReplacementSuccess(form, onComplete))
+                .catch(() => handleReplacementError(onComplete));
+            },
+            onError: (error: any) => {
+              toast({
+                title: "Error updating user",
+                description: error.response?.data?.detail || error.message || "Failed to update user",
+                variant: "destructive",
+              });
+              onComplete();
+            },
+          }
+        );
+      } else {
+        /* Deactivate with BG lead replacements: update replacements first, then delete */
+        const replacementPromises = allRemovedBgLeads.map((bg) => createReplacementPromise(bg, replacementBgLeads));
+        Promise.all(replacementPromises)
+          .then(() => applyFinalMutation())
+          .catch(() => handleReplacementError(onComplete));
+      }
+    } else {
+      applyFinalMutation();
     }
   };
 
+
   /* Reassignment dialog handlers */
   const handleReassignCancel = () => {
-    /* Cancel — close the dialog; the pending user change is NOT applied */
-    const { onComplete } = reassignState;
-    setReassignState((s) => ({ ...s, open: false, pending: null, onComplete: undefined }));
-    /* Call onComplete to reset isSaving in UserDialog */
-    if (onComplete) onComplete();
+    /* Cancel — close the reassign dialog WITHOUT applying the pending action.
+       Call onCancel (= UserDialog's handleMutationComplete) to reset isSaving
+       so the UserDialog becomes interactive again. */
+    const { onCancel } = reassignState;
+    setReassignState((s) => ({ ...s, open: false, pending: null, onComplete: undefined, onCancel: undefined }));
+    if (onCancel) onCancel();
   };
 
   const handleReassignConfirm = async (assignments: Record<string, string>) => {
@@ -351,31 +367,7 @@ export function UserManagementContent() {
     }
   };
 
-  /* ── Delete user ──────────────────────────────────── */
 
-  const handleDelete = (id: string) => {
-    const user = finalUsers.find((u) => u.id === id);
-    if (!user) return;
-
-    deleteUserMutation.mutate(
-      { id },
-      {
-        onSuccess: () =>
-          toast({
-            title: "User deleted",
-            description: `${user.name} has been deleted.`,
-            className: "bg-emerald-400 text-white border-emerald-500"
-          }),
-        onError: (error: any) => {
-          toast({
-            title: "Error deleting user",
-            description: error.response?.data?.detail || error.message || "Failed to delete user",
-            variant: "destructive",
-          });
-        },
-      }
-    );
-  };
   /* Find all existing BG leads for a given BG (excluding the user being edited) */
   const getExistingBgLead = (bg: BusinessGroup): PortalUser[] =>
     finalUsers.filter((u) => {
@@ -431,12 +423,34 @@ export function UserManagementContent() {
     );
   };
 
-  const handleEdit = (form: UserFormState, onComplete: () => void, allRemovedBgLeads?: string[], replacementBgLeads?: Record<string, string>) => {
+  const handleEdit = (form: UserFormState, onComplete: () => void, allRemovedBgLeads?: string[], replacementBgLeads?: Record<string, string>, isDeactivate = false) => {
     if (!editTarget) {
       onComplete();
       return;
     }
 
+    /* For deactivate: check if user has any CBUs assigned and offer reassignment first */
+    if (isDeactivate) {
+      if (allEntries.length > 0) {
+        console.log(allEntries);
+        const planners = getAvailablePlanners(allEntries[0].business_group || "", editTarget.name);
+        setReassignState({
+          open: true,
+          pending: { type: "deactivate", userId: editTarget.id },
+          affectedEntries: allEntries,
+          availablePlanners: planners,
+          trigger: "deactivation",
+          userName: editTarget.name,
+          onComplete: () => handleEditApply(form, onComplete, allRemovedBgLeads || [], replacementBgLeads || {}, true),
+          onCancel: onComplete,  // resets isSaving in UserDialog so it reopens cleanly
+        });
+        return;
+      }
+      handleEditApply(form, onComplete, allRemovedBgLeads || [], replacementBgLeads || {}, true);
+      return;
+    }
+
+    /* For edit: check if NP's role/BG changed and entries need reassigning */
     const wasNP = (editTarget.roles
       ?.find((r: any) => r.role_name !== "Admin")
       ?.role_name as Role) === "Network Planner";
@@ -445,11 +459,9 @@ export function UserManagementContent() {
     const bgRemoved = oldDepts.some((dept) => !form.departments.includes(dept));
 
     if (wasNP && (roleChanged || bgRemoved) && form.role !== "Super User") {
-      /* Check for incomplete entries in the OLD departments under the user's current name */
       const affected = allEntries.filter((entry: { business_group: string; }) => !form.departments.includes(entry.business_group));
       if (affected.length > 0) {
         const trigger: ReassignTrigger = roleChanged ? "role-change" : "bg-change";
-        /* Offer planners from the OLD departments (entries belong there) */
         const planners = getAvailablePlanners(editTarget.department || "", editTarget.name);
         setReassignState({
           open: true,
@@ -459,11 +471,11 @@ export function UserManagementContent() {
           trigger,
           userName: editTarget.name,
           onComplete,
+          onCancel: onComplete,  // resets isSaving in UserDialog on dismiss
         });
         return;
       }
     }
-    // For direct edit (no reassignment needed), pass onComplete callback and BG lead data
     handleEditApply(form, onComplete, allRemovedBgLeads || [], replacementBgLeads || {});
   };
 
@@ -636,8 +648,8 @@ export function UserManagementContent() {
                       </TableCell>
                       <TableCell>
                         {user.isActive ? (
-                          <div className="flex flex-wrap gap-1">
-                            {user.roles && user.roles.length > 0
+                        <div className="flex flex-wrap gap-1">
+                          {user.roles && user.roles.length > 0
                               ? user.roles
                                 .slice()
                                 .sort((a: any, b: any) => {
@@ -647,11 +659,11 @@ export function UserManagementContent() {
                                   return 0;
                                 })
                                 .map((r: any) => (
-                                  <RoleBadge key={r.role_name} role={r.role_name as Role} />
-                                ))
+                              <RoleBadge key={r.role_name} role={r.role_name as Role} />
+                            ))
                               : <RoleBadge role={user.role} />
                             }
-                          </div>
+                        </div>
                         ) : (
                           <span className="text-sm text-muted-foreground">_</span>
                         )}
@@ -659,10 +671,10 @@ export function UserManagementContent() {
                       </TableCell>
                       <TableCell data-testid={`text-bg-${user.id}`}>
                         {user.isActive ? (
-                          <div className="flex flex-col gap-1">
-                            <span className="text-sm text-muted-foreground">{user.department || "—"}</span>
-                            {typeof user.bg_lead === "string" ? (user.bg_lead !== "—" && <BgLeadBadge bgList={user.bg_lead} />) : user.bg_lead && <BgLeadBadge />}
-                          </div>
+                        <div className="flex flex-col gap-1">
+                          <span className="text-sm text-muted-foreground">{user.department || "—"}</span>
+                          {typeof user.bg_lead === "string" ? (user.bg_lead !== "—" && <BgLeadBadge bgList={user.bg_lead} />) : user.bg_lead && <BgLeadBadge />}
+                        </div>
                         ) : (
                           <span className="text-sm text-muted-foreground">_</span>
                         )}
@@ -672,34 +684,34 @@ export function UserManagementContent() {
                       </TableCell>
                       <TableCell className="text-center">
                         <div className="inline-flex items-center gap-1 text-xs font-medium">
-                          {user.isActive ? (
-                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                          ) : (
-                            <XCircle className="h-4 w-4 text-slate-400" />
-                          )}
-                          <span className={user.isActive ? "text-emerald-700" : "text-slate-500"}>
-                            {user.isActive ? "Active" : "Inactive"}
-                          </span>
+                              {user.isActive ? (
+                                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                              ) : (
+                                <XCircle className="h-4 w-4 text-slate-400" />
+                              )}
+                              <span className={user.isActive ? "text-emerald-700" : "text-slate-500"}>
+                                {user.isActive ? "Active" : "Inactive"}
+                              </span>
                         </div>
                       </TableCell>
                       <TableCell className="text-right">
                         {user.isActive ? (
                           <div>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => openEdit(user)}
-                              data-testid={`button-edit-user-${user.id}`}
-                              className="h-8 w-8 p-0"
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => openEdit(user)}
+                          data-testid={`button-edit-user-${user.id}`}
+                          className="h-8 w-8 p-0"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  onClick={() => handleDelete(user.id)}
+                                  onClick={() => openDeactivate(user)}
                                   data-testid={`button-delete-user-${user.id}`}
                                   className="h-8 w-8 p-0 text-destructive hover:text-destructive"
                                 >
@@ -778,7 +790,7 @@ export function UserManagementContent() {
       {showDialog === "activate" && editTarget && (
         <UserDialog
           open
-          mode="edit"
+          mode="activate"
           editingUserId={editTarget.id}
           onClose={() => { setShowDialog(null); setEditTarget(null); }}
           onSave={handleEdit}
@@ -793,7 +805,26 @@ export function UserManagementContent() {
             bg_lead_for: editTarget.business_groups?.filter((bg: any) => bg.bg_lead).map((bg: any) => bg.bg) || [],
             admin: false,
           }}
-          frmType="activate"
+        />
+      )}
+      {showDialog === "deactivate" && editTarget && (
+        <UserDialog
+          open
+          mode="deactivate"
+          editingUserId={editTarget.id}
+          onClose={() => { setShowDialog(null); setEditTarget(null); }}
+          onSave={handleEdit}
+          existingBgLead={getExistingBgLead}
+          bgDatas={bgDatas}
+          allUsers={finalUsers}
+          initial={{
+            name: editTarget.name,
+            email: editTarget.email,
+            role: ((editTarget.roles?.find((r: any) => r.role_name !== "Admin")?.role_name as Role) || "Viewer"),
+            departments: editTarget.departments || [],
+            bg_lead_for: editTarget.business_groups?.filter((bg: any) => bg.bg_lead).map((bg: any) => bg.bg) || [],
+            admin: editTarget.roles?.some((r: any) => r.role_name === "Admin") || false,
+          }}
         />
       )}
 

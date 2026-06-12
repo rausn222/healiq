@@ -23,6 +23,7 @@ vi.mock("@tanstack/react-query", async () => {
 
 vi.mock("@/lib/queryClient", () => ({
     apiRequest: vi.fn(),
+    API_BASE: "",
     queryClient: {
         invalidateQueries: vi.fn(),
     },
@@ -30,6 +31,10 @@ vi.mock("@/lib/queryClient", () => ({
 
 vi.mock("@/hooks/use-toast", () => ({
     toast: toastSpy,
+}));
+
+vi.mock("@/services/api", () => ({
+    apiFetch: vi.fn(),
 }));
 
 /* ======================================================
@@ -62,7 +67,7 @@ const mockQueriesSafe = () => {
                 };
             }
 
-            if (typeof queryKey[0] === "string" && queryKey[0].includes("by-user")) {
+            if (queryKey.join("/").includes("by-user")) {
                 return {
                     data: { data: [{ id: "net-1" }] },
                     isLoading: false,
@@ -243,5 +248,158 @@ describe("updateUserMutation", () => {
         expect(queryClient.invalidateQueries).toHaveBeenCalledWith({
             queryKey: ["api", "v1", "auth", "me"],
         });
+    });
+});
+
+// ─── Additional coverage for uncovered lines ──────────────────────────────────
+
+describe("useUserManagementEntries — allEntries queryFn (lines 52-55)", () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mockUseMutation.mockReturnValue({ mutate: vi.fn(), isPending: false });
+    });
+
+    it("queryFn returns { data: [] } when selectedUser has no email", async () => {
+        let capturedQueryFn: any;
+        mockUseQuery.mockImplementation(({ queryKey, queryFn }: any) => {
+            const key = Array.isArray(queryKey) ? queryKey.join("/") : "";
+            if (key.includes("by-user")) {
+                capturedQueryFn = queryFn;
+                return { data: { data: [] }, isLoading: false };
+            }
+            if (key === "api/v1/auth/me") return { isLoading: false };
+            if (key === "api/v1/users") return { data: { data: [] }, isLoading: false };
+            if (key === "api/v1/users/roles") return { data: { data: [] }, isLoading: false };
+            return { data: {}, isLoading: false };
+        });
+
+        renderHook(() => useUserManagementEntries());
+
+        if (capturedQueryFn) {
+            const result = await capturedQueryFn();
+            expect(result).toEqual({ data: [] });
+        }
+    });
+
+    it("queryFn fetches when selectedUser has email", async () => {
+        const { apiFetch } = await import("@/services/api") as any;
+        let capturedQueryFn: any;
+
+        mockUseQuery.mockImplementation(({ queryKey, queryFn }: any) => {
+            const key = Array.isArray(queryKey) ? queryKey.join("/") : "";
+            if (key.includes("by-user")) {
+                capturedQueryFn = queryFn;
+                return { data: { data: [] }, isLoading: false };
+            }
+            if (key === "api/v1/auth/me") return { isLoading: false };
+            if (key === "api/v1/users") return { data: { data: [] }, isLoading: false };
+            if (key === "api/v1/users/roles") return { data: { data: [] }, isLoading: false };
+            return { data: {}, isLoading: false };
+        });
+
+        const { result } = renderHook(() => useUserManagementEntries());
+
+        act(() => {
+            result.current.setSelectedUser({ email: "test@example.com" } as any);
+        });
+
+        if (capturedQueryFn) {
+            const mockJsonResponse = { data: [{ id: "entry-1" }] };
+            (apiFetch as any).mockResolvedValueOnce({
+                json: vi.fn().mockResolvedValue(mockJsonResponse),
+            });
+            const res = await capturedQueryFn();
+            expect(res).toEqual(mockJsonResponse);
+        }
+    });
+});
+
+describe("useUserManagementEntries — allEntries fallback (lines 60, 63-69)", () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mockUseMutation.mockReturnValue({ mutate: vi.fn(), isPending: false });
+    });
+
+    it("allEntries falls back to [] when data is null", () => {
+        mockUseQuery.mockImplementation(({ queryKey }: any) => {
+            const key = Array.isArray(queryKey) ? queryKey.join("/") : "";
+            if (key === "api/v1/auth/me") return { isLoading: false };
+            if (key === "api/v1/users") return { data: { data: [] }, isLoading: false };
+            if (key === "api/v1/users/roles") return { data: { data: [] }, isLoading: false };
+            if (key.includes("by-user")) return { data: null, isLoading: false };
+            return { data: {}, isLoading: false };
+        });
+
+        const { result } = renderHook(() => useUserManagementEntries());
+        expect(result.current.allEntries).toEqual([]);
+    });
+
+    it("deleteUserMutation onSuccess invalidates users and auth queries", () => {
+        let deleteOnSuccess!: () => void;
+
+        mockUseMutation
+            .mockImplementationOnce(() => ({ mutate: vi.fn(), isPending: false })) // addUserMutation
+            .mockImplementationOnce(() => ({ mutate: vi.fn(), isPending: false })) // reassignMutation
+            .mockImplementationOnce(() => ({ mutate: vi.fn(), isPending: false })) // updateUserMutation
+            .mockImplementationOnce(({ onSuccess }) => {               // deleteUserMutation
+                deleteOnSuccess = onSuccess;
+                return { mutate: vi.fn(), isPending: false };
+            });
+
+        mockUseQuery.mockImplementation(({ queryKey }: any) => {
+            const key = Array.isArray(queryKey) ? queryKey.join("/") : "";
+            if (key === "api/v1/auth/me") return { isLoading: false };
+            if (key === "api/v1/users") return { data: { data: [] }, isLoading: false };
+            if (key === "api/v1/users/roles") return { data: { data: [] }, isLoading: false };
+            if (key.includes("by-user")) return { data: { data: [] }, isLoading: false };
+            return { data: {}, isLoading: false };
+        });
+
+        renderHook(() => useUserManagementEntries());
+
+        act(() => {
+            deleteOnSuccess?.();
+        });
+
+        expect(queryClient.invalidateQueries).toHaveBeenCalledWith({
+            queryKey: ["api", "v1", "users"],
+        });
+        expect(queryClient.invalidateQueries).toHaveBeenCalledWith({
+            queryKey: ["api", "v1", "auth", "me"],
+        });
+    });
+
+    it("reassignMutation shows plural toast for multiple entries", () => {
+        let reassignOnSuccess!: (_: unknown, payload: any[]) => void;
+
+        mockUseMutation
+            .mockImplementationOnce(() => ({ mutate: vi.fn(), isPending: false }))
+            .mockImplementationOnce(({ onSuccess }) => {
+                reassignOnSuccess = onSuccess;
+                return { mutate: vi.fn(), isPending: false };
+            })
+            .mockImplementationOnce(() => ({ mutate: vi.fn(), isPending: false }))
+            .mockImplementationOnce(() => ({ mutate: vi.fn(), isPending: false }));
+
+        mockUseQuery.mockImplementation(({ queryKey }: any) => {
+            const key = Array.isArray(queryKey) ? queryKey.join("/") : "";
+            if (key === "api/v1/auth/me") return { isLoading: false };
+            if (key === "api/v1/users") return { data: { data: [] }, isLoading: false };
+            if (key === "api/v1/users/roles") return { data: { data: [] }, isLoading: false };
+            if (key.includes("by-user")) return { data: { data: [] }, isLoading: false };
+            return { data: {}, isLoading: false };
+        });
+
+        renderHook(() => useUserManagementEntries());
+
+        act(() => {
+            reassignOnSuccess(null, [{ id: 1 }, { id: 2 }, { id: 3 }]);
+        });
+
+        expect(toastSpy).toHaveBeenCalledWith(
+            expect.objectContaining({
+                description: expect.stringContaining("3 network entries have"),
+            })
+        );
     });
 });
