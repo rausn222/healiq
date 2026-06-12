@@ -360,9 +360,9 @@ export function UserManagementContent() {
       }
 
       await reassignMutation.mutateAsync(payload);
-      const pending = reassignState.pending;
+      const { onComplete } = reassignState;
       setReassignState((s) => ({ ...s, open: false, pending: null }));
-      if (pending) applyPendingChange(pending);
+      if (onComplete) onComplete();
     } catch (error: any) {
       toast({
         title: "Error reassigning entries",
