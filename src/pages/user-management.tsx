@@ -137,7 +137,11 @@ export function UserManagementContent() {
         { id: pending.userId },
         {
           onSuccess: () =>
-            toast({ title: "User deactivated", description: `${user?.name ?? "User"} is now inactive.` }),
+            toast({
+              title: "User deactivated",
+              description: `${user?.name ?? "User"} is now inactive.`,
+              className: "bg-emerald-400 text-white border-emerald-500",
+            }),
           onError: (error: any) => {
             toast({
               title: "Error deactivating user",
@@ -280,7 +284,13 @@ export function UserManagementContent() {
 
     if (allRemovedBgLeads.length > 0) {
       /* First update BG lead replacements, then apply the final mutation */
-      if (!isDeactivate) {
+      if (isDeactivate) {
+        /* Deactivate with BG lead replacements: update replacements first, then delete */
+        const replacementPromises = allRemovedBgLeads.map((bg) => createReplacementPromise(bg, replacementBgLeads));
+        Promise.all(replacementPromises)
+          .then(() => applyFinalMutation())
+          .catch(() => handleReplacementError(onComplete));
+      } else {
         updateUserMutation.mutate(
           { id, full_name: form.name, role: roles, business_groups: businessGroups },
           {
@@ -300,12 +310,6 @@ export function UserManagementContent() {
             },
           }
         );
-      } else {
-        /* Deactivate with BG lead replacements: update replacements first, then delete */
-        const replacementPromises = allRemovedBgLeads.map((bg) => createReplacementPromise(bg, replacementBgLeads));
-        Promise.all(replacementPromises)
-          .then(() => applyFinalMutation())
-          .catch(() => handleReplacementError(onComplete));
       }
     } else {
       applyFinalMutation();
@@ -424,71 +428,114 @@ export function UserManagementContent() {
     );
   };
 
-  const handleEdit = (form: UserFormState, onComplete: () => void, allRemovedBgLeads?: string[], replacementBgLeads?: Record<string, string>, isDeactivate = false) => {
+  const handleEdit = (
+    form: UserFormState,
+    onComplete: () => void,
+    allRemovedBgLeads: string[] = [],
+    replacementBgLeads: Record<string, string> = {},
+    isDeactivate = false
+  ) => {
     if (!editTarget) {
       onComplete();
       return;
     }
 
-    /* For deactivate: check if user has any CBUs assigned and offer reassignment first */
+    const getUniqueBgs = (entries: any[]) =>
+      Array.from(new Set(entries.map(e => e.business_group).filter(Boolean))).join(",");
+
+    const triggerReassignment = ({
+      type,
+      affectedEntries,
+      trigger,
+      pending,
+      completeHandler,
+    }: {
+      type: "edit" | "deactivate";
+      affectedEntries: any[];
+      trigger: ReassignTrigger;
+      pending: any;
+      completeHandler: () => void;
+    }) => {
+      const bgs = getUniqueBgs(affectedEntries);
+      const planners = getAvailablePlanners(bgs, editTarget.name);
+
+      setReassignState({
+        open: true,
+        pending,
+        affectedEntries,
+        availablePlanners: planners,
+        trigger,
+        userName: editTarget.name,
+        onComplete: completeHandler,
+        onCancel: onComplete,
+      });
+    };
+
+    /* -------------------- DEACTIVATE FLOW -------------------- */
     if (isDeactivate) {
       if (allEntries.length > 0) {
-        // Collect all unique BGs across all entries so planners from every BG are available
-        const allBgs = Array.from(new Set((allEntries as any[]).map((e: any) => e.business_group).filter(Boolean))).join(",");
-        const planners = getAvailablePlanners(allBgs, editTarget.name);
-        setReassignState({
-          open: true,
-          pending: { type: "deactivate", userId: editTarget.id },
+        triggerReassignment({
+          type: "deactivate",
           affectedEntries: allEntries,
-          availablePlanners: planners,
           trigger: REASSIGN_TRIGGER.deactivation,
-          userName: editTarget.name,
-          onComplete: () => handleEditApply(form, onComplete, allRemovedBgLeads || [], replacementBgLeads || {}, true),
-          onCancel: onComplete,  // resets isSaving in UserDialog so it reopens cleanly
+          pending: { type: "deactivate", userId: editTarget.id },
+          completeHandler: () =>
+            handleEditApply(form, onComplete, allRemovedBgLeads, replacementBgLeads, true),
         });
         return;
       }
-      handleEditApply(form, onComplete, allRemovedBgLeads || [], replacementBgLeads || {}, true);
+
+      handleEditApply(form, onComplete, allRemovedBgLeads, replacementBgLeads, true);
       return;
     }
 
-    /* For edit: check if NP or Super User's role/BG changed and entries need reassigning */
-    const primaryRole = (editTarget.roles
+    /* -------------------- EDIT FLOW -------------------- */
+    const primaryRole = editTarget.roles
       ?.find((r: any) => r.role_name !== applicationRole.admin)
-      ?.role_name as Role);
+      ?.role_name as Role;
     const wasNP = primaryRole === applicationRole.networkPlanner;
     const wasSU = primaryRole === applicationRole.superUser;
-
     const roleChanged = wasNP && form.role !== applicationRole.networkPlanner;
     const suRoleChanged = wasSU && form.role !== applicationRole.superUser;
     const oldDepts = editTarget.department ? [editTarget.department] : [];
-    const bgRemoved = wasNP && oldDepts.some((dept) => !form.departments.includes(dept));
+    const bgRemoved = wasNP && oldDepts.some(dept => !form.departments.includes(dept));
+    const needsReassignment =
+      (wasNP && (roleChanged || bgRemoved)) || (wasSU && suRoleChanged);
 
-    if ((wasNP && (roleChanged || bgRemoved)) || (wasSU && suRoleChanged)) {
-      // For SU role change: all entries need reassignment; for NP: only entries in removed BGs
-      const affected = suRoleChanged
-        ? [...(allEntries as any[])]
-        : (allEntries as any[]).filter((entry: { business_group: string }) => !form.departments.includes(entry.business_group));
-
-      if (affected.length > 0) {
-        const trigger: ReassignTrigger = roleChanged || suRoleChanged ? REASSIGN_TRIGGER.roleChange : REASSIGN_TRIGGER.bgChange;
-        // Collect all unique BGs from affected entries for a comprehensive planner list
-        const affectedBgs = Array.from(new Set(affected.map((e: any) => e.business_group).filter(Boolean))).join(",");
-        const planners = getAvailablePlanners(affectedBgs, editTarget.name);
-        setReassignState({
-          open: true,
-          pending: { type: "edit", form, removedBgLeads: allRemovedBgLeads || [], replacementBgLeads: replacementBgLeads || {} },
-          affectedEntries: affected,
-          availablePlanners: planners,
-          trigger,
-          userName: editTarget.name,
-          onComplete,
-          onCancel: onComplete,  // resets isSaving in UserDialog on dismiss
-        });
-        return;
-      }
+    if (!needsReassignment) {
+      handleEditApply(form, onComplete, allRemovedBgLeads, replacementBgLeads);
+      return;
     }
-    handleEditApply(form, onComplete, allRemovedBgLeads || [], replacementBgLeads || {});
+
+    const affectedEntries = suRoleChanged
+      ? [...(allEntries as any[])]
+      : (allEntries as any[]).filter(
+        (entry: { business_group: string }) =>
+          !form.departments.includes(entry.business_group)
+      );
+
+    if (affectedEntries.length === 0) {
+      handleEditApply(form, onComplete, allRemovedBgLeads, replacementBgLeads);
+      return;
+    }
+
+    const trigger =
+      roleChanged || suRoleChanged
+        ? REASSIGN_TRIGGER.roleChange
+        : REASSIGN_TRIGGER.bgChange;
+
+    triggerReassignment({
+      type: "edit",
+      affectedEntries,
+      trigger,
+      pending: {
+        type: "edit",
+        form,
+        removedBgLeads: allRemovedBgLeads,
+        replacementBgLeads,
+      },
+      completeHandler: onComplete,
+    });
   };
 
   return (<>
@@ -660,8 +707,8 @@ export function UserManagementContent() {
                       </TableCell>
                       <TableCell>
                         {user.isActive ? (
-                        <div className="flex flex-wrap gap-1">
-                          {user.roles && user.roles.length > 0
+                          <div className="flex flex-wrap gap-1">
+                            {user.roles && user.roles.length > 0
                               ? user.roles
                                 .slice()
                                 .sort((a: any, b: any) => {
@@ -671,11 +718,11 @@ export function UserManagementContent() {
                                   return 0;
                                 })
                                 .map((r: any) => (
-                              <RoleBadge key={r.role_name} role={r.role_name as Role} />
-                            ))
+                                  <RoleBadge key={r.role_name} role={r.role_name as Role} />
+                                ))
                               : <RoleBadge role={user.role} />
                             }
-                        </div>
+                          </div>
                         ) : (
                           <span className="text-sm text-muted-foreground">_</span>
                         )}
@@ -683,10 +730,10 @@ export function UserManagementContent() {
                       </TableCell>
                       <TableCell data-testid={`text-bg-${user.id}`}>
                         {user.isActive ? (
-                        <div className="flex flex-col gap-1">
-                          <span className="text-sm text-muted-foreground">{user.department || "—"}</span>
-                          {typeof user.bg_lead === "string" ? (user.bg_lead !== "—" && <BgLeadBadge bgList={user.bg_lead} />) : user.bg_lead && <BgLeadBadge />}
-                        </div>
+                          <div className="flex flex-col gap-1">
+                            <span className="text-sm text-muted-foreground">{user.department || "—"}</span>
+                            {typeof user.bg_lead === "string" ? (user.bg_lead !== "—" && <BgLeadBadge bgList={user.bg_lead} />) : user.bg_lead && <BgLeadBadge />}
+                          </div>
                         ) : (
                           <span className="text-sm text-muted-foreground">_</span>
                         )}
@@ -696,38 +743,38 @@ export function UserManagementContent() {
                       </TableCell>
                       <TableCell className="text-center">
                         <div className="inline-flex items-center gap-1 text-xs font-medium">
-                              {user.isActive ? (
-                                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                              ) : (
-                                <XCircle className="h-4 w-4 text-slate-400" />
-                              )}
-                              <span className={user.isActive ? "text-emerald-700" : "text-slate-500"}>
-                                {user.isActive ? "Active" : "Inactive"}
-                              </span>
+                          {user.isActive ? (
+                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                          ) : (
+                            <XCircle className="h-4 w-4 text-slate-400" />
+                          )}
+                          <span className={user.isActive ? "text-emerald-700" : "text-slate-500"}>
+                            {user.isActive ? "Active" : "Inactive"}
+                          </span>
                         </div>
                       </TableCell>
                       <TableCell className="text-right">
                         {user.isActive ? (
                           <div>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => openEdit(user)}
-                                data-testid={`button-edit-user-${user.id}`}
-                                className="h-8 w-8 p-0"
-                                disabled={!!currentUserEmail && user.email.toLowerCase() === currentUserEmail.toLowerCase()}
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                              </Button>
-                            </span>
-                          </TooltipTrigger>
-                          {!!currentUserEmail && user.email.toLowerCase() === currentUserEmail.toLowerCase() && (
-                            <TooltipContent>You cannot edit your own account</TooltipContent>
-                          )}
-                        </Tooltip>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => openEdit(user)}
+                                    data-testid={`button-edit-user-${user.id}`}
+                                    className="h-8 w-8 p-0"
+                                    disabled={!!currentUserEmail && user.email.toLowerCase() === currentUserEmail.toLowerCase()}
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                  </Button>
+                                </span>
+                              </TooltipTrigger>
+                              {!!currentUserEmail && user.email.toLowerCase() === currentUserEmail.toLowerCase() && (
+                                <TooltipContent>You cannot edit your own account</TooltipContent>
+                              )}
+                            </Tooltip>
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <span>
