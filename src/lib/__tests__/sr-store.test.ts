@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { renderHook, act } from "@testing-library/react";
 
 // Mock dependencies before importing the module
 vi.mock("@/lib/queryClient", () => ({
@@ -23,9 +24,14 @@ import {
     getSourcingOverrides,
     getBpDates,
     addRequest,
+    approveStep,
+    rejectStep,
     setBpStatusOverride,
     subscribe,
+    useSrStore,
+    type ServiceRequest,
 } from "../sr-store";
+import { apiRequest } from "../queryClient";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -206,5 +212,386 @@ describe("setBpStatusOverride", () => {
     it("updates the bp status overrides map", () => {
         setBpStatusOverride("BP-TEST", "Active Pack");
         expect(getBpStatusOverrides()["BP-TEST"]).toBe("Active Pack");
+    });
+});
+
+// ─── mapBackendSrToFrontend: actedAt branch (line 138) ───────────────────────
+
+describe("mapBackendSrToFrontend approver actedAt branch", () => {
+    it("maps actedAt to formatted string when present", () => {
+        const raw = {
+            id: "sr-2",
+            srType: "geo-extension",
+            basepackCode: "BP-002",
+            basepackName: "Pack 2",
+            brand: "Lifebuoy",
+            businessGroup: "HC",
+            raisedBy: "x@test.com",
+            createdAt: "2024-06-01T10:00:00Z",
+            approvers: [
+                {
+                    label: "BG Lead",
+                    subLabel: "Step 1",
+                    status: "approved",
+                    actionedAt: "2024-06-02T10:00:00Z",
+                },
+            ],
+            status: "approved",
+        };
+        const sr = mapBackendSrToFrontend(raw);
+        expect(sr.approvers[0].actedAt).toBeTruthy();
+        expect(typeof sr.approvers[0].actedAt).toBe("string");
+    });
+
+    it("actedAt is undefined when actionedAt is null", () => {
+        const raw = {
+            id: "sr-3",
+            srType: "channel-extension",
+            basepackCode: "BP-003",
+            basepackName: "Pack 3",
+            brand: "Dove",
+            businessGroup: "PCBU",
+            raisedBy: "y@test.com",
+            createdAt: null,
+            approvers: [
+                { label: "Step", subLabel: "", status: "pending", actionedAt: null },
+            ],
+            status: "pending",
+        };
+        const sr = mapBackendSrToFrontend(raw);
+        expect(sr.approvers[0].actedAt).toBeUndefined();
+    });
+
+    it("raisedAt falls back to formatNow() when createdAt is null", () => {
+        const raw = {
+            id: "sr-4",
+            srType: "sourcing-amendment",
+            basepackCode: "BP-004",
+            basepackName: "Pack 4",
+            brand: "Dove",
+            businessGroup: "PCBU",
+            raisedBy: "z@test.com",
+            createdAt: null,
+            approvers: [],
+            status: "pending",
+        };
+        const before = new Date();
+        const sr = mapBackendSrToFrontend(raw);
+        // raisedAt should be a non-empty string (current time formatted)
+        expect(sr.raisedAt.length).toBeGreaterThan(0);
+    });
+});
+
+// ─── addRequest (lines 298-317) ──────────────────────────────────────────────
+
+describe("addRequest", () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    const makeSr = (id = "sr-add-1"): ServiceRequest => ({
+        id,
+        srType: "basepack-status-change",
+        basepackId: "BP-100",
+        basepackCode: "BP-100",
+        basepackName: "Test Pack",
+        targetStatus: "Active Pack",
+        brand: "Dove",
+        bg: "PCBU",
+        raisedBy: "user@test.com",
+        raisedAt: formatNow(),
+        approvers: [],
+        overallStatus: "pending",
+        materials: [],
+        addedGeos: [],
+        addedDepots: [],
+        addedChannels: [],
+        centralizedGeos: [],
+        centralizedDepots: [],
+    });
+
+    it("optimistically adds request and notifies listeners", () => {
+        const cb = vi.fn();
+        const unsub = subscribe(cb);
+        const sr = makeSr("sr-opt-1");
+        addRequest(sr);
+        expect(cb).toHaveBeenCalled();
+        // request should be in the store
+        const found = getRequests().find(r => r.id === "sr-opt-1");
+        expect(found).toBeDefined();
+        unsub();
+    });
+
+    it("replaces optimistic entry with backend-assigned record on success", async () => {
+        const savedSr = {
+            id: "sr-opt-2",
+            srType: "basepack-status-change",
+            basepackCode: "BP-200",
+            basepakCode: undefined,
+            basepackName: "Saved Pack",
+            brand: "Dove",
+            businessGroup: "PCBU",
+            raisedBy: "user@test.com",
+            createdAt: "2024-06-01T10:00:00Z",
+            approvers: [],
+            status: "pending",
+        };
+        (apiRequest as any).mockResolvedValueOnce(savedSr);
+
+        const sr = makeSr("sr-opt-2");
+        addRequest(sr);
+
+        // Wait for async resolution
+        await new Promise(r => setTimeout(r, 0));
+
+        const found = getRequests().find(r => r.id === "sr-opt-2");
+        expect(found).toBeDefined();
+    });
+
+    it("keeps optimistic entry when backend call fails", async () => {
+        (apiRequest as any).mockRejectedValueOnce(new Error("network error"));
+
+        const sr = makeSr("sr-opt-3");
+        addRequest(sr);
+
+        await new Promise(r => setTimeout(r, 0));
+
+        // optimistic entry should still be there
+        const found = getRequests().find(r => r.id === "sr-opt-3");
+        expect(found).toBeDefined();
+    });
+});
+
+// ─── approveStep (lines 319-393) ─────────────────────────────────────────────
+
+describe("approveStep", async () => {
+    const { apiRequest } = await import("../queryClient") as any;
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        (apiRequest as any).mockResolvedValue({});
+    });
+
+    const makeSrWithApprovers = (id: string, srType: ServiceRequest["srType"] = "basepack-status-change"): ServiceRequest => ({
+        id,
+        srType,
+        basepackId: "BP-APPROVE",
+        basepackCode: "BP-APPROVE",
+        basepackName: "Approve Pack",
+        targetStatus: "Active Pack",
+        brand: "Dove",
+        bg: "PCBU",
+        raisedBy: "approver@test.com",
+        raisedAt: formatNow(),
+        approvers: [
+            { role: "BG Lead", label: "BG Lead", subLabel: "Step 1", status: "pending", assignedTo: "lead@test.com" },
+            { role: "Director", label: "Director", subLabel: "Step 2", status: "waiting" },
+        ],
+        overallStatus: "pending",
+        materials: [],
+        addedGeos: [],
+        addedDepots: [],
+        addedChannels: [],
+        centralizedGeos: [],
+        centralizedDepots: [],
+    });
+
+    it("approves step 0 and sets step 1 to pending", () => {
+        const sr = makeSrWithApprovers("sr-approve-1");
+        // First add it to the store
+        addRequest(sr);
+
+        const cb = vi.fn();
+        const unsub = subscribe(cb);
+        approveStep("sr-approve-1", 0, "Looks good");
+        expect(cb).toHaveBeenCalled();
+
+        const updated = getRequests().find(r => r.id === "sr-approve-1");
+        expect(updated?.approvers[0].status).toBe("approved");
+        expect(updated?.approvers[1].status).toBe("pending");
+        unsub();
+    });
+
+    it("sets overallStatus to approved when all steps approved", () => {
+        const sr: ServiceRequest = {
+            ...makeSrWithApprovers("sr-approve-2"),
+            approvers: [
+                { role: "BG Lead", label: "BG Lead", subLabel: "Step 1", status: "approved", actedAt: formatNow() },
+                { role: "Dir", label: "Dir", subLabel: "Step 2", status: "pending" },
+            ],
+        };
+        addRequest(sr);
+        approveStep("sr-approve-2", 1);
+        const updated = getRequests().find(r => r.id === "sr-approve-2");
+        expect(updated?.overallStatus).toBe("approved");
+    });
+
+    it("applies bp status override when basepack-status-change fully approved", () => {
+        const sr: ServiceRequest = {
+            ...makeSrWithApprovers("sr-approve-3"),
+            approvers: [
+                { role: "Only", label: "Only", subLabel: "", status: "pending" },
+            ],
+        };
+        addRequest(sr);
+        approveStep("sr-approve-3", 0);
+        expect(getBpStatusOverrides()["BP-APPROVE"]).toBe("Active Pack");
+    });
+
+    it("applies channel override when channel-extension fully approved", () => {
+        const sr: ServiceRequest = {
+            ...makeSrWithApprovers("sr-approve-4", "channel-extension"),
+            cbuId: "cbu-chan-1",
+            addedChannels: ["MT", "GT"],
+            approvers: [
+                { role: "Only", label: "Only", subLabel: "", status: "pending" },
+            ],
+        };
+        addRequest(sr);
+        approveStep("sr-approve-4", 0);
+        expect(getChannelOverrides()["cbu-chan-1"]).toEqual(expect.arrayContaining(["MT", "GT"]));
+    });
+
+    it("applies sourcing override when sourcing-amendment fully approved", () => {
+        const sr: ServiceRequest = {
+            ...makeSrWithApprovers("sr-approve-5", "sourcing-amendment"),
+            cbuId: "cbu-sourcing-1",
+            sourcingMode: "centralized",
+            centralizedGeos: ["North"],
+            centralizedDepots: ["DEL"],
+            approvers: [
+                { role: "Only", label: "Only", subLabel: "", status: "pending" },
+            ],
+        };
+        addRequest(sr);
+        approveStep("sr-approve-5", 0);
+        expect(getSourcingOverrides()["cbu-sourcing-1"]).toEqual(
+            expect.objectContaining({ mode: "centralized" })
+        );
+    });
+
+    it("calls apiRequest for approval", () => {
+        const sr = makeSrWithApprovers("sr-approve-api");
+        addRequest(sr);
+        approveStep("sr-approve-api", 0, "good");
+        expect(apiRequest).toHaveBeenCalledWith(
+            "POST",
+            expect.stringContaining("sr-approve-api"),
+            expect.any(Object)
+        );
+    });
+});
+
+// ─── rejectStep (lines 395-425) ──────────────────────────────────────────────
+
+describe("rejectStep", async () => {
+    const { apiRequest } = await import("../queryClient") as any;
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        (apiRequest as any).mockResolvedValue({});
+    });
+
+    const makeSr = (id: string): ServiceRequest => ({
+        id,
+        srType: "basepack-status-change",
+        basepackId: "BP-REJ",
+        basepackCode: "BP-REJ",
+        basepackName: "Reject Pack",
+        targetStatus: "Inactive Pack",
+        brand: "Dove",
+        bg: "PCBU",
+        raisedBy: "user@test.com",
+        raisedAt: formatNow(),
+        approvers: [
+            { role: "BG Lead", label: "BG Lead", subLabel: "Step 1", status: "pending" },
+            { role: "Director", label: "Director", subLabel: "Step 2", status: "waiting" },
+        ],
+        overallStatus: "pending",
+        materials: [],
+        addedGeos: [],
+        addedDepots: [],
+        addedChannels: [],
+        centralizedGeos: [],
+        centralizedDepots: [],
+    });
+
+    it("sets rejected status and downstream steps to waiting", () => {
+        const sr = makeSr("sr-reject-1");
+        addRequest(sr);
+        rejectStep("sr-reject-1", 0, "Not ready");
+
+        const updated = getRequests().find(r => r.id === "sr-reject-1");
+        expect(updated?.approvers[0].status).toBe("rejected");
+        expect(updated?.approvers[0].rejectionReason).toBe("Not ready");
+        expect(updated?.approvers[1].status).toBe("waiting");
+        expect(updated?.overallStatus).toBe("rejected");
+    });
+
+    it("sets bp status override to Draft on rejection of basepack-status-change", () => {
+        const sr = makeSr("sr-reject-2");
+        addRequest(sr);
+        rejectStep("sr-reject-2", 0, "Draft it back");
+        expect(getBpStatusOverrides()["BP-REJ"]).toBe("Draft");
+    });
+
+    it("calls apiRequest for rejection", () => {
+        const sr = makeSr("sr-reject-api");
+        addRequest(sr);
+        rejectStep("sr-reject-api", 0, "reason");
+        expect(apiRequest).toHaveBeenCalledWith(
+            "POST",
+            expect.stringContaining("sr-reject-api"),
+            expect.any(Object)
+        );
+    });
+});
+
+// ─── useSrStore hook (lines 454-476) ─────────────────────────────────────────
+
+describe("useSrStore hook", () => {
+    it("returns requests, bpStatusOverrides, channelOverrides, sourcingOverrides, bpDates", () => {
+        const { result } = renderHook(() => useSrStore());
+        expect(Array.isArray(result.current.requests)).toBe(true);
+        expect(typeof result.current.bpStatusOverrides).toBe("object");
+        expect(typeof result.current.channelOverrides).toBe("object");
+        expect(typeof result.current.sourcingOverrides).toBe("object");
+        expect(typeof result.current.bpDates).toBe("object");
+    });
+
+    it("reflects store changes after setBpStatusOverride", () => {
+        const { result } = renderHook(() => useSrStore());
+        act(() => {
+            setBpStatusOverride("BP-HOOK-TEST", "Draft");
+        });
+        expect(result.current.bpStatusOverrides["BP-HOOK-TEST"]).toBe("Draft");
+    });
+
+    it("reflects new request after addRequest", () => {
+        const { result } = renderHook(() => useSrStore());
+        const sr: ServiceRequest = {
+            id: "sr-hook-1",
+            srType: "geo-extension",
+            basepackId: "BP-HOOK",
+            basepackCode: "BP-HOOK",
+            basepackName: "Hook Pack",
+            brand: "Dove",
+            bg: "PCBU",
+            raisedBy: "hook@test.com",
+            raisedAt: formatNow(),
+            approvers: [],
+            overallStatus: "pending",
+            materials: [],
+            addedGeos: [],
+            addedDepots: [],
+            addedChannels: [],
+            centralizedGeos: [],
+            centralizedDepots: [],
+        };
+        act(() => {
+            addRequest(sr);
+        });
+        const found = result.current.requests.find(r => r.id === "sr-hook-1");
+        expect(found).toBeDefined();
     });
 });

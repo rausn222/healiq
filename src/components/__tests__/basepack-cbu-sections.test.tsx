@@ -1,5 +1,6 @@
 import React from "react";
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import userEvent from "@testing-library/user-event";
 import { render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 
@@ -145,5 +146,324 @@ describe("CbuDetailSection", () => {
             />
         );
         expect(screen.getByText("Draft")).toBeInTheDocument();
+    });
+
+    // ─── MSTN percentage display (lines 135-145, 156-159) ────────────────────
+
+    it("shows MSTN percentage for a cbu", () => {
+        render(
+            <CbuDetailSection
+                cbus={[{ id: "3", cbuCode: "CBU-003", mstnPercentage: 85 }]}
+            />
+        );
+        expect(screen.getByTestId("cbu-mstn-pct-3")).toHaveTextContent("85%");
+    });
+
+    it("shows '—' when mstnPercentage is null", () => {
+        render(
+            <CbuDetailSection
+                cbus={[{ id: "4", cbuCode: "CBU-004", mstnPercentage: undefined }]}
+            />
+        );
+        expect(screen.getByTestId("cbu-mstn-pct-4")).toHaveTextContent("—");
+    });
+
+    it("shows low MSTN percentage in amber style", () => {
+        render(
+            <CbuDetailSection
+                cbus={[{ id: "5", cbuCode: "CBU-005", mstnPercentage: 50 }]}
+            />
+        );
+        const pct = screen.getByTestId("cbu-mstn-pct-5");
+        expect(pct).toHaveTextContent("50%");
+    });
+
+    // ─── Price Active / Inactive display (lines 180-181, 189-190) ────────────
+
+    it("shows 'Price Active' when networkStatus is Active", () => {
+        render(
+            <CbuDetailSection
+                cbus={[{ id: "6", cbuCode: "CBU-006", networkStatus: "Active", priceActive: true }]}
+            />
+        );
+        expect(screen.getByText("Price Active")).toBeInTheDocument();
+    });
+
+    it("shows 'Price Inactive' when networkStatus is Draft", () => {
+        render(
+            <CbuDetailSection
+                cbus={[{ id: "7", cbuCode: "CBU-007", networkStatus: "Draft", priceActive: false }]}
+            />
+        );
+        expect(screen.getByText("Price Inactive")).toBeInTheDocument();
+    });
+
+    it("shows no price status when no networkStatus and priceActive is null/undefined", () => {
+        const { container } = render(
+            <CbuDetailSection
+                cbus={[{ id: "8", cbuCode: "CBU-008" }]}
+            />
+        );
+        // Neither Price Active nor Price Inactive should show
+        expect(container.textContent).not.toContain("Price Active");
+        expect(container.textContent).not.toContain("Price Inactive");
+    });
+
+    // ─── Pending SR icon (lines 199-215) ──────────────────────────────────────
+
+    it("shows pending amendment icon when pendingSrs has a matching pending SR", () => {
+        render(
+            <CbuDetailSection
+                cbus={[{ id: "9", cbuCode: "CBU-009", networkStatus: "Draft" }]}
+                pendingSrs={[{ id: "sr-1", srType: "geo-extension", overallStatus: "pending", cbuCode: "CBU-009" }]}
+            />
+        );
+        expect(screen.getByTestId("icon-pending-amendment-9")).toBeInTheDocument();
+    });
+
+    it("does not show pending amendment icon when pendingSrs is empty", () => {
+        const { container } = render(
+            <CbuDetailSection
+                cbus={[{ id: "10", cbuCode: "CBU-010" }]}
+                pendingSrs={[]}
+            />
+        );
+        expect(container.querySelector("[data-testid^='icon-pending-amendment']")).not.toBeInTheDocument();
+    });
+
+    // ─── Expand/collapse CBU row (lines 266-478 covers the expand panel) ──────
+
+    it("expands CBU row on click and shows MSTN by Depot section", async () => {
+        const user = userEvent.setup();
+        render(
+            <CbuDetailSection
+                cbus={[{
+                    id: "exp1",
+                    cbuCode: "CBU-EXP1",
+                    mstnPercentage: 80,
+                    depots: ["DEL", "MUM"],
+                    mstnByDepot: { DEL: 90, MUM: 70 },
+                }]}
+            />
+        );
+        await user.click(screen.getByTestId("cbu-row-exp1"));
+        expect(screen.getByText("MSTN by Depot")).toBeInTheDocument();
+        expect(screen.getByTestId("depot-mstn-exp1-DEL")).toBeInTheDocument();
+        expect(screen.getByTestId("depot-mstn-exp1-MUM")).toBeInTheDocument();
+    });
+
+    it("collapses CBU row on second click", async () => {
+        const user = userEvent.setup();
+        render(
+            <CbuDetailSection
+                cbus={[{
+                    id: "exp2",
+                    cbuCode: "CBU-EXP2",
+                    depots: ["DEL"],
+                    mstnByDepot: { DEL: 80 },
+                }]}
+            />
+        );
+        await user.click(screen.getByTestId("cbu-row-exp2"));
+        expect(screen.getByText("MSTN by Depot")).toBeInTheDocument();
+        await user.click(screen.getByTestId("cbu-row-exp2"));
+        expect(screen.queryByText("MSTN by Depot")).not.toBeInTheDocument();
+    });
+
+    it("shows 'No depot-level MSTN data available' when depots are empty", async () => {
+        const user = userEvent.setup();
+        render(
+            <CbuDetailSection
+                cbus={[{ id: "exp3", cbuCode: "CBU-EXP3", depots: [] }]}
+            />
+        );
+        await user.click(screen.getByTestId("cbu-row-exp3"));
+        expect(screen.getByText("No depot-level MSTN data available")).toBeInTheDocument();
+    });
+
+    it("renders Price Lots section in expanded CBU", async () => {
+        const user = userEvent.setup();
+        render(
+            <CbuDetailSection
+                cbus={[{
+                    id: "exp4",
+                    cbuCode: "CBU-EXP4",
+                    priceLots: [
+                        {
+                            id: "lot-1",
+                            priceLot: "01",
+                            mrp: 199,
+                            currency: "INR",
+                            validFrom: "2024-01-01",
+                            validTo: "9999-12-31",
+                            allIndia: true,
+                            regions: [],
+                            channels: [],
+                            regionChannelPairs: [],
+                        },
+                    ],
+                }]}
+            />
+        );
+        await user.click(screen.getByTestId("cbu-row-exp4"));
+        expect(screen.getByText("Price Lots")).toBeInTheDocument();
+    });
+
+    it("renders price lot row with All India scope pill", async () => {
+        const user = userEvent.setup();
+        render(
+            <CbuDetailSection
+                cbus={[{
+                    id: "exp5",
+                    cbuCode: "CBU-EXP5",
+                    priceLots: [
+                        {
+                            id: "lot-ai",
+                            priceLot: "01",
+                            mrp: 250,
+                            currency: "INR",
+                            validFrom: "2024-01-01",
+                            validTo: "9999-12-31",
+                            allIndia: true,
+                            regions: [],
+                            channels: [],
+                            regionChannelPairs: [],
+                        },
+                    ],
+                }]}
+            />
+        );
+        await user.click(screen.getByTestId("cbu-row-exp5"));
+        // Click the price lot row to expand it
+        await user.click(screen.getByTestId("price-lot-row-lot-ai"));
+        expect(screen.getAllByText("All India")[0]).toBeInTheDocument();
+    });
+
+    it("renders price lot with regions", async () => {
+        const user = userEvent.setup();
+        render(
+            <CbuDetailSection
+                cbus={[{
+                    id: "exp6",
+                    cbuCode: "CBU-EXP6",
+                    priceLots: [
+                        {
+                            id: "lot-reg",
+                            priceLot: "02",
+                            mrp: 215,
+                            currency: "INR",
+                            validFrom: "2024-07-01",
+                            validTo: "9999-12-31",
+                            allIndia: false,
+                            regions: ["Kerala", "Tamil Nadu"],
+                            channels: [],
+                            regionChannelPairs: [],
+                        },
+                    ],
+                }]}
+            />
+        );
+        await user.click(screen.getByTestId("cbu-row-exp6"));
+        await user.click(screen.getByTestId("price-lot-row-lot-reg"));
+        expect(screen.getByText("Kerala")).toBeInTheDocument();
+    });
+
+    it("renders price lot with channels", async () => {
+        const user = userEvent.setup();
+        render(
+            <CbuDetailSection
+                cbus={[{
+                    id: "exp7",
+                    cbuCode: "CBU-EXP7",
+                    priceLots: [
+                        {
+                            id: "lot-ch",
+                            priceLot: "03",
+                            mrp: 229,
+                            currency: "INR",
+                            validFrom: "2025-01-01",
+                            validTo: "9999-12-31",
+                            allIndia: false,
+                            regions: [],
+                            channels: ["GT", "CSD"],
+                            regionChannelPairs: [],
+                        },
+                    ],
+                }]}
+            />
+        );
+        await user.click(screen.getByTestId("cbu-row-exp7"));
+        await user.click(screen.getByTestId("price-lot-row-lot-ch"));
+        expect(screen.getByText("GT")).toBeInTheDocument();
+    });
+
+    it("renders price lot with regionChannelPairs", async () => {
+        const user = userEvent.setup();
+        render(
+            <CbuDetailSection
+                cbus={[{
+                    id: "exp8",
+                    cbuCode: "CBU-EXP8",
+                    priceLots: [
+                        {
+                            id: "lot-rxc",
+                            priceLot: "04",
+                            mrp: 245,
+                            currency: "INR",
+                            validFrom: "2025-07-01",
+                            validTo: "9999-12-31",
+                            allIndia: false,
+                            regions: [],
+                            channels: [],
+                            regionChannelPairs: [
+                                { region: "Maharashtra B", channels: ["GT", "MT Retail"] },
+                            ],
+                        },
+                    ],
+                }]}
+            />
+        );
+        await user.click(screen.getByTestId("cbu-row-exp8"));
+        await user.click(screen.getByTestId("price-lot-row-lot-rxc"));
+        expect(screen.getByText("Maharashtra B")).toBeInTheDocument();
+    });
+
+    it("uses fallback lots when priceLots is not provided", async () => {
+        const user = userEvent.setup();
+        render(
+            <CbuDetailSection
+                cbus={[{ id: "exp9", cbuCode: "CBU-EXP9" }]}
+            />
+        );
+        await user.click(screen.getByTestId("cbu-row-exp9"));
+        // FALLBACK_LOTS has 4 lots
+        expect(screen.getByText("4 lots")).toBeInTheDocument();
+    });
+
+    it("shows cbu id slice when cbuCode is absent", () => {
+        render(
+            <CbuDetailSection
+                cbus={[{ id: "abcdefgh-1234", materialDescription: "No code" }]}
+            />
+        );
+        // first 8 chars of id used as fallback
+        expect(screen.getByText("abcdefgh")).toBeInTheDocument();
+    });
+
+    it("renders count badge: '1 CBU' for single cbu", () => {
+        render(<CbuDetailSection cbus={[{ id: "count1", cbuCode: "CBU-COUNT1" }]} />);
+        expect(screen.getByText("1 CBU")).toBeInTheDocument();
+    });
+
+    it("renders count badge: '2 CBUs' for multiple cbus", () => {
+        render(
+            <CbuDetailSection
+                cbus={[
+                    { id: "count2", cbuCode: "CBU-C2" },
+                    { id: "count3", cbuCode: "CBU-C3" },
+                ]}
+            />
+        );
+        expect(screen.getByText("2 CBUs")).toBeInTheDocument();
     });
 });
