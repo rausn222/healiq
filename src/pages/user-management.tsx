@@ -132,8 +132,8 @@ export function UserManagementContent() {
   const applyPendingChange = (pending: PendingChange) => {
     if (pending.type === "deactivate") {
       const user = finalUsers.find((u) => u.id === pending.userId);
-      updateUserMutation.mutate(
-        { id: pending.userId, isActive: false },
+      deleteUserMutation.mutate(
+        { id: pending.userId },
         {
           onSuccess: () =>
             toast({ title: "User deactivated", description: `${user?.name ?? "User"} is now inactive.` }),
