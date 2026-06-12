@@ -27,7 +27,8 @@ export function UserManagementContent() {
   const [showDialog, setShowDialog] = useState<"add" | "edit" | "activate" | "deactivate" | null>(null);
   const [editTarget, setEditTarget] = useState<PortalUser | null>(null);
   const { userDataFinal, addUserMutation, loading, reassignMutation, allEntries, updateUserMutation, deleteUserMutation, setSelectedUser, } = useUserManagementEntries();
-  const { bgData } = useNetworkEntries();
+  const { bgData, userData } = useNetworkEntries();
+  const currentUserEmail: string | undefined = userData?.data?.email;
   const bgDatas = bgData?.data?.map((s: any) => s.short_description);
 
   const finalUsers: PortalUser[] = useMemo(() => {
@@ -708,28 +709,45 @@ export function UserManagementContent() {
                       <TableCell className="text-right">
                         {user.isActive ? (
                           <div>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => openEdit(user)}
-                          data-testid={`button-edit-user-${user.id}`}
-                          className="h-8 w-8 p-0"
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </Button>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => openEdit(user)}
+                                data-testid={`button-edit-user-${user.id}`}
+                                className="h-8 w-8 p-0"
+                                disabled={!!currentUserEmail && user.email.toLowerCase() === currentUserEmail.toLowerCase()}
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </Button>
+                            </span>
+                          </TooltipTrigger>
+                          {!!currentUserEmail && user.email.toLowerCase() === currentUserEmail.toLowerCase() && (
+                            <TooltipContent>You cannot edit your own account</TooltipContent>
+                          )}
+                        </Tooltip>
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => openDeactivate(user)}
-                                  data-testid={`button-delete-user-${user.id}`}
-                                  className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                                >
-                                  <ShieldMinus className="h-3.5 w-3.5" />
-                                </Button>
+                                <span>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => openDeactivate(user)}
+                                    data-testid={`button-delete-user-${user.id}`}
+                                    className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                                    disabled={!!currentUserEmail && user.email.toLowerCase() === currentUserEmail.toLowerCase()}
+                                  >
+                                    <ShieldMinus className="h-3.5 w-3.5" />
+                                  </Button>
+                                </span>
                               </TooltipTrigger>
-                              <TooltipContent>Click to Deactivate User</TooltipContent>
+                              <TooltipContent>
+                                {!!currentUserEmail && user.email.toLowerCase() === currentUserEmail.toLowerCase()
+                                  ? "You cannot deactivate your own account"
+                                  : "Click to Deactivate User"}
+                              </TooltipContent>
                             </Tooltip>
                           </div>) : (
 
