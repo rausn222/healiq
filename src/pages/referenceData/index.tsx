@@ -9,6 +9,7 @@ import {
     MapPin,
     Warehouse,
     GitBranch,
+    LandPlot,
     Cog,
 } from "lucide-react";
 import { ChannelsTab } from "./ChannelsTab";
@@ -16,6 +17,7 @@ import { ClustersTab } from "./ClustersTab";
 import { DepotsTab } from "./DepotsTab";
 import { ChangeTypesTab } from "./ChangeTypesTab";
 import { MOCTab } from "./MOCTab";
+import { RegionsTab } from "./RegionsTab";
 import { AuditLogTab } from "./AuditLogTab";
 import { SummaryCard } from "./SummaryCard";
 
@@ -109,6 +111,9 @@ export function ReferenceDataContent() {
                                     <TabsTrigger value="networkChangeTypes" className="text-xs sm:text-sm">
                                         <GitBranch className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">Change Types</span>
                                     </TabsTrigger>
+                                    <TabsTrigger value="regions" className="text-xs sm:text-sm">
+                                        <LandPlot className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">Regions</span>
+                                    </TabsTrigger>
                                     <TabsTrigger value="mocData" className="text-xs sm:text-sm">
                                         <Cog className="h-4 w-4 mr-1" /> <span className="hidden lg:inline">Monthly Operating Cycle</span><span className="lg:hidden">MOC</span>
                                     </TabsTrigger>
@@ -133,6 +138,9 @@ export function ReferenceDataContent() {
                         </TabsContent>
                         <TabsContent value="mocData" className="p-5 mt-0">
                             <MOCTab />
+                        </TabsContent>
+                        <TabsContent value="regions" className="p-5 mt-0">
+                            <RegionsTab />
                         </TabsContent>
                         <TabsContent value="auditLog" className="p-5 mt-0">
                             {isLoading ? <TableSkeleton /> : <AuditLogTab auditLogs={auditLogs} />}
