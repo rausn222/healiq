@@ -184,8 +184,8 @@ export const applicationRole = {
   networkPlanner: "Network Planner",
   superUser: "Super User",
   viewer: "Viewer",
-  bgLead: 'BG Lead'
-}
+  bgLead: 'BG Lead',
+} as const;
 
 export const unknownUser = "Unknown User";
 export const ALL = "all";

@@ -230,6 +230,11 @@ vi.mock("@/components/ui/alert-dialog", () => ({
 
 
 vi.mock("@/components/reassignment-dialog", () => ({
+    REASSIGN_TRIGGER: {
+        roleChange: "role-change",
+        bgChange: "bg-change",
+        deactivation: "deactivation",
+    },
     ReassignmentDialog: ({
         open, onCancel, onConfirm, affectedEntries, availablePlanners, trigger, userName,
     }: any) =>

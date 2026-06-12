@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { BusinessGroup, PortalUser } from "@/lib/users-data";
 import { EMPTY_FORM, Role, ROLE_CONFIG, ROLES, UserFormState } from "@shared/types/user";
+import { applicationRole } from "@/lib/constants";
 import { useEffect, useState } from "react";
 import { Crown, ShieldCheck } from "lucide-react";
 import { Button } from "../ui/button";
@@ -77,12 +78,12 @@ export default function UserDialog({
 
     };
 
-    // Set role to "Viewer" when entering deactivate mode
+    // Set role to applicationRole.viewer when entering deactivate mode
     useEffect(() => {
         if (mode === "deactivate") {
             setForm((p) => ({
                 ...p,
-                role: "Viewer",
+                role: applicationRole.viewer,
                 departments: [],
                 bg_lead_for: []
             }));
@@ -230,7 +231,7 @@ export default function UserDialog({
                                 value={form.role}
                                 onValueChange={(v) => {
                                     const newRole = v as Role;
-                                    if (["Viewer", "Super User"].includes(newRole)) {
+                                    if (([applicationRole.viewer, applicationRole.superUser] as string[]).includes(newRole)) {
                                         setForm((p) => ({
                                             ...p,
                                             departments: [],
@@ -247,7 +248,7 @@ export default function UserDialog({
                                     <SelectValue placeholder="Select a role" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {ROLES.filter((r) => ["Network Planner", "Viewer", "Super User"].includes(r)).map((r) => (
+                                    {ROLES.filter((r) => ([applicationRole.networkPlanner, applicationRole.viewer, applicationRole.superUser] as string[]).includes(r)).map((r) => (
                                         <SelectItem key={r} value={r} data-testid={`option-role-${r}`}>{r}</SelectItem>
                                     ))}
                                 </SelectContent>
@@ -312,7 +313,7 @@ export default function UserDialog({
                         )}
 
                         {/* Business Group - Single Select Dropdown */}
-                        {!["Viewer", "Super User"].includes(form.role) && (
+                        {!([applicationRole.viewer, applicationRole.superUser] as string[]).includes(form.role) && (
                             <div className="space-y-1.5">
                                 <Label htmlFor="um-bg">Business Group <span className="text-destructive">*</span></Label>
                                 <Select
@@ -389,7 +390,7 @@ export default function UserDialog({
                         </div>}
 
                         {/* BG Lead checkboxes — shown for each selected BG */}
-                        {form.role !== "Viewer" && form.departments.length > 0 && (
+                        {form.role !== applicationRole.viewer && form.departments.length > 0 && (
                             <div className="space-y-1.5">
                                 <Label>BG Lead For</Label>
                                 <div className="border rounded-lg p-3 space-y-2 bg-amber-50/50 border-amber-100">
