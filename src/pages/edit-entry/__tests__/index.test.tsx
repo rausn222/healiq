@@ -10,7 +10,7 @@ import EditEntry from "../index";
 
 vi.mock("wouter", () => ({
     useLocation: () => ["/edit/cbu-1", vi.fn()],
-    useParams:   () => ({ id: "cbu-1" }),
+    useParams: () => ({ id: "cbu-1" }),
 }));
 
 // ─── Mock: controllers ────────────────────────────────────────────────────────
@@ -36,10 +36,10 @@ vi.mock("@/controllers/useAuditLogs", () => ({
 }));
 
 import { useNetworkEntryForm } from "@/controllers/useNetworkEntryForm";
-import { useReferenceData }    from "@/controllers/useReferenceData";
+import { useReferenceData } from "@/controllers/useReferenceData";
 import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
-import { useNetworkEntries }   from "@/controllers/useNetworkEntries";
-import { useAuditLogs }        from "@/controllers/useAuditLogs";
+import { useNetworkEntries } from "@/controllers/useNetworkEntries";
+import { useAuditLogs } from "@/controllers/useAuditLogs";
 
 // ─── Mock: UI ─────────────────────────────────────────────────────────────────
 
@@ -54,25 +54,25 @@ vi.mock("@/components/ui/badge", () => ({
 }));
 
 vi.mock("@/components/ui/tabs", () => ({
-    Tabs:        ({ children, value, onValueChange }: any) => <div data-tab={value}>{children}</div>,
-    TabsList:    ({ children, ...p }: any) => <div {...p}>{children}</div>,
+    Tabs: ({ children, value, onValueChange }: any) => <div data-tab={value}>{children}</div>,
+    TabsList: ({ children, ...p }: any) => <div {...p}>{children}</div>,
     TabsTrigger: ({ children, value, ...p }: any) => <button value={value} {...p}>{children}</button>,
     TabsContent: ({ children, value }: any) => <div data-content={value}>{children}</div>,
 }));
 
 vi.mock("@/components/ui/dialog", () => ({
-    Dialog:            ({ open, children }: any) => open ? <div role="dialog">{children}</div> : null,
-    DialogContent:     ({ children }: any) => <div>{children}</div>,
-    DialogHeader:      ({ children }: any) => <div>{children}</div>,
-    DialogTitle:       ({ children }: any) => <h2>{children}</h2>,
+    Dialog: ({ open, children }: any) => open ? <div role="dialog">{children}</div> : null,
+    DialogContent: ({ children }: any) => <div>{children}</div>,
+    DialogHeader: ({ children }: any) => <div>{children}</div>,
+    DialogTitle: ({ children }: any) => <h2>{children}</h2>,
     DialogDescription: ({ children }: any) => <p>{children}</p>,
-    DialogFooter:      ({ children }: any) => <div>{children}</div>,
+    DialogFooter: ({ children }: any) => <div>{children}</div>,
 }));
 
 vi.mock("@/components/ui/tooltip", () => ({
-    Tooltip:         ({ children }: any) => <>{children}</>,
-    TooltipTrigger:  ({ children }: any) => <>{children}</>,
-    TooltipContent:  ({ children }: any) => <div>{children}</div>,
+    Tooltip: ({ children }: any) => <>{children}</>,
+    TooltipTrigger: ({ children }: any) => <>{children}</>,
+    TooltipContent: ({ children }: any) => <div>{children}</div>,
     TooltipProvider: ({ children }: any) => <>{children}</>,
 }));
 
@@ -82,15 +82,15 @@ vi.mock("@/components/status-flow", () => ({
 
 // ─── Mock: tab sub-components ─────────────────────────────────────────────────
 
-vi.mock("../BasicInfoTab",       () => ({ BasicInfoTab:       () => <div data-testid="basic-info-tab" /> }));
-vi.mock("../ProductDetailsTab",  () => ({ ProductDetailsTab:  () => <div data-testid="product-details-tab" /> }));
-vi.mock("../DimensionsTab",      () => ({ DimensionsTab:      () => <div data-testid="dimensions-tab" /> }));
-vi.mock("../PricingTab",         () => ({ PricingTab:         () => <div data-testid="pricing-tab" /> }));
-vi.mock("../SourcingMatrixTab",  () => ({ SourcingMatrixTab:  () => <div data-testid="sourcing-matrix-tab" /> }));
-vi.mock("../DistributionTab",    () => ({ DistributionTab:    () => <div data-testid="distribution-tab" /> }));
-vi.mock("../AuditTrailTab",      () => ({ AuditTrailTab:      () => <div data-testid="audit-trail-tab" /> }));
-vi.mock("../confirmDialog",      () => ({ ConfirmDialog:      () => <div data-testid="confirm-dialog" /> }));
-vi.mock("../saveAsDraftButton",  () => ({ SaveAsDraftButton:  () => <button data-testid="save-draft-btn">Save Draft</button> }));
+vi.mock("../BasicInfoTab", () => ({ BasicInfoTab: () => <div data-testid="basic-info-tab" /> }));
+vi.mock("../ProductDetailsTab", () => ({ ProductDetailsTab: () => <div data-testid="product-details-tab" /> }));
+vi.mock("../DimensionsTab", () => ({ DimensionsTab: () => <div data-testid="dimensions-tab" /> }));
+vi.mock("../PricingTab", () => ({ PricingTab: () => <div data-testid="pricing-tab" /> }));
+vi.mock("../SourcingMatrixTab", () => ({ SourcingMatrixTab: () => <div data-testid="sourcing-matrix-tab" /> }));
+vi.mock("../DistributionTab", () => ({ DistributionTab: () => <div data-testid="distribution-tab" /> }));
+vi.mock("../AuditTrailTab", () => ({ AuditTrailTab: () => <div data-testid="audit-trail-tab" /> }));
+vi.mock("../confirmDialog", () => ({ ConfirmDialog: () => <div data-testid="confirm-dialog" /> }));
+vi.mock("../saveAsDraftButton", () => ({ SaveAsDraftButton: () => <button data-testid="save-draft-btn">Save Draft</button> }));
 vi.mock("../savePredecessorButton", () => ({ SavePredecessorButton: () => <button data-testid="save-predecessor-btn">Save Predecessor</button> }));
 
 // ─── Mock: helpers and lib ────────────────────────────────────────────────────
@@ -102,27 +102,27 @@ vi.mock("@/helpers/edit-entry/edit-entry-helper", () => ({
 }));
 
 vi.mock("../edit-entry.helpers", () => ({
-    collectGeosAndDepots:        vi.fn().mockReturnValue({ geos: new Set(), depots: new Set() }),
-    areAllDepotsSelected:        vi.fn().mockReturnValue(true),
-    getEditRestrictionMessage:   vi.fn().mockReturnValue(""),
-    getTooltip:                  vi.fn().mockReturnValue(""),
-    conditionString:             vi.fn().mockReturnValue(""),
-    chooseResponse:              vi.fn().mockImplementation((cond: boolean, a: any, b: any) => cond ? a : b),
+    collectGeosAndDepots: vi.fn().mockReturnValue({ geos: new Set(), depots: new Set() }),
+    areAllDepotsSelected: vi.fn().mockReturnValue(true),
+    getEditRestrictionMessage: vi.fn().mockReturnValue(""),
+    getTooltip: vi.fn().mockReturnValue(""),
+    conditionString: vi.fn().mockReturnValue(""),
+    chooseResponse: vi.fn().mockImplementation((cond: boolean, a: any, b: any) => cond ? a : b),
 }));
 
 vi.mock("@/lib/date-utils", () => ({
-    addDays:           vi.fn().mockReturnValue("2025-01-01"),
+    addDays: vi.fn().mockReturnValue("2025-01-01"),
     formatDateDisplay: vi.fn().mockReturnValue("01 Jan 2025"),
 }));
 
 vi.mock("@/lib/distribution-data", () => ({
-    TOP_CHANNELS:    [],
+    TOP_CHANNELS: [],
     MT_SUB_CHANNELS: [],
 }));
 
 vi.mock("@/lib/constants", () => ({
     BACK_TO_DASHBOARD: "Back to Dashboard",
-    BACK_TO_OVERVIEW:  "Back to Overview",
+    BACK_TO_OVERVIEW: "Back to Overview",
     cancelButtonLabel: "Cancel",
     CENTRALIZED_TO_DECENTRALIZED_SWITCH_MESSAGE: "Switch message",
     EDIT: "Edit",
@@ -134,13 +134,13 @@ vi.mock("@/lib/constants", () => ({
     SWITCH_TO_DECENTRALIZED: "Switch to Decentralized",
     // label is an array (e.g. ["Basic","Info"]), icon is a component
     TAB_CONFIG: [
-        { value: "basic",        label: ["Basic", "Info"],      icon: () => null },
-        { value: "product",      label: ["Product", "Details"], icon: () => null },
-        { value: "dimensions",   label: ["Dimensions"],         icon: () => null },
-        { value: "distribution", label: ["Distribution"],       icon: () => null },
-        { value: "sourcing",     label: ["Sourcing", "Matrix"], icon: () => null },
-        { value: "price",        label: ["Pricing"],            icon: () => null },
-        { value: "audit",        label: ["Audit", "Trail"],     icon: () => null },
+        { value: "basic", label: ["Basic", "Info"], icon: () => null },
+        { value: "product", label: ["Product", "Details"], icon: () => null },
+        { value: "dimensions", label: ["Dimensions"], icon: () => null },
+        { value: "distribution", label: ["Distribution"], icon: () => null },
+        { value: "sourcing", label: ["Sourcing", "Matrix"], icon: () => null },
+        { value: "price", label: ["Pricing"], icon: () => null },
+        { value: "audit", label: ["Audit", "Trail"], icon: () => null },
     ],
     VIEWING_THIS_FROM_PAID_BIBLE: "Viewing from paid bible",
     applicationRole: { superUser: "Super User", networkPlanner: "Network Planner" },
@@ -300,5 +300,81 @@ describe("EditEntry", () => {
     it("renders entry cbu code in the subtitle", () => {
         render(<EditEntry />);
         expect(screen.getByText(/CBU Code:/)).toBeInTheDocument();
+    });
+
+    it("renders navigation buttons at the bottom", () => {
+        render(<EditEntry />);
+        expect(screen.getByRole("button", { name: /Previous/i })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: /Next/i })).toBeInTheDocument();
+    });
+
+    it("disables Previous button when on the first tab (basic)", () => {
+        (useNetworkEntryForm as any).mockReturnValue({ ...mockFormReturn, activeTab: "basic" });
+        render(<EditEntry />);
+        const prevButton = screen.getByRole("button", { name: /Previous/i });
+        expect(prevButton).toBeDisabled();
+    });
+
+    it("disables Next button when on the last tab (audit)", () => {
+        (useNetworkEntryForm as any).mockReturnValue({ ...mockFormReturn, activeTab: "audit" });
+        render(<EditEntry />);
+        const nextButton = screen.getByRole("button", { name: /Next/i });
+        expect(nextButton).toBeDisabled();
+    });
+
+    it("enables Previous button when on a middle tab", () => {
+        (useNetworkEntryForm as any).mockReturnValue({ ...mockFormReturn, activeTab: "product" });
+        render(<EditEntry />);
+        const prevButton = screen.getByRole("button", { name: /Previous/i });
+        expect(prevButton).not.toBeDisabled();
+    });
+
+    it("enables Next button when on a middle tab", () => {
+        (useNetworkEntryForm as any).mockReturnValue({ ...mockFormReturn, activeTab: "product" });
+        render(<EditEntry />);
+        const nextButton = screen.getByRole("button", { name: /Next/i });
+        expect(nextButton).not.toBeDisabled();
+    });
+
+    it("navigates to previous tab when Previous button is clicked", async () => {
+        const setActiveTabMock = vi.fn();
+        (useNetworkEntryForm as any).mockReturnValue({ ...mockFormReturn, activeTab: "product", setActiveTab: setActiveTabMock });
+        const user = userEvent.setup();
+        render(<EditEntry />);
+
+        const prevButton = screen.getByRole("button", { name: /Previous/i });
+        await user.click(prevButton);
+
+        expect(setActiveTabMock).toHaveBeenCalledWith("basic");
+    });
+
+    it("navigates to next tab when Next button is clicked", async () => {
+        const setActiveTabMock = vi.fn();
+        (useNetworkEntryForm as any).mockReturnValue({ ...mockFormReturn, activeTab: "basic", setActiveTab: setActiveTabMock });
+        const user = userEvent.setup();
+        render(<EditEntry />);
+
+        const nextButton = screen.getByRole("button", { name: /Next/i });
+        await user.click(nextButton);
+
+        expect(setActiveTabMock).toHaveBeenCalledWith("product");
+    });
+
+    it("displays correct tab position counter", () => {
+        (useNetworkEntryForm as any).mockReturnValue({ ...mockFormReturn, activeTab: "basic" });
+        render(<EditEntry />);
+        expect(screen.getByText("1 of 7")).toBeInTheDocument();
+    });
+
+    it("displays correct tab position counter for middle tab", () => {
+        (useNetworkEntryForm as any).mockReturnValue({ ...mockFormReturn, activeTab: "dimensions" });
+        render(<EditEntry />);
+        expect(screen.getByText("3 of 7")).toBeInTheDocument();
+    });
+
+    it("displays correct tab position counter for last tab", () => {
+        (useNetworkEntryForm as any).mockReturnValue({ ...mockFormReturn, activeTab: "audit" });
+        render(<EditEntry />);
+        expect(screen.getByText("7 of 7")).toBeInTheDocument();
     });
 });
