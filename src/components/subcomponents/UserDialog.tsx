@@ -8,23 +8,23 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { BusinessGroup, PortalUser } from "@/lib/users-data";
 import { EMPTY_FORM, Role, ROLE_CONFIG, ROLES, UserFormState } from "@shared/types/user";
+import { applicationRole } from "@/lib/constants";
 import { useEffect, useState } from "react";
 import { Crown, ShieldCheck } from "lucide-react";
 import { Button } from "../ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 
 export default function UserDialog({
-    open, onClose, onSave, initial, mode, existingBgLead, editingUserId, bgDatas, allUsers, frmType }: Readonly<{
+    open, onClose, onSave, initial, mode, existingBgLead, editingUserId, bgDatas, allUsers, }: Readonly<{
         open: boolean;
         onClose: () => void;
         onSave: (data: UserFormState, onComplete: () => void) => void;
         initial?: Partial<UserFormState>;
-        mode: "add" | "edit";
+        mode: "add" | "edit" | "activate" | "deactivate";
         existingBgLead: (bg: BusinessGroup) => PortalUser[];
         editingUserId?: string;
         bgDatas: any;
         allUsers: PortalUser[];
-        frmType?: string;
     }>) {
     const [form, setForm] = useState<UserFormState>({ ...EMPTY_FORM, ...initial });
     const [confirmOpen, setConfirmOpen] = useState(false);
@@ -44,7 +44,7 @@ export default function UserDialog({
     const allRemovedBgLeads = Array.from(new Set([...removedBgLeads, ...bgLeadsRemovedByRoleChange, ...bgLeadsRemovedByBgChange]));
     // Check if all removed BG leads have replacements
     const allReplacementsSelected = allRemovedBgLeads.every(bg => replacementBgLeads[bg]);
-    const isValid = isFormValid(form, allReplacementsSelected);
+    const isValid = isFormValid(form, allReplacementsSelected, mode);
 
     const handleSaveClick = () => {
         if (!isValid || isSaving) return;
@@ -70,8 +70,25 @@ export default function UserDialog({
     const performSave = () => {
         setIsSaving(true);
         // Pass allRemovedBgLeads and replacementBgLeads to onSave callback
-        (onSave as any)(form, handleMutationComplete, allRemovedBgLeads, replacementBgLeads);
+        if (mode === "deactivate") {
+            (onSave as any)(form, handleMutationComplete, allRemovedBgLeads, replacementBgLeads, true);
+        } else {
+            (onSave as any)(form, handleMutationComplete, allRemovedBgLeads, replacementBgLeads);
+        }
+
     };
+
+    // Set role to applicationRole.viewer when entering deactivate mode
+    useEffect(() => {
+        if (mode === "deactivate") {
+            setForm((p) => ({
+                ...p,
+                role: applicationRole.viewer,
+                departments: [],
+                bg_lead_for: []
+            }));
+        }
+    }, [mode]);
 
     // Reset state and cleanup when dialog closes
     // Cleanup when main dialog closes
@@ -145,20 +162,30 @@ export default function UserDialog({
 
     const handleBgChange = (bg: string) => {
         setForm(prev => updateDepartments(prev, bg));
+        setForm((p) => ({
+            ...p,
+            bg_lead_for: []
+        }));
     };
 
     const handleBgLeadChange = (bg: string) => (checked: any) => {
         setForm(prev => updateBgLeadFor(prev, bg, checked));
     };
 
-    let headerText;
+    let headerText, buttonText;
 
     if (mode === "add") {
         headerText = "Add New User";
-    } else if (frmType === "activate") {
+        buttonText = "Add User";
+    } else if (mode === "activate") {
         headerText = "Activate User";
+        buttonText = "Activate";
+    } else if (mode === "deactivate") {
+        headerText = "Deactivate User";
+        buttonText = "Deactivate";
     } else {
         headerText = "Edit User";
+        buttonText = "Save Changes";
     }
 
     return (
@@ -178,6 +205,7 @@ export default function UserDialog({
                                 data-testid="input-user-name"
                                 placeholder="e.g. Priya Patel"
                                 value={form.name}
+                                disabled={mode === "deactivate" || mode === "activate"}
                                 onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
                             />
                         </div>
@@ -191,19 +219,19 @@ export default function UserDialog({
                                 type="email"
                                 placeholder="name@unilever.com"
                                 value={form.email}
-                                readOnly={frmType ? frmType === "activate" : false}
+                                disabled={mode === "deactivate" || mode === "activate"}
                                 onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
                             />
                         </div>
 
-                        {/* Role */}
-                        <div className="space-y-1.5">
+                        {/* Role — hidden in deactivate mode */}
+                        {mode !== "deactivate" && <div className="space-y-1.5">
                             <Label htmlFor="um-role">Role <span className="text-destructive">*</span></Label>
                             <Select
                                 value={form.role}
                                 onValueChange={(v) => {
                                     const newRole = v as Role;
-                                    if (["Viewer", "Super User"].includes(newRole)) {
+                                    if (([applicationRole.viewer, applicationRole.superUser] as string[]).includes(newRole)) {
                                         setForm((p) => ({
                                             ...p,
                                             departments: [],
@@ -220,7 +248,7 @@ export default function UserDialog({
                                     <SelectValue placeholder="Select a role" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {ROLES.filter((r) => ["Network Planner", "Viewer", "Super User"].includes(r)).map((r) => (
+                                    {ROLES.filter((r) => ([applicationRole.networkPlanner, applicationRole.viewer, applicationRole.superUser] as string[]).includes(r)).map((r) => (
                                         <SelectItem key={r} value={r} data-testid={`option-role-${r}`}>{r}</SelectItem>
                                     ))}
                                 </SelectContent>
@@ -255,10 +283,37 @@ export default function UserDialog({
                                     ))}
                                 </div>
                             )}
-                        </div>
+                        </div>}
+
+                        {/* BG Lead Removal Notice — shown in deactivate mode when user is a BG Lead */}
+                        {mode === "deactivate" && initialBgLeadFor.length > 0 && (
+                            <div className="p-3 rounded bg-red-50 border border-red-200 space-y-2">
+                                <p className="text-xs font-semibold text-red-800">
+                                    ⚠️ BG Lead Removal Notice
+                                </p>
+                                <p className="text-xs text-red-700">
+                                    Deactivating this user will remove them as BG Lead for: <span className="font-semibold">{initialBgLeadFor.join(", ")}</span>. Please select a replacement.
+                                </p>
+                                {initialBgLeadFor.map((bg) => (
+                                    <div key={bg} className="space-y-1">
+                                        <label className="text-xs font-medium text-red-800">Select new BG Lead for {bg} <span className="text-red-600">*</span></label>
+                                        <Select value={replacementBgLeads[bg] || ""} onValueChange={(value) => setReplacementBgLeads(prev => ({ ...prev, [bg]: value }))}>
+                                            <SelectTrigger className="h-8 text-xs" data-testid={`select-replacement-bg-lead-deactivate-${bg}`}>
+                                                <SelectValue placeholder={`Choose a BG Lead for ${bg}`} />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {allUsers?.filter((u: PortalUser) => u.id !== editingUserId && u.business_groups?.some((bg_item: any) => bg_item.bg === bg)).map((user: PortalUser) => (
+                                                    <SelectItem key={user.id} value={user.name}>{user.name}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
 
                         {/* Business Group - Single Select Dropdown */}
-                        {!["Viewer", "Super User"].includes(form.role) && (
+                        {!([applicationRole.viewer, applicationRole.superUser] as string[]).includes(form.role) && (
                             <div className="space-y-1.5">
                                 <Label htmlFor="um-bg">Business Group <span className="text-destructive">*</span></Label>
                                 <Select
@@ -312,8 +367,8 @@ export default function UserDialog({
                             </div>
                         )}
 
-                        {/* Admin checkbox */}
-                        <div className="flex items-start gap-3 rounded-lg border bg-blue-50/50 border-blue-100 px-3 py-3">
+                        {/* Admin checkbox — hidden in deactivate mode */}
+                        {mode !== "deactivate" && <div className="flex items-start gap-3 rounded-lg border bg-blue-50/50 border-blue-100 px-3 py-3">
                             <Checkbox
                                 id="um-admin"
                                 data-testid="checkbox-admin"
@@ -332,10 +387,10 @@ export default function UserDialog({
                                     Full system access — users, config, all entries
                                 </p>
                             </div>
-                        </div>
+                        </div>}
 
                         {/* BG Lead checkboxes — shown for each selected BG */}
-                        {form.role !== "Viewer" && form.departments.length > 0 && (
+                        {form.role !== applicationRole.viewer && form.departments.length > 0 && (
                             <div className="space-y-1.5">
                                 <Label>BG Lead For</Label>
                                 <div className="border rounded-lg p-3 space-y-2 bg-amber-50/50 border-amber-100">
@@ -398,7 +453,7 @@ export default function UserDialog({
                             data-testid="button-user-dialog-save"
                             className="bg-gradient-to-r from-[#1f36c7] to-[#0d8ecf] text-white hover:opacity-90"
                         >
-                            {mode === "add" ? "Add User" : "Save Changes"}
+                            {buttonText}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { ArrowLeft, Loader2, Save, Lock, AlertTriangle, LoaderCircle, Edit2, X, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Loader2, Save, Lock, AlertTriangle, LoaderCircle, Edit2, X, TriangleAlert, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { getAvailableDepots, getStatusVariant, sortChannels } from "@/helpers/edit-entry/edit-entry-helper";
@@ -261,7 +261,7 @@ export default function EditEntry() {
     };
 
     // Helper: Check if all predecessor items are selected
-    const checkAllPredecessorItemsSelected = (predecessorDist: any, predecessorGeos: Set<string>, predecessorDepotKeys: Set<string>, predecessorChannelsByGeo: Map<string, Set<string>>) => {
+    const checkAllPredecessorItemsSelected = (predecessorDist: any, predecessorGeos: Set<string>, predecessorDepotKeys: Set<string>, predecessorChannelsByGeo: Record<string, Set<string>>) => {
         // Check if geos exactly match
         if (selectedGeo.length !== predecessorGeos.size || !selectedGeo.every(g => predecessorGeos.has(g))) {
             return false;
@@ -275,7 +275,7 @@ export default function EditEntry() {
         // Check if channels exactly match for each geo
         for (const geo of predecessorGeos) {
             const currentGeoChannels = new Set(channelMapping[geo] || []);
-            const predecessorGeoChannels = predecessorChannelsByGeo.get(geo) || new Set();
+            const predecessorGeoChannels = predecessorChannelsByGeo[geo] || new Set();
 
             if (currentGeoChannels.size !== predecessorGeoChannels.size) {
                 return false;
@@ -310,13 +310,19 @@ export default function EditEntry() {
         // Check if selections exactly match predecessor_distribution (no more, no less)
         const predecessorGeos = new Set<string>();
         const predecessorDepotKeys = new Set<string>();
-        const predecessorChannelsByGeo = new Map<string, Set<string>>();
+        // Use a plain Record so processPredecessorDistribution can populate it and
+        // checkAllPredecessorItemsSelected can read from the same object.
+        // Previously this was a Map + Object.fromEntries(map), which created a
+        // disconnected copy: entries added inside processPredecessorDistribution never
+        // made it back to the Map, so checkAllPredecessorItemsSelected always saw an
+        // empty channel set and the auto-check never fired.
+        const predecessorChannelsByGeo: Record<string, Set<string>> = {};
 
         predecessorDist.forEach((dist: any) => {
             processPredecessorDistribution(dist, {
                 geoSet: predecessorGeos,
                 depotSet: predecessorDepotKeys,
-                channelMap: Object.fromEntries(predecessorChannelsByGeo),
+                channelMap: predecessorChannelsByGeo,
             });
         });
 
@@ -519,7 +525,13 @@ export default function EditEntry() {
 
     // Helper: Apply selections when Copy Predecessor is checked
     const applyPredecessorSelections = (geoSet: Set<string>, depotKeySet: Set<string>, channelMap: Record<string, Set<string>>) => {
-        // First, deselect all current geos
+        // Deselect all current geos.
+        // NOTE: handleGeographyChange already deletes channelMapping[geo] when a geo is
+        // removed, so there is NO need to explicitly deselect current channels here.
+        // Doing so causes a race between queued functional updaters: the geo-removal
+        // updater deletes mapping[geo], then the channel-deselect updater sees an empty
+        // array and *adds* the channel instead of removing it, so the predecessor channels
+        // end up toggled the wrong way in Step F.
         selectedGeo.forEach(geo => {
             toggleArrayItem("geography", geo);
         });
@@ -529,24 +541,17 @@ export default function EditEntry() {
             toggleArrayItem("depot", depotKey);
         });
 
-        // Deselect all current channels
-        Object.entries(channelMapping).forEach(([geo, channels]) => {
-            channels.forEach(ch => {
-                toggleGeoChannel(geo, ch);
-            });
-        });
-
-        // Select geos
+        // Select predecessor geos (handleGeographyChange initialises channelMapping[geo] = [])
         geoSet.forEach(geo => {
             toggleArrayItem("geography", geo);
         });
 
-        // Select depots
+        // Select predecessor depots
         depotKeySet.forEach(depotKey => {
             toggleArrayItem("depot", depotKey);
         });
 
-        // Select channels
+        // Select predecessor channels (channelMapping[geo] is [] at this point, so toggle = add)
         Object.entries(channelMap).forEach(([geo, targetChannels]) => {
             targetChannels.forEach(ch => {
                 toggleGeoChannel(geo, ch);
@@ -1012,6 +1017,45 @@ export default function EditEntry() {
                             <AuditTrailTab auditLogs={auditLogs} auditLoading={auditLoading} />
                         </TabsContent>
                     </Tabs>
+
+                    {/* Navigation buttons for tab navigation */}
+                    <div className="mt-8 flex justify-between items-center gap-4 pt-6 border-t">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => {
+                                const currentIndex = TAB_CONFIG.findIndex(tab => tab.value === activeTab);
+                                if (currentIndex > 0) {
+                                    setActiveTab(TAB_CONFIG[currentIndex - 1].value);
+                                }
+                            }}
+                            disabled={activeTab === TAB_CONFIG[0].value}
+                            className="gap-2"
+                        >
+                            <ChevronLeft className="h-4 w-4" />
+                            Previous
+                        </Button>
+
+                        <div className="text-sm text-muted-foreground">
+                            {TAB_CONFIG.findIndex(tab => tab.value === activeTab) + 1} of {TAB_CONFIG.length}
+                        </div>
+
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => {
+                                const currentIndex = TAB_CONFIG.findIndex(tab => tab.value === activeTab);
+                                if (currentIndex < TAB_CONFIG.length - 1) {
+                                    setActiveTab(TAB_CONFIG[currentIndex + 1].value);
+                                }
+                            }}
+                            disabled={activeTab === TAB_CONFIG[TAB_CONFIG.length - 1].value}
+                            className="gap-2"
+                        >
+                            Next
+                            <ChevronRight className="h-4 w-4" />
+                        </Button>
+                    </div>
                 </form>
 
                 {/* Sourcing Matrix — "all selected" dialog */}

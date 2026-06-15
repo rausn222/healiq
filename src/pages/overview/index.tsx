@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, ComponentType } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import useDebounce from "@/controllers/useDebounce";
 import useOverview from "@/controllers/useOverview";
@@ -9,12 +9,15 @@ import {type MultiSelectOption, MultiSelect} from "@/components/ui/multi-select"
 import {multiSelectptionsMapper} from "@/utils/multiSelect_utils";
 import PaidBibleContextHeader from "@/components/PaidBibleContextHeader";
 import {kpiCards, shadcnCards, overviewFilters} from "@/constants/overview";
-import {ShadcnCard} from "@/mock-data/overview.json";
 import BasepackTable from "./basepack-table";
+import PriceInactivePopup from "./price-inactive-popup";
+import SlobRiskPopup from "./slob-risk-popup";
+import MSTNClearancePendingPopup from "./mstn-clearance-pending-popup";
 import {  
     type TMultiSelectFilterKey, type TInputFilterKey,
     IFiltersFieldProps, IBasepackGridRow, IFilterConfig,
-    type TBasepackRowId, IFiltersState
+    type TBasepackRowId, IFiltersState, type TShadcnCardKey,
+    IPopupProps
 } from "@/../shared/types/overview";
 
 import {
@@ -22,7 +25,16 @@ import {
     Download, Ticket
 } from "lucide-react";
 import BasepackDataExporter from "./basepack-data-exporter";
+import ActivationCheckDialog from "./activation-check-dialog";
 import clsx from "clsx";
+
+
+
+const popupMap: Record<TShadcnCardKey, ComponentType<IPopupProps>> = {
+    priceInactive: PriceInactivePopup,
+    slobRisk: SlobRiskPopup,
+    mstnClearancePending: MSTNClearancePendingPopup
+} as const;
 
 
 /*========================================*
@@ -48,10 +60,11 @@ const FiltersField = ({
         if (filter.type === "input") {
             return (
                 <div key={filter.key} className="space-y-1">
-                    <label className="text-xs text-muted-foreground font-medium">{filter.label}</label>
+                    <label htmlFor={filter.key} className="text-xs text-muted-foreground font-medium">{filter.label}</label>
                     <div className="relative">
                         <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                         <Input
+                            id={filter.key}
                             className={`pl-8 h-9 ${filter.width}`}
                             placeholder={filter.placeholder}
                             name={filter.key}
@@ -89,14 +102,14 @@ const FiltersField = ({
     });
 }
 
-
-
-
-
 const Overview = () => {
     const queryClient = useQueryClient();
     const pageSize = 20;
     const [isOpenExporter, setIsOpenExporter] = useState(false);
+     const [activationTarget, setActivationTarget] = useState<TBasepackRowId | null>(null);
+    const [shadcnCardPopupOpen, setShadcnCardPopupOpen] = useState(false);
+    const [selectedShadcnCardKey, setSelectedShadcnCardKey] = useState<TShadcnCardKey | null>(null);
+
     const [page, setPage] = useState(1);
     const [showFilters, setShowFilters] = useState(false);
     const [searchBP, setSearchBP] = useState("");
@@ -121,7 +134,11 @@ const Overview = () => {
     }),[filters, basepackSearch, materialSearch, page]);
 
 
-    const {combineFilters, basepackStatus, basepacks, meta, isLoading} = useOverview(params);
+    const {
+        combineFilters,
+        basepackStatus, basepacks, meta, isLoading,
+        triggerImprovements,
+    } = useOverview(params);
 
     const filterOptions = useMemo<Partial<Record<keyof IFiltersState, MultiSelectOption[]>>>(()=>({
         statuses: multiSelectptionsMapper(combineFilters?.statuses ?? [], "status_name", "status_name"),
@@ -215,6 +232,9 @@ const Overview = () => {
 
 
     const onBasepackStatusChange = (bpId: TBasepackRowId, status: string) => {
+        if(status === "Active"){
+            setActivationTarget(bpId);
+        }
         queryClient.setQueryData(["basepacks", params], (oldData: any) => {
             if (!oldData) return oldData;
             return {
@@ -230,6 +250,12 @@ const Overview = () => {
         });
     }
 
+    const shadcnCardOpenChangeHandler = (open: boolean, key:TShadcnCardKey | null) => {
+        setShadcnCardPopupOpen(open);
+        setSelectedShadcnCardKey(key);
+    }
+
+    const ActiveShadcnCardPopup = selectedShadcnCardKey ? popupMap[selectedShadcnCardKey] : null;
 
 
     return (
@@ -261,12 +287,18 @@ const Overview = () => {
                                 {shadcnCards.map((shadcnCard, idx)=>(
                                     <Card
                                         key={`shadcn-card-${shadcnCard.title}-${idx}`}
-                                        className={clsx(`shadcn-card rounded-xl border bg-card border-card-border text-card-foreground shadow-sm border-l-4 transition-colors ${shadcnCard.border} cursor-pointer hover:bg-muted/40`)}
+                                        className={clsx(
+                                            `shadcn-card rounded-xl border bg-card border-card-border text-card-foreground shadow-sm border-l-4 transition-colors ${shadcnCard.border}`,
+                                            triggerImprovements?.[shadcnCard.key]?.total ? "cursor-pointer hover:bg-muted/40" : "opacity-60"
+                                        )}
+                                        onClick={()=> (triggerImprovements?.[shadcnCard.key]?.total ?? 0) > 0 && shadcnCardOpenChangeHandler(true, shadcnCard.key)}
                                     >
                                         <CardContent className="p-4">
                                             <div className="flex items-start justify-between mb-1">
                                                 <p className="text-sm font-semibold">{shadcnCard.title}</p>
-                                                <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${shadcnCard.badge}`}>{`${ShadcnCard[shadcnCard.key]} items`}</span>
+                                                <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${shadcnCard.badge}`}>
+                                                    {triggerImprovements?.[shadcnCard.key]?.total ?? 0} item{(triggerImprovements?.[shadcnCard.key]?.total ?? 0 ) > 1 && "s"}
+                                                </span>
                                             </div>
                                             <p className="text-xs text-muted-foreground mb-2">{shadcnCard.rule}</p>
                                             <p className="text-xs text-muted-foreground">Action: <span className="font-medium text-foreground">{shadcnCard.stakeholder}</span></p>
@@ -274,7 +306,17 @@ const Overview = () => {
                                     </Card>
                                 ))}
                             </div>
-                            {/* dialog-box */}
+                            {/* dialog-box */} 
+                            {selectedShadcnCardKey && ActiveShadcnCardPopup && (
+                                <ActiveShadcnCardPopup 
+                                    open={shadcnCardPopupOpen}
+                                    onOpenChange={(open)=>shadcnCardOpenChangeHandler(open, null)}
+                                    items={triggerImprovements?.[selectedShadcnCardKey]?.items ?? []}
+                                    total = {triggerImprovements?.[selectedShadcnCardKey]?.total ?? 0}
+                                    pageSize = {triggerImprovements?.[selectedShadcnCardKey]?.page_size ?? 0}
+                                />
+                            )}
+                            
                         </div>
                         <Card>
                             <CardContent className="p-4">
@@ -355,6 +397,12 @@ const Overview = () => {
                     open={isOpenExporter}
                     onOpenChange={(isOpen)=>setIsOpenExporter(isOpen)}
                     basepacks={basepackGridData}
+                />
+            )}
+            {activationTarget && (
+                <ActivationCheckDialog 
+                    bpId={activationTarget}
+                    onOpenChange={()=>setActivationTarget(null)}
                 />
             )}
         </div>

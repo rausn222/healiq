@@ -129,7 +129,7 @@ describe("ReassignmentDialog", () => {
     fireEvent.click(screen.getByTestId("tab-reassign-bulk"))
 
     expect(
-      screen.getByText("Reassign all 2 entries to")
+      screen.getByText("Reassign all BG1 entries to")
     ).toBeInTheDocument()
   })
 
@@ -147,7 +147,7 @@ describe("ReassignmentDialog", () => {
     )
 
     fireEvent.click(screen.getByTestId("tab-reassign-bulk"))
-    fireEvent.click(screen.getByTestId("select-bulk-assignee"))
+    fireEvent.click(screen.getByTestId("select-bulk-assignee-BG1"))
 
     expect(
       screen.getByTestId("button-reassign-confirm")
@@ -170,7 +170,7 @@ describe("ReassignmentDialog", () => {
     )
 
     fireEvent.click(screen.getByTestId("tab-reassign-bulk"))
-    fireEvent.click(screen.getByTestId("select-bulk-assignee"))
+    fireEvent.click(screen.getByTestId("select-bulk-assignee-BG1"))
     fireEvent.click(screen.getByTestId("button-reassign-confirm"))
 
     expect(onConfirm).toHaveBeenCalledWith({

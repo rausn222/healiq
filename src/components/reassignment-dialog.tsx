@@ -26,7 +26,13 @@ import { type PortalUser } from "../lib/users-data";
 
 /* ── Types ─────────────────────────────────────────────────────── */
 
-export type ReassignTrigger = "role-change" | "bg-change" | "deactivation";
+export const REASSIGN_TRIGGER = {
+  roleChange: "role-change",
+  bgChange: "bg-change",
+  deactivation: "deactivation",
+} as const;
+
+export type ReassignTrigger = (typeof REASSIGN_TRIGGER)[keyof typeof REASSIGN_TRIGGER];
 
 export interface ReassignmentDialogProps {
   open: boolean;
@@ -66,19 +72,19 @@ export function StatusPill({ status }: Readonly<{ status: string | null }>) {
 
 function triggerLabel(trigger: ReassignTrigger): string {
   switch (trigger) {
-    case "role-change": return "Role Changed";
-    case "bg-change": return "Business Group Changed";
-    case "deactivation": return "User Deactivated";
+    case REASSIGN_TRIGGER.roleChange: return "Role Changed";
+    case REASSIGN_TRIGGER.bgChange: return "Business Group Changed";
+    case REASSIGN_TRIGGER.deactivation: return "User Deactivated";
   }
 }
 
 function triggerBody(trigger: ReassignTrigger, userName: string): string {
   switch (trigger) {
-    case "role-change":
+    case REASSIGN_TRIGGER.roleChange:
       return `${userName} is no longer a Network Planner. The networks below are still assigned to them and need a new owner before the change is saved.`;
-    case "bg-change":
+    case REASSIGN_TRIGGER.bgChange:
       return `${userName}'s Business Group has changed. The networks below belong to the previous BG and still show them as assignee.`;
-    case "deactivation":
+    case REASSIGN_TRIGGER.deactivation:
       return `${userName} is being deactivated. Please reassign the networks below to an active Network Planner before proceeding.`;
   }
 }
@@ -157,6 +163,22 @@ function AssignedChip({ name }: Readonly<{ name: string }>) {
 
 /* ── Main dialog ────────────────────────────────────────────────── */
 
+/* ── BG section header ──────────────────────────────────────── */
+
+function BgHeader({ bg, count }: Readonly<{ bg: string; count: number }>) {
+  return (
+    <div className="flex items-center justify-between px-4 py-2.5 bg-gradient-to-r from-blue-50 to-indigo-50 border-b">
+      <div className="flex items-center gap-2">
+        <div className="h-2 w-2 rounded-full bg-[#1f36c7] shrink-0" />
+        <span className="text-sm font-bold text-[#1f36c7]">{bg}</span>
+        <span className="text-xs text-muted-foreground">
+          ({count} {count === 1 ? "entry" : "entries"})
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export function ReassignmentDialog({
   open,
   onCancel,
@@ -168,30 +190,64 @@ export function ReassignmentDialog({
   isPending,
 }: Readonly<ReassignmentDialogProps>) {
   const [mode, setMode] = useState<"bulk" | "individual">("individual");
-  const [bulkAssignee, setBulkAssignee] = useState("");
+  // Per-BG bulk assignees: { [businessGroup]: plannerName }
+  const [bulkAssignees, setBulkAssignees] = useState<Record<string, string>>({});
   const [individual, setIndividual] = useState<Record<string, string>>({});
 
-  const assignedCount = useMemo(() => {
-    if (mode === "bulk") return bulkAssignee ? affectedEntries.length : 0;
-    return affectedEntries.filter((e: any) => !!individual[e.cbu_id]).length;
-  }, [mode, bulkAssignee, individual, affectedEntries]);
+  // Group entries by business_group
+  const entriesByBg = useMemo(() => {
+    const groups: Record<string, any[]> = {};
+    const entries: any[] = Array.isArray(affectedEntries) ? affectedEntries : [...affectedEntries];
+    entries.forEach((e: any) => {
+      const bg = e.business_group || "Unknown BG";
+      if (!groups[bg]) groups[bg] = [];
+      groups[bg].push(e);
+    });
+    return groups;
+  }, [affectedEntries]);
 
-  const allAssigned = assignedCount === affectedEntries.length;
+  const bgList = useMemo(() => Object.keys(entriesByBg).sort((a, b) => a.localeCompare(b)), [entriesByBg]);
+
+  const totalEntries: number = useMemo(() => {
+    const entries: any[] = Array.isArray(affectedEntries) ? affectedEntries : [...affectedEntries];
+    return entries.length;
+  }, [affectedEntries]);
+
+  const assignedCount = useMemo(() => {
+    const entries: any[] = Array.isArray(affectedEntries) ? affectedEntries : [...affectedEntries];
+    if (mode === "bulk") {
+      return entries.filter((e: any) => !!bulkAssignees[e.business_group || "Unknown BG"]).length;
+    }
+    return entries.filter((e: any) => !!individual[e.cbu_id]).length;
+  }, [mode, bulkAssignees, individual, affectedEntries]);
+
+  const allAssigned = assignedCount === totalEntries;
 
   const handleConfirm = () => {
     const assignments: Record<string, string> = {};
-    affectedEntries.forEach((e: any) => {
-      assignments[e.cbu_id] = mode === "bulk" ? bulkAssignee : (individual[e.cbu_id] ?? "");
+    const entries: any[] = Array.isArray(affectedEntries) ? affectedEntries : [...affectedEntries];
+    entries.forEach((e: any) => {
+      const bg = e.business_group || "Unknown BG";
+      assignments[e.cbu_id] = mode === "bulk" ? (bulkAssignees[bg] ?? "") : (individual[e.cbu_id] ?? "");
     });
     onConfirm(assignments);
   };
 
-  const applyToAll = (name: string) => {
-    const map: Record<string, string> = {};
-    affectedEntries.forEach((e: any) => { map[e.cbu_id] = name; });
-    setIndividual(map);
+  // Apply a planner to all entries within a specific BG
+  const applyToBg = (bg: string, name: string) => {
+    setBulkAssignees((prev) => ({ ...prev, [bg]: name }));
+    // Keep individual in sync so switching modes preserves selections
+    setIndividual((prev) => {
+      const next = { ...prev };
+      (entriesByBg[bg] || []).forEach((e: any) => { next[e.cbu_id] = name; });
+      return next;
+    });
   };
 
+  // Check if any BG has zero available planners
+  const bgsWithNoPlanners = bgList.filter(
+    (bg) => availablePlanners.filter((p) => p.departments?.includes(bg)).length === 0
+  );
   const noPlanners = availablePlanners.length === 0;
 
   return (
@@ -221,11 +277,11 @@ export function ReassignmentDialog({
             <div className="flex-1 h-1.5 rounded-full bg-white/20 overflow-hidden">
               <div
                 className="h-full rounded-full bg-white transition-all duration-300"
-                style={{ width: `${affectedEntries.length ? (assignedCount / affectedEntries.length) * 100 : 0}%` }}
+                style={{ width: `${totalEntries ? (assignedCount / totalEntries) * 100 : 0}%` }}
               />
             </div>
             <span className="text-xs font-semibold text-white shrink-0">
-              {assignedCount} / {affectedEntries.length} reassigned
+              {assignedCount} / {totalEntries} reassigned
             </span>
           </div>
         </div>
@@ -233,7 +289,7 @@ export function ReassignmentDialog({
         {/* ── Body ──────────────────────────────────────────── */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5 min-h-0">
 
-          Mode toggle
+          {/* Mode toggle */}
           <div className="flex items-center gap-1 bg-muted rounded-lg p-1 w-fit border">
             {(["bulk", "individual"] as const).map((m) => (
               <button
@@ -256,137 +312,134 @@ export function ReassignmentDialog({
             ))}
           </div>
 
-          {/* ── Bulk mode ───────────────────────────────────── */}
+          {/* ── Bulk mode: per-BG sections ──────────────────── */}
           {mode === "bulk" && (
             <div className="space-y-4">
-              <div className="rounded-xl border bg-card p-5 space-y-3">
-                <div className="flex items-center gap-2 mb-1">
-                  <Users className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm font-semibold">Reassign all {affectedEntries.length} entries to</span>
-                </div>
-                <PlannerSelect
-                  value={bulkAssignee}
-                  onChange={(v) => { setBulkAssignee(v); applyToAll(v); }}
-                  planners={availablePlanners}
-                  placeholder="Choose a Network Planner…"
-                  testId="select-bulk-assignee"
-                />
-              </div>
+              {bgList.map((bg) => {
+                const bgEntries = entriesByBg[bg];
+                const bgPlanners = availablePlanners.filter((p) => p.departments?.includes(bg));
+                return (
+                  <div key={bg} className="rounded-xl border overflow-hidden">
+                    {/* BG header */}
+                    <BgHeader bg={bg} count={bgEntries.length} />
 
-              {/* Preview list */}
-              <div className="rounded-xl border overflow-hidden">
-                <div className="px-4 py-2.5 bg-muted/50 border-b flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Entries to be reassigned
-                  </span>
-                  <span className="text-xs text-muted-foreground">{affectedEntries.length} total</span>
-                </div>
-                <div className="divide-y overflow-y-auto" style={{ maxHeight: "320px" }}>
-                  {affectedEntries.map((entry: any, i: any) => (
-                    <div
-                      key={entry.cbu_id}
-                      className={cn("flex items-center gap-4 px-4 py-3", i % 2 === 0 ? "bg-background" : "bg-muted/20")}
-                      data-testid={`row-reassign-entry-${entry.cbu_id}`}
-                    >
-                      <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-slate-100 to-slate-200 border flex items-center justify-center shrink-0">
-                        <CircleDot className="h-3.5 w-3.5 text-slate-400" />
+                    {/* Planner selector for this BG */}
+                    <div className="px-4 py-3 border-b bg-card space-y-1.5">
+                      <div className="flex items-center gap-2">
+                        <Users className="h-3.5 w-3.5 text-muted-foreground" />
+                        <span className="text-xs font-semibold text-muted-foreground">
+                          Reassign all {bg} entries to
+                        </span>
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-semibold font-mono">{entry.cbu_code}</span>
-                          {/* <StatusPill status={entry.networkStatus} /> */}
-                        </div>
-                        {/* <p className="text-xs text-muted-foreground truncate mt-0.5">
-                          {entry.materialDescription ?? "—"}
-                        </p> */}
-                      </div>
-                      {bulkAssignee
-                        ? <AssignedChip name={bulkAssignee} />
-                        : <span className="text-xs text-muted-foreground italic">Unassigned</span>
-                      }
+                      <PlannerSelect
+                        value={bulkAssignees[bg] || ""}
+                        onChange={(v) => applyToBg(bg, v)}
+                        planners={availablePlanners}
+                        businessGroup={bg}
+                        placeholder={`Choose a planner for ${bg}…`}
+                        testId={`select-bulk-assignee-${bg}`}
+                      />
+                      {bgPlanners.length === 0 && (
+                        <p className="text-xs text-destructive pt-0.5">
+                          No active Network Planners in this BG
+                        </p>
+                      )}
                     </div>
-                  ))}
-                </div>
-              </div>
+
+                    {/* Entry preview */}
+                    <div className="divide-y overflow-y-auto" style={{ maxHeight: "200px" }}>
+                      {bgEntries.map((entry: any, i: number) => (
+                        <div
+                          key={entry.cbu_id}
+                          className={cn("flex items-center gap-4 px-4 py-2.5", i % 2 === 0 ? "bg-background" : "bg-muted/20")}
+                          data-testid={`row-reassign-entry-${entry.cbu_id}`}
+                        >
+                          <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-slate-100 to-slate-200 border flex items-center justify-center shrink-0">
+                            <CircleDot className="h-3.5 w-3.5 text-slate-400" />
+                          </div>
+                          <span className="text-sm font-semibold font-mono flex-1">{entry.cbu_code}</span>
+                          {bulkAssignees[bg]
+                            ? <AssignedChip name={bulkAssignees[bg]} />
+                            : <span className="text-xs text-muted-foreground italic">Unassigned</span>
+                          }
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
 
-          {/* ── Individual mode ─────────────────────────────── */}
+          {/* ── Individual mode: entries grouped by BG ──────── */}
           {mode === "individual" && (
-            <div className="space-y-3">
-              {/* Quick-fill strip */}
-              {/* <div className="flex items-center gap-3 rounded-xl border bg-blue-50/60 px-4 py-3">
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold text-blue-800">Quick-fill</p>
-                  <p className="text-[11px] text-blue-600">Apply one planner to all entries, then fine-tune below</p>
-                </div>
-                <div className="w-52 shrink-0">
-                  <PlannerSelect
-                    value=""
-                    onChange={(v) => applyToAll(v)}
-                    planners={availablePlanners}
-                    placeholder="Apply to all…"
-                    testId="select-apply-all"
-                    size="sm"
-                  />
-                </div>
-              </div> */}
-
-              {/* Entry table */}
-              <div className="rounded-xl border overflow-hidden">
-                <div className="grid grid-cols-[auto_1fr_auto_200px] gap-0 px-4 py-2.5 bg-muted/50 border-b">
-                  <div />
-                  <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Network Entry</span>
-                  <div />
-                  <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Assign To</span>
-                </div>
-                <div className="divide-y overflow-y-auto" style={{ maxHeight: "360px" }}>
-                  {affectedEntries.map((entry: any, i: any) => (
-                    <div
-                      key={entry.cbu_id}
-                      className={cn(
-                        "grid grid-cols-[auto_1fr_auto_200px] gap-3 items-center px-4 py-3",
-                        i % 2 === 0 ? "bg-background" : "bg-muted/20"
-                      )}
-                      data-testid={`row-reassign-entry-${entry.cbu_id}`}
-                    >
-                      {/* Row number */}
-                      <div className="h-6 w-6 rounded-md bg-muted border text-[11px] font-bold text-muted-foreground flex items-center justify-center shrink-0">
-                        {i + 1}
+            <div className="space-y-4">
+              {bgList.map((bg) => {
+                const bgEntries = entriesByBg[bg];
+                return (
+                  <div key={bg} className="rounded-xl border overflow-hidden">
+                    {/* BG header row */}
+                    <div className="grid grid-cols-[auto_1fr_auto_200px] gap-0 px-4 py-2.5 bg-gradient-to-r from-blue-50 to-indigo-50 border-b">
+                      <div />
+                      <div className="flex items-center gap-2">
+                        <div className="h-2 w-2 rounded-full bg-[#1f36c7] shrink-0" />
+                        <span className="text-sm font-bold text-[#1f36c7]">{bg}</span>
+                        <span className="text-xs text-muted-foreground">
+                          ({bgEntries.length})
+                        </span>
                       </div>
-
-                      {/* Entry info */}
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-semibold font-mono">{entry.cbu_code}</span>
-                          {/* <StatusPill status={entry.networkStatus} /> */}
-                        </div>
-                        {/* <p className="text-[11px] text-muted-foreground truncate mt-0.5">
-                          {entry.materialDescription ?? "—"}
-                        </p> */}
-                      </div>
-
-                      {/* Checkmark */}
-                      <div className="w-5 flex justify-center shrink-0">
-                        {individual[entry.cbu_id]
-                          ? <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                          : <div className="h-4 w-4 rounded-full border-2 border-muted-foreground/30" />
-                        }
-                      </div>
-
-                      {/* Planner picker */}
-                      <PlannerSelect
-                        value={individual[entry.cbu_id] ?? ""}
-                        onChange={(v) => setIndividual((p) => ({ ...p, [entry.cbu_id]: v }))}
-                        planners={availablePlanners}
-                        testId={`select-assignee-${entry.id}`}
-                        size="sm"
-                        businessGroup={entry.business_group}
-                      />
+                      <div />
+                      <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                        Assign To
+                      </span>
                     </div>
-                  ))}
-                </div>
-              </div>
+
+                    {/* Entries for this BG */}
+                    <div className="divide-y overflow-y-auto" style={{ maxHeight: "360px" }}>
+                      {bgEntries.map((entry: any, i: number) => (
+                        <div
+                          key={entry.cbu_id}
+                          className={cn(
+                            "grid grid-cols-[auto_1fr_auto_200px] gap-3 items-center px-4 py-3",
+                            i % 2 === 0 ? "bg-background" : "bg-muted/20"
+                          )}
+                          data-testid={`row-reassign-entry-${entry.cbu_id}`}
+                        >
+                          {/* Row number within BG group */}
+                          <div className="h-6 w-6 rounded-md bg-muted border text-[11px] font-bold text-muted-foreground flex items-center justify-center shrink-0">
+                            {i + 1}
+                          </div>
+
+                          {/* Entry info */}
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-sm font-semibold font-mono">{entry.cbu_code}</span>
+                            </div>
+                          </div>
+
+                          {/* Checkmark */}
+                          <div className="w-5 flex justify-center shrink-0">
+                            {individual[entry.cbu_id]
+                              ? <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                              : <div className="h-4 w-4 rounded-full border-2 border-muted-foreground/30" />
+                            }
+                          </div>
+
+                          {/* Planner picker filtered to this entry's BG */}
+                          <PlannerSelect
+                            value={individual[entry.cbu_id] ?? ""}
+                            onChange={(v) => setIndividual((p) => ({ ...p, [entry.cbu_id]: v }))}
+                            planners={availablePlanners}
+                            testId={`select-assignee-${entry.id}`}
+                            size="sm"
+                            businessGroup={entry.business_group}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
 
@@ -395,7 +448,17 @@ export function ReassignmentDialog({
             <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3.5 flex items-start gap-3">
               <AlertTriangle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
               <p className="text-sm text-destructive">
-                No active Network Planners are available in this Business Group. Cancel and add a planner first, or update assignments manually later.
+                No active Network Planners are available. Cancel and add a planner first, or update assignments manually later.
+              </p>
+            </div>
+          )}
+
+          {/* Per-BG warning when some BGs have no planners */}
+          {!noPlanners && bgsWithNoPlanners.length > 0 && (
+            <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3.5 flex items-start gap-3">
+              <AlertTriangle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
+              <p className="text-sm text-destructive">
+                No active Network Planners available for: <strong>{bgsWithNoPlanners.join(", ")}</strong>. Cancel and add planners for those BGs first.
               </p>
             </div>
           )}
@@ -415,18 +478,18 @@ export function ReassignmentDialog({
           <div className="flex items-center gap-3">
             {!noPlanners && !allAssigned && (
               <span className="text-xs text-muted-foreground">
-                {affectedEntries.length - assignedCount} remaining
+                {totalEntries - assignedCount} remaining
               </span>
             )}
             <Button
               onClick={handleConfirm}
-              disabled={!allAssigned || isPending || noPlanners}
+              disabled={!allAssigned || isPending || noPlanners || bgsWithNoPlanners.length > 0}
               data-testid="button-reassign-confirm"
               className="bg-gradient-to-r from-[#1f36c7] to-[#0d8ecf] text-white hover:opacity-90 min-w-[180px]"
             >
               {isPending
                 ? "Reassigning…"
-                : `Confirm & Reassign (${affectedEntries.length})`
+                : `Confirm & Reassign (${totalEntries})`
               }
             </Button>
           </div>
