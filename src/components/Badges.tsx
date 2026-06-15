@@ -8,7 +8,7 @@ import { NO_LABEL, YES_LABEL } from "@/lib/constants";
 
 
 export const MstnBadge = ({ status }: Readonly<{ status: string }>) => {
-    return status === "Yes" || status.startsWith("Y") ? (
+    return (status === "Yes" || status?.startsWith("Y")) ? (
         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-emerald-50 text-emerald-700 border-emerald-200">
             <CheckCircle2 className="h-3 w-3" /> {YES_LABEL}
         </span>
