@@ -66,7 +66,7 @@ export function ReferenceDataContent() {
             </div>
 
             {/* Summary cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-5 gap-4">
                 <SummaryCard
                     icon={<Radio className="h-5 w-5 text-[#1f36c7]" />}
                     title="Channels"
@@ -110,7 +110,7 @@ export function ReferenceDataContent() {
                                         <Radio className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">Channels</span>
                                     </TabsTrigger>
                                     <TabsTrigger value="clusters" className="text-xs sm:text-sm">
-                                        <img src="/location.png" alt="location" className="h-6 w-6 mr-1"/> <span className="hidden sm:inline">Clusters</span>
+                                        <img src="/location.png" alt="location" className="h-6 w-6 mr-1" /> <span className="hidden sm:inline">Clusters</span>
                                     </TabsTrigger>
                                     <TabsTrigger value="depots" className="text-xs sm:text-sm">
                                         <Warehouse className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">Depots</span>

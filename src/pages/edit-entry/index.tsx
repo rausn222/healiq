@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { ArrowLeft, Loader2, Save, Lock, AlertTriangle, LoaderCircle, Edit2, X, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Loader2, Save, Lock, AlertTriangle, LoaderCircle, Edit2, X, TriangleAlert, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { getAvailableDepots, getStatusVariant, sortChannels } from "@/helpers/edit-entry/edit-entry-helper";
@@ -1017,6 +1017,45 @@ export default function EditEntry() {
                             <AuditTrailTab auditLogs={auditLogs} auditLoading={auditLoading} />
                         </TabsContent>
                     </Tabs>
+
+                    {/* Navigation buttons for tab navigation */}
+                    <div className="mt-8 flex justify-between items-center gap-4 pt-6 border-t">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => {
+                                const currentIndex = TAB_CONFIG.findIndex(tab => tab.value === activeTab);
+                                if (currentIndex > 0) {
+                                    setActiveTab(TAB_CONFIG[currentIndex - 1].value);
+                                }
+                            }}
+                            disabled={activeTab === TAB_CONFIG[0].value}
+                            className="gap-2"
+                        >
+                            <ChevronLeft className="h-4 w-4" />
+                            Previous
+                        </Button>
+
+                        <div className="text-sm text-muted-foreground">
+                            {TAB_CONFIG.findIndex(tab => tab.value === activeTab) + 1} of {TAB_CONFIG.length}
+                        </div>
+
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => {
+                                const currentIndex = TAB_CONFIG.findIndex(tab => tab.value === activeTab);
+                                if (currentIndex < TAB_CONFIG.length - 1) {
+                                    setActiveTab(TAB_CONFIG[currentIndex + 1].value);
+                                }
+                            }}
+                            disabled={activeTab === TAB_CONFIG[TAB_CONFIG.length - 1].value}
+                            className="gap-2"
+                        >
+                            Next
+                            <ChevronRight className="h-4 w-4" />
+                        </Button>
+                    </div>
                 </form>
 
                 {/* Sourcing Matrix — "all selected" dialog */}
