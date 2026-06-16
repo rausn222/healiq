@@ -127,4 +127,11 @@ describe("PricingTab", () => {
 
         expect(screen.getByText("NA")).toBeInTheDocument();
     });
+    it("applies spacing class m-1 on price value", () => {
+        render(<PricingTab {...baseProps} prevTabBasic={true} />);
+
+        const span = screen.getAllByTestId("price-value")[0];
+
+        expect(span).toHaveClass("m-1");
+    });
 });
