@@ -129,33 +129,6 @@ export function UserManagementContent() {
     });
   };
 
-  /* Apply a pending change (deactivation or edit) to users via API */
-  const applyPendingChange = (pending: PendingChange) => {
-    if (pending.type === "deactivate") {
-      const user = finalUsers.find((u) => u.id === pending.userId);
-      deleteUserMutation.mutate(
-        { id: pending.userId },
-        {
-          onSuccess: () =>
-            toast({
-              title: "User deactivated",
-              description: `${user?.name ?? "User"} is now inactive.`,
-              className: "bg-emerald-400 text-white border-emerald-500",
-            }),
-          onError: (error: any) => {
-            toast({
-              title: "Error deactivating user",
-              description: error.response?.data?.detail || error.message || "Failed to deactivate user",
-              variant: "destructive",
-            });
-          },
-        }
-      );
-    } else {
-      handleEditApply(pending.form, () => { }, pending.removedBgLeads || [], pending.replacementBgLeads || {});
-    }
-  };
-
   /* Helper: Create a promise for updating a replacement BG lead user */
   const createReplacementPromise = (bg: string, replacementBgLeads: Record<string, string>) => {
     const replacementUserName = replacementBgLeads[bg];

@@ -115,7 +115,7 @@ export const PricingTab: React.FC<PricingTabProps> = ({ pricingData, prevTabBasi
                                                 return (
                                                     <td key={channel} className="py-3 ml-0.5 text-center">
                                                         {value ? (
-                                                            <span className="text-blue-600 font-semibold cursor-pointer hover:underline">
+                                                            <span data-testid="price-value" className="text-blue-600 font-semibold cursor-pointer hover:underline m-1">
                                                                 {value}
                                                             </span>
                                                         ) : (
