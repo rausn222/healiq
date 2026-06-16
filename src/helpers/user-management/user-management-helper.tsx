@@ -1,9 +1,12 @@
 /* ── Department definitions ────────────────────────────────────── */
 
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { applicationRole } from "@/lib/constants";
 import { BusinessGroup, PortalUser } from "@/lib/users-data";
 import { cn } from "@/lib/utils";
 import { DEPARTMENTS, Permission, Role, ROLE_CONFIG, UserFormState } from "@shared/types/user";
-import { Check, Crown, Minus } from "lucide-react";
+import { Check, CheckCircle2, Crown, LucideShieldCheck, Minus, Pencil, ShieldMinus, XCircle } from "lucide-react";
 
 export function deptAllowed(dept: string, role: string): boolean {
   if (!role) return true;
@@ -154,4 +157,140 @@ export const userHasRole = (u: PortalUser, role: Role | "Admin"): boolean => {
 export const __testables__ = {
   deptAllowed,
   availableDepts,
+};
+
+export const renderRoles = (user: PortalUser) => {
+  if (!user.isActive) {
+    return <span className="text-sm text-muted-foreground">_</span>;
+  }
+
+  const sortedRoles =
+    user.roles && user.roles.length > 0
+      ? user.roles
+        .slice()
+        .sort((a: any, b: any) => {
+          if (a.role_name === applicationRole.admin) return 1;
+          if (b.role_name === applicationRole.admin) return -1;
+          return 0;
+        })
+      : null;
+
+  return (
+    <div className="flex flex-wrap gap-1">
+      {sortedRoles
+        ? sortedRoles.map((r: any) => (
+          <RoleBadge key={r.role_name} role={r.role_name as Role} />
+        ))
+        : <RoleBadge role={user.role} />}
+    </div>
+  );
+};
+export const renderBusinessGroup = (user: PortalUser) => {
+  if (!user.isActive) {
+    return <span className="text-sm text-muted-foreground">_</span>;
+  }
+
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-sm text-muted-foreground">
+        {user.department || "—"}
+      </span>
+
+      {typeof user.bg_lead === "string"
+        ? user.bg_lead !== "—" && <BgLeadBadge bgList={user.bg_lead} />
+        : user.bg_lead && <BgLeadBadge />}
+    </div>
+  );
+};
+export const renderStatus = (user: PortalUser) => {
+  const isActive = user.isActive;
+
+  return (
+    <div className="inline-flex items-center gap-1 text-xs font-medium">
+      {isActive ? (
+        <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+      ) : (
+        <XCircle className="h-4 w-4 text-slate-400" />
+      )}
+
+      <span className={isActive ? "text-emerald-700" : "text-slate-500"}>
+        {isActive ? "Active" : "Inactive"}
+      </span>
+    </div>
+  );
+};
+export const renderActions = (
+  user: PortalUser,
+  currentUserEmail: string | undefined,
+  openEdit: any,
+  openDeactivate: any,
+  openActivate: any
+) => {
+  const isSelf =
+    !!currentUserEmail &&
+    user.email.toLowerCase() === currentUserEmail.toLowerCase();
+
+  if (!user.isActive) {
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 w-8 p-0 text-emerald-600"
+            onClick={() => openActivate(user)}
+          >
+            <LucideShieldCheck className="h-3.5 w-3.5" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Click to Activate User</TooltipContent>
+      </Tooltip>
+    );
+  }
+
+  return (
+    <div>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 w-8 p-0"
+              onClick={() => openEdit(user)}
+              disabled={isSelf}
+            >
+              <Pencil className="h-3.5 w-3.5" />
+            </Button>
+          </span>
+        </TooltipTrigger>
+        {isSelf && (
+          <TooltipContent>
+            You cannot edit your own account
+          </TooltipContent>
+        )}
+      </Tooltip>
+
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 w-8 p-0 text-destructive"
+              onClick={() => openDeactivate(user)}
+              disabled={isSelf}
+            >
+              <ShieldMinus className="h-3.5 w-3.5" />
+            </Button>
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>
+          {isSelf
+            ? "You cannot deactivate your own account"
+            : "Click to Deactivate User"}
+        </TooltipContent>
+      </Tooltip>
+    </div>
+  );
 };

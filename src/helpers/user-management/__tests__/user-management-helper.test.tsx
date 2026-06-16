@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 
 import {
@@ -15,17 +15,51 @@ import {
     RoleBadge,
     AvatarInitials,
     StatCard,
+    renderActions,
+    renderStatus,
+    renderBusinessGroup,
+    renderRoles,
+    PermIcon,
 } from "../user-management-helper";
 
-vi.mock("lucide-react", () => ({
-    Check:  () => <span data-testid="icon-check" />,
-    Minus:  () => <span data-testid="icon-minus" />,
-    Crown:  () => <span data-testid="icon-crown" />,
+vi.mock("@/components/ui/tooltip", () => ({
+    Tooltip: ({ children }: any) => <div>{children}</div>,
+    TooltipTrigger: ({ children }: any) => <div>{children}</div>,
+    TooltipContent: ({ children }: any) => <div>{children}</div>,
 }));
+
+vi.mock("@/components/ui/button", () => ({
+    Button: ({ children, ...props }: any) => (
+        <button {...props}>{children}</button>
+    ),
+}));
+
+vi.mock("lucide-react", async (importOriginal) => {
+    const actual = await importOriginal<any>();
+
+    return {
+        ...actual,
+        Check: () => <span data-testid="icon-check" />,
+        Minus: () => <span data-testid="icon-minus" />,
+        Crown: () => <span data-testid="icon-crown" />,
+    };
+});
 
 vi.mock("@/lib/utils", () => ({
     cn: (...args: any[]) => args.filter(Boolean).join(" "),
 }));
+vi.mock("@/helpers/user-management-helper", async (importOriginal) => {
+    const actual = await importOriginal<any>();
+
+    return {
+        ...actual,
+        BgLeadBadge: ({ bgList }: any) => (
+            <div data-testid="bg-lead-badge">
+                {bgList || "badge"}
+            </div>
+        ),
+    };
+});
 
 // ─── deptAllowed ──────────────────────────────────────────────────────────────
 describe("deptAllowed", () => {
@@ -305,3 +339,184 @@ describe("StatCard", () => {
         expect(screen.getByText("Total Users")).toBeInTheDocument();
     });
 });
+
+const user = {
+    id: "1",
+    name: "Alice",
+    email: "alice@test.com",
+    isActive: true,
+};
+const activeUser = { isActive: true } as any;
+const baseUser = {
+    isActive: true,
+    role: "Viewer",
+};
+
+describe("render Actions", () => {
+    it("renders activate button for inactive user", () => {
+        const inactiveUser = { ...user, isActive: false };
+        const openActivate = vi.fn();
+        render(
+            renderActions(
+                inactiveUser as any,
+                undefined,
+                vi.fn(),
+                vi.fn(),
+                openActivate
+            )
+        );
+        const btn = screen.getByRole("button");
+        expect(btn).toBeInTheDocument();
+        fireEvent.click(btn);
+        expect(openActivate).toHaveBeenCalledWith(inactiveUser);
+    });
+    it("renders active status correctly", () => {
+        render(renderStatus({ isActive: true } as any));
+        const text = screen.getByText("Active");
+        expect(text).toBeInTheDocument();
+        expect(text).toHaveClass("text-emerald-700");
+    });
+
+    it("renders inactive status correctly", () => {
+        render(renderStatus({ isActive: false } as any));
+        const text = screen.getByText("Inactive");
+        expect(text).toBeInTheDocument();
+        expect(text).toHaveClass("text-slate-500");
+    });
+    it("renders only one correct icon per state", () => {
+        render(renderStatus(activeUser));
+        expect(screen.queryByTestId("icon-inactive")).not.toBeInTheDocument();
+    });
+    it("renders underscore for inactive user", () => {
+        render(renderBusinessGroup({ isActive: false } as any));
+        expect(screen.getByText("_")).toBeInTheDocument();
+    });
+    it("renders department for active user", () => {
+        render(
+            renderBusinessGroup({
+                isActive: true,
+                department: "Supply Chain",
+                bg_lead: null,
+            } as any)
+        );
+        expect(screen.getByText("Supply Chain")).toBeInTheDocument();
+    });
+    it("shows fallback dash when department is missing", () => {
+        render(
+            renderBusinessGroup({
+                isActive: true,
+                department: "",
+                bg_lead: null,
+            } as any)
+        );
+        expect(screen.getByText("—")).toBeInTheDocument();
+    });
+    it("renders BgLeadBadge when bg_lead is valid string", () => {
+        render(
+            renderBusinessGroup({
+                isActive: true,
+                department: "Finance",
+                bg_lead: "Finance",
+            } as any)
+        );
+        expect(screen.getByText("Finance")).toBeInTheDocument();
+    });
+    it("does not render badge when bg_lead is '—'", () => {
+        render(
+            renderBusinessGroup({
+                isActive: true,
+                department: "Finance",
+                bg_lead: "—",
+            } as any)
+        );
+        expect(screen.queryByTestId("bg-lead-badge")).not.toBeInTheDocument();
+    });
+    it("renders badge when bg_lead is truthy non-string", () => {
+        render(
+            renderBusinessGroup({
+                isActive: true,
+                department: "Finance",
+                bg_lead: true,
+            } as any)
+        );
+        expect(screen.getByText("Finance")).toBeInTheDocument();
+    });
+
+    it("does not render badge when bg_lead is falsy", () => {
+        render(
+            renderBusinessGroup({
+                isActive: true,
+                department: "Finance",
+                bg_lead: null,
+            } as any)
+        );
+        expect(screen.queryByTestId("bg-lead-badge")).not.toBeInTheDocument();
+    });
+    it("falls back to user.role when roles is undefined", () => {
+        render(renderRoles({ ...baseUser, roles: undefined } as any));
+        expect(screen.getByText("Viewer")).toBeInTheDocument();
+    });
+    it("renders multiple roles", () => {
+        const user = {
+            isActive: true,
+            role: "Viewer",
+            roles: [
+                { role_name: "Viewer" },
+                { role_name: "Network Planner" },
+            ],
+        };
+        render(renderRoles(user as any));
+        expect(screen.getByText("Viewer")).toBeInTheDocument();
+        expect(screen.getByText("Network Planner")).toBeInTheDocument();
+    });
+    it("places Admin role last", () => {
+        const user = {
+            isActive: true,
+            role: "Viewer",
+            roles: [
+                { role_name: "Admin" },
+                { role_name: "Viewer" },
+            ],
+        };
+        render(renderRoles(user as any));
+        const elements = screen.getAllByText(/Admin|Viewer/);
+        expect(elements[1]).toHaveTextContent("Admin");
+    });
+    it("falls back to user.role when roles empty", () => {
+        render(
+            renderRoles({
+                isActive: true,
+                role: "Viewer",
+                roles: [],
+            } as any)
+        );
+        expect(screen.getByText("Viewer")).toBeInTheDocument();
+    });
+    it("renders underscore for inactive user", () => {
+        render(renderRoles({ isActive: false } as any));
+        expect(screen.getByText("_")).toBeInTheDocument();
+    });
+    it("renders full permission icon with correct styles", () => {
+        const { container } = render(<PermIcon level="full" />);
+        expect(screen.getByTestId("icon-check")).toBeInTheDocument();
+        const wrapper = container.firstChild as HTMLElement;
+        expect(wrapper).toHaveClass("bg-emerald-100");
+    });
+    it("renders partial permission icon with correct styles", () => {
+        const { container } = render(<PermIcon level="partial" />);
+        expect(screen.getByTestId("icon-minus")).toBeInTheDocument();
+        const wrapper = container.firstChild as HTMLElement;
+        expect(wrapper).toHaveClass("bg-amber-100");
+    });
+    it("renders fallback icon for no permission", () => {
+        const { container } = render(<PermIcon level={"none" as any} />);
+        expect(screen.getByText("✕")).toBeInTheDocument();
+        const wrapper = container.firstChild as HTMLElement;
+        expect(wrapper).toHaveClass("bg-slate-100");
+    });
+    it("does not render check or minus icon for none", () => {
+        render(<PermIcon level={"none" as any} />);
+        expect(screen.queryByTestId("icon-check")).not.toBeInTheDocument();
+        expect(screen.queryByTestId("icon-minus")).not.toBeInTheDocument();
+    });
+})

@@ -3,8 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, } from "@/components/ui/table";
-import { Tooltip, TooltipContent, TooltipTrigger, } from "@/components/ui/tooltip";
-import { Users, Search, Plus, CheckCircle2, XCircle, Pencil, ShieldCheck, LoaderCircle, LucideShieldCheck, ShieldMinus, } from "lucide-react";
+import { Users, Search, Plus, ShieldCheck, LoaderCircle, } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
@@ -13,7 +12,7 @@ import { BusinessGroup, PortalUser } from "@/lib/users-data";
 import { NetworkEntry } from "@shared/schema";
 import { ReassignmentDialog, REASSIGN_TRIGGER, ReassignTrigger } from "@/components/reassignment-dialog";
 import { FILTER_ROLES, PendingChange, Role, ROLE_CONFIG, ROLES, SubTab, UserFormState } from "@shared/types/user";
-import { AvatarInitials, BgLeadBadge, RoleBadge, StatCard, userHasRole } from "@/helpers/user-management/user-management-helper";
+import { AvatarInitials, renderActions, renderBusinessGroup, renderRoles, renderStatus, StatCard, userHasRole } from "@/helpers/user-management/user-management-helper";
 import RolesPermissionsTab from "@/components/subcomponents/RolesPermissionTab";
 import UserDialog from "@/components/subcomponents/UserDialog";
 import { applicationRole } from "@/lib/constants";
@@ -189,8 +188,20 @@ export function UserManagementContent() {
   };
 
   /* Low-level apply for edit (no trigger checks) */
-  const handleEditApply = (form: UserFormState, onComplete: () => void, allRemovedBgLeads: string[] = [], replacementBgLeads: Record<string, string> = {}, isDeactivate = false) => {
+  const handleEditApply = (form: UserFormState, onComplete: () => void,
+    options?: {
+      allRemovedBgLeads?: string[];
+      replacementBgLeads?: Record<string, string>;
+      isDeactivate?: boolean;
+    }) => {
     if (!editTarget) return;
+
+    const {
+      allRemovedBgLeads = [],
+      replacementBgLeads = {},
+      isDeactivate = false,
+    } = options || {};
+
     const id = editTarget.id;
 
     const roles = [form.role];
@@ -453,12 +464,12 @@ export function UserManagementContent() {
           trigger: REASSIGN_TRIGGER.deactivation,
           pending: { type: "deactivate", userId: editTarget.id },
           completeHandler: () =>
-            handleEditApply(form, onComplete, allRemovedBgLeads, replacementBgLeads, true),
+            handleEditApply(form, onComplete, { allRemovedBgLeads, replacementBgLeads, isDeactivate: true }),
         });
         return;
       }
 
-      handleEditApply(form, onComplete, allRemovedBgLeads, replacementBgLeads, true);
+      handleEditApply(form, onComplete, { allRemovedBgLeads, replacementBgLeads, isDeactivate: true });
       return;
     }
 
@@ -476,7 +487,7 @@ export function UserManagementContent() {
       (wasNP && (roleChanged || bgRemoved)) || (wasSU && suRoleChanged);
 
     if (!needsReassignment) {
-      handleEditApply(form, onComplete, allRemovedBgLeads, replacementBgLeads);
+      handleEditApply(form, onComplete, { allRemovedBgLeads, replacementBgLeads });
       return;
     }
 
@@ -488,7 +499,7 @@ export function UserManagementContent() {
       );
 
     if (affectedEntries.length === 0) {
-      handleEditApply(form, onComplete, allRemovedBgLeads, replacementBgLeads);
+      handleEditApply(form, onComplete, { allRemovedBgLeads, replacementBgLeads });
       return;
     }
 
@@ -678,115 +689,25 @@ export function UserManagementContent() {
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell>
-                        {user.isActive ? (
-                          <div className="flex flex-wrap gap-1">
-                            {user.roles && user.roles.length > 0
-                              ? user.roles
-                                .slice()
-                                .sort((a: any, b: any) => {
-                                  // Admin always comes last
-                                  if (a.role_name === applicationRole.admin) return 1;
-                                  if (b.role_name === applicationRole.admin) return -1;
-                                  return 0;
-                                })
-                                .map((r: any) => (
-                                  <RoleBadge key={r.role_name} role={r.role_name as Role} />
-                                ))
-                              : <RoleBadge role={user.role} />
-                            }
-                          </div>
-                        ) : (
-                          <span className="text-sm text-muted-foreground">_</span>
-                        )}
 
+                      <TableCell>{renderRoles(user)}</TableCell>
+
+                      <TableCell>{renderBusinessGroup(user)}</TableCell>
+
+                      <TableCell className="text-sm text-muted-foreground">
+                        {new Date(user.createdAt).toLocaleDateString("en-IN", {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                        })}
                       </TableCell>
-                      <TableCell data-testid={`text-bg-${user.id}`}>
-                        {user.isActive ? (
-                          <div className="flex flex-col gap-1">
-                            <span className="text-sm text-muted-foreground">{user.department || "—"}</span>
-                            {typeof user.bg_lead === "string" ? (user.bg_lead !== "—" && <BgLeadBadge bgList={user.bg_lead} />) : user.bg_lead && <BgLeadBadge />}
-                          </div>
-                        ) : (
-                          <span className="text-sm text-muted-foreground">_</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground tabular-nums">
-                        {new Date(user.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
-                      </TableCell>
+
                       <TableCell className="text-center">
-                        <div className="inline-flex items-center gap-1 text-xs font-medium">
-                          {user.isActive ? (
-                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                          ) : (
-                            <XCircle className="h-4 w-4 text-slate-400" />
-                          )}
-                          <span className={user.isActive ? "text-emerald-700" : "text-slate-500"}>
-                            {user.isActive ? "Active" : "Inactive"}
-                          </span>
-                        </div>
+                        {renderStatus(user)}
                       </TableCell>
+
                       <TableCell className="text-right">
-                        {user.isActive ? (
-                          <div>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <span>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => openEdit(user)}
-                                    data-testid={`button-edit-user-${user.id}`}
-                                    className="h-8 w-8 p-0"
-                                    disabled={!!currentUserEmail && user.email.toLowerCase() === currentUserEmail.toLowerCase()}
-                                  >
-                                    <Pencil className="h-3.5 w-3.5" />
-                                  </Button>
-                                </span>
-                              </TooltipTrigger>
-                              {!!currentUserEmail && user.email.toLowerCase() === currentUserEmail.toLowerCase() && (
-                                <TooltipContent>You cannot edit your own account</TooltipContent>
-                              )}
-                            </Tooltip>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <span>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => openDeactivate(user)}
-                                    data-testid={`button-delete-user-${user.id}`}
-                                    className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                                    disabled={!!currentUserEmail && user.email.toLowerCase() === currentUserEmail.toLowerCase()}
-                                  >
-                                    <ShieldMinus className="h-3.5 w-3.5" />
-                                  </Button>
-                                </span>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                {!!currentUserEmail && user.email.toLowerCase() === currentUserEmail.toLowerCase()
-                                  ? "You cannot deactivate your own account"
-                                  : "Click to Deactivate User"}
-                              </TooltipContent>
-                            </Tooltip>
-                          </div>) : (
-
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                data-testid={`button-delete-user-${user.id}`}
-                                className="h-8 w-8 p-0 text-emerald-600 hover:text-emerald-700"
-                                onClick={() => openActivate(user)}
-                              >
-                                <LucideShieldCheck className="h-3.5 w-3.5" />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>Click to Activate User</TooltipContent>
-                          </Tooltip>
-
-                        )}
+                        {renderActions(user, currentUserEmail, openEdit, openDeactivate, openActivate)}
                       </TableCell>
                     </TableRow>
                   ))
