@@ -33,6 +33,7 @@ import { PricingTab } from "./PricingTab";
 import { SourcingMatrixTab } from "./SourcingMatrixTab";
 import { DistributionTab } from "./DistributionTab";
 import { AuditTrailTab } from "./AuditTrailTab";
+import { FinanceInputsTab } from "./FinanceInputsTab";
 import { useLocation, useParams } from "wouter";
 import {
     BACK_TO_DASHBOARD,
@@ -161,6 +162,46 @@ export default function EditEntry() {
         // Enable if user is assigned to CBU, BG lead, or super user
         return isUserAssignedToCBU() || isBGLeadForEntry() || isSuperUser();
     };
+
+    const tabChangeHandler = (tabName: string) => {
+
+        if(tabName === "finance"){
+            let errors = [];
+
+            // Validate depots for all selected geographies
+            const invalidDepotGeo = selectedGeo.find(geo => {
+                const cluster = CLUSTERS.find((c: any) => (c.cluster_name ?? c.name) === geo);
+                const clusterDepots = cluster?.depots?.map((d: any) => d.depot_code) || [];
+                const hasDepotSelected = clusterDepots.some((dep: any) => {
+                    const geoDepotKey = `${geo}::${dep}`;
+                    return selectedDepotKeys.includes(geoDepotKey) || selectedDepots.includes(dep);
+                });
+                return !hasDepotSelected;
+            });
+
+            // Validate channels for all selected geographies
+            const invalidChannelGeo = selectedGeo.find(geo => {
+                const geoChannels = channelMapping[geo] || [];
+                return geoChannels.length === 0;
+            });
+
+            if (!form?.networkChangeDate) errors.push("Network Change Date is required");
+            if (!form?.startDate) errors.push("Start Date is required");
+            if (!form?.endDate) errors.push("End Date is required");
+            if (invalidDepotGeo) errors.push("One or more selected geographies have no selected depots");
+            if (invalidChannelGeo) errors.push("One or more selected geographies have no selected channel");
+            if(errors.length > 0){
+                toast({
+                    title: "Validation Failed",
+                    description: errors.join(". "),
+                    variant: "destructive",
+                });
+                return;
+            }
+        }
+
+        setActiveTab(tabName)
+    }
 
     useEffect(() => {
         if (entry?.assignedPerson && initialAssignedPerson === null) {
@@ -893,7 +934,7 @@ export default function EditEntry() {
 
                 <form onSubmit={handleSubmitWithValidation}>
                     <Tabs value={activeTab} onValueChange={(value) => {
-                        setActiveTab(value);
+                        tabChangeHandler(value)
                     }} className="w-full">
                         <TabsList
                             className="w-full flex flex-nowrap items-center gap-1 overflow-x-auto overflow-y-hidden no-scrollbar mb-4 sm:mb-6 bg-muted/50 p-1 rounded-md"
@@ -962,7 +1003,12 @@ export default function EditEntry() {
                         </TabsContent>
 
                         <TabsContent value="price" className="mt-0">
-                            <PricingTab pricingData={pricingData} prevTabBasic={prevTabBasic} setPrevTabBasic={setPrevTabBasic} setActiveTab={setActiveTab} />
+                            <PricingTab 
+                                pricingData={pricingData} 
+                                prevTabBasic={prevTabBasic} 
+                                setPrevTabBasic={setPrevTabBasic} 
+                                setActiveTab={setActiveTab} 
+                            />
                         </TabsContent>
 
                         <TabsContent value="sourcing" className="mt-0">
@@ -979,6 +1025,9 @@ export default function EditEntry() {
                                 clusters={CLUSTERS}
                                 isReadOnly={isReadOnly || isDistributionSourcingDisabled}
                             />
+                        </TabsContent>
+                        <TabsContent value="finance" className="mt-0">
+                            <FinanceInputsTab />
                         </TabsContent>
 
                         <TabsContent value="distribution" className="mt-0">

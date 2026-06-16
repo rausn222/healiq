@@ -1,5 +1,5 @@
 import { Category } from "@shared/types/notification";
-import { Bell, BookOpen, Boxes, Info, Layers, Mail, MapPin, Network, Package, Ruler, Settings, Tag, UserCheck } from "lucide-react";
+import { Bell, BookOpen, Boxes, Info, Layers, Mail, MapPin, Network, Package, Ruler, Settings, Tag, UserCheck, ReceiptText } from "lucide-react";
 
 export const API_BASE_ENV = import.meta.env.VITE_API_BASE_ENV;
 
@@ -75,6 +75,11 @@ export const TAB_CONFIG = [
     value: "sourcing",
     label: ["Sourcing", "Matrix"],
     icon: Boxes,
+  },
+  {
+    value: "finance",
+    label: ["Fnance", "Inputs"],
+    icon: ReceiptText,
   },
   {
     value: "price",
