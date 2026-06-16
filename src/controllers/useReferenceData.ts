@@ -339,6 +339,17 @@ export function useAddDepotMutation() {
   });
 }
 
+export function useMapDepotMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: mapDepot,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/master-data/depots`] });
+    },
+  });
+}
+
 export function useAddClusterMutation() {
   const queryClient = useQueryClient();
 
@@ -402,6 +413,31 @@ export function useAddEntityHandler(config: AddEntityHandlerConfig) {
   };
 
   return { handleSuccess, handleError };
+}
+
+// Maps depots to clusters
+export async function mapDepot(data: { depot_id: string; cluster_ids: string[]; attachment: string }) {
+  const res = await fetch(`${API_BASE}/api/v1/master-data/depots/map-clusters`, {
+    method: "PATCH",
+    headers: {
+      "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    try {
+      const errorResponse = await res.json();
+      const errorMessage = errorResponse?.error?.message || "Failed to map depot to clusters";
+      throw new APIError(errorMessage, res.status);
+    } catch (e) {
+      if (e instanceof APIError) {
+        throw e;
+      }
+      throw new APIError("Failed to map depot to clusters", res.status);
+    }
+  }
+  return res.json();
 }
 
 // Kept for backwards compatibility if needed
