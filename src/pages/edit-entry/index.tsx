@@ -48,8 +48,10 @@ import {
     STOCK_IN_MOTION,
     SWITCH_TO_DECENTRALIZED,
     TAB_CONFIG,
-    VIEWING_THIS_FROM_PAID_BIBLE
+    VIEWING_THIS_FROM_PAID_BIBLE,
+    FINANCE_INPUTS
 } from "@/lib/constants";
+import { IFinanceInput } from "@/../shared/types/finance-inputs";
 import clsx from "clsx";
 
 export default function EditEntry() {
@@ -122,6 +124,7 @@ export default function EditEntry() {
     const [isReadOnly, setIsReadOnly] = useState(true);
     const [originalFormData, setOriginalFormData] = useState<any>(null);
     const [isCopyPredecessorChecked, setIsCopyPredecessorChecked] = useState(false);
+    const [financeInputs, setFinanceInputs] = useState<IFinanceInput>({...FINANCE_INPUTS});
 
     // Track if user manually toggled the checkbox to prevent auto-check from overriding
     const manualToggleRef = useRef(false);
@@ -193,7 +196,7 @@ export default function EditEntry() {
             if(errors.length > 0){
                 toast({
                     title: "Validation Failed",
-                    description: errors.join(". "),
+                    description: errors.join(", "),
                     variant: "destructive",
                 });
                 return;
@@ -390,7 +393,7 @@ export default function EditEntry() {
 
     const handleConfirmActivate = () => {
         // Pass sourcing configuration to handleConfirmSubmit
-        handleConfirmSubmit(apiClusters, sourcingMode, centralizedGeo, filteredCentralizedDepots);
+        handleConfirmSubmit(apiClusters, sourcingMode, centralizedGeo, filteredCentralizedDepots, financeInputs);
     };
 
     const availableDepotsForSelectedGeo = getAvailableDepots(selectedGeo, CLUSTERS);
@@ -681,6 +684,8 @@ export default function EditEntry() {
     const handleSubmitWithValidation = (e: React.FormEvent | React.MouseEvent) => {
         e.preventDefault();
 
+        let financeInputsrrors = []
+
         // Validate depots for all selected geographies
         const invalidDepotGeo = selectedGeo.find(geo => {
             const cluster = CLUSTERS.find((c: any) => (c.cluster_name ?? c.name) === geo);
@@ -715,6 +720,23 @@ export default function EditEntry() {
             });
             return;
         }
+
+        // Validate finance inputs
+        if(!financeInputs.mrp) financeInputsrrors.push("MRP is required");
+        if(!financeInputs.retailerMargin) financeInputsrrors.push("Retailer Margin is required");
+        if(!financeInputs.rsMargin) financeInputsrrors.push("RS Margin is required");
+        if(!financeInputs.priceOff) financeInputsrrors.push("Price Off is required");
+        if(!financeInputs.printedPrice) financeInputsrrors.push("Price to be printed on wrapper by Factory is required");
+
+        if(financeInputsrrors.length > 0){
+            toast({
+                title: "Validation Failed",
+                description: financeInputsrrors.join(", ").trim(),
+                variant: "destructive",
+            });
+            return;
+        }
+
         // All validations passed, proceed with original handleSubmit
         handleSubmit(e);
     };
@@ -731,6 +753,14 @@ export default function EditEntry() {
 
     // Extract depot codes for green highlighting from CBU data
     const depotCodesForGreenHighlight = cbuIdData?.data?.list_of_depots_stock_movement_inititated || [];
+
+    const financeInputsHandler = (name: keyof IFinanceInput, value: IFinanceInput[keyof IFinanceInput]) => {
+        setFinanceInputs((prev)=>({
+            ...prev,
+            [name]: value
+        }))
+    }
+
 
     if (isLoading) {
         return (
@@ -1027,7 +1057,10 @@ export default function EditEntry() {
                             />
                         </TabsContent>
                         <TabsContent value="finance" className="mt-0">
-                            <FinanceInputsTab />
+                            <FinanceInputsTab 
+                                financeInputs = {financeInputs}
+                                financeInputsHandler={(name: keyof IFinanceInput, value: IFinanceInput[keyof IFinanceInput])=>financeInputsHandler(name, value)}
+                            />
                         </TabsContent>
 
                         <TabsContent value="distribution" className="mt-0">
@@ -1152,6 +1185,7 @@ export default function EditEntry() {
                     centralizedGeo={centralizedGeo}
                     centralizedDepots={centralizedDepots}
                     status={entry.networkStatus!}
+                    financeInputs={financeInputs}
                 />
             </main>
         </div>
