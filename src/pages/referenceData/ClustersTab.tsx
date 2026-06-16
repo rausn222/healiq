@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import {
     Dialog,
@@ -12,8 +11,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
     Table,
     TableBody,
@@ -23,9 +20,9 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Paperclip, Plus, ChevronDown } from "lucide-react";
+import { Paperclip, Plus } from "lucide-react";
 import { useFileAttachmentHandler } from "./useFileAttachmentHandler";
-import { useAddClusterMutation, useAddEntityHandler, createStatesQuery } from "@/controllers/useReferenceData";
+import { useAddClusterMutation, useAddEntityHandler } from "@/controllers/useReferenceData";
 import type { ClusterMaster, DepotMaster } from "@/controllers/useReferenceData";
 
 type ClustersTableProps = Readonly<{ data: ClusterMaster[] }>;
@@ -77,7 +74,6 @@ function AddClusterDialog({ open, onOpenChange, depots }: AddClusterDialogProps)
     const { attachment, fileName, fileSizeError, handleAttachmentChange, resetAttachment } = useFileAttachmentHandler();
     const [, navigate] = useLocation();
 
-    const { data: statesData, isLoading: isLoadingStates } = useQuery(createStatesQuery());
     const addClusterMutation = useAddClusterMutation();
     const { handleSuccess, handleError } = useAddEntityHandler({
         entityName: "Cluster",
@@ -91,20 +87,6 @@ function AddClusterDialog({ open, onOpenChange, depots }: AddClusterDialogProps)
         },
         navigate,
     });
-
-    const stateOptions = (statesData as any[]) || [];
-
-    const toggleDepotId = (value: string) => {
-        setDepotIds((prev) =>
-            prev.includes(value) ? prev.filter((id) => id !== value) : [...prev, value]
-        );
-    };
-
-    const toggleStateId = (value: string) => {
-        setStateIds((prev) =>
-            prev.includes(value) ? prev.filter((id) => id !== value) : [...prev, value]
-        );
-    };
 
     const handleSubmit = async () => {
         try {
@@ -135,19 +117,7 @@ function AddClusterDialog({ open, onOpenChange, depots }: AddClusterDialogProps)
                 </DialogHeader>
 
                 <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <Label htmlFor="cluster-code" className="text-sm font-medium">
-                                Code <span className="text-red-500">*</span>
-                            </Label>
-                            <Input
-                                id="cluster-code"
-                                placeholder="e.g. MH-W"
-                                value={code}
-                                onChange={(e) => setCode(e.target.value)}
-                                className="mt-1.5"
-                            />
-                        </div>
+                    <div>
                         <div>
                             <Label htmlFor="cluster-name" className="text-sm font-medium">
                                 Name <span className="text-red-500">*</span>
@@ -160,96 +130,6 @@ function AddClusterDialog({ open, onOpenChange, depots }: AddClusterDialogProps)
                                 className="mt-1.5"
                             />
                         </div>
-                    </div>
-
-                    <div>
-                        <Label className="text-sm font-medium">Depots (optional)</Label>
-                        <Popover>
-                            <PopoverTrigger asChild>
-                                <Button
-                                    variant="outline"
-                                    className="w-full mt-1.5 justify-between text-left font-normal"
-                                >
-                                    <span className="text-gray-600">
-                                        {depotIds.length === 0
-                                            ? "Select depots..."
-                                            : `${depotIds.length} depot(s) selected`}
-                                    </span>
-                                    <ChevronDown className="h-4 w-4 opacity-50" />
-                                </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-64 p-4 z-[9999] pointer-events-auto" side="bottom" sideOffset={4}>
-                                <div className="max-h-64 overflow-y-auto">
-                                    <div className="space-y-3">
-                                        {depots.map((depot) => (
-                                            <div key={depot.depot_id} className="flex items-center space-x-2">
-                                                <Checkbox
-                                                    id={`depot-${depot.depot_id}`}
-                                                    checked={depotIds.includes(String(depot.depot_id))}
-                                                    onCheckedChange={() => toggleDepotId(String(depot.depot_id))}
-                                                    onClick={(e) => e.stopPropagation()}
-                                                />
-                                                <Label
-                                                    htmlFor={`depot-${depot.depot_id}`}
-                                                    className="text-sm font-normal cursor-pointer flex-1"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        toggleDepotId(String(depot.depot_id));
-                                                    }}
-                                                >
-                                                    {depot.depot_code}
-                                                </Label>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            </PopoverContent>
-                        </Popover>
-                    </div>
-
-                    <div>
-                        <Label className="text-sm font-medium">States (optional)</Label>
-                        <Popover>
-                            <PopoverTrigger asChild>
-                                <Button
-                                    variant="outline"
-                                    className="w-full mt-1.5 justify-between text-left font-normal"
-                                >
-                                    <span className="text-gray-600">
-                                        {stateIds.length === 0
-                                            ? "Select states..."
-                                            : `${stateIds.length} state(s) selected`}
-                                    </span>
-                                    <ChevronDown className="h-4 w-4 opacity-50" />
-                                </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-64 p-4 z-[9999] pointer-events-auto" side="bottom" sideOffset={4}>
-                                <div className="max-h-64 overflow-y-auto">
-                                    {isLoadingStates || stateOptions.length === 0 ? (
-                                        <div className="text-center text-sm text-gray-500">{isLoadingStates ? "Loading states..." : "No states available"}</div>
-                                    ) : (
-                                        <div className="space-y-3">
-                                            {stateOptions.map((state: { value: string; label: string }) => (
-                                                <div key={state.value} className="flex items-center space-x-2">
-                                                    <Checkbox
-                                                        id={`state-${state.value}`}
-                                                        checked={stateIds.includes(state.value)}
-                                                        onCheckedChange={() => toggleStateId(state.value)}
-                                                        onClick={(e) => e.stopPropagation()}
-                                                    />
-                                                    <Label
-                                                        htmlFor={`state-${state.value}`}
-                                                        className="text-sm font-normal cursor-pointer flex-1"
-                                                    >
-                                                        {state.label}
-                                                    </Label>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    )}
-                                </div>
-                            </PopoverContent>
-                        </Popover>
                     </div>
 
                     <div>
