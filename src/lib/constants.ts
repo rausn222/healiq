@@ -266,10 +266,10 @@ export const NO_LABEL = 'No';
 export const FINANCE_INPUTS: IFinanceInput = {
   mrp: null,
   retailerMargin: null,
-  retailerMarginType: "% Percentage",
+  retailerMarginType: "Percentage",
   rsMargin: null,
-  rsMarginType: "% Percentage",
+  rsMarginType: "Percentage",
   priceOff: null,
-  priceOffType: "% Percentage",
+  priceOffType: "Percentage",
   printedPrice: null 
 };

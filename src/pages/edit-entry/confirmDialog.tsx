@@ -195,30 +195,34 @@ export function ConfirmDialog({
                     <div className="w-full border-t pt-3">
                         <p className="text-muted-foreground text-xs mb-3">Finance Inputs</p>
                         <div className="w-full text-xs">
-                            <div className="grid grid-cols-3 items-center mb-2">
+                            <div className="grid grid-cols-2 items-center mb-2">
                                 <div className="font-medium pr-2">MRP</div>
                                 <div className="text-muted-foreground">{financeInputs?.mrp ?? null}</div>
-                                <div className="text-muted-foreground">Number</div>
                             </div>
-                            <div className="grid grid-cols-3 items-center mb-2">
+                            <div className="grid grid-cols-2 items-center mb-2">
                                 <div className="font-medium pr-2">Retailer Margin</div>
-                                <div className="text-muted-foreground">{financeInputs?.retailerMargin ?? null}</div>
-                                <div className="text-muted-foreground">{financeInputs?.retailerMarginType ?? null}</div>
+                                <div className="text-muted-foreground">
+                                    {financeInputs?.retailerMargin ?? null}
+                                    {financeInputs?.retailerMarginType === "Percentage" && "%"}
+                                </div>
                             </div>
-                            <div className="grid grid-cols-3 items-center mb-2">
+                            <div className="grid grid-cols-2 items-center mb-2">
                                 <div className="font-medium pr-2">RS Margin</div>
-                                <div className="text-muted-foreground">{financeInputs?.rsMargin ?? null}</div>
-                                <div className="text-muted-foreground">{financeInputs?.rsMarginType ?? null}</div>
+                                <div className="text-muted-foreground">
+                                    {financeInputs?.rsMargin ?? null}
+                                    {financeInputs?.rsMarginType === "Percentage" && "%"}
+                                </div>
                             </div>
-                            <div className="grid grid-cols-3 items-center mb-2">
+                            <div className="grid grid-cols-2 items-center mb-2">
                                 <div className="font-medium pr-2">Price Off</div>
-                                <div className="text-muted-foreground">{financeInputs?.priceOff ?? null}</div>
-                                <div className="text-muted-foreground">{financeInputs?.priceOffType ?? null}</div>
+                                <div className="text-muted-foreground">
+                                    {financeInputs?.priceOff ?? null}
+                                    {financeInputs?.priceOffType === "Percentage" && "%"}
+                                </div>
                             </div>
-                            <div className="grid grid-cols-3 items-center mb-2">
+                            <div className="grid grid-cols-2 items-center mb-2">
                                 <div className="font-medium pr-2">Price to be printed on wrapper by Factory</div>
                                 <div className="text-muted-foreground">{financeInputs?.printedPrice ?? null}</div>
-                                <div className="text-muted-foreground">Number</div>
                             </div>
                         </div>
 

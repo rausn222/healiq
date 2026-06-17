@@ -1131,7 +1131,7 @@ export default function EditEntry() {
                                     setActiveTab(TAB_CONFIG[currentIndex + 1].value);
                                 }
                             }}
-                            disabled={activeTab === TAB_CONFIG[TAB_CONFIG.length - 1].value}
+                            disabled={activeTab === TAB_CONFIG.at(-1)?.value}
                             className="gap-2"
                         >
                             Next

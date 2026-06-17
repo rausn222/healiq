@@ -48,6 +48,7 @@ export const FinanceInputsTab = ({financeInputs, financeInputsHandler}: IFinance
                                         onChange={(e)=>{
                                             financeInputsHandler("mrp", e.target.value === "" ? null : Number(e.target.value))
                                         }}
+                                        onWheel={(e) => {e.preventDefault(); e.currentTarget.blur();}}
                                     />
                                 </TableCell>
                                 <TableCell className="text-xs text-muted-foreground">Number</TableCell>
@@ -67,6 +68,7 @@ export const FinanceInputsTab = ({financeInputs, financeInputsHandler}: IFinance
                                         onChange={(e)=>{
                                             financeInputsHandler("retailerMargin", e.target.value === "" ? null : Number(e.target.value))
                                         }}
+                                        onWheel={(e) => {e.preventDefault(); e.currentTarget.blur();}}
                                     />
                                 </TableCell>
                                 <TableCell className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
@@ -78,7 +80,7 @@ export const FinanceInputsTab = ({financeInputs, financeInputsHandler}: IFinance
                                             <SelectValue  />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="% Percentage">% Percentage</SelectItem>
+                                            <SelectItem value="Percentage">% Percentage</SelectItem>
                                             <SelectItem value="Number">Number</SelectItem>
                                         </SelectContent>
                                     </Select>
@@ -99,6 +101,7 @@ export const FinanceInputsTab = ({financeInputs, financeInputsHandler}: IFinance
                                         onChange={(e)=>{
                                             financeInputsHandler("rsMargin", e.target.value === "" ? null : Number(e.target.value))
                                         }}
+                                        onWheel={(e) => {e.preventDefault(); e.currentTarget.blur();}}
                                     />
                                 </TableCell>
                                 <TableCell className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
@@ -110,7 +113,7 @@ export const FinanceInputsTab = ({financeInputs, financeInputsHandler}: IFinance
                                             <SelectValue  />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="% Percentage">% Percentage</SelectItem>
+                                            <SelectItem value="Percentage">% Percentage</SelectItem>
                                             <SelectItem value="Number">Number</SelectItem>
                                         </SelectContent>
                                     </Select>
@@ -131,6 +134,7 @@ export const FinanceInputsTab = ({financeInputs, financeInputsHandler}: IFinance
                                         onChange={(e)=>{
                                             financeInputsHandler("priceOff", e.target.value === "" ? null : Number(e.target.value))
                                         }}
+                                        onWheel={(e) => {e.preventDefault(); e.currentTarget.blur();}}
                                     />
                                 </TableCell>
                                 <TableCell className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
@@ -142,7 +146,7 @@ export const FinanceInputsTab = ({financeInputs, financeInputsHandler}: IFinance
                                             <SelectValue  />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="% Percentage">% Percentage</SelectItem>
+                                            <SelectItem value="Percentage">% Percentage</SelectItem>
                                             <SelectItem value="Number">Number</SelectItem>
                                         </SelectContent>
                                     </Select>
@@ -167,6 +171,7 @@ export const FinanceInputsTab = ({financeInputs, financeInputsHandler}: IFinance
                                         onChange={(e)=>{
                                             financeInputsHandler("printedPrice", e.target.value === "" ? null : Number(e.target.value))
                                         }}
+                                        onWheel={(e) => {e.preventDefault(); e.currentTarget.blur();}}
                                     />
                                 </TableCell>
                                 <TableCell className="text-xs text-muted-foreground">Number</TableCell>
