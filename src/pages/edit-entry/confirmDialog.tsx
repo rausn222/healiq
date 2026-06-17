@@ -3,6 +3,7 @@ import { MT_SUB_CHANNELS } from "@/lib/distribution-data";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { AlertTriangle, Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { IFinanceInput } from "@/../shared/types/finance-inputs";
 
 interface ConfirmDialogProps {
     showConfirmDialog: boolean;
@@ -17,6 +18,7 @@ interface ConfirmDialogProps {
     centralizedGeo: string[];
     centralizedDepots: string[];
     status: string;
+    financeInputs: IFinanceInput
 }
 
 export function ConfirmDialog({
@@ -32,6 +34,7 @@ export function ConfirmDialog({
     centralizedGeo,
     centralizedDepots,
     status,
+    financeInputs
 }: Readonly<ConfirmDialogProps>) {
     return (
         <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
@@ -188,6 +191,41 @@ export function ConfirmDialog({
                                 <p className="text-xs text-muted-foreground">No sourcing data selected.</p>
                             );
                         })()}
+                    </div>
+                    <div className="w-full border-t pt-3">
+                        <p className="text-muted-foreground text-xs mb-3">Finance Inputs</p>
+                        <div className="w-full text-xs">
+                            <div className="grid grid-cols-2 items-center mb-2">
+                                <div className="font-medium pr-2">MRP</div>
+                                <div className="text-muted-foreground">{financeInputs?.mrp ?? null}</div>
+                            </div>
+                            <div className="grid grid-cols-2 items-center mb-2">
+                                <div className="font-medium pr-2">Retailer Margin</div>
+                                <div className="text-muted-foreground">
+                                    {financeInputs?.retailerMargin ?? null}
+                                    {financeInputs?.retailerMarginType === "Percentage" && "%"}
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-2 items-center mb-2">
+                                <div className="font-medium pr-2">RS Margin</div>
+                                <div className="text-muted-foreground">
+                                    {financeInputs?.rsMargin ?? null}
+                                    {financeInputs?.rsMarginType === "Percentage" && "%"}
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-2 items-center mb-2">
+                                <div className="font-medium pr-2">Price Off</div>
+                                <div className="text-muted-foreground">
+                                    {financeInputs?.priceOff ?? null}
+                                    {financeInputs?.priceOffType === "Percentage" && "%"}
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-2 items-center mb-2">
+                                <div className="font-medium pr-2">Price to be printed on wrapper by Factory</div>
+                                <div className="text-muted-foreground">{financeInputs?.printedPrice ?? null}</div>
+                            </div>
+                        </div>
+
                     </div>
                 </div>
                 <DialogFooter className="gap-2">
