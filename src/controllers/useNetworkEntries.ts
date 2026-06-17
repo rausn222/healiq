@@ -43,11 +43,11 @@ export function useNetworkEntries() {
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [cbuId, setCbuId] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [bgFilter, setBgFilter] = useState<string>("all");
-  const [assigneeFilter, setAssigneeFilter] = useState<string>("all");
-  const [monthFilter, setMonthFilter] = useState<string>("all");
-  const [yearFilter, setYearFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<string[]>([]);
+  const [bgFilter, setBgFilter] = useState<string[]>([]);
+  const [assigneeFilter, setAssigneeFilter] = useState<string[]>([]);
+  const [monthFilter, setMonthFilter] = useState<string[]>([]);
+  const [yearFilter, setYearFilter] = useState<string[]>([]);
   const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(0);
   const pageSize = 10;
@@ -58,24 +58,24 @@ export function useNetworkEntries() {
     params.append("page", String(page + 1));
     params.append("page_size", String(pageSize));
 
-    if (statusFilter !== "all") {
-      params.append("status", statusFilter);
+    if (statusFilter.length > 0) {
+      params.append("status", statusFilter.join(", "));
     }
 
-    if (bgFilter !== "all") {
-      params.append("business_group", bgFilter);
+    if (bgFilter.length > 0) {
+      params.append("business_group", bgFilter.join(", "));
     }
 
-    if (assigneeFilter !== "all") {
-      params.append("assigned_person", assigneeFilter);
+    if (assigneeFilter.length > 0) {
+      params.append("assigned_person", assigneeFilter.join("& "));
     }
 
-    if (monthFilter !== "all") {
-      params.append("month", monthFilter);
+    if (monthFilter.length > 0) {
+      params.append("month", monthFilter.join(", "));
     }
 
-    if (yearFilter !== "all") {
-      params.append("year", yearFilter);
+    if (yearFilter.length > 0) {
+      params.append("year", yearFilter.join(", "));
     }
 
     if (searchQuery !== "") {
@@ -90,11 +90,11 @@ export function useNetworkEntries() {
       "cbu-listings",
       page,
       pageSize,
-      statusFilter,
-      bgFilter,
-      assigneeFilter,
-      monthFilter,
-      yearFilter,
+      JSON.stringify(statusFilter),
+      JSON.stringify(bgFilter),
+      JSON.stringify(assigneeFilter),
+      JSON.stringify(monthFilter),
+      JSON.stringify(yearFilter),
       searchQuery,
     ],
     queryFn: async () => {
