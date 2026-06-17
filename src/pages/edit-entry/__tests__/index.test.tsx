@@ -3,7 +3,6 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
-
 import EditEntry from "../index";
 
 // ─── Mock: routing ────────────────────────────────────────────────────────────
@@ -132,6 +131,16 @@ vi.mock("@/lib/constants", () => ({
     RAISE_AMENDMENT_REQUEST: "Raise Amendment Request",
     STOCK_IN_MOTION: "Stock in motion",
     SWITCH_TO_DECENTRALIZED: "Switch to Decentralized",
+    FINANCE_INPUTS: {
+        mrp: null,
+        retailerMargin: null,
+        retailerMarginType: "Percentage",
+        rsMargin: null,
+        rsMarginType: "Percentage",
+        priceOff: null,
+        priceOffType: "Percentage",
+        printedPrice: null,
+    },
     // label is an array (e.g. ["Basic","Info"]), icon is a component
     TAB_CONFIG: [
         { value: "basic", label: ["Basic", "Info"], icon: () => null },
@@ -156,7 +165,16 @@ vi.mock("lucide-react", async (importOriginal) => {
     return { ...actual };
 });
 
-vi.mock("clsx", () => ({ default: (...a: any[]) => a.filter(Boolean).join(" ") }));
+
+vi.mock("clsx", () => {
+    const clsxMock = (...args: any[]) => args.flat(Infinity).filter(Boolean).join(" ");
+    return {
+        __esModule: true,
+        default: clsxMock,
+        clsx: clsxMock,
+    };
+});
+
 
 // ─── Default mock return values ───────────────────────────────────────────────
 
