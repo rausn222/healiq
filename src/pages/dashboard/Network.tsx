@@ -3,11 +3,11 @@ import { StatsCards } from "@/components/stats-cards";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { MultiSelect } from "@/components/ui/multi-select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { allAssigneesLabel, allBgsLabel, allMonthsLabel, allYearsLabel, assigneeLabel, assignToAssigneesLabel, bgLabel, BulkActionAssigneeLabel, currentYear, monthLabel, SeachPlaceholderNetwork, startYear, statusLabel, tooltipForBulkAction, yearLabel } from "@/constants/dashboard";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
-import { ALL, allStatusLabel, clearFilterButtonLabel, exportLabel, filtersLabel, STATUS_FLOW } from "@/lib/constants";
+import { allStatusLabel, clearFilterButtonLabel, exportLabel, filtersLabel, STATUS_FLOW } from "@/lib/constants";
 import type { NetworkEntry } from "@shared/schema";
 import { NeworkProps } from "@shared/types/network";
 import { Download, Filter, Search, Users, X } from "lucide-react";
@@ -70,16 +70,16 @@ export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPl
       } else if (isBGLead) {
         // BG Lead: set and disable BG filter, assignee filter remains free
         if (bgFilterValue) {
-          setBgFilter(bgFilterValue);
+          setBgFilter([bgFilterValue]);
         }
         setBgFilterDisabledByBulk(true);
         setAssigneeFilterDisabledByBulk(false);
       } else {
         // Regular Network Planner: set and disable both BG and assignee filters
         if (bgFilterValue) {
-          setBgFilter(bgFilterValue);
+          setBgFilter([bgFilterValue]);
         }
-        setAssigneeFilter(currentUserName);
+        setAssigneeFilter([currentUserName]);
         setBgFilterDisabledByBulk(true);
         setAssigneeFilterDisabledByBulk(true);
       }
@@ -131,7 +131,7 @@ export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPl
                         variant={bulkActionMode ? "default" : "outline"}
                         size="sm"
                         onClick={toggleBulkMode}
-                        disabled={isCurrentUserSuperUser && bgFilter === ALL}
+                        disabled={isCurrentUserSuperUser && bgFilter.length === 0}
                         data-testid="button-bulk-action"
                         className="flex-1 sm:flex-none disabled:cursor-not-allowed"
                       >
@@ -140,7 +140,7 @@ export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPl
                       </Button>
                     </div>
                   </TooltipTrigger>
-                  {isCurrentUserSuperUser && bgFilter === ALL && (
+                  {isCurrentUserSuperUser && bgFilter.length === 0 && (
                     <TooltipContent>
                       {tooltipForBulkAction}
                     </TooltipContent>
@@ -174,112 +174,126 @@ export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPl
             <div className="flex items-center gap-3 mb-4 pb-4 border-b border-border flex-wrap" data-testid="filters-panel">
               <div className="flex gap-4 flex-wrap">
                 <div className="space-y-1">
-                  <label htmlFor="statusselect" className="text-xs text-muted-foreground">{statusLabel}</label>
-                  <Select value={statusFilter} onValueChange={(e) => {
-                    setStatusFilter(e);
-                    setPage(0);
-                  }}>
-                    <SelectTrigger className="w-[160px]" data-testid="select-status-filter">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={ALL}>{allStatusLabel}</SelectItem>
-                      {STATUS_FLOW.map(s => (
-                        <SelectItem key={s} value={s}>{s}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <MultiSelect
+                    name="status"
+                    label={statusLabel}
+                    options={[
+                      { label: allStatusLabel, value: "all" },
+                      ...STATUS_FLOW.map(s => ({ label: s, value: s }))
+                    ]}
+                    value={statusFilter.length === 0 ? [] : statusFilter}
+                    onValueChange={(value) => {
+                      setStatusFilter(value.filter(v => v !== "all"));
+                      setPage(0);
+                    }}
+                    placeholder={allStatusLabel}
+                    width="w-[160px]"
+                    maxDisplayCount={1}
+                  />
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor="bgselect" className="text-xs text-muted-foreground">{bgLabel}</label>
-                  <Select value={bgFilter} onValueChange={(e) => {
-                    setBgFilter(e);
-                    setPage(0);
-                    // If bulk action is on, turn it off when BG filter changes
-                    if (bulkActionMode) {
-                      setBulkActionMode(false);
-                      setSelectedEntries(new Set());
-                    }
-                  }} disabled={bgFilterDisabledByBulk}>
-                    <SelectTrigger className="w-[160px]" data-testid="select-bg-filter" disabled={bgFilterDisabledByBulk}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={ALL}>{allBgsLabel}</SelectItem>
-                      {bgData?.data?.map((s: any) => (
-                        <SelectItem key={s.name} value={s.short_description}>
-                          {s.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <MultiSelect
+                    name="bg"
+                    label={bgLabel}
+                    options={[
+                      { label: allBgsLabel, value: "all" },
+                      ...(bgData?.data?.map((s: any) => ({
+                        label: s.name,
+                        value: s.short_description,
+                        disabled: bgFilterDisabledByBulk
+                      })) || [])
+                    ]}
+                    value={bgFilter.length === 0 ? [] : bgFilter}
+                    onValueChange={(value) => {
+                      const filtered = value.filter(v => v !== "all");
+                      setBgFilter(filtered);
+                      setPage(0);
+                      // If bulk action is on, turn it off when BG filter changes
+                      if (bulkActionMode) {
+                        setBulkActionMode(false);
+                        setSelectedEntries(new Set());
+                      }
+                    }}
+                    placeholder={allBgsLabel}
+                    width="w-[160px]"
+                    disabled={bgFilterDisabledByBulk}
+                    maxDisplayCount={1}
+                  />
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor="assigneeselect" className="text-xs text-muted-foreground">{assigneeLabel}</label>
-                  <Select value={assigneeFilter} onValueChange={(e) => {
-                    setAssigneeFilter(e);
-                    setPage(0);
-                  }} disabled={assigneeFilterDisabledByBulk}>
-                    <SelectTrigger className="w-[160px]" data-testid="select-assignee-filter" disabled={assigneeFilterDisabledByBulk}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={ALL}>{allAssigneesLabel}</SelectItem>
-                      {assigneeOptions.map((s: string) => (
-                        <SelectItem key={s} value={s}>
-                          {s}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <MultiSelect
+                    name="assignee"
+                    label={assigneeLabel}
+                    options={[
+                      { label: allAssigneesLabel, value: "all" },
+                      ...assigneeOptions.map((s: string) => ({ label: s, value: s }))
+                    ]}
+                    value={assigneeFilter.length === 0 ? [] : assigneeFilter}
+                    onValueChange={(value) => {
+                      setAssigneeFilter(value.filter(v => v !== "all"));
+                      setPage(0);
+                    }}
+                    placeholder={allAssigneesLabel}
+                    width="w-[160px]"
+                    disabled={assigneeFilterDisabledByBulk}
+                    maxDisplayCount={1}
+                  />
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor="monthselect" className="text-xs text-muted-foreground">{monthLabel}</label>
-                  <Select value={monthFilter} onValueChange={(e) => {
-                    setMonthFilter(e);
-                    setPage(0);
-                  }}>
-                    <SelectTrigger className="w-[160px]" data-testid="select-month-filter">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={ALL}>{allMonthsLabel}</SelectItem>
-                      {Array.from({ length: 12 }, (_, i) => i + 1).map(month => (
-                        <SelectItem key={month} value={month.toString()}>{new Date(0, month - 1).toLocaleString('default', { month: 'long' })}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <MultiSelect
+                    name="month"
+                    label={monthLabel}
+                    options={[
+                      { label: allMonthsLabel, value: "all" },
+                      ...Array.from({ length: 12 }, (_, i) => i + 1).map(month => ({
+                        label: new Date(0, month - 1).toLocaleString('default', { month: 'long' }),
+                        value: month.toString()
+                      }))
+                    ]}
+                    value={monthFilter.length === 0 ? [] : monthFilter}
+                    onValueChange={(value) => {
+                      setMonthFilter(value.filter(v => v !== "all"));
+                      setPage(0);
+                    }}
+                    placeholder={allMonthsLabel}
+                    width="w-[160px]"
+                    maxDisplayCount={1}
+                  />
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor="yearselect" className="text-xs text-muted-foreground">{yearLabel}</label>
-                  <Select value={yearFilter} onValueChange={(e) => {
-                    setYearFilter(e);
-                    setPage(0);
-                  }}>
-                    <SelectTrigger className="w-[160px]" data-testid="select-year-filter">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={ALL}>{allYearsLabel}</SelectItem>
-                      {Array.from({ length: currentYear - startYear + 1 }, (_, i) => startYear + i).map(year => (
-                        <SelectItem key={year} value={year.toString()}>{year}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <MultiSelect
+                    name="year"
+                    label={yearLabel}
+                    options={[
+                      { label: allYearsLabel, value: "all" },
+                      ...Array.from({ length: currentYear - startYear + 1 }, (_, i) => startYear + i).map(year => ({
+                        label: year.toString(),
+                        value: year.toString()
+                      }))
+                    ]}
+                    value={yearFilter.length === 0 ? [] : yearFilter}
+                    onValueChange={(value) => {
+                      setYearFilter(value.filter(v => v !== "all"));
+                      setPage(0);
+                    }}
+                    placeholder={allYearsLabel}
+                    width="w-[160px]"
+                    maxDisplayCount={1}
+                  />
                 </div>
               </div>
-              {statusFilter !== ALL || bgFilter !== ALL || assigneeFilter !== ALL || monthFilter !== ALL || yearFilter !== ALL ? (
+              {statusFilter.length > 0 || bgFilter.length > 0 || assigneeFilter.length > 0 || monthFilter.length > 0 || yearFilter.length > 0 ? (
                 <Button
                   variant="ghost"
                   size="sm"
                   className="mt-5"
                   onClick={() => {
                     setPage(0);
-                    setStatusFilter("all");
-                    setBgFilter("all");
-                    setAssigneeFilter("all");
-                    setMonthFilter("all");
-                    setYearFilter("all");
+                    setStatusFilter([]);
+                    setBgFilter([]);
+                    setAssigneeFilter([]);
+                    setMonthFilter([]);
+                    setYearFilter([]);
                     setBulkActionMode(false);
                     setSelectedEntries(new Set());
                     setBgFilterDisabledByBulk(false);
