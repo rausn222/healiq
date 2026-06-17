@@ -10,12 +10,13 @@ import { useUserManagementEntries } from "@/controllers/useUserManagementEntries
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { BusinessGroup, PortalUser } from "@/lib/users-data";
 import { NetworkEntry } from "@shared/schema";
-import { ReassignmentDialog, REASSIGN_TRIGGER, ReassignTrigger } from "@/components/reassignment-dialog";
+import { ReassignmentDialog } from "@/components/reassignment-dialog";
 import { FILTER_ROLES, PendingChange, Role, ROLE_CONFIG, ROLES, SubTab, UserFormState } from "@shared/types/user";
 import { AvatarInitials, renderActions, renderBusinessGroup, renderRoles, renderStatus, StatCard, userHasRole } from "@/helpers/user-management/user-management-helper";
 import RolesPermissionsTab from "@/components/subcomponents/RolesPermissionTab";
 import UserDialog from "@/components/subcomponents/UserDialog";
 import { applicationRole } from "@/lib/constants";
+import { REASSIGN_TRIGGER, ReassignTrigger } from "@shared/types/reassignment-dialog";
 
 export function UserManagementContent() {
   const { toast } = useToast();
