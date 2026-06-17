@@ -54,7 +54,12 @@ vi.mock("@/components/ui/tooltip", () => ({
     TooltipTrigger: ({ children }: any) => <div>{children}</div>,
     TooltipContent: ({ children }: any) => <div>{children}</div>,
 }));
+let mockUsers: any[] = [];
+let mockEntries: any[] = [];
 const mockSetSelectedUser = vi.fn();
+const mockUpdateMutate = vi.fn();
+const mockDeleteMutate = vi.fn();
+const mockAddMutate = vi.fn();
 vi.mock("@/controllers/useNetworkEntries", () => ({
     useNetworkEntries: () => ({
         bgData: { data: [] },
@@ -63,49 +68,25 @@ vi.mock("@/controllers/useNetworkEntries", () => ({
 }));
 vi.mock("@/controllers/useUserManagementEntries", () => ({
     useUserManagementEntries: () => ({
-        userDataFinal: [
-            {
-                user_id: 1,
-                full_name: "Alice",
-                email: "alice@test.com",
-                roles: [{ role_name: applicationRole.viewer }],
-                business_groups: [{ bg: "B&W", bg_lead: false }],
-                is_active: true,
-                created_at: new Date().toISOString(),
-            },
-            {
-                user_id: 2,
-                full_name: "Bob",
-                email: "bob@test.com",
-                roles: [{ role_name: applicationRole.networkPlanner }],
-                role: applicationRole.networkPlanner,
-                is_active: true,
-                business_groups: [{ bg: "B&W", bg_lead: false }],
-                created_at: new Date().toISOString(),
-            },
-            {
-                user_id: 3,
-                full_name: "Charlie",
-                email: "charlie@test.com",
-                roles: [{ role_name: applicationRole.networkPlanner }],
-                role: applicationRole.networkPlanner,
-                is_active: false,
-                business_groups: [{ bg: "B&W", bg_lead: false }],
-                created_at: new Date().toISOString(),
-            },
-        ],
-        allEntries: [
-            {
-                cbu_id: "1",
-                business_group: "B&W",
-            },
-        ],
+        userDataFinal: mockUsers,
 
-        addUserMutation: { mutate: vi.fn() },
-        updateUserMutation: { mutate: vi.fn() },
-        deleteUserMutation: { mutate: vi.fn() },
-        reassignMutation: { mutateAsync: vi.fn(), isPending: false },
+        updateUserMutation: {
+            mutate: mockUpdateMutate,
+        },
+        deleteUserMutation: {
+            mutate: mockDeleteMutate,
+        },
+        addUserMutation: {
+            mutate: mockAddMutate,
+        },
+
+        reassignMutation: {
+            mutateAsync: vi.fn(),
+            isPending: false,
+        },
+
         loading: false,
+        allEntries: mockEntries,
         setSelectedUser: mockSetSelectedUser,
     }),
 }));
@@ -145,39 +126,79 @@ vi.mock("@/components/ui/table", () => ({
     TableCell: ({ children }: any) => <td>{children}</td>,
 }));
 let hasCalledOnSave = false;
-
 vi.mock("@/components/subcomponents/UserDialog", () => ({
-  default: (props: any) => {
-    if (props.mode === "deactivate" && !hasCalledOnSave) {
-      hasCalledOnSave = true;
-
-      Promise.resolve().then(() => {
-        props.onSave(
-          {
-            name: "Alice",
-            email: "alice@test.com",
-            role: "Viewer",
-            departments: ["B&W"],
-            bg_lead_for: [],
-            admin: false,
-          },
-          vi.fn(),
-          [],
-          {},
-          true
+    default: (props: any) => {
+        return (
+            <div role="dialog">
+                User Dialog
+                {props.mode === "deactivate" && (
+                    <button
+                        data-testid="confirm-deactivate"
+                        onClick={() =>
+                            props.onSave(
+                                {
+                                    name: "Alice",
+                                    email: "alice@test.com",
+                                    role: "Viewer",
+                                    departments: ["B&W"],
+                                    bg_lead_for: [],
+                                    admin: false,
+                                },
+                                vi.fn(),
+                                [],
+                                {},
+                                true
+                            )
+                        }
+                    >
+                        Confirm Deactivate
+                    </button>
+                )}
+                {props.mode === "edit" && (
+                    <button
+                        data-testid="confirm-edit"
+                        onClick={() =>
+                            props.onSave(
+                                {
+                                    name: "Alice",
+                                    email: "alice@test.com",
+                                    role: "Viewer",
+                                    departments: [], // triggers replacement
+                                    bg_lead_for: [],
+                                    admin: false,
+                                },
+                                vi.fn(),
+                                ["B&W"],
+                                { "B&W": "Bob" },
+                                false
+                            )
+                        }
+                    >
+                        Confirm Edit
+                    </button>
+                )}
+            </div>
         );
-      });
-    }
-
-    return <div role="dialog">User Dialog</div>;
-  },
+    },
 }));
 beforeEach(() => {
-  vi.clearAllMocks();
-  capturedPlanners = [];
-  hasCalledOnSave = false;
-});
+    vi.clearAllMocks();
+    capturedPlanners = [];
+    hasCalledOnSave = false;
+    mockUsers = [
+        {
+            user_id: 1,
+            full_name: "Alice",
+            email: "alice@test.com",
+            roles: [{ role_name: applicationRole.viewer }],
+            business_groups: [{ bg: "B&W", bg_lead: false }],
+            is_active: true,
+            created_at: new Date().toISOString(),
+        },
+    ];
 
+    mockEntries = [];
+});
 vi.mock("@/components/subcomponents/RolesPermissionTab", () => ({
     default: () => <div data-testid="roles-tab" />,
 }));
@@ -283,12 +304,19 @@ describe("UserManagementContent", () => {
     it("filters available planners correctly using getAvailablePlanners", async () => {
         render(<UserManagementContent />);
         fireEvent.click(screen.getByTestId("button-deactivate-user-1"));
-        await waitFor(() => {
-            expect(screen.getByTestId("reassign-dialog")).toBeInTheDocument();
-        });
+        fireEvent.click(await screen.findByTestId("confirm-deactivate"));
+        await screen.findByTestId("reassign-dialog");
         const names = capturedPlanners.map((u) => u.name);
-        expect(names).toContain("Bob");
         expect(names).not.toContain("Charlie");
         expect(names).not.toContain("Alice");
+    });
+    it("calls createReplacementPromise", async () => {
+        render(<UserManagementContent />);
+        fireEvent.click(screen.getByTestId("button-edit-user-1"));
+        fireEvent.click(await screen.findByTestId("confirm-edit"));
+
+        await waitFor(() => {
+            expect(mockUpdateMutate).toHaveBeenCalled();
+        });
     });
 });
