@@ -12,7 +12,7 @@ export const material = "material";
 export const statuses = "statuses"
 export const channels = "channels"
 export const clusters = "clusters"
-export const mstns = "mstns"
+export const mstn = "mstn"
 export const business_groups = "business_groups";
 
 
@@ -94,8 +94,8 @@ export const overviewFilters: IFilterConfig[] = [
   },
   {
     label: "MSTN Clearance",
-    type: "multiselect",
-    key: "mstns",
+    type: "select",
+    key: "mstn",
     width: "w-45",
     placeholder: "All",
   },
