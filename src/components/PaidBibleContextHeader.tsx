@@ -4,7 +4,7 @@ import {getCurrentMoc} from "@/utils/util_calculator";
 import {type TCurrentMoc} from "@/../shared/types/overview";
 
 interface PaidBibleContextHeaderProps {
-    mocInfo: TCurrentMoc
+    mocInfo?: TCurrentMoc
 }
 
 

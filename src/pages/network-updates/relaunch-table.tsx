@@ -3,7 +3,8 @@ import { Skeleton  } from "@mui/material";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Card, CardContent } from "@/components/ui/card";
-import {ClustersCell, ChannelsCell, ChangeCell, StatusPill} from "@/components/table-tooltip";
+import {ClustersCell, ChannelsCell, ChangeCell} from "@/components/Tooltips";
+import {NwStatusBadge} from "@/components/Badges";
 import Pagination from "@/components/ui/pagination";
 import {toChangedField, formatMoneyINR, formatLastUpdate, formatPriceValid} from "@/utils/paidbible_utils";
 import {IRelaunch} from "@/../shared/types/network-updates";
@@ -78,7 +79,7 @@ const RelaunchTableBody = ({ tableData, isLoading, columns }: { tableData?: any[
 
     return rows?.length === 0 ? (
         <TableRow>
-            <TableCell colSpan={columns.length} className="text-center text-muted-foreground py-5">No basepacks found — try adjusting your filters</TableCell>
+            <TableCell colSpan={columns.length} className="text-center text-muted-foreground py-5">No data found</TableCell>
         </TableRow>
     ) : rows.map((r, i) => (
         <TableRow
@@ -99,7 +100,7 @@ const RelaunchTableBody = ({ tableData, isLoading, columns }: { tableData?: any[
             <TableCell><ChangeCell field={r.artwork} /></TableCell>
             <TableCell className="max-w-40"><ClustersCell clusters={r.clusters} /></TableCell>
             <TableCell><ChannelsCell channels={r.channels} /></TableCell>
-            <TableCell><StatusPill status={r.networkStatus} /></TableCell>
+            <TableCell><NwStatusBadge status={r.networkStatus} /></TableCell>
 
             <TableCell
                 className={clsx("text-xs font-medium", getPriceValidClass(r.priceValid))}
