@@ -168,7 +168,7 @@ function AddClusterDialog({ open, onOpenChange, depots }: AddClusterDialogProps)
                     <Button
                         className="bg-[#00b0d7] hover:bg-[#0099b8] disabled:opacity-50 disabled:cursor-not-allowed"
                         onClick={handleSubmit}
-                        disabled={!code || !name || !attachment || addClusterMutation.isPending || !!fileSizeError}
+                        disabled={!name || !attachment || addClusterMutation.isPending || !!fileSizeError}
                     >
                         {addClusterMutation.isPending ? "Adding..." : "Add Cluster"}
                     </Button>
