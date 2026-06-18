@@ -1,5 +1,6 @@
-import { Category } from "@shared/types/notification";
-import { Bell, BookOpen, Boxes, Info, Layers, Mail, MapPin, Network, Package, Ruler, Settings, Tag, UserCheck } from "lucide-react";
+import { Category } from "@/../shared/types/notification";
+import { Bell, BookOpen, Boxes, Info, Layers, Mail, MapPin, Network, Package, Ruler, Settings, Tag, UserCheck, ReceiptText } from "lucide-react";
+import { IFinanceInput } from "@/../shared/types/finance-inputs";
 
 export const API_BASE_ENV = import.meta.env.VITE_API_BASE_ENV;
 
@@ -75,6 +76,11 @@ export const TAB_CONFIG = [
     value: "sourcing",
     label: ["Sourcing", "Matrix"],
     icon: Boxes,
+  },
+  {
+    value: "finance",
+    label: ["Finance", "Inputs"],
+    icon: ReceiptText,
   },
   {
     value: "price",
@@ -234,7 +240,15 @@ export const NETWORK_STATUS = {
   NETWORK_TRANSITION_COMPLETE: "Network Transition Complete",
 } as const;
 
-export const STATUS_FLOW = Object.values(NETWORK_STATUS) as const;
+export const STATUS_FLOW = [
+  NETWORK_STATUS.DRAFT,
+  NETWORK_STATUS.ACTIVE,
+  NETWORK_STATUS.PRICING_UPDATED,
+  NETWORK_STATUS.PRODUCTION_STARTED,
+  NETWORK_STATUS.FTR_APPROVED,
+  NETWORK_STATUS.STOCK_MOVEMENT_INITIATED,
+  NETWORK_STATUS.NETWORK_TRANSITION_COMPLETE
+] as const;
 
 export const PIPELINE_KEY_MAP: Record<string, string> = {
   "Draft": "draft",
@@ -247,3 +261,15 @@ export const PIPELINE_KEY_MAP: Record<string, string> = {
 };
 export const YES_LABEL = 'Yes';
 export const NO_LABEL = 'No';
+
+
+export const FINANCE_INPUTS: IFinanceInput = {
+  mrp: null,
+  retailerMargin: null,
+  retailerMarginType: "Percentage",
+  rsMargin: null,
+  rsMarginType: "Percentage",
+  priceOff: null,
+  priceOffType: "Percentage",
+  printedPrice: null 
+};

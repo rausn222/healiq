@@ -5,7 +5,8 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Card, CardContent } from "@/components/ui/card";
 import {decodeHtml, formatGrammage, formatMoneyINR, formatPriceValid, formatLastUpdate} from "@/utils/paidbible_utils";
-import {ClustersCell, ChannelsCell, StatusPill, TitleCell} from "@/components/table-tooltip";
+import {ClustersCell, ChannelsCell, TitleCell} from "@/components/Tooltips";
+import {NwStatusBadge} from "@/components/Badges";
 import Pagination from "@/components/ui/pagination";
 import {FileText} from "lucide-react";
 import {INewLaunches} from "@/../shared/types/network-updates";
@@ -18,11 +19,12 @@ interface NewLaunchTableProps {
     setPage: (page: number) => void;
     pageSize: number;
     total: number;
+    viewFTRHandler: (row: INewLaunches) => void;
 }
 
 
 
-const NewLaunchTableBody = ({ tableData, isLoading, columns }: { tableData?: any[]; isLoading?: boolean, columns: string[] }) => {
+const NewLaunchTableBody = ({ tableData, isLoading, columns, viewFTRHandler }: { tableData?: INewLaunches[]; isLoading?: boolean, columns: string[]; viewFTRHandler: (row: INewLaunches) => void }) => {
     const rows = useMemo(() => {
         return [...(tableData ?? [])].sort((a, b) => new Date(b.last_update).getTime() - new Date(a.last_update).getTime());
     }, [tableData]);
@@ -91,6 +93,7 @@ const NewLaunchTableBody = ({ tableData, isLoading, columns }: { tableData?: any
                             variant="ghost"
                             size="sm"
                             className="h-6 px-2 text-xs gap-1 text-blue-600 hover:bg-transparent"
+                            onClick={()=>viewFTRHandler(r)}
                         >
                             <FileText className="h-3 w-3" />
                             View FTR
@@ -103,7 +106,7 @@ const NewLaunchTableBody = ({ tableData, isLoading, columns }: { tableData?: any
                         <ChannelsCell channels={r.channels ?? []} />
                     </TableCell>
                     <TableCell className="p-2 align-middle">
-                        <StatusPill status={r.network_status} />
+                        <NwStatusBadge status={r.network_status} />
                     </TableCell>
                     <TableCell
                         className={clsx("p-2 align-middle text-xs font-medium", priceTextClass)}
@@ -117,7 +120,7 @@ const NewLaunchTableBody = ({ tableData, isLoading, columns }: { tableData?: any
 
 
 
-const NewLaunchTable = ({ tableData, isLoading, page, setPage, pageSize, total }: NewLaunchTableProps) => {
+const NewLaunchTable = ({ tableData, isLoading, page, setPage, pageSize, total, viewFTRHandler }: NewLaunchTableProps) => {
     const columns: string[] = [
         "Last Update", "BG / Category", "Brand", "Basepack", "Material Code", 
         "Description", "Grammage", "MRP", "Case Config", "EAN", "Artwork / FTR", 
@@ -142,7 +145,7 @@ const NewLaunchTable = ({ tableData, isLoading, page, setPage, pageSize, total }
                                 </TableRow>
                             </TableHeader>
                             <TableBody className="[&_tr:last-child]:border-0">
-                                <NewLaunchTableBody tableData={tableData} isLoading={isLoading} columns={columns}/>
+                                <NewLaunchTableBody tableData={tableData} isLoading={isLoading} columns={columns} viewFTRHandler={(row:INewLaunches)=>viewFTRHandler}/>
                             </TableBody>
                         </Table>
                     </div>

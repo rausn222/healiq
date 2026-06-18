@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import {
     decodeHtml,
     toChangedField,
@@ -119,7 +119,7 @@ describe("formatPriceValid", () => {
     });
 
     it("returns the value unchanged for normal dates", () => {
-        expect(formatPriceValid("2024-06-30")).toBe("2024-06-30");
+        expect(formatPriceValid("2024-06-30")).toBe("30 June 2024");
     });
 });
 

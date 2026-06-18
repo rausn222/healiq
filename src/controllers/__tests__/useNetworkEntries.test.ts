@@ -256,11 +256,11 @@ describe("useNetworkEntries", () => {
 
     act(() => {
       result.current.setPage(1);
-      result.current.setStatusFilter("Draft");
-      result.current.setBgFilter("BG1");
-      result.current.setAssigneeFilter("John");
-      result.current.setMonthFilter("03");
-      result.current.setYearFilter("2024");
+      result.current.setStatusFilter(["Draft"]);
+      result.current.setBgFilter(["BG1"]);
+      result.current.setAssigneeFilter(["John"]);
+      result.current.setMonthFilter(["03"]);
+      result.current.setYearFilter(["2024"]);
       result.current.setSearchQuery("CBU");
     });
 

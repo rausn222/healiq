@@ -3,7 +3,7 @@ import useNetworkUpdates from "@/controllers/useNetworkUpdates";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import PaidBibleContextHeader from "@/components/PaidBibleContextHeader";
-import {subTab} from "@/../shared/types/network-updates";
+import {subTab, INewLaunches} from "@/../shared/types/network-updates";
 import {
     newLaunches as NEW_LAUNCHES_TAB,
     relaunches as RELAUNCHES_TAB,
@@ -11,8 +11,8 @@ import {
 } from "@/constants/network-updates";
 import {Clock, Download} from "lucide-react";
 
-import RelaunchTable  from "@/pages/relaunch-table";
-import NewLaunchTable from "@/pages/new-launch-table";
+import RelaunchTable  from "./relaunch-table";
+import NewLaunchTable from "./new-launch-table";
 
 import clsx from "clsx";
 
@@ -30,6 +30,10 @@ const NetworkUpdates = () => {
         newLaunchPage: newLaunchPage,
         pageSize: pageSize
     });
+
+    const viewFTRHandler = (row: INewLaunches) => {
+        console.log(row);
+    }
 
     return (
         <div className="w-full">
@@ -83,6 +87,7 @@ const NetworkUpdates = () => {
                                 <NewLaunchTable 
                                     tableData={newLaunches}
                                     isLoading={newLaunchLoading}
+                                    viewFTRHandler={(row:INewLaunches)=>viewFTRHandler(row)}
                                     page={newLaunchPage}
                                     setPage={setNewLaunchPage}
                                     pageSize={pageSize}
@@ -97,4 +102,4 @@ const NetworkUpdates = () => {
     )
 }
 
-export default NetworkUpdates
+export default NetworkUpdates;
