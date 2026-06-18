@@ -129,7 +129,6 @@ describe("ReassignmentDialog", () => {
     )
 
     fireEvent.click(screen.getByTestId("tab-reassign-bulk"))
-    // expect(screen.getByText(/Reassign all/i)).toBeInTheDocument();
     expect(screen.getByText("BG1")).toBeInTheDocument();
   })
 
