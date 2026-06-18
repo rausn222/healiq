@@ -4,9 +4,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Card, CardContent } from "@/components/ui/card";
 import {IRow} from "@/../shared/types/service-requests";
 import { Eye, ListChecks } from "lucide-react";
-import {TitleCell} from "@/components/table-tooltip";
 import {typeBadgeClasses, statusBadgeClasses} from "@/constants/service-requests";
 import {StatusIcon, MSTNIconBadge} from "@/components/table-badges";
+import { TitleCell } from "@/components/Tooltips";
 
 const ServiceRequestsTableBody = ({ rows }: { rows: IRow[] }) => {
 

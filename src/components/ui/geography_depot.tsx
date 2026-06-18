@@ -9,6 +9,16 @@ export interface GeographyDepotParams {
     disabled?: boolean;
 }
 
+/** Returns the CSS class for the "All depots" label based on selection state. */
+const getAllDepotLabelClass = (allSelected: boolean, someSelected: boolean): string => {
+    if (allSelected) return "bg-primary/10 border-primary/30";
+    if (someSelected) return "bg-muted/50";
+    return "";
+};
+
+/** Builds the composite depot key used in selectedDepotKeys. */
+const buildDepotKey = (geoName: string, depotCode: string) => `${geoName}::${depotCode}`;
+
 const GeographyDepot = (props: GeographyDepotParams) => {
     const { clusters } = useReferenceData();
 
@@ -45,7 +55,7 @@ const GeographyDepot = (props: GeographyDepotParams) => {
                                 (d: any) => d.depot_code
                             );
 
-                            const depotKeyFor = (code: string) => `${geoName}::${code}`;
+                            const depotKeyFor = (code: string) => buildDepotKey(geoName, code);
                             const isGeoSelected =
                                 props.selectedGeo.includes(geoName);
 
@@ -121,16 +131,7 @@ const GeographyDepot = (props: GeographyDepotParams) => {
                                             {/* ALL (only for multiple depots) */}
                                             {geoDepots.length > 1 && (
                                                 <label
-                                                    className={`flex items-center gap-1 px-2 py-1 border rounded cursor-pointer
-                                                        ${(() => {
-                                                            if (allSelected) {
-                                                                return "bg-primary/10 border-primary/30";
-                                                            }
-                                                            if (someSelected) {
-                                                                return "bg-muted/50";
-                                                            }
-                                                            return "";
-                                                        })()}`}
+                                                    className={`flex items-center gap-1 px-2 py-1 border rounded cursor-pointer ${getAllDepotLabelClass(allSelected, someSelected)}`}
                                                 >
                                                     <Checkbox
                                                         checked={allSelected}
