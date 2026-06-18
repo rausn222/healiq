@@ -153,7 +153,7 @@ function getSubmitButton() {
 
 
 /**
- * The submit button's disabled condition is: !code || !name || !attachment
+ * The submit button's disabled condition is: !name || !attachment
  * There is no `code` input rendered in the form — only `name`.
  * So the button will always be disabled when code state = "" (initial).
  *
@@ -414,12 +414,10 @@ describe("ClustersTab", () => {
 
 
         /*
-         * Submit is still disabled because `code` state = "" (no input for it).
-         * Test verifies this current behaviour — update when component is fixed.
+         * Submit is enabled when name and attachment are provided.
          */
         const submitBtn = getSubmitButton();
-        expect(submitBtn).toBeDisabled();
-        expect(mutateAsync).not.toHaveBeenCalled();
+        expect(submitBtn).not.toBeDisabled();
     });
 
 
