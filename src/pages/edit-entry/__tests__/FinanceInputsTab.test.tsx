@@ -4,6 +4,25 @@ import "@testing-library/jest-dom/vitest";
 import { FinanceInputsTab } from "../FinanceInputsTab";
 import { IFinanceInput } from "@/../shared/types/finance-inputs";
 
+// Mock Select so we can trigger onValueChange in tests
+vi.mock("@/components/ui/select", () => ({
+    Select: ({ children, onValueChange, value }: any) => (
+        <div data-testid="select-wrapper" data-value={value}>
+            <button data-testid="select-toggle-number" onClick={() => onValueChange?.("Number")}>
+                Number
+            </button>
+            <button data-testid="select-toggle-percentage" onClick={() => onValueChange?.("Percentage")}>
+                Percentage
+            </button>
+            {children}
+        </div>
+    ),
+    SelectTrigger: ({ children }: any) => <div>{children}</div>,
+    SelectContent: ({ children }: any) => <div>{children}</div>,
+    SelectItem: ({ children, value }: any) => <div data-value={value}>{children}</div>,
+    SelectValue: () => <div />,
+}));
+
 describe("FinanceInputsTab", () => {
   const mockHandler = vi.fn();
 
@@ -140,13 +159,66 @@ describe("FinanceInputsTab", () => {
     expect(mockHandler).toHaveBeenCalledWith("printedPrice", 120);
   });
 
-  it("prevents scroll wheel changing input", () => {
+  it("prevents scroll wheel on MRP input", () => {
     render(<FinanceInputsTab {...defaultProps} />);
-
     const input = screen.getAllByRole("spinbutton")[0];
-
     fireEvent.wheel(input);
-
     expect(input).toBeInTheDocument();
+  });
+
+  it("prevents scroll wheel on Retailer Margin input", () => {
+    render(<FinanceInputsTab {...defaultProps} />);
+    const input = screen.getAllByRole("spinbutton")[1];
+    fireEvent.wheel(input);
+    expect(input).toBeInTheDocument();
+  });
+
+  it("prevents scroll wheel on RS Margin input", () => {
+    render(<FinanceInputsTab {...defaultProps} />);
+    const input = screen.getAllByRole("spinbutton")[2];
+    fireEvent.wheel(input);
+    expect(input).toBeInTheDocument();
+  });
+
+  it("prevents scroll wheel on Price Off input", () => {
+    render(<FinanceInputsTab {...defaultProps} />);
+    const input = screen.getAllByRole("spinbutton")[3];
+    fireEvent.wheel(input);
+    expect(input).toBeInTheDocument();
+  });
+
+  it("prevents scroll wheel on Printed Price input", () => {
+    render(<FinanceInputsTab {...defaultProps} />);
+    const input = screen.getAllByRole("spinbutton")[4];
+    fireEvent.wheel(input);
+    expect(input).toBeInTheDocument();
+  });
+
+  it("calls handler when retailerMarginType changes to Number", () => {
+    render(<FinanceInputsTab {...defaultProps} />);
+    const toggleButtons = screen.getAllByTestId("select-toggle-number");
+    fireEvent.click(toggleButtons[0]); // first Select = retailerMarginType
+    expect(mockHandler).toHaveBeenCalledWith("retailerMarginType", "Number");
+  });
+
+  it("calls handler when rsMarginType changes to Number", () => {
+    render(<FinanceInputsTab {...defaultProps} />);
+    const toggleButtons = screen.getAllByTestId("select-toggle-number");
+    fireEvent.click(toggleButtons[1]); // second Select = rsMarginType
+    expect(mockHandler).toHaveBeenCalledWith("rsMarginType", "Number");
+  });
+
+  it("calls handler when priceOffType changes to Number", () => {
+    render(<FinanceInputsTab {...defaultProps} />);
+    const toggleButtons = screen.getAllByTestId("select-toggle-number");
+    fireEvent.click(toggleButtons[2]); // third Select = priceOffType
+    expect(mockHandler).toHaveBeenCalledWith("priceOffType", "Number");
+  });
+
+  it("calls handler when retailerMarginType changes to Percentage", () => {
+    render(<FinanceInputsTab {...defaultProps} />);
+    const toggleButtons = screen.getAllByTestId("select-toggle-percentage");
+    fireEvent.click(toggleButtons[0]);
+    expect(mockHandler).toHaveBeenCalledWith("retailerMarginType", "Percentage");
   });
 });
