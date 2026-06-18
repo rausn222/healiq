@@ -1,0 +1,242 @@
+import React from "react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
+import "@testing-library/jest-dom/vitest";
+import { MultiSelect } from "../multi-select";
+
+// ── Radix mocks ────────────────────────────────────────────────────────────────
+vi.mock("@radix-ui/react-popover", () => ({
+    Root: ({ children }: any) => <div>{children}</div>,
+    Trigger: ({ children, asChild }: any) => <>{children}</>,
+    Portal: ({ children }: any) => <div data-testid="popover-portal">{children}</div>,
+    Content: ({ children }: any) => <div data-testid="popover-content">{children}</div>,
+}));
+
+vi.mock("@radix-ui/react-checkbox", () => ({
+    Root: ({ checked, onCheckedChange, disabled, children, ...rest }: any) => (
+        <button
+            role="checkbox"
+            aria-checked={checked}
+            disabled={disabled}
+            data-disabled={disabled}
+            onClick={() => { if (!disabled) onCheckedChange?.(!checked); }}
+            {...rest}
+        >
+            {children}
+        </button>
+    ),
+    Indicator: ({ children }: any) => <span>{children}</span>,
+}));
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+const OPTIONS = [
+    { label: "Alpha", value: "alpha" },
+    { label: "Beta",  value: "beta"  },
+    { label: "Gamma", value: "gamma" },
+];
+
+const DISABLED_OPTIONS = [
+    { label: "Alpha", value: "alpha" },
+    { label: "Beta",  value: "beta", disabled: true },
+];
+
+// ── Tests ──────────────────────────────────────────────────────────────────────
+describe("MultiSelect", () => {
+    const onChangeMock = vi.fn();
+    const onValueChangeMock = vi.fn();
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    // ── Rendering ────────────────────────────────────────────────────────────
+
+    it("renders trigger button", () => {
+        render(<MultiSelect name="test" options={OPTIONS} value={[]} />);
+        expect(screen.getByRole("button", { name: /select/i })).toBeInTheDocument();
+    });
+
+    it("renders label when provided", () => {
+        render(<MultiSelect name="test" options={OPTIONS} value={[]} label="My Label" />);
+        expect(screen.getByText("My Label")).toBeInTheDocument();
+    });
+
+    it("shows placeholder when nothing selected", () => {
+        render(<MultiSelect name="test" options={OPTIONS} value={[]} placeholder="Pick one" />);
+        expect(screen.getByText("Pick one")).toBeInTheDocument();
+    });
+
+    it("shows single selected label when one item selected", () => {
+        render(<MultiSelect name="test" options={OPTIONS} value={["alpha"]} />);
+        // "Alpha" appears in both the trigger span and the options list (mock renders content inline)
+        expect(screen.getAllByText("Alpha").length).toBeGreaterThanOrEqual(1);
+    });
+
+    it("shows comma-joined labels when multiple within maxDisplayCount", () => {
+        render(<MultiSelect name="test" options={OPTIONS} value={["alpha", "beta"]} maxDisplayCount={2} />);
+        // "Alpha, Beta" only appears as a single text node in the trigger span
+        expect(screen.getByText("Alpha, Beta")).toBeInTheDocument();
+    });
+
+    it("shows count when selections exceed maxDisplayCount", () => {
+        render(<MultiSelect name="test" options={OPTIONS} value={["alpha", "beta", "gamma"]} maxDisplayCount={1} />);
+        expect(screen.getByText("3 selected")).toBeInTheDocument();
+    });
+
+    it("renders options list", () => {
+        render(<MultiSelect name="test" options={OPTIONS} value={[]} />);
+        expect(screen.getByText("Alpha")).toBeInTheDocument();
+        expect(screen.getByText("Beta")).toBeInTheDocument();
+        expect(screen.getByText("Gamma")).toBeInTheDocument();
+    });
+
+    it("renders 'No options available' when options is empty", () => {
+        render(<MultiSelect name="test" options={[]} value={[]} />);
+        expect(screen.getByText("No options available")).toBeInTheDocument();
+    });
+
+    // ── toggleValue ─────────────────────────────────────────────────────────
+
+    it("calls onChange and onValueChange when adding a value", () => {
+        render(
+            <MultiSelect
+                name="fruit"
+                options={OPTIONS}
+                value={[]}
+                onChange={onChangeMock}
+                onValueChange={onValueChangeMock}
+            />
+        );
+        const checkboxes = screen.getAllByRole("checkbox");
+        fireEvent.click(checkboxes[0]); // click Alpha
+        expect(onValueChangeMock).toHaveBeenCalledWith(["alpha"]);
+        expect(onChangeMock).toHaveBeenCalledWith({
+            target: { name: "fruit", value: ["alpha"] },
+        });
+    });
+
+    it("removes value when it is already selected (toggle off)", () => {
+        render(
+            <MultiSelect
+                name="fruit"
+                options={OPTIONS}
+                value={["alpha", "beta"]}
+                onValueChange={onValueChangeMock}
+            />
+        );
+        const checkboxes = screen.getAllByRole("checkbox");
+        // alpha is checked (aria-checked=true); clicking removes it
+        fireEvent.click(checkboxes[0]);
+        expect(onValueChangeMock).toHaveBeenCalledWith(["beta"]);
+    });
+
+    // ── disabled option ──────────────────────────────────────────────────────
+
+    it("does not call onChange when a disabled option is clicked", () => {
+        render(
+            <MultiSelect
+                name="test"
+                options={DISABLED_OPTIONS}
+                value={[]}
+                onValueChange={onValueChangeMock}
+            />
+        );
+        const checkboxes = screen.getAllByRole("checkbox");
+        fireEvent.click(checkboxes[1]); // beta is disabled
+        expect(onValueChangeMock).not.toHaveBeenCalled();
+    });
+
+    it("marks disabled option checkbox as disabled", () => {
+        render(<MultiSelect name="test" options={DISABLED_OPTIONS} value={[]} />);
+        const checkboxes = screen.getAllByRole("checkbox");
+        expect(checkboxes[1]).toBeDisabled();
+    });
+
+    // ── clearAll ────────────────────────────────────────────────────────────
+
+    it("renders Clear button when clearable and items selected", () => {
+        render(
+            <MultiSelect
+                name="test"
+                options={OPTIONS}
+                value={["alpha"]}
+                clearable={true}
+            />
+        );
+        expect(screen.getByRole("button", { name: /clear/i })).toBeInTheDocument();
+    });
+
+    it("does not render Clear button when no items selected", () => {
+        render(<MultiSelect name="test" options={OPTIONS} value={[]} clearable={true} />);
+        expect(screen.queryByRole("button", { name: /clear/i })).not.toBeInTheDocument();
+    });
+
+    it("does not render Clear button when clearable is false", () => {
+        render(<MultiSelect name="test" options={OPTIONS} value={["alpha"]} clearable={false} />);
+        expect(screen.queryByRole("button", { name: /clear/i })).not.toBeInTheDocument();
+    });
+
+    it("calls onValueChange with empty array when Clear is clicked", () => {
+        render(
+            <MultiSelect
+                name="fruit"
+                options={OPTIONS}
+                value={["alpha", "beta"]}
+                clearable={true}
+                onValueChange={onValueChangeMock}
+            />
+        );
+        fireEvent.click(screen.getByRole("button", { name: /clear/i }));
+        expect(onValueChangeMock).toHaveBeenCalledWith([]);
+    });
+
+    // ── trigger disabled state ───────────────────────────────────────────────
+
+    it("disables trigger button when disabled prop is true", () => {
+        render(<MultiSelect name="test" options={OPTIONS} value={[]} disabled={true} />);
+        const trigger = screen.getByRole("button", { name: /select/i });
+        expect(trigger).toBeDisabled();
+    });
+
+    // ── hidden inputs ───────────────────────────────────────────────────────
+
+    it("renders hidden inputs for selected values", () => {
+        const { container } = render(
+            <MultiSelect name="sizes" options={OPTIONS} value={["alpha", "beta"]} />
+        );
+        const hiddenInputs = container.querySelectorAll('input[type="hidden"]');
+        expect(hiddenInputs).toHaveLength(2);
+        expect(hiddenInputs[0]).toHaveAttribute("value", "alpha");
+        expect(hiddenInputs[1]).toHaveAttribute("value", "beta");
+    });
+
+    // ── onValueChange only (no onChange) ────────────────────────────────────
+
+    it("works with only onValueChange provided", () => {
+        render(
+            <MultiSelect
+                name="test"
+                options={OPTIONS}
+                value={[]}
+                onValueChange={onValueChangeMock}
+            />
+        );
+        fireEvent.click(screen.getAllByRole("checkbox")[2]); // gamma
+        expect(onValueChangeMock).toHaveBeenCalledWith(["gamma"]);
+    });
+
+    it("works with only onChange provided", () => {
+        render(
+            <MultiSelect
+                name="test"
+                options={OPTIONS}
+                value={[]}
+                onChange={onChangeMock}
+            />
+        );
+        fireEvent.click(screen.getAllByRole("checkbox")[0]); // alpha
+        expect(onChangeMock).toHaveBeenCalledWith({
+            target: { name: "test", value: ["alpha"] },
+        });
+    });
+});

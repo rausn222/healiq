@@ -6,6 +6,7 @@ import {
     useAddDepotMutation,
     useAddClusterMutation,
     useAddChangeTypeMutation,
+    useMapDepotMutation,
     useAddEntityHandler,
     createStatesQuery,
     APIError,
@@ -16,7 +17,8 @@ import {
     addCluster,
     addChangeType,
     addChannel,
-    addDepot
+    addDepot,
+    mapDepot,
 } from "../useReferenceData";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -590,5 +592,135 @@ describe("addDepot", () => {
       message: "Custom API error",
       statusCode: 422,
     });
+  });
+});
+
+// --------------------
+// mapDepot
+// --------------------
+describe("mapDepot", () => {
+  const mockData = {
+    depot_id: "D001",
+    cluster_ids: ["C1", "C2"],
+    attachment: "file",
+  };
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.spyOn(Storage.prototype, "getItem").mockReturnValue("mock-token");
+  });
+
+  it("calls PATCH endpoint and returns response on success", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: vi.fn().mockResolvedValue({ success: true }),
+    });
+
+    const result = await mapDepot(mockData);
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/api/v1/master-data/depots/map-clusters",
+      expect.objectContaining({ method: "PATCH" })
+    );
+    expect(result).toEqual({ success: true });
+  });
+
+  it("throws APIError with backend message on failure", async () => {
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 400,
+      json: vi.fn().mockResolvedValue({ error: { message: "Mapping failed" } }),
+    });
+
+    await expect(mapDepot(mockData)).rejects.toMatchObject({
+      message: "Mapping failed",
+      statusCode: 400,
+    });
+  });
+
+  it("throws default APIError if JSON parsing fails", async () => {
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 500,
+      json: vi.fn().mockRejectedValue(new Error("bad json")),
+    });
+
+    await expect(mapDepot(mockData)).rejects.toMatchObject({
+      message: "Failed to map depot to clusters",
+      statusCode: 500,
+    });
+  });
+});
+
+// --------------------
+// useMapDepotMutation
+// --------------------
+describe("useMapDepotMutation", () => {
+  it("invalidates depot queries on success", () => {
+    (useMutation as any).mockImplementation(({ onSuccess }: any) => {
+      onSuccess();
+      return {};
+    });
+
+    renderHook(() => useMapDepotMutation());
+
+    expect(mockInvalidate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        queryKey: expect.arrayContaining([expect.stringContaining("depots")]),
+      })
+    );
+  });
+});
+
+// --------------------
+// topChannels / mtSubChannels derived data
+// --------------------
+describe("useReferenceData — derived channel data", () => {
+  it("computes topChannels excluding MT and inactive channels", () => {
+    (useQuery as any).mockReturnValue({
+      data: [
+        { code: "TT",  type: "Traditional", isActive: true,  parentCode: null },
+        { code: "MT",  type: "Modern Trade", isActive: true,  parentCode: null }, // excluded by code
+        { code: "CORE", type: "Core",        isActive: false, parentCode: null }, // excluded: inactive
+        { code: "MT1", type: "Modern Trade", isActive: true,  parentCode: "MT" },// excluded: has parent
+      ],
+      isLoading: false,
+    });
+
+    const { result } = renderHook(() => useReferenceData());
+
+    expect(result.current.topChannels).toHaveLength(1);
+    expect(result.current.topChannels[0].code).toBe("TT");
+  });
+
+  it("computes mtSubChannels for channels with parentCode === MT", () => {
+    (useQuery as any).mockReturnValue({
+      data: [
+        { code: "MT1", type: "Modern Trade", isActive: true, parentCode: "MT" },
+        { code: "MT2", type: "Modern Trade", isActive: true, parentCode: "MT" },
+        { code: "TT",  type: "Traditional", isActive: true, parentCode: null  },
+      ],
+      isLoading: false,
+    });
+
+    const { result } = renderHook(() => useReferenceData());
+
+    expect(result.current.mtSubChannels).toHaveLength(2);
+    expect(result.current.mtSubChannels[0]).toMatchObject({ code: "MT1", parent: "MT" });
+    expect(result.current.mtSubChannels[1]).toMatchObject({ code: "MT2", parent: "MT" });
+  });
+
+  it("combines topChannels and mtSubChannels into leafChannels", () => {
+    (useQuery as any).mockReturnValue({
+      data: [
+        { code: "TT",  type: "Traditional", isActive: true, parentCode: null },
+        { code: "MT1", type: "Modern Trade", isActive: true, parentCode: "MT" },
+      ],
+      isLoading: false,
+    });
+
+    const { result } = renderHook(() => useReferenceData());
+
+    expect(result.current.leafChannels).toHaveLength(2);
   });
 });
