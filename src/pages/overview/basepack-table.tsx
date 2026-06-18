@@ -124,7 +124,7 @@ const BasepackTableRow = memo(({
                 </TableCell>
                 <TableCell className="text-sm font-mono font-medium py-3">{bp.basepack_code}</TableCell>
                 <TableCell className="text-sm font-mono font-medium py-3">
-                    <ClustersCell clusters={bp.cluster} />
+                    <ClustersCell clusters={bp.cluster} title="Location / Cluster"/>
                 </TableCell>
                 <TableCell className="text-sm font-mono font-medium py-3">
                     <ChannelsCell channels={bp.channel} />

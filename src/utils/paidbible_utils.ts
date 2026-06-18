@@ -35,13 +35,6 @@ export const formatLastUpdate = (iso: string): string => {
     return `${day.replace(" ", "-")}`;
 }
 
-export const formatPriceValid = (priceValid: string | null): string => {
-    if (!priceValid) return "-";
-    if (priceValid.startsWith("9999")) return "9999 ∞";
-    // optional: format to DD-MMM-YY if you want; keeping as is for now
-    return priceValid;
-}
-
 
 export const parseNumericVal = (s: string): number | null => {
     const normalizedValue = s.replaceAll(",", "");
@@ -69,4 +62,12 @@ export const formatDate = (dateStr: string): string => {
         month: "long",
         year: "numeric",
     });
+}
+
+
+export const formatPriceValid = (priceValid: string | null): string => {
+    if (!priceValid) return "-";
+    if (priceValid.startsWith("9999")) return "9999 ∞";
+    // optional: format to DD-MMM-YY if you want; keeping as is for now
+    return formatDate(priceValid);
 }

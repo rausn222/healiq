@@ -36,7 +36,7 @@ export const TitleCell = ({ title }: { title: string }) => {
 }
 
 
-export const ClustersCell = ({ clusters }: { clusters: string | string[] }) => {
+export const ClustersCell = ({ clusters, title="Geography (Clusters)" }: { clusters: string | string[], title?: string }) => {
 
     let normalized: string[];
 
@@ -75,7 +75,7 @@ export const ClustersCell = ({ clusters }: { clusters: string | string[] }) => {
             </TooltipTrigger>
 
             <TooltipContent className="w-72 p-0">
-                <div className="px-3 py-2 text-[10px] font-semibold text-slate-400">Geography (Clusters)</div>
+                <div className="px-3 py-2 text-[10px] font-semibold text-slate-400">{title}</div>
                 <div className="p-2 max-h-56 overflow-auto">
                     <div className="flex flex-wrap gap-1">
                         {normalized.map((c) => (

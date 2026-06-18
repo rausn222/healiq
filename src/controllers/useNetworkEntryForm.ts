@@ -9,6 +9,7 @@ import type { NetworkEntry, InsertNetworkEntry } from "@shared/schema";
 import type { GeographyDepotMap, ChannelDef } from "@/controllers/useReferenceData";
 import { toCamelCaseObject } from "@/lib/utils";
 import { apiFetch } from "@/services/api";
+import { IFinanceInput } from "@/../shared/types/finance-inputs";
 
 // Normalize status values from API to match schema
 const normalizeStatus = (status: string): string => {
@@ -746,7 +747,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       .filter(Boolean);
   };
 
-  const buildPatchPayload = (form: any, entry: any, apiClusters: any, sourcingMode?: string, centralizedGeo?: string[], centralizedDepots?: string[]) => {
+  const buildPatchPayload = (form: any, entry: any, apiClusters: any, sourcingMode?: string, centralizedGeo?: string[], centralizedDepots?: string[], financeInputs?: IFinanceInput) => {
     // Look up the latest email based on current assigned person
     const assignedPersonEmail = form.assignedPerson
       ? (userDataFinal.find((u: any) => u.full_name === form.assignedPerson)?.email || form.assignedPersonEmail)
@@ -795,6 +796,16 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         centralizedGeo,
         centralizedDepots
       ),
+      finance_input: {
+        mrp: financeInputs?.mrp ?? 0,
+        retailer_margin: financeInputs?.retailerMargin ?? 0,
+        retailer_margin_type: financeInputs?.retailerMarginType ?? "",
+        rs_margin: financeInputs?.rsMargin ?? 0,
+        rs_margin_type: financeInputs?.rsMarginType ?? "",
+        price_off: financeInputs?.priceOff ?? 0,
+        price_off_type: financeInputs?.priceOffType ?? "",
+        printed_price: financeInputs?.printedPrice ?? 0
+      }
     };
   };
 
@@ -848,10 +859,10 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     assigneeMutation.mutate({ assignee: buildAssignee(assignedPerson, assignedPersonEmail, id) });
   };
 
-  const handleConfirmSubmit = (apiClusters: any, sourcingMode?: string, centralizedGeo?: string[], centralizedDepots?: string[]) => {
+  const handleConfirmSubmit = (apiClusters: any, sourcingMode?: string, centralizedGeo?: string[], centralizedDepots?: string[], financeInputs?: IFinanceInput) => {
     if (!form || !id) return;
     setShowConfirmDialog(false);
-    transitionMutation.mutate({ form: buildPatchPayload(form, entry, apiClusters, sourcingMode, centralizedGeo, centralizedDepots), entryId: id });
+    transitionMutation.mutate({ form: buildPatchPayload(form, entry, apiClusters, sourcingMode, centralizedGeo, centralizedDepots, financeInputs), entryId: id });
   };
 
   const { data: distributionData, isLoading: distributionDataLoading } =
