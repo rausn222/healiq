@@ -8,14 +8,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/u
 import { useToast } from "@/hooks/use-toast";
 import clsx from "clsx";
 import { Skeleton } from "@mui/material";
-import { IBasepackGridRow, IMetaData, type TBasepackRowId } from "@/../shared/types/overview";
+import { IBasepackGridRow, IMetaData, type TBasepackRowId, IPageState } from "@/../shared/types/overview";
 import {ClustersCell,ChannelsCell} from "@/components/Tooltips";
 import {MstnBadge, BpStatusBadge} from "@/components/Badges";
 import { Check, ChevronDown, ChevronRight, Clock, Eye, Pencil, X, CalendarCheck, BookOpen, History } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { API_BASE } from "@/lib/queryClient";
+import { apiFetch } from "@/services/api";
 import Pagination from "@/components/ui/pagination";
 import CbusTable from "./cbus-table";
+import {pageState} from "@/constants/overview";
 
 
 /*=========================================================*
@@ -124,13 +126,26 @@ const BasepackTableRow = memo(({
                 </TableCell>
                 <TableCell className="text-sm font-mono font-medium py-3">{bp.basepack_code}</TableCell>
                 <TableCell className="text-sm font-mono font-medium py-3">
-                    <ClustersCell clusters={bp.cluster} title="Location / Cluster"/>
+                    {(bp.cluster == null)? (
+                        <span className="text-sm text-muted-foreground">—</span>
+                    ):(
+                        <ClustersCell clusters={bp.cluster} title="Location / Cluster"/>
+                    )}
                 </TableCell>
                 <TableCell className="text-sm font-mono font-medium py-3">
-                    <ChannelsCell channels={bp.channel} />
+                    {(bp.cluster == null)?(
+                        <span className="text-sm text-muted-foreground">—</span>
+                    ):(
+                        <ChannelsCell channels={bp.channel} />
+                    )}
                 </TableCell>
                 <TableCell className="text-sm font-mono font-medium py-3">
-                    <MstnBadge status={bp.mstn} />
+                    {(bp.mstn == null)? (
+                        <span className="text-sm text-muted-foreground">—</span>
+                    ):(
+                        <MstnBadge status={bp.mstn} />
+                    )}
+                    
                 </TableCell>
                 <TableCell className="py-3" onClick={e => e.stopPropagation()}>
                     {isEditing? (
@@ -354,6 +369,15 @@ const BasepackTableBody = ({
 *                             Main Component                                *
 *===========================================================================*/
 
+const getOverviewState = () => {
+    try {
+        const stored = sessionStorage.getItem("overviewState");
+        return stored ? {...pageState, ...JSON.parse(stored)} : pageState;
+    } catch {
+        return pageState;
+    }
+};
+
 const BasepackTable = ({
     page,
     gridData, 
@@ -362,12 +386,12 @@ const BasepackTable = ({
     handlePageChange,
     onBasepackStatusChange
 }:IBasepackTableProps) => {
-    const [, navigate] = useLocation();
     const { toast } = useToast();
+    const overviewState: IPageState = getOverviewState();
 
-    const [expandedId, setExpandedId] = useState<string | null>(null);
+    const [expandedId, setExpandedId] = useState<string | null>(overviewState?.savedExpandedId ?? null);
     const [editingId, setEditingId] = useState<string | null>(null);
-    const [cbuExpandedId, setCbuExpandedId] = useState<number | null>(null);
+    const [cbuExpandedId, setCbuExpandedId] = useState<number | null>(overviewState?.savedCbuExpandedId ?? null);
     const [expandedTab, setExpandedTab] = useState<TExpandedTab>("materials");
     
     const [editingStatus, setEditingStatus] = useState<string | null>(null);
@@ -400,43 +424,23 @@ const BasepackTable = ({
     }
 
 
-    const storeBasepackTableState = () => {
-        const overviewState = sessionStorage.getItem("overviewState");
-        if (!overviewState) return;
-        try{
-            const parsed = JSON.parse(overviewState);
-            const savedExpandedId = parsed?.savedExpandedId ?? expandedId;
-            const savedCbuExpandedId = parsed?.savedCbuExpandedId ?? cbuExpandedId;
-            setExpandedId(savedExpandedId);
-            setCbuExpandedId(savedCbuExpandedId);
-
-        }catch(error){
-            console.error("Failed to store basepack table:", error);
-        }
-    }
+    
 
     useEffect(()=>{
-        storeBasepackTableState();
-    },[])
+        const overviewStateObj = {
+            ...overviewState,
+            savedExpandedId: expandedId,
+        };
+        sessionStorage.setItem("overviewState", JSON.stringify(overviewStateObj));
+    },[expandedId])
 
     useEffect(() => {
-        const overviewState = sessionStorage.getItem("overviewState");
-        let parsed = {};
-
-        try {
-            parsed = overviewState ? JSON.parse(overviewState) : {};
-        } catch (error) {
-            console.error("Failed to parse overviewState:", error);
-        }
-
         const overviewStateObj = {
-            ...parsed,
-            savedExpandedId: expandedId,
+            ...overviewState,
             savedCbuExpandedId: cbuExpandedId,
         };
-
         sessionStorage.setItem("overviewState", JSON.stringify(overviewStateObj));
-    }, [expandedId, cbuExpandedId]);
+    }, [cbuExpandedId]);
 
 
     const {
@@ -453,28 +457,17 @@ const BasepackTable = ({
                     endpoint += `?current_status=${encodeURIComponent(editingStatus)}`;
                 }
 
-                const res = await fetch(endpoint, {
-                    headers: {
-                        Authorization: `Bearer ${localStorage.getItem("id_token")}`,
-                    },
-                });
+                const res = await apiFetch (endpoint);
+                const json = await res?.json();
 
-                if (res.status === 401) {
-                    localStorage.removeItem("id_token");
+                if (!json.success) {
                     toast({
-                        title: "Fetch failed",
-                        description: "Unauthorized. Please login again.",
+                        title: "Failed",
+                        description: json.error || "Failed to fetch basepacks",
                         variant: "destructive",
-                    })
-                    navigate("/", { replace: true });
-                    throw new Error("Unauthorized");
+                    });
+                    throw new Error(json.error || "Failed to fetch basepacks");
                 }
-
-                if (!res.ok) {
-                    throw new Error(`Failed to fetch statuses: ${res.status}`);
-                }
-
-                const json = await res.json();
                 return json?.data ?? [];
             } catch (error) {
                 if (error instanceof Error) {

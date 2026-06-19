@@ -271,5 +271,5 @@ export const FINANCE_INPUTS: IFinanceInput = {
   rsMarginType: "Percentage",
   priceOff: null,
   priceOffType: "Percentage",
-  printedPrice: null 
+  wrapperPrice: null 
 };

@@ -26,6 +26,19 @@ vi.mock("@/components/ui/select", () => ({
 describe("FinanceInputsTab", () => {
   const mockHandler = vi.fn();
 
+  const form = {
+    finance_team_inputs: {
+      mrp: null,
+      retailer_margin: null,
+      retailer_margin_type: "Percentage",
+      rs_margin: null,
+      rs_margin_type: "Percentage",
+      price_off: null,
+      price_off_type: "Percentage",
+      wrapper_price: null,
+    },
+  };
+
   const financeInputs: IFinanceInput = {
     mrp: null,
     retailerMargin: null,
@@ -34,10 +47,11 @@ describe("FinanceInputsTab", () => {
     rsMarginType: "Percentage",
     priceOff: null,
     priceOffType: "Percentage",
-    printedPrice: null,
+    wrapperPrice: null,
   };
 
   const defaultProps = {
+    form,
     financeInputs,
     financeInputsHandler: mockHandler,
   };
@@ -147,16 +161,16 @@ describe("FinanceInputsTab", () => {
     render(<FinanceInputsTab {...defaultProps} />);
 
     const inputs = screen.getAllByRole("spinbutton");
-    const printedPriceInput = inputs[4];
+    const wrapperPriceInput = inputs[4];
 
-    fireEvent.change(printedPriceInput, {
+    fireEvent.change(wrapperPriceInput, {
       target: {
         value: "120",
       },
     });
 
     expect(mockHandler).toHaveBeenCalledTimes(1);
-    expect(mockHandler).toHaveBeenCalledWith("printedPrice", 120);
+    expect(mockHandler).toHaveBeenCalledWith("wrapperPrice", 120);
   });
 
   it("prevents scroll wheel on MRP input", () => {

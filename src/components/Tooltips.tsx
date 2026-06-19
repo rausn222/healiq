@@ -115,16 +115,21 @@ export const ChannelsCell = ({ channels }: { channels: string | string[] }) => {
         return <span className="text-xs text-muted-foreground/60">—</span>;
     }
 
-    const preview = items.length === 1 ? items[0] : `${items[0]} +${items.length - 1}`;
+    const first = items[0] ?? "—";
+    const rest = Math.max(0, items.length - 1);
+
+    if (items.length === 0) {
+        return <span className="text-xs text-muted-foreground/60">—</span>;
+    }
 
     return (
         <Tooltip>
             <TooltipTrigger asChild>
                 <div className="inline-flex items-center gap-1 cursor-default select-none">
-                    <span className="text-xs text-slate-700 whitespace-nowrap">{preview}</span>
-                    {items.length > 1 && (
+                    <span className="text-xs text-slate-700 whitespace-nowrap">{first}</span>
+                    {rest > 0 && (
                         <span className="text-[10px] font-medium bg-slate-100 text-slate-500 rounded px-1 py-0 leading-4 border border-slate-200">
-                            {items.length}
+                            +{rest}
                         </span>
                     )}
                 </div>

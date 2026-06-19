@@ -1,10 +1,12 @@
+type NumericValue = string | number | null;
+
 export interface IFinanceInput {
-    mrp: number | null,
-    retailerMargin: number | null,
-    retailerMarginType: "Percentage" | "Number",
-    rsMargin: number | null,
-    rsMarginType: "Percentage" | "Number",
-    priceOff: number | null,
-    priceOffType: "Percentage" | "Number",
-    printedPrice: number | null 
+    mrp: NumericValue;
+    retailerMargin: NumericValue;
+    retailerMarginType: "Percentage" | "Number";
+    rsMargin: NumericValue;
+    rsMarginType: "Percentage" | "Number";
+    priceOff: NumericValue;
+    priceOffType: "Percentage" | "Number";
+    wrapperPrice: NumericValue;
 }

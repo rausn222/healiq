@@ -1,14 +1,14 @@
 import * as React from "react";
 import {
     activeBasepacks, mstnCleared, draft, priceInactive, slobRisk, mstnClearancePending, 
-    material, statuses, channels, clusters, mstns, business_groups,
+    material, statuses, channels, clusters, mstn, business_groups,
 } from "@/constants/overview";
 import {type MultiSelectOption} from "@/components/ui/multi-select";
 
 export interface IOverviewParams{
     basepack_status: string | string[];
     cluster_name: string | string[];
-    channel_code: string | string[];
+    channel_codes: string | string[];
     cbu_code: string;
     business_group: string | string[];
     mstn: string | string[];
@@ -21,8 +21,9 @@ export interface IOverviewParams{
 export type TMatStatus = "OK" | "Issue" | "In Progress";
 export type TCardKey = typeof activeBasepacks | typeof mstnCleared | typeof draft;
 export type TShadcnCardKey = typeof priceInactive | typeof slobRisk | typeof mstnClearancePending;
-export type TMultiSelectFilterKey = typeof statuses | typeof channels | typeof clusters | typeof mstns | typeof business_groups;
+export type TMultiSelectFilterKey = typeof statuses | typeof channels | typeof clusters | typeof business_groups;
 export type TInputFilterKey = typeof material;
+export type TSelectFilterKey = typeof mstn;
 
 
 export interface IBasepackStatus {
@@ -49,7 +50,15 @@ export type IFilterConfig =
             key: TInputFilterKey;
             width?: string;
             placeholder?: string;
-        };
+        }
+    |   {
+            label: string;
+            type: "select";
+            key: TSelectFilterKey;
+            width?: string;
+            placeholder?: string;
+        }
+    
 
 
 export interface IFiltersState {
@@ -57,7 +66,7 @@ export interface IFiltersState {
     channels: string[];
     material: string;
     clusters: string[];
-    mstns: string[];
+    mstn: string;
     business_groups: string[];
 };
 
@@ -91,7 +100,7 @@ export interface ICBUData {
     network_change_date: string; // or Date if you parse it
     mat_status: TMatStatus | null;
     mstn_percentage: number | null;
-    mstn_clear: string | null;
+    mstn_clear: string | null | boolean;
     predecessor_cbu_doh: string | null;
     price_active: number | null;
     price_end: number | null;
@@ -252,4 +261,13 @@ export interface IActiveDialogBasepack {
     criteria_met: boolean;
     approvals_required: string[];
     cbu_details: IActiveDialogCbuDetails[]
+}
+
+
+export interface IPageState {
+    savedPage: number;
+    savedFilters: IFiltersState;
+    savedShowFilters: boolean;
+    savedExpandedId: string | null;
+    savedCbuExpandedId: number | null;
 }
