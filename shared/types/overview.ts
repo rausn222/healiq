@@ -100,7 +100,7 @@ export interface ICBUData {
     network_change_date: string; // or Date if you parse it
     mat_status: TMatStatus | null;
     mstn_percentage: number | null;
-    mstn_clear: string | null;
+    mstn_clear: string | null | boolean;
     predecessor_cbu_doh: string | null;
     price_active: number | null;
     price_end: number | null;
@@ -261,4 +261,13 @@ export interface IActiveDialogBasepack {
     criteria_met: boolean;
     approvals_required: string[];
     cbu_details: IActiveDialogCbuDetails[]
+}
+
+
+export interface IPageState {
+    savedPage: number;
+    savedFilters: IFiltersState;
+    savedShowFilters: boolean;
+    savedExpandedId: string | null;
+    savedCbuExpandedId: number | null;
 }

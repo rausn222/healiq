@@ -82,7 +82,8 @@ const CbusTable = ({
                                         )}
                                     </TableCell>
                                     <TableCell className="text-sm py-3 px-4 text-muted-foreground whitespace-nowrap">
-                                        {cbu.type_of_network}</TableCell>
+                                        {cbu.type_of_network ?? <span className="text-sm text-muted-foreground">—</span>}
+                                    </TableCell>
                                     <TableCell className="py-3 px-4 whitespace-nowrap">
                                         {cbu.mstn_percentage == null ? (
                                             <span className="text-sm text-muted-foreground">—</span>
@@ -126,7 +127,7 @@ const CbusTable = ({
                                     </TableCell>
                                     <TableCell 
                                         className={clsx("text-sm font-medium py-3 px-4 whitespace-nowrap",
-                                            cbu.price_end === "-" || cbu.price_end != null ? "text-muted-foreground" : "text-slate-700"
+                                            (cbu.price_end === "-" || cbu.price_end != null) ? "text-muted-foreground" : "text-slate-700"
                                         )}
                                     >
                                         {cbu.price_end === "-" || cbu.price_end != null ? <span>{cbu.price_end}</span> : <span className="text-sm text-muted-foreground">—</span>}                                                                

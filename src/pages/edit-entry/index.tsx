@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ArrowLeft, Loader2, Save, Lock, AlertTriangle, LoaderCircle, Edit2, X, TriangleAlert, ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { getAvailableDepots, getStatusVariant, sortChannels } from "@/helpers/edit-entry/edit-entry-helper";
 import { ConfirmDialog } from "./confirmDialog";
@@ -722,11 +722,12 @@ export default function EditEntry() {
         }
 
         // Validate finance inputs
-        if(!financeInputs.mrp) financeInputsrrors.push("MRP is required");
-        if(!financeInputs.retailerMargin) financeInputsrrors.push("Retailer Margin is required");
-        if(!financeInputs.rsMargin) financeInputsrrors.push("RS Margin is required");
-        if(!financeInputs.priceOff) financeInputsrrors.push("Price Off is required");
-        if(!financeInputs.printedPrice) financeInputsrrors.push("Price to be printed on wrapper by Factory is required");
+        const financeTeamInputs = (form as any)?.finance_team_inputs ?? null;
+        if(!financeInputs.mrp && !financeTeamInputs.mrp) financeInputsrrors.push("MRP is required");
+        if(!financeInputs.retailerMargin && !financeTeamInputs.retailer_margin) financeInputsrrors.push("Retailer Margin is required");
+        if(!financeInputs.rsMargin && !financeTeamInputs.rs_margin) financeInputsrrors.push("RS Margin is required");
+        if(!financeInputs.priceOff && !financeTeamInputs.price_off) financeInputsrrors.push("Price Off is required");
+        if(!financeInputs.wrapperPrice && !financeTeamInputs.wrapper_price) financeInputsrrors.push("Price to be printed on wrapper by Factory is required");
 
         if(financeInputsrrors.length > 0){
             toast({
@@ -760,7 +761,6 @@ export default function EditEntry() {
             [name]: value
         }))
     }
-
 
     if (isLoading) {
         return (
@@ -1058,6 +1058,7 @@ export default function EditEntry() {
                         </TabsContent>
                         <TabsContent value="finance" className="mt-0">
                             <FinanceInputsTab 
+                                form={form}
                                 financeInputs = {financeInputs}
                                 financeInputsHandler={(name: keyof IFinanceInput, value: IFinanceInput[keyof IFinanceInput])=>financeInputsHandler(name, value)}
                             />

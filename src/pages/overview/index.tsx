@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/
 
 import {multiSelectptionsMapper} from "@/utils/multiSelect_utils";
 import PaidBibleContextHeader from "@/components/PaidBibleContextHeader";
-import {kpiCards, shadcnCards, overviewFilters} from "@/constants/overview";
+import {kpiCards, shadcnCards, overviewFilters, pageState} from "@/constants/overview";
 import BasepackTable from "./basepack-table";
 import PriceInactivePopup from "./price-inactive-popup";
 import SlobRiskPopup from "./slob-risk-popup";
@@ -19,7 +19,7 @@ import {
     type TMultiSelectFilterKey, type TInputFilterKey, type TSelectFilterKey,
     IFiltersFieldProps, IBasepackGridRow, IFilterConfig,
     type TBasepackRowId, IFiltersState, type TShadcnCardKey,
-    IPopupProps
+    IPopupProps, IPageState
 } from "@/../shared/types/overview";
 
 import {
@@ -37,6 +37,18 @@ const popupMap: Record<TShadcnCardKey, ComponentType<IPopupProps>> = {
     slobRisk: SlobRiskPopup,
     mstnClearancePending: MSTNClearancePendingPopup
 } as const;
+
+
+
+const getOverviewState = () => {
+    try {
+        const stored = sessionStorage.getItem("overviewState");
+        return stored ? {...pageState, ...JSON.parse(stored)} : pageState;
+    } catch {
+        return pageState;
+    }
+};
+
 
 
 /*========================================*
@@ -122,26 +134,27 @@ const FiltersField = ({
 
 const Overview = () => {
     const queryClient = useQueryClient();
+    const overviewState: IPageState = getOverviewState();
     const pageSize = 20;
     const [isOpenExporter, setIsOpenExporter] = useState(false);
-     const [activationTarget, setActivationTarget] = useState<TBasepackRowId | null>(null);
+    const [activationTarget, setActivationTarget] = useState<TBasepackRowId | null>(null);
     const [shadcnCardPopupOpen, setShadcnCardPopupOpen] = useState(false);
     const [selectedShadcnCardKey, setSelectedShadcnCardKey] = useState<TShadcnCardKey | null>(null);
 
-    const [page, setPage] = useState(1);
-    const [showFilters, setShowFilters] = useState(false);
+    const [page, setPage] = useState(overviewState?.savedPage ?? 1);
+    const [showFilters, setShowFilters] = useState(overviewState?.savedShowFilters ?? false);
     const [searchBP, setSearchBP] = useState("");
-    const [filters, setFilters] = useState<IFiltersState>({
+    const [filters, setFilters] = useState<IFiltersState>(overviewState?.savedFilters ?? {
         statuses: [], channels: [],
-        material: "", clusters: [], mstn: "",
-        business_groups: []
+        material: "", clusters: [],
+        mstn: "", business_groups: []
     });
 
     const basepackSearch = useDebounce(searchBP, 500);
     const materialSearch = useDebounce(filters.material, 500);
 
     const params = useMemo(() => ({
-        page_size: pageSize, page: page,
+        page_size: pageSize, page,
         basepack_status: filters.statuses?.length? filters.statuses : "",
         cluster_name: filters.clusters?.length? filters.clusters : "",
         channel_codes: filters.channels?.length? filters.channels : "",
@@ -192,60 +205,27 @@ const Overview = () => {
     
     const resetFilters = () => {
         setFilters({
-            statuses: [],
-            channels: [],
-            material: "",
-            clusters: [],
-            mstn: "",
-            business_groups: [],
+            statuses: [], channels: [],
+            material: "", clusters: [],
+            mstn: "", business_groups: [],
         });
     };
 
 
-    const restoreOverviewPageState = () => {
-        const overviewState = sessionStorage.getItem("overviewState");
-        if (!overviewState) return;
-        try{
-            const parsed = JSON.parse(overviewState);
-            const savedFilters = {...(parsed?.savedFilters ?? filters)};
-            const savedPage = parsed?.savedPage ?? page;
-            const savedShowFilters = parsed?.savedShowFilters ?? showFilters;
-            setFilters(savedFilters);
-            setPage(savedPage);
-            setShowFilters(savedShowFilters)
-        }catch(error){
-            console.error("Failed to restore overview:", error);
-        }
-    }
-
-
     useEffect(()=>{
-        restoreOverviewPageState()
-    }, [])
-
-
-    useEffect(()=>{
-        const overviewState = sessionStorage.getItem("overviewState");
-        let overviewStateObj = {};
-
-        if(overviewState){
-            const parsed = JSON.parse(overviewState);
-            overviewStateObj = {
-                ...parsed,
-                savedFilters: {... filters},
-                savedPage:  page,
-                savedShowFilters:  showFilters
-            }
-        }else{
-            overviewStateObj = {
-                ...overviewStateObj,
-                savedFilters: {...filters},
-                savedPage: page,
-                savedShowFilters: showFilters 
-            }
-        }
+        const overviewStateObj: IPageState = {
+            ...overviewState,
+            savedPage: JSON.stringify(filters) === JSON.stringify(overviewState.savedFilters)? page : 1,
+            savedFilters: {
+                ...overviewState.savedFilters,
+                ...filters
+            },
+            savedShowFilters: showFilters,
+            savedExpandedId: null,
+            savedCbuExpandedId: null
+        };
         sessionStorage.setItem("overviewState", JSON.stringify(overviewStateObj));
-    }, [filters, page])
+    }, [filters, page, showFilters])
 
 
 
@@ -342,15 +322,21 @@ const Overview = () => {
                                     <div className="relative flex-1 min-w-[220px] max-w-sm">
                                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                                         <Input 
-                                            placeholder="Search basepack, brand, planner…" 
+                                            placeholder="Search basepack..." 
                                             value={searchBP} 
-                                            onChange={e => setSearchBP(e.target.value)} 
+                                            onChange={e => {
+                                                setSearchBP(e.target.value);
+                                                setPage(1);
+                                            }} 
                                             className="pl-9" data-testid="input-bp-search" 
                                         />
                                         {searchBP && (
                                             <button 
                                                 className="absolute right-3 top-1/2 -translate-y-1/2" 
-                                                onClick={() => setSearchBP("")}
+                                                onClick={() =>{ 
+                                                    setSearchBP("");
+                                                    setPage(1);
+                                                }}
                                                 aria-label="Clear search"
                                             >
                                                 <X className="h-3.5 w-3.5 text-muted-foreground" />

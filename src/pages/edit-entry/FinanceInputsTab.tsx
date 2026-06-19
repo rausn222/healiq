@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Card, CardContent, CardHeader } from "../../components/ui/card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -6,11 +7,52 @@ import { IFinanceInput } from "@/../shared/types/finance-inputs";
 import { ReceiptText } from "lucide-react";
 
 interface IFinanceInputsTabProps {
+    form: any;
     financeInputs: IFinanceInput;
     financeInputsHandler: (name: keyof IFinanceInput, value: IFinanceInput[keyof IFinanceInput]) => void
 }
 
-export const FinanceInputsTab = ({financeInputs, financeInputsHandler}: IFinanceInputsTabProps) => {
+export const FinanceInputsTab = ({form, financeInputs, financeInputsHandler}: IFinanceInputsTabProps) => {
+    
+    const currentValue = useMemo(() => {
+        const getSuffix = (type?: string) => {
+            return type === "Percentage" ? "%" : "";
+        };
+
+        const formatValue = (value: string | number | null | undefined, type?: string) => {
+            if (!value) return null;
+            const suffix = getSuffix(type);
+            return `${value} ${suffix}`.trim();
+        };
+
+        const financeInputs = form?.finance_team_inputs;
+
+        const retailerMargin = formatValue(
+            financeInputs?.retailer_margin,
+            financeInputs?.retailer_margin_type
+        );
+
+        const rsMargin = formatValue(
+            financeInputs?.rs_margin,
+            financeInputs?.rs_margin_type
+        );
+
+        const priceOff = formatValue(
+            financeInputs?.price_off,
+            financeInputs?.price_off_type
+        );
+
+        return {
+            mrp: financeInputs?.mrp ?? null,
+            retailerMargin,
+            rsMargin,
+            priceOff,
+            wrapperPrice: financeInputs?.wrapper_price ?? null,
+        };
+
+    }, [form]);
+
+
     return (
         <Card>
             <CardContent className="shadcn-card rounded-xl border bg-card border-card-border text-card-foreground shadow-sm">
@@ -37,7 +79,9 @@ export const FinanceInputsTab = ({financeInputs, financeInputsHandler}: IFinance
                             <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
                                 <TableCell className="text-sm font-medium">MRP</TableCell>
                                 <TableCell className="text-sm text-muted-foreground tabular-nums">
-                                    <span className="italic text-muted-foreground/50">__</span>
+                                    {currentValue?.mrp ?? (
+                                        <span className="italic text-muted-foreground/50">__</span>
+                                    )}
                                 </TableCell>
                                 <TableCell className="pr-4">
                                     <Input 
@@ -48,7 +92,7 @@ export const FinanceInputsTab = ({financeInputs, financeInputsHandler}: IFinance
                                         onChange={(e)=>{
                                             financeInputsHandler("mrp", e.target.value === "" ? null : Number(e.target.value))
                                         }}
-                                        onWheel={(e) => {e.preventDefault(); e.currentTarget.blur();}}
+                                        onWheel={(e) => {e.currentTarget.blur();}}
                                     />
                                 </TableCell>
                                 <TableCell className="text-xs text-muted-foreground">Number</TableCell>
@@ -57,7 +101,9 @@ export const FinanceInputsTab = ({financeInputs, financeInputsHandler}: IFinance
                             <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
                                 <TableCell className="text-sm font-medium">Retailer Margin</TableCell>
                                 <TableCell className="text-sm text-muted-foreground tabular-nums">
-                                    <span className="italic text-muted-foreground/50">__</span>
+                                    {currentValue?.retailerMargin ?? (
+                                        <span className="italic text-muted-foreground/50">__</span>
+                                    )}
                                 </TableCell>
                                 <TableCell className="pr-4">
                                     <Input 
@@ -68,13 +114,13 @@ export const FinanceInputsTab = ({financeInputs, financeInputsHandler}: IFinance
                                         onChange={(e)=>{
                                             financeInputsHandler("retailerMargin", e.target.value === "" ? null : Number(e.target.value))
                                         }}
-                                        onWheel={(e) => {e.preventDefault(); e.currentTarget.blur();}}
+                                        onWheel={(e) => {e.currentTarget.blur();}}
                                     />
                                 </TableCell>
                                 <TableCell className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
                                     <Select 
                                         value={financeInputs.retailerMarginType}
-                                        onValueChange={(value)=> financeInputsHandler("retailerMarginType", value as IFinanceInput["retailerMarginType"])}
+                                        onValueChange={(value)=> financeInputsHandler("retailerMarginType", value)}
                                     >
                                         <SelectTrigger className="flex rounded-md border border-input bg-background px-3 py-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm h-8 text-sm w-36">
                                             <SelectValue  />
@@ -90,7 +136,9 @@ export const FinanceInputsTab = ({financeInputs, financeInputsHandler}: IFinance
                             <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
                                 <TableCell className="text-sm font-medium">RS Margin</TableCell>
                                 <TableCell className="text-sm text-muted-foreground tabular-nums">
-                                    <span className="italic text-muted-foreground/50">__</span>
+                                    {currentValue?.rsMargin ?? (
+                                        <span className="italic text-muted-foreground/50">__</span>
+                                    )}
                                 </TableCell>
                                 <TableCell className="pr-4">
                                     <Input 
@@ -101,13 +149,13 @@ export const FinanceInputsTab = ({financeInputs, financeInputsHandler}: IFinance
                                         onChange={(e)=>{
                                             financeInputsHandler("rsMargin", e.target.value === "" ? null : Number(e.target.value))
                                         }}
-                                        onWheel={(e) => {e.preventDefault(); e.currentTarget.blur();}}
+                                        onWheel={(e) => {e.currentTarget.blur();}}
                                     />
                                 </TableCell>
                                 <TableCell className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
                                     <Select 
                                         value={financeInputs.rsMarginType}
-                                        onValueChange={(value)=> financeInputsHandler("rsMarginType", value as IFinanceInput["rsMarginType"])}
+                                        onValueChange={(value)=> financeInputsHandler("rsMarginType", value)}
                                     >
                                         <SelectTrigger className="flex rounded-md border border-input bg-background px-3 py-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm h-8 text-sm w-36">
                                             <SelectValue  />
@@ -123,7 +171,9 @@ export const FinanceInputsTab = ({financeInputs, financeInputsHandler}: IFinance
                             <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
                                 <TableCell className="text-sm font-medium">Price Off</TableCell>
                                 <TableCell className="text-sm text-muted-foreground tabular-nums">
-                                    <span className="italic text-muted-foreground/50">__</span>
+                                    {currentValue?.priceOff ?? (
+                                        <span className="italic text-muted-foreground/50">__</span>
+                                    )}
                                 </TableCell>
                                 <TableCell className="pr-4">
                                     <Input 
@@ -134,13 +184,13 @@ export const FinanceInputsTab = ({financeInputs, financeInputsHandler}: IFinance
                                         onChange={(e)=>{
                                             financeInputsHandler("priceOff", e.target.value === "" ? null : Number(e.target.value))
                                         }}
-                                        onWheel={(e) => {e.preventDefault(); e.currentTarget.blur();}}
+                                        onWheel={(e) => {e.currentTarget.blur();}}
                                     />
                                 </TableCell>
                                 <TableCell className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
                                     <Select 
                                         value={financeInputs.priceOffType}
-                                        onValueChange={(value)=> financeInputsHandler("priceOffType", value as IFinanceInput["priceOffType"])}
+                                        onValueChange={(value)=> financeInputsHandler("priceOffType", value)}
                                     >
                                         <SelectTrigger className="flex rounded-md border border-input bg-background px-3 py-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm h-8 text-sm w-36">
                                             <SelectValue  />
@@ -160,18 +210,20 @@ export const FinanceInputsTab = ({financeInputs, financeInputsHandler}: IFinance
                                     wrapper by Factory
                                 </TableCell>
                                 <TableCell className="text-sm text-muted-foreground tabular-nums">
-                                    <span className="italic text-muted-foreground/50">__</span>
+                                    {currentValue?.wrapperPrice ?? (
+                                        <span className="italic text-muted-foreground/50">__</span>
+                                    )}
                                 </TableCell>
                                 <TableCell className="pr-4">
                                     <Input 
                                         type="number"
                                         className="flex w-full rounded-md border border-input bg-background px-3 py-2 ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm h-8 text-sm"
                                         placeholder="Enter value" min={0} step={0.01}
-                                        name="printedPrice" value={financeInputs.printedPrice ?? ""}
+                                        name="printedPrice" value={financeInputs.wrapperPrice ?? ""}
                                         onChange={(e)=>{
-                                            financeInputsHandler("printedPrice", e.target.value === "" ? null : Number(e.target.value))
+                                            financeInputsHandler("wrapperPrice", e.target.value === "" ? null : Number(e.target.value))
                                         }}
-                                        onWheel={(e) => {e.preventDefault(); e.currentTarget.blur();}}
+                                        onWheel={(e) => {e.currentTarget.blur();}}
                                     />
                                 </TableCell>
                                 <TableCell className="text-xs text-muted-foreground">Number</TableCell>

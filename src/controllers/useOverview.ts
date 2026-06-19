@@ -16,14 +16,13 @@ const useOverview = (params: IOverviewParams) => {
     const buildQueryParams = (obj: IOverviewParams) => {
         const queryParams = new URLSearchParams();
         Object.entries(obj).forEach(([key, value]) => {
-            if (value !== undefined && value !== null && value !== "" && (Array.isArray(value) && value.length > 0)) {
-                if(Array.isArray(value)){
-                    value.forEach((val: string)=>{
-                        queryParams.append(key, String(val));
-                    })
-                }else{
-                    queryParams.append(key, String(value));
-                }
+            if (value === undefined || value === null || value === "") return;
+            if(Array.isArray(value) && value.length > 0){
+                value.forEach((val: string)=>{
+                    queryParams.append(key, String(val));
+                })
+            }else{
+                queryParams.append(key, String(value));
             }
         });
         const queryString = queryParams.toString();
