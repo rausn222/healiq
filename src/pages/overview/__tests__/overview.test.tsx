@@ -11,10 +11,9 @@ const mocks = vi.hoisted(() => ({
   setQueryData: vi.fn(),
 }));
 
-
 vi.mock("@tanstack/react-query", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("@tanstack/react-query")>()
+    await importOriginal<typeof import("@tanstack/react-query")>();
 
   return {
     ...actual,
@@ -23,7 +22,7 @@ vi.mock("@tanstack/react-query", async (importOriginal) => {
     useQueryClient: () => ({
       setQueryData: mocks.setQueryData,
     }),
-  }
+  };
 });
 
 vi.mock("@/controllers/useDebounce", () => ({
@@ -56,7 +55,6 @@ vi.mock("lucide-react", () => ({
   Layers: () => <span data-testid="icon-layers" />,
   Mail: () => <span data-testid="icon-mail" />,
   UserCheck: () => <span data-testid="icon-user-check" />,
-
 }));
 
 vi.mock("clsx", () => ({
@@ -65,21 +63,50 @@ vi.mock("clsx", () => ({
 
 vi.mock("@/components/ui/card", () => ({
   Card: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div {...props}>{children}</div>,
+  CardContent: ({ children, ...props }: any) => (
+    <div {...props}>{children}</div>
+  ),
 }));
 
 vi.mock("@/components/ui/input", () => ({
-  Input: ({ className, ...props }: any) => <input className={className} {...props} />,
+  Input: ({ className, ...props }: any) => (
+    <input className={className} {...props} />
+  ),
 }));
 
 vi.mock("@/components/ui/button", () => ({
-  Button: ({ children, ...props }: any) => <button {...props}>{children}</button>,
+  Button: ({ children, ...props }: any) => (
+    <button type="button" {...props}>
+      {children}
+    </button>
+  ),
+}));
+
+vi.mock("@/components/ui/select", () => ({
+  Select: ({ children }: any) => <div>{children}</div>,
+  SelectContent: ({ children }: any) => <div>{children}</div>,
+  SelectItem: ({ children, value }: any) => (
+    <div data-value={value}>{children}</div>
+  ),
+  SelectTrigger: ({ children, ...props }: any) => (
+    <button type="button" {...props}>
+      {children}
+    </button>
+  ),
+  SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
 }));
 
 vi.mock("@/components/ui/multi-select", () => ({
-  MultiSelect: ({ name, label, options, value = [], onValueChange }: any) => (
+  MultiSelect: ({
+    name,
+    label,
+    options,
+    value = [],
+    onValueChange,
+  }: any) => (
     <div>
       <label htmlFor={name}>{label}</label>
+
       <select
         id={name}
         data-testid={`multiselect-${name}`}
@@ -87,6 +114,7 @@ vi.mock("@/components/ui/multi-select", () => ({
         onChange={(event) => onValueChange([...value, event.target.value])}
       >
         <option value="">Select</option>
+
         {options.map((option: any) => (
           <option key={option.value} value={option.value}>
             {option.label}
@@ -102,7 +130,11 @@ vi.mock("@/components/ui/multi-select", () => ({
 }));
 
 vi.mock("@/utils/multiSelect_utils", () => ({
-  multiSelectptionsMapper: (items: any[], valueKey: string, labelKey: string) =>
+  multiSelectptionsMapper: (
+    items: any[],
+    valueKey: string,
+    labelKey: string
+  ) =>
     items.map((item) => ({
       value: item[valueKey],
       label: item[labelKey],
@@ -116,6 +148,19 @@ vi.mock("@/components/PaidBibleContextHeader", () => ({
 }));
 
 vi.mock("@/constants/overview", () => ({
+  pageState: {
+    savedFilters: {
+      statuses: [],
+      channels: [],
+      material: "",
+      clusters: [],
+      mstns: [],
+      business_groups: [],
+    },
+    savedPage: 1,
+    savedShowFilters: false,
+  },
+
   kpiCards: [
     {
       title: "Total Active",
@@ -133,6 +178,7 @@ vi.mock("@/constants/overview", () => ({
       backgroundClass: "bg-gray-500",
     },
   ],
+
   shadcnCards: [
     {
       title: "Price Inactive",
@@ -159,6 +205,7 @@ vi.mock("@/constants/overview", () => ({
       stakeholder: "MSTN Team",
     },
   ],
+
   overviewFilters: [
     {
       type: "input",
@@ -205,7 +252,6 @@ vi.mock("@/constants/overview", () => ({
   ],
 }));
 
-
 vi.mock("../price-inactive-popup", () => ({
   default: ({ open, total, items }: any) =>
     open ? (
@@ -219,15 +265,10 @@ vi.mock("../price-inactive-popup", () => ({
     ) : null,
 }));
 
-
 vi.mock("../slob-risk-popup", () => ({
   default: ({ open, total, items }: any) =>
     open ? (
-      <dialog 
-        open 
-        data-testid="slob-risk-popup"
-        aria-label="slob-risk-popup"
-       >
+      <dialog open data-testid="slob-risk-popup" aria-label="slob-risk-popup">
         SLOB Risk Popup - total {total} - items {items.length}
       </dialog>
     ) : null,
@@ -245,7 +286,11 @@ vi.mock("../mstn-clearance-pending-popup", () => ({
 vi.mock("../basepack-data-exporter", () => ({
   default: ({ open, basepacks }: any) =>
     open ? (
-      <dialog open data-testid="basepack-exporter" aria-label="basepack-exporter">
+      <dialog
+        open
+        data-testid="basepack-exporter"
+        aria-label="basepack-exporter"
+      >
         Exporter opened - {basepacks.length} rows
       </dialog>
     ) : null,
@@ -253,9 +298,15 @@ vi.mock("../basepack-data-exporter", () => ({
 
 vi.mock("../activation-check-dialog", () => ({
   default: ({ bpId, onOpenChange }: any) => (
-    <dialog open data-testid="activation-check-dialog" aria-label="activation-check-dialog">
+    <dialog
+      open
+      data-testid="activation-check-dialog"
+      aria-label="activation-check-dialog"
+    >
       Activation check for {bpId}
-      <button onClick={onOpenChange}>Close activation dialog</button>
+      <button type="button" onClick={onOpenChange}>
+        Close activation dialog
+      </button>
     </dialog>
   ),
 }));
@@ -277,15 +328,26 @@ vi.mock("../basepack-table", () => ({
 
       {gridData.map((row: any) => (
         <div key={row.id} data-testid={`row-${row.id}`}>
-          {row.basepack_code} - {row.basepack_status} - {row.small_c} - {row.brand}
+          {row.basepack_code} - {row.basepack_status} - {row.small_c} -{" "}
+          {row.brand}
         </div>
       ))}
 
-      <button onClick={() => handlePageChange(2)}>Go page 2</button>
-      <button onClick={() => onBasepackStatusChange("BP1", "Active")}>
+      <button type="button" onClick={() => handlePageChange(2)}>
+        Go page 2
+      </button>
+
+      <button
+        type="button"
+        onClick={() => onBasepackStatusChange("BP1", "Active")}
+      >
         Make BP1 Active
       </button>
-      <button onClick={() => onBasepackStatusChange("BP1", "Inactive")}>
+
+      <button
+        type="button"
+        onClick={() => onBasepackStatusChange("BP1", "Inactive")}
+      >
         Make BP1 Inactive
       </button>
     </div>
@@ -304,12 +366,14 @@ const getOverviewMockData = () => ({
       },
     ],
   },
+
   basepackStatus: {
     currentMoc: "MOC-2026-06",
     totalActive: 12,
     totalDraft: 4,
     totalInactive: 2,
   },
+
   basepacks: [
     {
       basepack_code: "BP1",
@@ -334,11 +398,14 @@ const getOverviewMockData = () => ({
       ],
     },
   ],
+
   meta: {
     page: 1,
     total_pages: 5,
   },
+
   isLoading: false,
+
   triggerImprovements: {
     priceInactive: {
       total: 2,
@@ -369,7 +436,9 @@ describe("Overview", () => {
   it("renders KPI cards, header and basepack table", () => {
     render(<Overview />);
 
-    expect(screen.getByTestId("paid-bible-header")).toHaveTextContent("MOC-2026-06");
+    expect(screen.getByTestId("paid-bible-header")).toHaveTextContent(
+      "MOC-2026-06"
+    );
 
     expect(screen.getByText("Total Active")).toBeInTheDocument();
     expect(screen.getByText("Total Draft")).toBeInTheDocument();
@@ -419,7 +488,9 @@ describe("Overview", () => {
     await user.selectOptions(screen.getByTestId("multiselect-statuses"), "Draft");
 
     expect(screen.getByLabelText("Material")).toHaveValue("MAT-001");
-    expect(screen.getByTestId("multiselect-statuses-value")).toHaveTextContent("Draft");
+    expect(screen.getByTestId("multiselect-statuses-value")).toHaveTextContent(
+      "Draft"
+    );
 
     expect(screen.getByTestId("button-clear-filters")).toBeInTheDocument();
 
@@ -437,7 +508,9 @@ describe("Overview", () => {
     await user.click(screen.getByText("Price Inactive"));
 
     expect(screen.getByTestId("price-inactive-popup")).toBeInTheDocument();
-    expect(screen.getByTestId("price-inactive-popup")).toHaveTextContent("total 2");
+    expect(screen.getByTestId("price-inactive-popup")).toHaveTextContent(
+      "total 2"
+    );
   });
 
   it("does not open trigger improvement popup when total is zero", async () => {
@@ -532,7 +605,10 @@ describe("Overview", () => {
 
     await user.click(screen.getByText("Make BP1 Inactive"));
 
-    expect(screen.queryByTestId("activation-check-dialog")).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("activation-check-dialog")
+    ).not.toBeInTheDocument();
+
     expect(mocks.setQueryData).toHaveBeenCalledTimes(1);
 
     const updater = mocks.setQueryData.mock.calls[0][1];
@@ -569,8 +645,12 @@ describe("Overview", () => {
     render(<Overview />);
 
     expect(await screen.findByText("page: 3")).toBeInTheDocument();
+
     expect(screen.getByLabelText("Material")).toHaveValue("MAT-RESTORED");
-    expect(screen.getByTestId("multiselect-statuses-value")).toHaveTextContent("Draft");
+
+    expect(screen.getByTestId("multiselect-statuses-value")).toHaveTextContent(
+      "Draft"
+    );
   });
 
   it("passes searched and filtered params to useOverview", async () => {
@@ -579,8 +659,11 @@ describe("Overview", () => {
     render(<Overview />);
 
     await user.type(screen.getByTestId("input-bp-search"), "brand");
+
     await user.click(screen.getByTestId("button-toggle-filters"));
+
     await user.type(screen.getByLabelText("Material"), "CBU001");
+
     await user.selectOptions(screen.getByTestId("multiselect-statuses"), "Draft");
 
     expect(mocks.useOverview).toHaveBeenLastCalledWith(

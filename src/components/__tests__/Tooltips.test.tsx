@@ -86,26 +86,43 @@ describe("ClustersCell", () => {
 
 // ─── ChannelsCell ─────────────────────────────────────────────────────────────
 
+
 describe("ChannelsCell", () => {
     it("renders '—' for empty array", () => {
         render(<ChannelsCell channels={[]} />);
+
         expect(screen.getByText("—")).toBeInTheDocument();
     });
 
-    it("renders preview text 'first +N' for multiple channels", () => {
-        // 2 items → preview = "GT +1", badge = 2
+    it("renders first channel and +N badge for multiple channels", () => {
         render(<ChannelsCell channels={["GT", "MT"]} />);
-        expect(screen.getByText("GT +1")).toBeInTheDocument();
-        expect(screen.getByText("2")).toBeInTheDocument();
+
+        expect(screen.getByText("GT")).toBeInTheDocument();
+        expect(screen.getByText("+1")).toBeInTheDocument();
     });
 
-    it("renders preview text for 3 channels", () => {
-        // 3 items → preview = "GT +2", badge = 3
+    it("renders first channel and +N badge for 3 channels", () => {
         render(<ChannelsCell channels={["GT", "MT", "Ecom"]} />);
-        expect(screen.getByText("GT +2")).toBeInTheDocument();
-        expect(screen.getByText("3")).toBeInTheDocument();
+
+        expect(screen.getByText("GT")).toBeInTheDocument();
+        expect(screen.getByText("+2")).toBeInTheDocument();
+    });
+
+    it("parses comma-separated channel string", () => {
+        render(<ChannelsCell channels="GT, MT, Ecom" />);
+
+        expect(screen.getByText("GT")).toBeInTheDocument();
+        expect(screen.getByText("+2")).toBeInTheDocument();
+    });
+
+    it("renders single channel with no +N badge", () => {
+        render(<ChannelsCell channels={["GT"]} />);
+
+        expect(screen.getByText("GT")).toBeInTheDocument();
+        expect(screen.queryByText(/^\+\d+$/)).not.toBeInTheDocument();
     });
 });
+
 
 // ─── ChangeCell ───────────────────────────────────────────────────────────────
 

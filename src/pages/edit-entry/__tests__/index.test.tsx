@@ -206,7 +206,7 @@ vi.mock("@/lib/constants", () => ({
         rsMarginType: "Percentage",
         priceOff: null,
         priceOffType: "Percentage",
-        printedPrice: null,
+        wrapperPrice: null,
     },
     TAB_CONFIG: [
         { value: "basic", label: ["Basic", "Info"], icon: () => null },
@@ -258,6 +258,16 @@ const mockForm = {
     networkChangeDate: "2024-01-01",
     startDate: "2024-01-01",
     endDate: "2024-12-31",
+
+    
+    finance_team_inputs: {
+        mrp: null,
+        retailer_margin: null,
+        rs_margin: null,
+        price_off: null,
+        wrapper_price: null,
+    },
+
 };
 
 const mockFormReturn = {
