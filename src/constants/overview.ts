@@ -1,4 +1,4 @@
-import {type TCardKey, type TShadcnCardKey, IFilterConfig } from "@/../shared/types/overview";
+import {type TCardKey, type TShadcnCardKey, IFilterConfig, IPageState } from "@/../shared/types/overview";
 
 export const activeBasepacks = "activeCount";
 export const mstnCleared = "mstnClearedCount";
@@ -12,7 +12,7 @@ export const material = "material";
 export const statuses = "statuses"
 export const channels = "channels"
 export const clusters = "clusters"
-export const mstns = "mstns"
+export const mstn = "mstn"
 export const business_groups = "business_groups";
 
 
@@ -94,8 +94,8 @@ export const overviewFilters: IFilterConfig[] = [
   },
   {
     label: "MSTN Clearance",
-    type: "multiselect",
-    key: "mstns",
+    type: "select",
+    key: "mstn",
     width: "w-45",
     placeholder: "All",
   },
@@ -233,3 +233,16 @@ export const cbuColumns = [
     key: "slob_risk"
   }
 ]
+
+
+export const pageState: IPageState = {
+    savedPage: 1,
+    savedFilters: {
+        statuses: [], channels: [],
+        material: "", clusters: [], 
+        mstn: "", business_groups: []
+    },
+    savedShowFilters: false,
+    savedExpandedId: null,
+    savedCbuExpandedId: null,   
+}

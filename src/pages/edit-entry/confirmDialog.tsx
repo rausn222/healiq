@@ -222,7 +222,7 @@ export function ConfirmDialog({
                             </div>
                             <div className="grid grid-cols-2 items-center mb-2">
                                 <div className="font-medium pr-2">Price to be printed on wrapper by Factory</div>
-                                <div className="text-muted-foreground">{financeInputs?.printedPrice ?? null}</div>
+                                <div className="text-muted-foreground">{financeInputs?.wrapperPrice ?? null}</div>
                             </div>
                         </div>
 

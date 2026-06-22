@@ -796,15 +796,15 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         centralizedGeo,
         centralizedDepots
       ),
-      finance_input: {
+      finance_team_inputs: {
         mrp: financeInputs?.mrp ?? 0,
-        retailer_margin: financeInputs?.retailerMargin ?? 0,
+        retailer_margin: String(financeInputs?.retailerMargin ?? 0),
         retailer_margin_type: financeInputs?.retailerMarginType ?? "",
-        rs_margin: financeInputs?.rsMargin ?? 0,
+        rs_margin: String(financeInputs?.rsMargin ?? 0),
         rs_margin_type: financeInputs?.rsMarginType ?? "",
-        price_off: financeInputs?.priceOff ?? 0,
+        price_off: String(financeInputs?.priceOff ?? 0),
         price_off_type: financeInputs?.priceOffType ?? "",
-        printed_price: financeInputs?.printedPrice ?? 0
+        wrapper_price: financeInputs?.wrapperPrice ?? 0
       }
     };
   };
