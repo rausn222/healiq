@@ -14,10 +14,9 @@ RUN npm ci --legacy-peer-deps 2>/dev/null || npm install --legacy-peer-deps
 COPY . .
 
 # Environment variables
-ARG VITE_API_BASE_URL
-ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
-ARG VITE_API_BASE_ENV
-ENV VITE_API_BASE_ENV=${VITE_API_BASE_ENV}
+ARG VITE_API_BASE_URL=""
+ENV VITE_API_BASE_URL="https://7492-selfhealingo2c-d-appservice-be.azurewebsites.net"
+ENV VITE_API_BASE_ENV="dev"
 
 # Build React (Vite)
 RUN npm run build
