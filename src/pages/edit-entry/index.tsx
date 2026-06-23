@@ -124,7 +124,7 @@ export default function EditEntry() {
     const [isReadOnly, setIsReadOnly] = useState(true);
     const [originalFormData, setOriginalFormData] = useState<any>(null);
     const [isCopyPredecessorChecked, setIsCopyPredecessorChecked] = useState(false);
-    const [financeInputs, setFinanceInputs] = useState<IFinanceInput>({...FINANCE_INPUTS});
+    const [financeInputs, setFinanceInputs] = useState<IFinanceInput>({ ...FINANCE_INPUTS });
 
     // Track if user manually toggled the checkbox to prevent auto-check from overriding
     const manualToggleRef = useRef(false);
@@ -168,7 +168,7 @@ export default function EditEntry() {
 
     const tabChangeHandler = (tabName: string) => {
 
-        if(tabName === "finance"){
+        if (tabName === "finance") {
             let errors = [];
 
             // Validate depots for all selected geographies
@@ -193,7 +193,7 @@ export default function EditEntry() {
             if (!form?.endDate) errors.push("End Date is required");
             if (invalidDepotGeo) errors.push("One or more selected geographies have no selected depots");
             if (invalidChannelGeo) errors.push("One or more selected geographies have no selected channel");
-            if(errors.length > 0){
+            if (errors.length > 0) {
                 toast({
                     title: "Validation Failed",
                     description: errors.join(", "),
@@ -401,6 +401,24 @@ export default function EditEntry() {
 
     // Show only the depots selected in the Distribution tab
     const depotsForSourcingMatrix = filteredSelectedDepots;
+
+    // Check if all clusters and depots are selected in centralized mode, and show dialog if so
+    useEffect(() => {
+        if (sourcingMode !== "centralized") {
+            return; // Only check in centralized mode
+        }
+
+        // Check if all geos are selected
+        const allGeosSelected = selectedGeo.length > 0 && selectedGeo.every(geo => centralizedGeo.includes(geo));
+
+        // Check if all depots are selected
+        const allDepotsSelected = filteredSelectedDepots.length > 0 && filteredSelectedDepots.every(depot => centralizedDepots.includes(depot));
+
+        // If all clusters and all depots are selected, show the dialog
+        if (allGeosSelected && allDepotsSelected && selectedGeo.length > 0 && filteredSelectedDepots.length > 0) {
+            setShowSourcingAllDialog(true);
+        }
+    }, [sourcingMode, selectedGeo, centralizedGeo, filteredSelectedDepots, centralizedDepots]);
 
     // Filter centralized depots to only those from selected geographies
     const DEPOT_KEY_SEPARATOR = "::";
@@ -728,7 +746,7 @@ export default function EditEntry() {
         if(!financeInputs.priceOff && !financeTeamInputs?.price_off) financeInputsrrors.push("Price Off is required");
         if(!financeInputs.wrapperPrice && !financeTeamInputs?.wrapper_price) financeInputsrrors.push("Price to be printed on wrapper by Factory is required");
 
-        if(financeInputsrrors.length > 0){
+        if (financeInputsrrors.length > 0) {
             toast({
                 title: "Validation Failed",
                 description: financeInputsrrors.join(", ").trim(),
@@ -755,7 +773,7 @@ export default function EditEntry() {
     const depotCodesForGreenHighlight = cbuIdData?.data?.list_of_depots_stock_movement_inititated || [];
 
     const financeInputsHandler = (name: keyof IFinanceInput, value: IFinanceInput[keyof IFinanceInput]) => {
-        setFinanceInputs((prev)=>({
+        setFinanceInputs((prev) => ({
             ...prev,
             [name]: value
         }))
@@ -1032,11 +1050,11 @@ export default function EditEntry() {
                         </TabsContent>
 
                         <TabsContent value="price" className="mt-0">
-                            <PricingTab 
-                                pricingData={pricingData} 
-                                prevTabBasic={prevTabBasic} 
-                                setPrevTabBasic={setPrevTabBasic} 
-                                setActiveTab={setActiveTab} 
+                            <PricingTab
+                                pricingData={pricingData}
+                                prevTabBasic={prevTabBasic}
+                                setPrevTabBasic={setPrevTabBasic}
+                                setActiveTab={setActiveTab}
                             />
                         </TabsContent>
 
@@ -1056,7 +1074,7 @@ export default function EditEntry() {
                             />
                         </TabsContent>
                         <TabsContent value="finance" className="mt-0">
-                            <FinanceInputsTab 
+                            <FinanceInputsTab
                                 form={form}
                                 isReadOnly={isReadOnly}
                                 financeInputs = {financeInputs}
