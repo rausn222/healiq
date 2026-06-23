@@ -48,7 +48,7 @@ export function UnileverHeader({ module, navItems }: Readonly<IUnileverHeaderPro
           {isMinimal ? (<h1
             className="text-xl sm:text-2xl lg:text-3xl font-bold italic text-white tracking-wide"
             style={{ fontFamily: "'Playfair Display', serif" }} data-testid="text-logo">
-            {header?.homeLogoLabel}
+            <img src="/unilever_white.png" alt="Unilever" className="w-28 opacity-80" />
           </h1>) : (<div className="flex items-center gap-8 min-w-0 flex-1">
             <button
               onClick={() => navigate("/home")}
