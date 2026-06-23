@@ -101,21 +101,27 @@ const useOverview = (params: IOverviewParams) => {
         queryKey: ["triggerImprovements"],
         queryFn: async () => {
 
-            const [priceInactiveRes, mstnClearancePendingRes] = await Promise.allSettled([
+            const [priceInactiveRes, slobRiskRes, mstnClearancePendingRes] = await Promise.allSettled([
                 apiFetch(`${API_BASE}/api/v1/paid-bible/price-inactive/pending`),
+                apiFetch(`${API_BASE}/api/v1/paid-bible/slob-risk`),
                 apiFetch(`${API_BASE}/api/v1/paid-bible/mstn-clearance/pending`)
             ]);
 
             const priceInactive = priceInactiveRes.status === "fulfilled" &&  priceInactiveRes?.value 
                 ? await priceInactiveRes.value.json() 
                 : null;
+
+            const slobRisk = slobRiskRes.status === "fulfilled" && slobRiskRes?.value 
+                ? await slobRiskRes.value.json()  
+                : null;
+                
             const mstnClearancePending =  mstnClearancePendingRes.status === "fulfilled" &&  mstnClearancePendingRes?.value
                 ? await  mstnClearancePendingRes.value.json()
                 : null;
                 
             return {
                 priceInactive,
-                slobRisk: null,
+                slobRisk,
                 mstnClearancePending,
             };
         },

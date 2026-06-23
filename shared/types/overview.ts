@@ -202,8 +202,18 @@ export interface IPriceInactiveData{
 }
 
 
+
+export interface ISlobRiskItem {
+    cbu_code: string;
+    description: string;
+    mat_status: TMatStatus | null;
+    predecessor_code: string | null;
+    predecessor_doh: number | null;
+    successor_doh: number | null;
+    last_updated: string | null;
+}
 export interface ISlobRiskData{
-    items: unknown[];
+    items: ISlobRiskItem[];
     total: number;
     page: number;
     page_size: number;
@@ -213,11 +223,11 @@ export interface ISlobRiskData{
 export interface IMstnClearanceItem{
     cbu_code: string;
     description: string;
-    mat_status: TMatStatus;
-    network_status: string;
-    mstn_percentage: number;
-    network_change_date: string;
-    mstn_clear: string;
+    mat_status: TMatStatus | null;
+    network_status: string | null;
+    mstn_percentage: number | null;
+    network_change_date: string | null;
+    mstn_clear: string | null;
     depots: IDepot[];
 }
 export interface IMstnClearancePendingData{
@@ -242,7 +252,7 @@ export interface ITriggerImprovementsQueryData{
 export interface IPopupProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    items: IPriceInactiveItem[] | IMstnClearanceItem[] | unknown[] | null;
+    items: IPriceInactiveItem[] | IMstnClearanceItem[] | ISlobRiskItem[] | null;
     total: number;
     pageSize: number
 };
