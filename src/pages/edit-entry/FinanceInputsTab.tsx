@@ -8,11 +8,12 @@ import { ReceiptText } from "lucide-react";
 
 interface IFinanceInputsTabProps {
     form: any;
+    isReadOnly: boolean;
     financeInputs: IFinanceInput;
     financeInputsHandler: (name: keyof IFinanceInput, value: IFinanceInput[keyof IFinanceInput]) => void
 }
 
-export const FinanceInputsTab = ({form, financeInputs, financeInputsHandler}: IFinanceInputsTabProps) => {
+export const FinanceInputsTab = ({form, isReadOnly, financeInputs, financeInputsHandler}: IFinanceInputsTabProps) => {
     
     const currentValue = useMemo(() => {
         const getSuffix = (type?: string) => {
@@ -93,6 +94,7 @@ export const FinanceInputsTab = ({form, financeInputs, financeInputsHandler}: IF
                                             financeInputsHandler("mrp", e.target.value === "" ? null : Number(e.target.value))
                                         }}
                                         onWheel={(e) => {e.currentTarget.blur();}}
+                                        readOnly={isReadOnly}
                                     />
                                 </TableCell>
                                 <TableCell className="text-xs text-muted-foreground">Number</TableCell>
@@ -115,12 +117,14 @@ export const FinanceInputsTab = ({form, financeInputs, financeInputsHandler}: IF
                                             financeInputsHandler("retailerMargin", e.target.value === "" ? null : Number(e.target.value))
                                         }}
                                         onWheel={(e) => {e.currentTarget.blur();}}
+                                        readOnly={isReadOnly}
                                     />
                                 </TableCell>
                                 <TableCell className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
                                     <Select 
                                         value={financeInputs.retailerMarginType}
                                         onValueChange={(value)=> financeInputsHandler("retailerMarginType", value)}
+                                        disabled={isReadOnly}
                                     >
                                         <SelectTrigger className="flex rounded-md border border-input bg-background px-3 py-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm h-8 text-sm w-36">
                                             <SelectValue  />
@@ -150,12 +154,14 @@ export const FinanceInputsTab = ({form, financeInputs, financeInputsHandler}: IF
                                             financeInputsHandler("rsMargin", e.target.value === "" ? null : Number(e.target.value))
                                         }}
                                         onWheel={(e) => {e.currentTarget.blur();}}
+                                        readOnly={isReadOnly}
                                     />
                                 </TableCell>
                                 <TableCell className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
                                     <Select 
                                         value={financeInputs.rsMarginType}
                                         onValueChange={(value)=> financeInputsHandler("rsMarginType", value)}
+                                        disabled={isReadOnly}
                                     >
                                         <SelectTrigger className="flex rounded-md border border-input bg-background px-3 py-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm h-8 text-sm w-36">
                                             <SelectValue  />
@@ -185,12 +191,14 @@ export const FinanceInputsTab = ({form, financeInputs, financeInputsHandler}: IF
                                             financeInputsHandler("priceOff", e.target.value === "" ? null : Number(e.target.value))
                                         }}
                                         onWheel={(e) => {e.currentTarget.blur();}}
+                                        readOnly={isReadOnly}
                                     />
                                 </TableCell>
                                 <TableCell className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
                                     <Select 
                                         value={financeInputs.priceOffType}
                                         onValueChange={(value)=> financeInputsHandler("priceOffType", value)}
+                                        disabled={isReadOnly}
                                     >
                                         <SelectTrigger className="flex rounded-md border border-input bg-background px-3 py-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm h-8 text-sm w-36">
                                             <SelectValue  />
@@ -224,6 +232,7 @@ export const FinanceInputsTab = ({form, financeInputs, financeInputsHandler}: IF
                                             financeInputsHandler("wrapperPrice", e.target.value === "" ? null : Number(e.target.value))
                                         }}
                                         onWheel={(e) => {e.currentTarget.blur();}}
+                                        readOnly={isReadOnly}
                                     />
                                 </TableCell>
                                 <TableCell className="text-xs text-muted-foreground">Number</TableCell>

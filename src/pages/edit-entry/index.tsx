@@ -701,7 +701,6 @@ export default function EditEntry() {
     };
     const handleSubmitWithValidation = (e: React.FormEvent | React.MouseEvent) => {
         e.preventDefault();
-
         let financeInputsrrors = []
 
         // Validate depots for all selected geographies
@@ -741,11 +740,11 @@ export default function EditEntry() {
 
         // Validate finance inputs
         const financeTeamInputs = (form as any)?.finance_team_inputs ?? null;
-        if (!financeInputs.mrp && !financeTeamInputs.mrp) financeInputsrrors.push("MRP is required");
-        if (!financeInputs.retailerMargin && !financeTeamInputs.retailer_margin) financeInputsrrors.push("Retailer Margin is required");
-        if (!financeInputs.rsMargin && !financeTeamInputs.rs_margin) financeInputsrrors.push("RS Margin is required");
-        if (!financeInputs.priceOff && !financeTeamInputs.price_off) financeInputsrrors.push("Price Off is required");
-        if (!financeInputs.wrapperPrice && !financeTeamInputs.wrapper_price) financeInputsrrors.push("Price to be printed on wrapper by Factory is required");
+        if(!financeInputs.mrp && !financeTeamInputs?.mrp) financeInputsrrors.push("MRP is required");
+        if(!financeInputs.retailerMargin && !financeTeamInputs?.retailer_margin) financeInputsrrors.push("Retailer Margin is required");
+        if(!financeInputs.rsMargin && !financeTeamInputs?.rs_margin) financeInputsrrors.push("RS Margin is required");
+        if(!financeInputs.priceOff && !financeTeamInputs?.price_off) financeInputsrrors.push("Price Off is required");
+        if(!financeInputs.wrapperPrice && !financeTeamInputs?.wrapper_price) financeInputsrrors.push("Price to be printed on wrapper by Factory is required");
 
         if (financeInputsrrors.length > 0) {
             toast({
@@ -1077,8 +1076,9 @@ export default function EditEntry() {
                         <TabsContent value="finance" className="mt-0">
                             <FinanceInputsTab
                                 form={form}
-                                financeInputs={financeInputs}
-                                financeInputsHandler={(name: keyof IFinanceInput, value: IFinanceInput[keyof IFinanceInput]) => financeInputsHandler(name, value)}
+                                isReadOnly={isReadOnly}
+                                financeInputs = {financeInputs}
+                                financeInputsHandler={(name: keyof IFinanceInput, value: IFinanceInput[keyof IFinanceInput])=>financeInputsHandler(name, value)}
                             />
                         </TabsContent>
 

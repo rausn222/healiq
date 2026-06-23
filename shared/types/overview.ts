@@ -26,6 +26,12 @@ export type TInputFilterKey = typeof material;
 export type TSelectFilterKey = typeof mstn;
 
 
+export interface OverviewRefHandle {
+  resetExpand: () => void;
+}
+
+
+
 export interface IBasepackStatus {
     activeCount: number;
     draftCount: number;
@@ -74,7 +80,7 @@ export interface IFiltersState {
 export interface IFiltersFieldProps {
     config: IFilterConfig[];
     filters: IFiltersState;
-    setFilters: React.Dispatch<React.SetStateAction<IFiltersState>>;
+    setFilterHandler: (key: TInputFilterKey | TMultiSelectFilterKey | TSelectFilterKey, value: string | string[]) => void;
     filterOptions: Partial<Record<keyof IFiltersState, MultiSelectOption[]>>;
 };
 

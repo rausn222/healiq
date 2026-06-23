@@ -1,4 +1,4 @@
-import { Fragment, memo, useState, useEffect, type MouseEvent } from "react";
+import { Fragment, memo, useState, useEffect, forwardRef, useImperativeHandle , type MouseEvent } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/u
 import { useToast } from "@/hooks/use-toast";
 import clsx from "clsx";
 import { Skeleton } from "@mui/material";
-import { IBasepackGridRow, IMetaData, type TBasepackRowId, IPageState } from "@/../shared/types/overview";
+import { IBasepackGridRow, IMetaData, type TBasepackRowId, IPageState, OverviewRefHandle } from "@/../shared/types/overview";
 import {ClustersCell,ChannelsCell} from "@/components/Tooltips";
 import {MstnBadge, BpStatusBadge} from "@/components/Badges";
 import { Check, ChevronDown, ChevronRight, Clock, Eye, Pencil, X, CalendarCheck, BookOpen, History } from "lucide-react";
@@ -378,14 +378,14 @@ const getOverviewState = () => {
     }
 };
 
-const BasepackTable = ({
+const BasepackTable = forwardRef<OverviewRefHandle, IBasepackTableProps>(({
     page,
     gridData, 
     metaData, 
     isLoading, 
     handlePageChange,
     onBasepackStatusChange
-}:IBasepackTableProps) => {
+}, ref) => {
     const { toast } = useToast();
     const overviewState: IPageState = getOverviewState();
 
@@ -424,6 +424,9 @@ const BasepackTable = ({
     }
 
 
+    useImperativeHandle(ref, ()=> ({
+        resetExpand
+    }))
     
 
     useEffect(()=>{
@@ -548,6 +551,6 @@ const BasepackTable = ({
             </CardContent>
         </Card>
     )
-}
+})
 
 export default BasepackTable;
