@@ -517,7 +517,7 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                             );
 
                             // Separate channels into MT (parent) and non-MT groups
-                            const nonMtChannels = allChannels.filter((c) => !mtSubCodes.has(c));
+                            const nonMtChannels = allChannels.filter((c) => !mtSubCodes.has(c) && c !== "MT");
                             const mtChannels = allChannels.filter((c) => mtSubCodes.has(c));
 
                             // Sort each group separately, then concatenate with MT at the end
