@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, ComponentType } from "react";
+import { useState, useMemo, useEffect, useRef, ComponentType } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import useDebounce from "@/controllers/useDebounce";
 import useOverview from "@/controllers/useOverview";
@@ -19,12 +19,12 @@ import {
     type TMultiSelectFilterKey, type TInputFilterKey, type TSelectFilterKey,
     IFiltersFieldProps, IBasepackGridRow, IFilterConfig,
     type TBasepackRowId, IFiltersState, type TShadcnCardKey,
-    IPopupProps, IPageState
+    IPopupProps, IPageState, OverviewRefHandle
 } from "@/../shared/types/overview";
 
 import {
     X, FileText, Zap, Activity, Search, Filter,
-    Download, Ticket
+    Download
 } from "lucide-react";
 import BasepackDataExporter from "./basepack-data-exporter";
 import ActivationCheckDialog from "./activation-check-dialog";
@@ -57,13 +57,13 @@ const getOverviewState = () => {
 
 const FiltersField = ({ 
     config, 
-    filters, 
-    setFilters, 
+    filters,
+    setFilterHandler, 
     filterOptions
 }: IFiltersFieldProps) => {
     
     const onChangeHandler = (key: TInputFilterKey | TMultiSelectFilterKey | TSelectFilterKey, value: string | string[]) => {
-        setFilters((prev: IFiltersState) => ({...prev, [key]: value,}));
+        setFilterHandler(key, value);
     };
 
     return (config || []).map((filter: IFilterConfig) => {
@@ -134,6 +134,7 @@ const FiltersField = ({
 
 const Overview = () => {
     const queryClient = useQueryClient();
+    const overViewRef = useRef<OverviewRefHandle | null>(null)
     const overviewState: IPageState = getOverviewState();
     const pageSize = 20;
     const [isOpenExporter, setIsOpenExporter] = useState(false);
@@ -209,6 +210,7 @@ const Overview = () => {
             material: "", clusters: [],
             mstn: "", business_groups: [],
         });
+        setPage(1);
     };
 
 
@@ -221,8 +223,10 @@ const Overview = () => {
                 ...filters
             },
             savedShowFilters: showFilters,
-            savedExpandedId: null,
-            savedCbuExpandedId: null
+            savedExpandedId: JSON.stringify(page) === JSON.stringify(overviewState.savedPage) && JSON.stringify(filters) === JSON.stringify(overviewState.savedFilters)
+                                ? overviewState.savedExpandedId : null,
+            savedCbuExpandedId: JSON.stringify(page) === JSON.stringify(overviewState.savedPage) && JSON.stringify(filters) === JSON.stringify(overviewState.savedFilters)
+                                ? overviewState.savedCbuExpandedId : null,
         };
         sessionStorage.setItem("overviewState", JSON.stringify(overviewStateObj));
     }, [filters, page, showFilters])
@@ -355,9 +359,7 @@ const Overview = () => {
                                         <Button size="sm" variant="outline" className="gap-1.5" data-testid="button-export" onClick={()=>setIsOpenExporter(true)}>
                                             <Download className="h-3.5 w-3.5" /> Export
                                         </Button>
-                                        <Button size="sm" variant="outline" className="gap-1.5" data-testid="button-raise-ticket">
-                                            <Ticket className="h-3.5 w-3.5" /> Raise Ticket
-                                        </Button>
+                                        
                                     </div>
                                 </div>
                                 {showFilters && (
@@ -365,7 +367,11 @@ const Overview = () => {
                                         <FiltersField 
                                             config={overviewFilters}
                                             filters={filters}
-                                            setFilters={setFilters}
+                                            setFilterHandler={(key, value)=>{
+                                                setFilters((prev: IFiltersState) => ({...prev, [key]: value,}));
+                                                setPage(1);
+                                                overViewRef.current?.resetExpand?.()
+                                            }} 
                                             filterOptions={filterOptions}
                                         />
                                         {activeFilterCount > 0 && (
@@ -386,6 +392,7 @@ const Overview = () => {
                             click the pencil icon next to the status. A criteria check will run automatically.
                         </div>
                         <BasepackTable
+                            ref={overViewRef}
                             page={page}
                             gridData={basepackGridData}
                             metaData={meta}
