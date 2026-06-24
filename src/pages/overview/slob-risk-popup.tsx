@@ -1,11 +1,14 @@
+import {useState} from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import {IPopupProps, ISlobRiskItem} from "@/../shared/types/overview";
 import { TitleCell } from "@/components/Tooltips";
 import {MatStatusBadge} from "@/components/Badges";
 import {formatDate} from "@/utils/paidbible_utils";
+import Pagination from "../../components/ui/pagination";
 
 const SlobRiskPopup = ({open, onOpenChange, items, total, pageSize}: IPopupProps) => {
+    const [page, setPage] = useState(1);
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent 
@@ -82,6 +85,15 @@ const SlobRiskPopup = ({open, onOpenChange, items, total, pageSize}: IPopupProps
                             </TableBody>
                         </Table>
                     </div>
+                    {items?.length ? (
+                        <Pagination 
+                            page={page}
+                            pageSize={pageSize}
+                            totalPages={Math.ceil(total / pageSize)}
+                            totalRecords={total}
+                            handlePageChange={(page)=>setPage(page)}
+                        />
+                    ): null}
                 </div>
             </DialogContent>
         </Dialog>
