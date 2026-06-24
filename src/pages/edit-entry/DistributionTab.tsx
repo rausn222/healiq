@@ -10,12 +10,14 @@ import { Checkbox } from "@/components/ui/checkbox";
 import {
     Building2,
     Globe,
+    Users,
     Info,
     MapPin,
     Radio,
     Check,
 } from "lucide-react";
 import { GeographyDepot } from "../../components/GeographyDepot";
+import { CustomerMappingTab } from "./CustomerMappingTab";
 import {
     CHANNEL_BY_GEOGRAPHY,
     COVERAGE_BY_GEO_DEPOT_AND_CHANNEL,
@@ -28,7 +30,7 @@ import {
 } from "@/lib/constants";
 
 interface DistributionTabProps {
-    distributionTab: "geo-depot" | "geo-channel" | "summary";
+    distributionTab: "geo-depot" | "geo-channel" | "summary" | "customer-mapping";
     onDistributionTabChange: (tab: string) => void;
     selectedGeo: string[];
     selectedDepotKeys: string[];
@@ -55,6 +57,8 @@ interface DistributionTabProps {
     predecessorDistribution?: any[];
     isCopyPredecessorChecked?: boolean;
     onCopyPredecessorChange?: (checked: boolean) => void;
+    customerMappingSelections?: Record<string, Record<string, string[]>>;
+    onCustomerMappingChange?: (cluster: string, channel: string, selectedChains: string[]) => void;
 }
 
 export const DistributionTab: React.FC<DistributionTabProps> = ({
@@ -85,6 +89,8 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
     predecessorDistribution = [],
     isCopyPredecessorChecked = false,
     onCopyPredecessorChange,
+    customerMappingSelections = {},
+    onCustomerMappingChange,
 }) => {
     const isDistributionSourcingDisabled =
         entryNetworkStatus === "Stock Movement Initiated" || entryNetworkStatus === "Network Transition Complete";
@@ -159,7 +165,7 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
             onValueChange={onDistributionTabChange}
             className="w-full"
         >
-            <TabsList className="grid w-full grid-cols-3 mb-4">
+            <TabsList className="grid w-full grid-cols-4 mb-4">
                 <TabsTrigger value="geo-depot" className="text-xs">
                     <Building2 className="h-3.5 w-3.5 mr-1.5" />
                     Geo → Depot
@@ -167,6 +173,10 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                 <TabsTrigger value="geo-channel" className="text-xs">
                     <Radio className="h-3.5 w-3.5 mr-1.5" />
                     Geo → Channel
+                </TabsTrigger>
+                <TabsTrigger value="customer-mapping" className="text-xs">
+                    <Users className="h-3.5 w-3.5 mr-1.5" />
+                    Customer Mapping
                 </TabsTrigger>
                 <TabsTrigger value="summary" className="text-xs">
                     <Info className="h-3.5 w-3.5 mr-1.5" />
@@ -491,6 +501,17 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                         </CardContent>
                     )}
                 </Card>
+            </TabsContent>
+
+            <TabsContent value="customer-mapping" className="mt-0">
+                <CustomerMappingTab
+                    selectedGeo={selectedGeo}
+                    channelMapping={channelMapping}
+                    clusters={clusters}
+                    isReadOnly={isReadOnly}
+                    customerMappingSelections={customerMappingSelections}
+                    onCustomerMappingChange={onCustomerMappingChange}
+                />
             </TabsContent>
 
             <TabsContent value="summary" className="mt-0">

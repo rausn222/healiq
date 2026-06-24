@@ -118,13 +118,14 @@ export default function EditEntry() {
     const [centralizedDepots, setCentralizedDepots] = useState<string[]>([]);
     const [showSourcingAllDialog, setShowSourcingAllDialog] = useState(false);
     const [lastSelectedGroup, setLastSelectedGroup] = useState<string[]>([]);
-    const [distributionTab, setDistributionTab] = useState<"geo-depot" | "geo-channel" | "summary">("geo-depot");
+    const [distributionTab, setDistributionTab] = useState<"geo-depot" | "geo-channel" | "summary" | "customer-mapping">("geo-depot");
     const [initialAssignedPerson, setInitialAssignedPerson] = useState<string | null>(null);
     const [isSourcingMatrixInitialized, setIsSourcingMatrixInitialized] = useState(false);
     const [isReadOnly, setIsReadOnly] = useState(true);
     const [originalFormData, setOriginalFormData] = useState<any>(null);
     const [isCopyPredecessorChecked, setIsCopyPredecessorChecked] = useState(false);
     const [financeInputs, setFinanceInputs] = useState<IFinanceInput>({ ...FINANCE_INPUTS });
+    const [customerMappingSelections, setCustomerMappingSelections] = useState<Record<string, Record<string, string[]>>>({});
 
     // Track if user manually toggled the checkbox to prevent auto-check from overriding
     const manualToggleRef = useRef(false);
@@ -467,7 +468,7 @@ export default function EditEntry() {
     };
 
     const handleDistributionTabChange = (nextTab: string) => {
-        if (nextTab !== "geo-depot" && nextTab !== "geo-channel" && nextTab !== "summary") {
+        if (nextTab !== "geo-depot" && nextTab !== "geo-channel" && nextTab !== "summary" && nextTab !== "customer-mapping") {
             return;
         }
 
@@ -778,6 +779,16 @@ export default function EditEntry() {
             [name]: value
         }))
     }
+
+    const handleCustomerMappingChange = (cluster: string, channel: string, selectedChains: string[]) => {
+        setCustomerMappingSelections(prev => ({
+            ...prev,
+            [cluster]: {
+                ...prev[cluster],
+                [channel]: selectedChains
+            }
+        }));
+    };
 
     if (isLoading) {
         return (
@@ -1111,6 +1122,8 @@ export default function EditEntry() {
                                 predecessorDistribution={cbuIdData?.data?.predecessor_distribution || []}
                                 isCopyPredecessorChecked={isCopyPredecessorChecked}
                                 onCopyPredecessorChange={handleCopyPredecessorChange}
+                                customerMappingSelections={customerMappingSelections}
+                                onCustomerMappingChange={handleCustomerMappingChange}
                             />
                         </TabsContent>
 
