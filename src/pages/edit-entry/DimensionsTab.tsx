@@ -54,7 +54,7 @@ export const DimensionsTab: React.FC<DimensionsTabProps> = ({ form, entry }) => 
                     />
                     <ReadOnlyField
                         label="Shelf Life (Days)"
-                        value={"60"}
+                        value={toNullableString(form.shelfLife)}
                         testId="input-shelf-life"
                     />
                 </div>
