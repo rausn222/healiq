@@ -40,16 +40,16 @@ vi.mock("@/controllers/useNetworkEntries", () => ({
     showFilters: false, // ✅ REQUIRED
     setShowFilters: vi.fn(),
 
-    statusFilter: "Draft", // ✅ non-default
+    statusFilter: ["Draft"], // ✅ non-default
     setStatusFilter,
 
-    bgFilter: "BG1", // ✅ non-default
+    bgFilter: ["BG1"], // ✅ non-default
     setBgFilter,
 
-    monthFilter: "5", // ✅ non-default
+    monthFilter: ["5"], // ✅ non-default
     setMonthFilter,
 
-    yearFilter: "2025", // ✅ non-default
+    yearFilter: ["2025"], // ✅ non-default
     setYearFilter,
 
     setCbuId,
@@ -94,6 +94,10 @@ vi.mock("@/components/ui/input", () => ({
 
 vi.mock("@/components/ui/button", () => ({
   Button: ({ children, ...p }: any) => <button {...p}>{children}</button>,
+}));
+
+vi.mock("@/components/ui/multi-select", () => ({
+  MultiSelect: ({ children }: any) => <div>{children}</div>,
 }));
 
 vi.mock("@/components/ui/select", () => ({
@@ -145,10 +149,10 @@ describe("MyQueue – clear filters branch", () => {
     const clearBtn = screen.getByTestId("button-clear-filters");
     fireEvent.click(clearBtn);
 
-    expect(setStatusFilter).toHaveBeenCalledWith("all");
-    expect(setMonthFilter).toHaveBeenCalledWith("all");
-    expect(setYearFilter).toHaveBeenCalledWith("all");
-    expect(setBgFilter).toHaveBeenCalledWith("all");
+    expect(setStatusFilter).toHaveBeenCalledWith([]);
+    expect(setMonthFilter).toHaveBeenCalledWith([]);
+    expect(setYearFilter).toHaveBeenCalledWith([]);
+    expect(setBgFilter).toHaveBeenCalledWith([]);
     expect(setPage).toHaveBeenCalledWith(0);
   });
 });
