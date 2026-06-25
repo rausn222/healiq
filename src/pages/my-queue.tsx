@@ -7,7 +7,7 @@ import { StatsCards } from "@/components/stats-cards";
 import { ExportDialog } from "@/components/export-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { MultiSelect } from "@/components/ui/multi-select";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Filter, Search, X, LayoutList, LoaderCircle, Download } from "lucide-react";
@@ -82,20 +82,21 @@ export default function MyQueue() {
   }, [userStatsData?.data]);
 
   const currentUserName = currentUserFromAuth?.full_name || currentUserFromAuth?.azure_oid;
+  const hasActiveFilters = statusFilter.length > 0 || bgFilter.length > 0 || monthFilter.length > 0 || yearFilter.length > 0;
 
   /* ───────────────────── auto-apply filters */
   useEffect(() => {
     if (currentUserName) {
-      setAssigneeFilter(currentUserName);
+      setAssigneeFilter([currentUserName]);
     }
     // If Network Planner, lock BG to their own BG; otherwise show all BGs
     if (isNetworkPlanner && currentUserBG) {
       // Find the short_description for the user's BG
       const userBgItem = bgData?.data?.find((bg: any) => bg.name === currentUserBG);
-      setBgFilter(userBgItem?.short_description || currentUserBG);
+      setBgFilter([userBgItem?.short_description || currentUserBG]);
     } else {
       // Super User or Viewer - show all BGs
-      setBgFilter("all");
+      setBgFilter([]);
     }
   }, [
     currentUserName,
@@ -195,104 +196,108 @@ export default function MyQueue() {
                       <div className="flex items-center gap-3 mb-4 pb-4 border-b border-border flex-wrap" data-testid="filters-panel">
                         <div className="flex gap-4 flex-wrap">
                           <div className="space-y-1">
-                            <label htmlFor="statusselect" className="text-xs text-muted-foreground">Status</label>
-                            <Select value={statusFilter} onValueChange={setStatusFilter}>
-                              <SelectTrigger className="w-[160px]" data-testid="select-status-filter">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="all">All Statuses</SelectItem>
-                                {STATUS_FLOW.map(s => (
-                                  <SelectItem key={s} value={s}>{s}</SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
+                            <MultiSelect
+                              name="status"
+                              label="Status"
+                              options={[
+                                { label: "All Statuses", value: "all" },
+                                ...STATUS_FLOW.map((s) => ({ label: s, value: s })),
+                              ]}
+                              value={statusFilter}
+                              onValueChange={(value) => {
+                                setStatusFilter(value.filter((v) => v !== "all"));
+                                setPage(0);
+                              }}
+                              placeholder="All Statuses"
+                              width="w-[160px]"
+                              maxDisplayCount={1}
+                            />
                           </div>
                           <div className="space-y-1">
-                            <label htmlFor="bgselect" className="text-xs text-muted-foreground">BG</label>
-                            <Select
+                            <MultiSelect
+                              name="bg"
+                              label="BG"
+                              options={
+                                isBgFilterDisabled
+                                  ? (bgData?.data
+                                    ?.filter((bg: any) => bg.name === currentUserBG || bg.short_description === bgFilter[0])
+                                    .map((s: any) => ({ label: s.name, value: s.short_description })) || [])
+                                  : [
+                                    { label: "All BGs", value: "all" },
+                                    ...(bgData?.data?.map((s: any) => ({ label: s.name, value: s.short_description })) || []),
+                                  ]
+                              }
                               value={bgFilter}
-                              onValueChange={(e) => {
+                              onValueChange={(value) => {
                                 if (!isBgFilterDisabled) {
-                                  setBgFilter(e);
+                                  setBgFilter(value.filter((v) => v !== "all"));
                                   setPage(0);
                                 }
                               }}
+                              placeholder="All BGs"
+                              width="w-[160px]"
+                              maxDisplayCount={1}
                               disabled={isBgFilterDisabled}
-                            >
-                              <SelectTrigger
-                                className="w-[160px]"
-                                data-testid="select-bg-filter"
-                                disabled={isBgFilterDisabled}
-                              >
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {isBgFilterDisabled ? (
-                                  // For Network Planner, only show their own BG
-                                  <>
-                                    {bgData?.data
-                                      ?.filter((bg: any) => bg.name === currentUserBG || bg.short_description === bgFilter)
-                                      .map((s: any) => (
-                                        <SelectItem key={s.name} value={s.short_description}>
-                                          {s.name}
-                                        </SelectItem>
-                                      ))}
-                                  </>
-                                ) : (
-                                  // For Super User or Viewer, show all BGs
-                                  <>
-                                    <SelectItem value="all">All BGs</SelectItem>
-                                    {bgData?.data?.map((s: any) => (
-                                      <SelectItem key={s.name} value={s.short_description}>
-                                        {s.name}
-                                      </SelectItem>
-                                    ))}
-                                  </>
-                                )}
-                              </SelectContent>
-                            </Select>
+                            />
                           </div>
                           <div className="space-y-1">
-                            <label htmlFor="monthselect" className="text-xs text-muted-foreground">Month</label>
-                            <Select value={monthFilter} onValueChange={setMonthFilter}>
-                              <SelectTrigger className="w-[160px]" data-testid="select-month-filter">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="all">All Months</SelectItem>
-                                {Array.from({ length: 12 }, (_, i) => i + 1).map(month => (
-                                  <SelectItem key={month} value={month.toString()}>{new Date(0, month - 1).toLocaleString('default', { month: 'long' })}</SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
+                            <MultiSelect
+                              name="month"
+                              label="Month"
+                              options={
+                                [
+                                  { label: "All Months", value: "all" },
+                                  ...Array.from({ length: 12 }, (_, i) => i + 1).map((month) => ({
+                                    label: new Date(0, month - 1).toLocaleString("default", { month: "long" }),
+                                    value: month.toString(),
+                                  })),
+                                ]
+                              }
+                              value={monthFilter}
+                              onValueChange={(value) => {
+                                setMonthFilter(value.filter((v) => v !== "all"));
+                                setPage(0);
+                              }}
+                              placeholder="All Months"
+                              width="w-[160px]"
+                              maxDisplayCount={1}
+                            />
                           </div>
                           <div className="space-y-1">
-                            <label htmlFor="yearselect" className="text-xs text-muted-foreground">Year</label>
-                            <Select value={yearFilter} onValueChange={setYearFilter}>
-                              <SelectTrigger className="w-[160px]" data-testid="select-year-filter">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="all">All Years</SelectItem>
-                                {Array.from({ length: currentYear - startYear + 1 }, (_, i) => startYear + i).map(year => (
-                                  <SelectItem key={year} value={year.toString()}>{year}</SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
+                            <MultiSelect
+                              name="year"
+                              label="Year"
+                              options={
+                                [
+                                  { label: "All Years", value: "all" },
+                                  ...Array.from({ length: currentYear - startYear + 1 }, (_, i) => startYear + i).map((year) => ({
+                                    label: year.toString(),
+                                    value: year.toString(),
+                                  })),
+                                ]
+                              }
+                              value={yearFilter}
+                              onValueChange={(value) => {
+                                setYearFilter(value.filter((v) => v !== "all"));
+                                setPage(0);
+                              }}
+                              placeholder="All Years"
+                              width="w-[160px]"
+                              maxDisplayCount={1}
+                            />
                           </div>
                         </div>
-                        {statusFilter !== "all" || bgFilter !== "all" || monthFilter !== "all" || yearFilter !== "all" ? (
+                        {hasActiveFilters ? (
                           <Button
                             variant="ghost"
                             size="sm"
                             className="mt-5"
                             onClick={() => {
                               setPage(0);
-                              setStatusFilter("all");
-                              setMonthFilter("all");
-                              setYearFilter("all");
-                              setBgFilter("all");
+                              setStatusFilter([]);
+                              setMonthFilter([]);
+                              setYearFilter([]);
+                              setBgFilter([]);
                             }}
                             data-testid="button-clear-filters"
                           >
