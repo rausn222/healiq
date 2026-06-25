@@ -880,6 +880,61 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const allDepots = clusters.flatMap((c: any) => c.depots?.map((d: any) => d.depot_code) || []);
   const allDepotsSelected = allDepots.length > 0 && selectedDepots.length === allDepots.length && allDepots.every(d => selectedDepots.includes(d));
   const selectedLeafCount = leafChannels.filter(c => selectedChannels.includes(c.code)).length;
+
+  const getRequiredDateValidationErrors = (): string[] => {
+    const errors: string[] = [];
+    validateRequiredDates(errors);
+    return errors;
+  };
+
+  const getGeoSelectionValidationErrors = (): string[] => {
+    const errors: string[] = [];
+    if (selectedGeo.length === 0) {
+      errors.push("At least one geography must be selected");
+    }
+    return errors;
+  };
+
+  const getDepotSelectionValidationErrors = (): string[] => {
+    const errors: string[] = [];
+    const invalidDepotGeo = selectedGeo.find(geo => {
+      const cluster = clusters.find((c: any) => (c.cluster_name ?? c.name) === geo);
+      const clusterDepots = cluster?.depots?.map((d: any) => d.depot_code) || [];
+      const hasDepotSelected = clusterDepots.some((dep: any) => {
+        const geoDepotKey = `${geo}::${dep}`;
+        return selectedDepotKeys.includes(geoDepotKey) || selectedDepots.includes(dep);
+      });
+      return !hasDepotSelected;
+    });
+
+    if (invalidDepotGeo) {
+      errors.push("One or more selected geographies have no selected depot");
+    }
+
+    return errors;
+  };
+
+  const getChannelSelectionValidationErrors = (): string[] => {
+    const errors: string[] = [];
+    const invalidChannelGeo = selectedGeo.find(geo => {
+      const geoChannels = channelMapping[geo] || [];
+      return geoChannels.length === 0;
+    });
+
+    if (invalidChannelGeo) {
+      errors.push("One or more selected geographies have no selected channel");
+    }
+
+    return errors;
+  };
+
+  const getFormValidationErrors = (): string[] => [
+    ...getRequiredDateValidationErrors(),
+    ...getGeoSelectionValidationErrors(),
+    ...getDepotSelectionValidationErrors(),
+    ...getChannelSelectionValidationErrors(),
+  ];
+
   const computedYear = form ? computeYear(form.cbuCreatedDate) : null;
   const isDraft = entry?.networkStatus === "Draft";
   useEffect(() => {
@@ -977,6 +1032,12 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     handleAssigneeSubmit,
     isPending: updateMutation.isPending || transitionMutation.isPending || assigneeMutation.isPending,
     navigate,
+    validateRequiredDates,
+    getRequiredDateValidationErrors,
+    getGeoSelectionValidationErrors,
+    getDepotSelectionValidationErrors,
+    getChannelSelectionValidationErrors,
+    getFormValidationErrors,
     distributionData,
     selectedGeo,
     selectedDepotKeys,
