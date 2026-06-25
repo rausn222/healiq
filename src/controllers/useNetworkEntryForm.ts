@@ -413,7 +413,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       if (field === "depot") {
         return handleDepotChange(value, updated, prev);
       }
-
+      console.log("xx: ",{ ...prev, [field]: updated })
       return { ...prev, [field]: updated };
     });
   };

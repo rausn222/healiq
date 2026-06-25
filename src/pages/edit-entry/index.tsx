@@ -26,6 +26,7 @@ import {
     conditionString,
     chooseResponse,
 } from "./edit-entry.helpers";
+import AmendmentRequestPopup from "@/pages/amendment-request";
 import { BasicInfoTab } from "./BasicInfoTab";
 import { ProductDetailsTab } from "./ProductDetailsTab";
 import { DimensionsTab } from "./DimensionsTab";
@@ -125,6 +126,7 @@ export default function EditEntry() {
     const [originalFormData, setOriginalFormData] = useState<any>(null);
     const [isCopyPredecessorChecked, setIsCopyPredecessorChecked] = useState(false);
     const [financeInputs, setFinanceInputs] = useState<IFinanceInput>({ ...FINANCE_INPUTS });
+    const [showAmendmentPopup, setShowAmendmentPopup] = useState(false);
 
     // Track if user manually toggled the checkbox to prevent auto-check from overriding
     const manualToggleRef = useRef(false);
@@ -946,6 +948,7 @@ export default function EditEntry() {
                         <Button
                             variant="outline"
                             className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 hover-elevate active-elevate-2 border [border-color:var(--button-outline)] shadow-xs active:shadow-none min-h-9 px-4 py-2 gap-2 border-amber-400 text-amber-700 hover:bg-amber-50" data-testid="button-raise-amendment"
+                            onClick={()=>setShowAmendmentPopup(true)}
                         >
                             <TriangleAlert className="h-3.5 w-3.5 text-amber-600 shrink-0" />
                             {RAISE_AMENDMENT_REQUEST}
@@ -1206,6 +1209,20 @@ export default function EditEntry() {
                     status={entry.networkStatus!}
                     financeInputs={financeInputs}
                 />
+                {showAmendmentPopup && (
+                    <AmendmentRequestPopup 
+                        open={showAmendmentPopup}
+                        onOpenChange={(isOpen)=>setShowAmendmentPopup(isOpen)}
+                        cbuInfo = {{
+                            cbuCode: entry?.cbuCode ?? "",
+                            materialDescription: entry?.materialDescription ?? "",
+                            brand: entry?.brand ?? "",
+                        }}
+                        clusters={CLUSTERS}
+                        selectedGeo={selectedGeo}
+                        selectedDepotKeys={selectedDepotKeys}
+                    />
+                )}
             </main>
         </div>
     );
