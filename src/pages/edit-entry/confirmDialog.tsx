@@ -21,6 +21,38 @@ interface ConfirmDialogProps {
     financeInputs: IFinanceInput
 }
 
+
+
+type THasValueArg = string | number | null;
+
+const isPercentage = (arg?: string | null) => {
+    if (!arg || arg !== "Percentage") return null;
+    return "%";
+};
+
+const hasValue = (value?: THasValueArg) => {
+    return value !== null && value !== undefined && value !== "";
+};
+
+
+const getPercentageSymbol = (
+    primaryValue?: THasValueArg,
+    primaryType?: string | null,
+    fallbackValue?: THasValueArg,
+    fallbackType?: string | null
+) => {
+    if (hasValue(primaryValue)) {
+        return isPercentage(primaryType);
+    }
+
+    if (hasValue(fallbackValue)) {
+        return isPercentage(fallbackType);
+    }
+  return null;
+};
+
+
+
 export function ConfirmDialog({
     showConfirmDialog,
     setShowConfirmDialog,
@@ -197,32 +229,41 @@ export function ConfirmDialog({
                         <div className="w-full text-xs">
                             <div className="grid grid-cols-2 items-center mb-2">
                                 <div className="font-medium pr-2">MRP</div>
-                                <div className="text-muted-foreground">{financeInputs?.mrp ?? null}</div>
+                                <div className="text-muted-foreground">{financeInputs?.mrp ?? form?.finance_team_inputs?.mrp ?? null}</div>
                             </div>
                             <div className="grid grid-cols-2 items-center mb-2">
                                 <div className="font-medium pr-2">Retailer Margin</div>
                                 <div className="text-muted-foreground">
-                                    {financeInputs?.retailerMargin ?? null}
-                                    {financeInputs?.retailerMarginType === "Percentage" && "%"}
+                                    {financeInputs?.retailerMargin ?? form?.finance_team_inputs?.retailer_margin ?? null}
+                                    {getPercentageSymbol(
+                                        financeInputs?.retailerMargin ,financeInputs?.retailerMarginType,
+                                        form?.finance_team_inputs?.retailer_margin, form?.finance_team_inputs?.retailer_margin_type
+                                    )}
                                 </div>
                             </div>
                             <div className="grid grid-cols-2 items-center mb-2">
                                 <div className="font-medium pr-2">RS Margin</div>
                                 <div className="text-muted-foreground">
-                                    {financeInputs?.rsMargin ?? null}
-                                    {financeInputs?.rsMarginType === "Percentage" && "%"}
+                                    {financeInputs?.rsMargin ?? form?.finance_team_inputs?.rs_margin ?? null}
+                                    {getPercentageSymbol(
+                                        financeInputs?.rsMargin, financeInputs?.rsMarginType,
+                                        form?.finance_team_inputs?.rs_margin, form?.finance_team_inputs?.rs_margin_type
+                                    )}
                                 </div>
                             </div>
                             <div className="grid grid-cols-2 items-center mb-2">
                                 <div className="font-medium pr-2">Price Off</div>
                                 <div className="text-muted-foreground">
-                                    {financeInputs?.priceOff ?? null}
-                                    {financeInputs?.priceOffType === "Percentage" && "%"}
+                                    {financeInputs?.priceOff ?? form?.finance_team_inputs?.price_off ?? null}
+                                    {getPercentageSymbol(
+                                        financeInputs?.priceOff, financeInputs?.priceOffType,
+                                        form?.finance_team_inputs?.price_off, form?.finance_team_inputs?.price_off_type
+                                    )}
                                 </div>
                             </div>
                             <div className="grid grid-cols-2 items-center mb-2">
                                 <div className="font-medium pr-2">Price to be printed on wrapper by Factory</div>
-                                <div className="text-muted-foreground">{financeInputs?.wrapperPrice ?? null}</div>
+                                <div className="text-muted-foreground">{financeInputs?.wrapperPrice ?? form?.finance_team_inputs?.wrapper_price ?? null}</div>
                             </div>
                         </div>
 

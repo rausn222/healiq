@@ -1,8 +1,14 @@
+import {useState} from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Table, TableHeader, TableRow, TableHead } from "@/components/ui/table";
-import {IPopupProps} from "@/../shared/types/overview";
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
+import {IPopupProps, ISlobRiskItem} from "@/../shared/types/overview";
+import { TitleCell } from "@/components/Tooltips";
+import {MatStatusBadge} from "@/components/Badges";
+import {formatDate} from "@/utils/paidbible_utils";
+import Pagination from "../../components/ui/pagination";
 
 const SlobRiskPopup = ({open, onOpenChange, items, total, pageSize}: IPopupProps) => {
+    const [page, setPage] = useState(1);
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent 
@@ -27,8 +33,67 @@ const SlobRiskPopup = ({open, onOpenChange, items, total, pageSize}: IPopupProps
                                     <TableHead className="h-12 px-4 text-left align-middle text-muted-foreground [&:has([role=checkbox])]:pr-0 text-xs font-semibold">Last Updated</TableHead>
                                 </TableRow>
                             </TableHeader>
+                            <TableBody className="[&_tr:last-child]:border-0">
+                                {(items as ISlobRiskItem[] ?? []).map((item)=> {
+                                    return (
+                                        <TableRow 
+                                            key={item.cbu_code}
+                                            className="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted"
+                                        >
+                                            <TableCell className="text-xs font-mono font-semibold text-blue-600">{item.cbu_code}</TableCell>
+                                            <TableCell className="text-xs max-w-48 truncate">
+                                                <TitleCell title={item.description}/>
+                                            </TableCell>
+                                            <TableCell className="text-xs">
+                                                {item.mat_status == null ? (
+                                                    <span className="text-sm text-muted-foreground">—</span>
+                                                ):(
+                                                    <MatStatusBadge status={item.mat_status} />
+                                                )}
+                                            </TableCell>
+                                            <TableCell className="text-xs">
+                                                {item.predecessor_code == null ? (
+                                                    <span className="text-sm text-muted-foreground">—</span>
+                                                ):(
+                                                    <span className="text-sm text-muted-foreground">{item.predecessor_code}</span>
+                                                )}
+                                            </TableCell>
+                                            <TableCell className="text-xs">
+                                                {item.predecessor_doh == null ? (
+                                                    <span className="text-sm text-muted-foreground">—</span>
+                                                ):(
+                                                    <span className="text-sm text-muted-foreground">{item.predecessor_doh}</span>
+                                                )}
+                                            </TableCell>
+                                            <TableCell className="text-xs">
+                                                {item.successor_doh == null ? (
+                                                    <span className="text-sm text-muted-foreground">—</span>
+                                                ):(
+                                                    <span className="text-sm text-muted-foreground">{item.successor_doh}</span>
+                                                )}
+                                            </TableCell>
+                                            <TableCell className="text-xs">
+                                                {item.last_updated == null ? (
+                                                    <span className="text-sm text-muted-foreground">—</span>
+                                                ):(
+                                                    <span className="text-sm text-muted-foreground">{formatDate(item.last_updated)}</span>
+                                                )}
+                                            </TableCell>
+                                        </TableRow>
+                                    )
+                                })}
+                            </TableBody>
                         </Table>
                     </div>
+                    {items?.length ? (
+                        <Pagination 
+                            page={page}
+                            pageSize={pageSize}
+                            totalPages={Math.ceil(total / pageSize)}
+                            totalRecords={total}
+                            handlePageChange={(page)=>setPage(page)}
+                        />
+                    ): null}
                 </div>
             </DialogContent>
         </Dialog>
