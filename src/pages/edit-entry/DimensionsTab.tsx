@@ -52,6 +52,11 @@ export const DimensionsTab: React.FC<DimensionsTabProps> = ({ form, entry }) => 
                         value={toNullableString(form.height)}
                         testId="input-height"
                     />
+                    <ReadOnlyField
+                        label="Shelf Life (Days)"
+                        value={toNullableString(form.shelfLife)}
+                        testId="input-shelf-life"
+                    />
                 </div>
             </CardContent>
         </Card>
