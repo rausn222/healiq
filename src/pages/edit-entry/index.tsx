@@ -102,6 +102,7 @@ export default function EditEntry() {
         selectedLeafCount,
         computedYear, pricingData, setPrevTabBasic, prevTabBasic,
         refetchEntry,
+        validateRequiredDates,
         getFormValidationErrors,
     } = useNetworkEntryForm({
         geographyDepotMap: GEOGRAPHY_DEPOT_MAP,
@@ -701,9 +702,52 @@ export default function EditEntry() {
             setIsCopyPredecessorChecked(!checked);
         }
     };
+    const getFallbackFormValidationErrors = (): string[] => {
+        const fallbackErrors: string[] = [];
+
+        if (typeof validateRequiredDates === "function") {
+            validateRequiredDates(fallbackErrors);
+        } else {
+            if (!form?.networkChangeDate) fallbackErrors.push("Network change date is required");
+            if (!form?.startDate) fallbackErrors.push("Start date is required");
+            if (!form?.endDate) fallbackErrors.push("End date is required");
+        }
+
+        if (selectedGeo.length === 0) {
+            fallbackErrors.push("At least one geography must be selected");
+        }
+
+        const invalidDepotGeo = selectedGeo.find(geo => {
+            const cluster = CLUSTERS.find((c: any) => (c.cluster_name ?? c.name) === geo);
+            const clusterDepots = cluster?.depots?.map((d: any) => d.depot_code) || [];
+            const hasDepotSelected = clusterDepots.some((dep: any) => {
+                const geoDepotKey = `${geo}::${dep}`;
+                return selectedDepotKeys.includes(geoDepotKey) || selectedDepots.includes(dep);
+            });
+            return !hasDepotSelected;
+        });
+
+        if (invalidDepotGeo) {
+            fallbackErrors.push("One or more selected geographies have no selected depot");
+        }
+
+        const invalidChannelGeo = selectedGeo.find(geo => {
+            const geoChannels = channelMapping[geo] || [];
+            return geoChannels.length === 0;
+        });
+
+        if (invalidChannelGeo) {
+            fallbackErrors.push("One or more selected geographies have no selected channel");
+        }
+
+        return fallbackErrors;
+    };
+
     const handleSubmitWithValidation = (e: React.FormEvent | React.MouseEvent) => {
         e.preventDefault();
-        const errors = getFormValidationErrors();
+        const errors = typeof getFormValidationErrors === "function"
+            ? getFormValidationErrors()
+            : getFallbackFormValidationErrors();
 
         if (errors.length > 0) {
             toast({
@@ -717,11 +761,11 @@ export default function EditEntry() {
         // Validate finance inputs
         const financeInputErrors: string[] = [];
         const financeTeamInputs = (form as any)?.finance_team_inputs ?? null;
-        if(!financeInputs.mrp && !financeTeamInputs?.mrp) financeInputErrors.push("MRP is required");
-        if(!financeInputs.retailerMargin && !financeTeamInputs?.retailer_margin) financeInputErrors.push("Retailer Margin is required");
-        if(!financeInputs.rsMargin && !financeTeamInputs?.rs_margin) financeInputErrors.push("RS Margin is required");
-        if(!financeInputs.priceOff && !financeTeamInputs?.price_off) financeInputErrors.push("Price Off is required");
-        if(!financeInputs.wrapperPrice && !financeTeamInputs?.wrapper_price) financeInputErrors.push("Price to be printed on wrapper by Factory is required");
+        if (!financeInputs.mrp && !financeTeamInputs?.mrp) financeInputErrors.push("MRP is required");
+        if (!financeInputs.retailerMargin && !financeTeamInputs?.retailer_margin) financeInputErrors.push("Retailer Margin is required");
+        if (!financeInputs.rsMargin && !financeTeamInputs?.rs_margin) financeInputErrors.push("RS Margin is required");
+        if (!financeInputs.priceOff && !financeTeamInputs?.price_off) financeInputErrors.push("Price Off is required");
+        if (!financeInputs.wrapperPrice && !financeTeamInputs?.wrapper_price) financeInputErrors.push("Price to be printed on wrapper by Factory is required");
 
         if (financeInputErrors.length > 0) {
             toast({
