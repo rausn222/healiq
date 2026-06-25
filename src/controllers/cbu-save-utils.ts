@@ -161,6 +161,7 @@ export const buildCbuPayload = ({
     length_mm: Number(form.length),
     width_mm: Number(form.width),
     height_mm: Number(form.height),
+    shelf_life: form.shelfLife,
     predecessor_code: form.predecessorCode,
     header_code: form.headerCode,
     csd_index_no: form.csdIndexNo,
