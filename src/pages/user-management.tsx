@@ -241,7 +241,7 @@ export function UserManagementContent() {
         );
       } else {
         updateUserMutation.mutate(
-          { id, full_name: form.name, role: roles, business_groups: businessGroups, is_active: true },
+          { id, full_name: form.name, role: roles, business_groups: businessGroups },
           {
             onSuccess: () => {
               const bgText = form.bg_lead_for.length > 0 ? ` and BG Lead for ${form.bg_lead_for.join(", ")}` : "";
