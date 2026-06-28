@@ -1,7 +1,8 @@
 
+
 const SourcingAmendmentEdit = () => {
     return (
-        <div>Sourcing Amendment Edit</div>
+        <div>SourcingAmendmentEdit</div>
     )
 }
 

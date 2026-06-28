@@ -1,6 +1,6 @@
-import { FC } from "react";
-import { ITypeStepProps } from "@/../shared/types/amendment-request";
-import { TYPE_OPTIONS } from "@/constants/amendment-request";
+import {FC} from "react";
+import {ITypeStepProps} from "@/../shared/types/amendment-request";
+import {TYPE_OPTIONS} from "@/constants/amendment-request";
 import {CircleCheck} from "lucide-react"
 import clsx from "clsx";
 

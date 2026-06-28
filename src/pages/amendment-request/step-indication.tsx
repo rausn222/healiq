@@ -3,6 +3,8 @@ import {IStepIndicatorProps} from "@/../shared/types/amendment-request";
 import {ChevronRight} from "lucide-react";
 import clsx from "clsx";
 
+
+
 const StepIndicator: FC<IStepIndicatorProps> = ({steps, currentStep}) => {
     return (
         <div className="flex items-center gap-1.5 text-xs">
@@ -36,5 +38,3 @@ const StepIndicator: FC<IStepIndicatorProps> = ({steps, currentStep}) => {
 }
 
 export default StepIndicator;
-
-

@@ -1,7 +1,9 @@
+import {FC} from "react";
+import {IChannelAmendmentProps} from "@/../shared/types/amendment-request";
 import {CHANNEL_AMENDMENT_INDICATOR} from "@/constants/amendment-request";
 
-const ChannelAmendmentEdit = () => {
-    return(
+const ChannelAmendmentEdit: FC<IChannelAmendmentProps> = () => {
+    return (
         <div className="max-h-[52vh] overflow-y-auto pr-1 -mr-1">
             <div className="space-y-3">
 

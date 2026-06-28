@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ArrowLeft, Loader2, Save, Lock, AlertTriangle, LoaderCircle, Edit2, X, TriangleAlert, ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { getAvailableDepots, getStatusVariant, sortChannels } from "@/helpers/edit-entry/edit-entry-helper";
 import { ConfirmDialog } from "./confirmDialog";
@@ -53,6 +53,7 @@ import {
     FINANCE_INPUTS
 } from "@/lib/constants";
 import { IFinanceInput } from "@/../shared/types/finance-inputs";
+import {IAmendCluster} from "@/../shared/types/amendment-request";
 import clsx from "clsx";
 
 export default function EditEntry() {
@@ -802,6 +803,32 @@ export default function EditEntry() {
         }))
     }
 
+    
+    const amendCluster = useMemo<IAmendCluster[]>(() => {
+        return (CLUSTERS ?? []).map((cluster: any) => {
+            const clusterObject: IAmendCluster = {
+                id: cluster?.cluster_id ?? null,
+                clusterId: cluster?.cluster_id ?? null,
+                geoId: cluster?.cluster_id ?? null,
+                geoName: cluster?.cluster_code ?? null,
+                geoKey: cluster?.cluster_name ?? null,
+                depotCount: cluster?.depots?.length ?? 0,
+                depots: [],
+            };
+
+            (cluster?.depots ?? []).forEach((depot: any) => {
+                clusterObject.depots.push({
+                    depotId: depot?.depot_id ?? null,
+                    depotName: depot?.depot_code ?? null,
+                    depotKey: `${cluster?.cluster_name ?? null}::${depot?.depot_code ?? null}`,
+                });
+            });
+
+            return clusterObject;
+        });
+    }, [CLUSTERS]);
+
+
     if (isLoading) {
         return (
             <div className="min-h-screen bg-background">
@@ -1239,7 +1266,7 @@ export default function EditEntry() {
                             materialDescription: entry?.materialDescription ?? "",
                             brand: entry?.brand ?? "",
                         }}
-                        clusters={CLUSTERS}
+                        clusters={amendCluster}
                         selectedGeo={selectedGeo}
                         selectedDepotKeys={selectedDepotKeys}
                     />
