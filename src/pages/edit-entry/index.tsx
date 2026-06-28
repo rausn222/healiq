@@ -102,7 +102,9 @@ export default function EditEntry() {
         allClustersSelected,
         selectedLeafCount,
         computedYear, pricingData, setPrevTabBasic, prevTabBasic,
-        refetchEntry
+        refetchEntry,
+        validateRequiredDates,
+        getFormValidationErrors,
     } = useNetworkEntryForm({
         geographyDepotMap: GEOGRAPHY_DEPOT_MAP,
         topChannels: TOP_CHANNELS,
@@ -660,6 +662,7 @@ export default function EditEntry() {
         });
     };
 
+
     const handleCopyPredecessorChange = (checked: boolean) => {
         // Mark that user manually toggled the checkbox
         manualToggleRef.current = true;
@@ -701,11 +704,21 @@ export default function EditEntry() {
             setIsCopyPredecessorChecked(!checked);
         }
     };
-    const handleSubmitWithValidation = (e: React.FormEvent | React.MouseEvent) => {
-        e.preventDefault();
-        let financeInputsrrors = []
+    const getFallbackFormValidationErrors = (): string[] => {
+        const fallbackErrors: string[] = [];
 
-        // Validate depots for all selected geographies
+        if (typeof validateRequiredDates === "function") {
+            validateRequiredDates(fallbackErrors);
+        } else {
+            if (!form?.networkChangeDate) fallbackErrors.push("Network change date is required");
+            if (!form?.startDate) fallbackErrors.push("Start date is required");
+            if (!form?.endDate) fallbackErrors.push("End date is required");
+        }
+
+        if (selectedGeo.length === 0) {
+            fallbackErrors.push("At least one geography must be selected");
+        }
+
         const invalidDepotGeo = selectedGeo.find(geo => {
             const cluster = CLUSTERS.find((c: any) => (c.cluster_name ?? c.name) === geo);
             const clusterDepots = cluster?.depots?.map((d: any) => d.depot_code) || [];
@@ -717,41 +730,49 @@ export default function EditEntry() {
         });
 
         if (invalidDepotGeo) {
-            toast({
-                title: "Missing depots for selected geography",
-                description: "One or more selected geographies have no selected depots. Please choose depots first on the Geo → Depot tab.",
-                variant: "destructive",
-            });
-            return;
+            fallbackErrors.push("One or more selected geographies have no selected depot");
         }
 
-        // Validate channels for all selected geographies
         const invalidChannelGeo = selectedGeo.find(geo => {
             const geoChannels = channelMapping[geo] || [];
             return geoChannels.length === 0;
         });
 
         if (invalidChannelGeo) {
+            fallbackErrors.push("One or more selected geographies have no selected channel");
+        }
+
+        return fallbackErrors;
+    };
+
+    const handleSubmitWithValidation = (e: React.FormEvent | React.MouseEvent) => {
+        e.preventDefault();
+        const errors = typeof getFormValidationErrors === "function"
+            ? getFormValidationErrors()
+            : getFallbackFormValidationErrors();
+
+        if (errors.length > 0) {
             toast({
-                title: "Missing channels for selected geography",
-                description: "One or more selected geographies have no selected channel. Please choose channel first on the Geo → Channel tab.",
+                title: "Validation Failed",
+                description: errors.join(", "),
                 variant: "destructive",
             });
             return;
         }
 
         // Validate finance inputs
+        const financeInputErrors: string[] = [];
         const financeTeamInputs = (form as any)?.finance_team_inputs ?? null;
-        if(!financeInputs.mrp && !financeTeamInputs?.mrp) financeInputsrrors.push("MRP is required");
-        if(!financeInputs.retailerMargin && !financeTeamInputs?.retailer_margin) financeInputsrrors.push("Retailer Margin is required");
-        if(!financeInputs.rsMargin && !financeTeamInputs?.rs_margin) financeInputsrrors.push("RS Margin is required");
-        if(!financeInputs.priceOff && !financeTeamInputs?.price_off) financeInputsrrors.push("Price Off is required");
-        if(!financeInputs.wrapperPrice && !financeTeamInputs?.wrapper_price) financeInputsrrors.push("Price to be printed on wrapper by Factory is required");
+        if (!financeInputs.mrp && !financeTeamInputs?.mrp) financeInputErrors.push("MRP is required");
+        if (!financeInputs.retailerMargin && !financeTeamInputs?.retailer_margin) financeInputErrors.push("Retailer Margin is required");
+        if (!financeInputs.rsMargin && !financeTeamInputs?.rs_margin) financeInputErrors.push("RS Margin is required");
+        if (!financeInputs.priceOff && !financeTeamInputs?.price_off) financeInputErrors.push("Price Off is required");
+        if (!financeInputs.wrapperPrice && !financeTeamInputs?.wrapper_price) financeInputErrors.push("Price to be printed on wrapper by Factory is required");
 
-        if (financeInputsrrors.length > 0) {
+        if (financeInputErrors.length > 0) {
             toast({
                 title: "Validation Failed",
-                description: financeInputsrrors.join(", ").trim(),
+                description: financeInputErrors.join(", ").trim(),
                 variant: "destructive",
             });
             return;
@@ -1080,8 +1101,8 @@ export default function EditEntry() {
                             <FinanceInputsTab
                                 form={form}
                                 isReadOnly={isReadOnly}
-                                financeInputs = {financeInputs}
-                                financeInputsHandler={(name: keyof IFinanceInput, value: IFinanceInput[keyof IFinanceInput])=>financeInputsHandler(name, value)}
+                                financeInputs={financeInputs}
+                                financeInputsHandler={(name: keyof IFinanceInput, value: IFinanceInput[keyof IFinanceInput]) => financeInputsHandler(name, value)}
                             />
                         </TabsContent>
 

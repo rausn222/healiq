@@ -32,13 +32,13 @@ vi.mock("@/controllers/useNetworkEntries", () => ({
     loadingData: false,
     searchQuery: "",
     setSearchQuery,
-    statusFilter: "all",
+    statusFilter: [],
     setStatusFilter,
-    bgFilter: "all",
+    bgFilter: [],
     setBgFilter,
-    monthFilter: "all",
+    monthFilter: [],
     setMonthFilter,
-    yearFilter: "all",
+    yearFilter: [],
     setYearFilter,
     showFilters: false,
     setShowFilters,
@@ -117,6 +117,10 @@ vi.mock("@/components/ui/select", () => ({
   SelectItem: ({ children, ...p }: any) => <div {...p}>{children}</div>,
 }));
 
+vi.mock("@/components/ui/multi-select", () => ({
+  MultiSelect: ({ children }: any) => <div>{children}</div>,
+}));
+
 vi.mock("@/components/ui/card", () => ({
   Card: ({ children }: any) => <div>{children}</div>,
   CardContent: ({ children }: any) => <div>{children}</div>,
@@ -168,8 +172,8 @@ describe("MyQueue page", () => {
   it("auto-applies assignee and bg filters on mount", () => {
     render(<MyQueue />);
 
-    expect(setAssigneeFilter).toHaveBeenCalledWith("John Doe");
-    expect(setBgFilter).toHaveBeenCalledWith("all");
+    expect(setAssigneeFilter).toHaveBeenCalledWith(["John Doe"]);
+    expect(setBgFilter).toHaveBeenCalledWith([]);
   });
 
   it("updates search query and resets page", () => {
