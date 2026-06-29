@@ -194,6 +194,7 @@ export function UserManagementContent() {
       allRemovedBgLeads?: string[];
       replacementBgLeads?: Record<string, string>;
       isDeactivate?: boolean;
+      isActivate?: boolean;
     }) => {
     if (!editTarget) return;
 
@@ -201,6 +202,7 @@ export function UserManagementContent() {
       allRemovedBgLeads = [],
       replacementBgLeads = {},
       isDeactivate = false,
+      isActivate = false,
     } = options || {};
 
     const id = editTarget.id;
@@ -241,7 +243,7 @@ export function UserManagementContent() {
         );
       } else {
         updateUserMutation.mutate(
-          { id, full_name: form.name, role: roles, business_groups: businessGroups },
+          { id, full_name: form.name, role: roles, business_groups: businessGroups, ...(isActivate ? { is_active: true } : {}) },
           {
             onSuccess: () => {
               const bgText = form.bg_lead_for.length > 0 ? ` and BG Lead for ${form.bg_lead_for.join(", ")}` : "";
@@ -277,7 +279,7 @@ export function UserManagementContent() {
           .catch(() => handleReplacementError(onComplete));
       } else {
         updateUserMutation.mutate(
-          { id, full_name: form.name, role: roles, business_groups: businessGroups },
+          { id, full_name: form.name, role: roles, business_groups: businessGroups, ...(isActivate ? { is_active: true } : {}) },
           {
             onSuccess: () => {
               const replacementPromises = allRemovedBgLeads.map((bg) => createReplacementPromise(bg, replacementBgLeads));
@@ -418,7 +420,8 @@ export function UserManagementContent() {
     onComplete: () => void,
     allRemovedBgLeads: string[] = [],
     replacementBgLeads: Record<string, string> = {},
-    isDeactivate = false
+    isDeactivate = false,
+    isActivate = false
   ) => {
     if (!editTarget) {
       onComplete();
@@ -465,12 +468,12 @@ export function UserManagementContent() {
           trigger: REASSIGN_TRIGGER.deactivation,
           pending: { type: "deactivate", userId: editTarget.id },
           completeHandler: () =>
-            handleEditApply(form, onComplete, { allRemovedBgLeads, replacementBgLeads, isDeactivate: true }),
+            handleEditApply(form, onComplete, { allRemovedBgLeads, replacementBgLeads, isDeactivate: true, isActivate }),
         });
         return;
       }
 
-      handleEditApply(form, onComplete, { allRemovedBgLeads, replacementBgLeads, isDeactivate: true });
+      handleEditApply(form, onComplete, { allRemovedBgLeads, replacementBgLeads, isDeactivate: true, isActivate });
       return;
     }
 
@@ -488,7 +491,7 @@ export function UserManagementContent() {
       (wasNP && (roleChanged || bgRemoved)) || (wasSU && suRoleChanged);
 
     if (!needsReassignment) {
-      handleEditApply(form, onComplete, { allRemovedBgLeads, replacementBgLeads });
+      handleEditApply(form, onComplete, { allRemovedBgLeads, replacementBgLeads, isActivate });
       return;
     }
 
@@ -500,7 +503,7 @@ export function UserManagementContent() {
       );
 
     if (affectedEntries.length === 0) {
-      handleEditApply(form, onComplete, { allRemovedBgLeads, replacementBgLeads });
+      handleEditApply(form, onComplete, { allRemovedBgLeads, replacementBgLeads, isActivate });
       return;
     }
 
