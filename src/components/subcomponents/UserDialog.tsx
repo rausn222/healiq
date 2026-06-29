@@ -72,6 +72,9 @@ export default function UserDialog({
         // Pass allRemovedBgLeads and replacementBgLeads to onSave callback
         if (mode === "deactivate") {
             (onSave as any)(form, handleMutationComplete, allRemovedBgLeads, replacementBgLeads, true);
+        } else if (mode === "activate") {
+            // pass isActivate flag as the 6th argument
+            (onSave as any)(form, handleMutationComplete, allRemovedBgLeads, replacementBgLeads, false, true);
         } else {
             (onSave as any)(form, handleMutationComplete, allRemovedBgLeads, replacementBgLeads);
         }
