@@ -258,17 +258,14 @@ export const renderActions = (
               size="sm"
               className="h-8 w-8 p-0"
               onClick={() => openEdit(user)}
-              disabled={isSelf}
             >
               <Pencil className="h-3.5 w-3.5" />
             </Button>
           </span>
         </TooltipTrigger>
-        {isSelf && (
-          <TooltipContent>
-            You cannot edit your own account
-          </TooltipContent>
-        )}
+        <TooltipContent>
+          Edit User
+        </TooltipContent>
       </Tooltip>
 
       <Tooltip>
