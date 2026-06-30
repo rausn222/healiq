@@ -6,6 +6,7 @@ import StepIndicator from "@/pages/amendment-request/step-indication";
 import { ChevronLeft, ChevronRight, TriangleAlert } from "lucide-react";
 import { AMENDMENT_STEPS } from "@/constants/amendment-request";
 import {useGeoExtensionAmendment} from "@/controllers/useGeoExtensionAmendment";
+import clsx from "clsx";
 
 const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({ 
     open, onOpenChange, cbuInfo, 
@@ -33,6 +34,8 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
         setCurrentStep((prev) => prev - 1);
         }
     }, [currentStep]);
+
+
 
 
 
@@ -74,6 +77,10 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
                             selectType, 
                             geoExtensionAmendment,
                         }}
+                        {...(currentStep === 3) && {
+                            selectType, 
+                            geoExtensionAmendment,
+                        }}
                     />
                 )}
                 <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2 gap-2 pt-1 border-t">
@@ -94,7 +101,10 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
                     >Cancel</button>
                     <button 
                         type="button"
-                        className="flex items-center justify-center rounded-md text-sm font-medium bg-primary text-primary-foreground border border-primary-border h-9 px-4 gap-1 disabled:pointer-events-none disabled:opacity-50"
+                        className={clsx(
+                            "flex items-center justify-center rounded-md text-sm font-medium text-primary-foreground border border-primary-border h-9 px-4 gap-1 disabled:pointer-events-none disabled:opacity-50",
+                            currentStep === 3 ? "bg-amber-600" : "bg-primary"
+                        )}
                         onClick={handleForward}
                     >
                         Continue 

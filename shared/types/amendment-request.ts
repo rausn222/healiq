@@ -25,18 +25,33 @@ export interface IAmendCluster {
 
 export interface IGeoAmemdDepotDom extends IAmendDepot {
     isChecked: boolean;
+    isPreCheck: boolean;
+    isAdded: boolean;
+    isRemoved: boolean;
 }
 
 export interface IGeoAmemdClusterDom extends IAmendCluster {
-    status: string;
-    isCurrent: boolean;
-    isAdded: boolean;
-    isPartial: boolean;
-    isRemoved: boolean;
     isPreSelected: boolean;
     isChecked: boolean;
     isAllDepotChecked: boolean;
     depots: IGeoAmemdDepotDom [];
+}
+
+export interface IGeoAmemdDepotReviewDom extends IAmendDepot {
+    isPreSelected: boolean;
+    isAdded: boolean;
+    isRemoved: boolean;
+    isExtende: boolean;
+}
+
+export interface IGeoAmemdClusterReviewDom extends IAmendCluster {
+    isPreSelected: boolean;
+    isAdded: boolean;
+    isRemoved: boolean;
+    isExtende: boolean;
+    addedDepotCount: number;
+    removedDepotCount: number;
+    depots: IGeoAmemdDepotReviewDom [];
 }
 
 
@@ -101,8 +116,12 @@ export interface ITypeOption {
 }
 
 
+
+
+
 export interface IGeoExtensionProps {
     clusterDom: IGeoAmemdClusterDom[] | null;
+    clusterReviewDom: IGeoAmemdClusterReviewDom[] | null;
     initialGeoCount: number; 
     initialDepotCount: number;
     addedGeos: string[] | null; 
@@ -113,14 +132,23 @@ export interface IGeoExtensionProps {
     addedDepotCount: number;
     removedDepots:  string[] | null; 
     removedDepotCount: number;
+    businessJustification: string;
     geoCheckHandler: (checked: boolean, geo: string) => void;
     depoCheckHandler: (checked: boolean, depot: string) => void;
     allDepotCheckHandler: (checked: boolean, geo: string) => void;
+    setBusinessJustification: React.Dispatch<React.SetStateAction<string>>
 }
 
 export interface IChannelAmendmentProps {}
 
 export interface ISourcingAmendmentProps {}
+
+
+
+
+
+
+
 
 export interface IEditStepProps {
     selectType: TTypeOptionKey;
@@ -133,7 +161,25 @@ export interface IEditStepComponentMap {
     sourcingAmendment: ISourcingAmendmentProps;
 }
 
-
 export type TEditView = {
     [K in TTypeOptionKey]: ComponentType<IEditStepComponentMap[K]>;
+};
+
+
+
+
+
+export interface IReviewStepProps {
+    selectType: TTypeOptionKey;
+    geoExtensionAmendment: IGeoExtensionProps
+}
+
+export interface IReviewStepComponentMap {
+    geoExtension: IGeoExtensionProps;
+    channelAmendment: IChannelAmendmentProps;
+    sourcingAmendment: ISourcingAmendmentProps;
+}
+
+export type TReviewView = {
+    [K in TTypeOptionKey]: ComponentType<IReviewStepComponentMap[K]>;
 };

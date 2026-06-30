@@ -21,7 +21,7 @@ interface IGeoExtensionDepotRowProps extends IGeoAmemdDepotDom {
 
 const GeoExtensionDepotRow: FC<IGeoExtensionDepotRowProps> = memo(({
     isPreSelectedGeo, isCheckedGeo, depotCount,
-    depotName, isChecked, depotKey,
+    depotName, isChecked, depotKey, isPreCheck, isAdded, isRemoved,
     depoCheckHandler
 })=>{
     if(!depotCount)return null;
@@ -31,8 +31,11 @@ const GeoExtensionDepotRow: FC<IGeoExtensionDepotRowProps> = memo(({
             <button 
                 className={clsx(
                     "text-[11px] font-mono px-1.5 py-0.5 rounded border transition-all",
-                    (isChecked) && "bg-white text-muted-foreground border-border hover:border-red-300 hover:bg-red-50",
-                    (!isChecked) && "bg-red-100 text-red-600 border-red-300 line-through hover:bg-red-200"
+                    isPreCheck 
+                        ? "bg-blue-100 text-blue-700 border border-blue-300 text-xs font-normal"
+                        : !isAdded && "bg-red-100 text-red-600 border-red-300",
+                    isRemoved && "bg-red-100 text-red-600 border-red-300 line-through",
+                    isAdded && "bg-emerald-100 text-emerald-700 border border-emerald-300"
                 )}
                 onClick={()=>depoCheckHandler(!isChecked, depotKey)}
             >{depotName}</button>
@@ -47,7 +50,7 @@ const GeoExtensionDepotRow: FC<IGeoExtensionDepotRowProps> = memo(({
                 )}
             >
                 <Checkbox 
-                    className="peer h-3 w-3 shrink-0 rounded-sm border border-primary focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500 data-[state=checked]:text-primary-foreground"
+                    className="peer h-3.5 w-3.5 shrink-0 rounded-sm border border-primary focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500 data-[state=checked]:text-primary-foreground"
                     checked={isChecked}
                     onCheckedChange={(checked: boolean)=>depoCheckHandler(checked, depotKey)}
                 />
@@ -67,28 +70,26 @@ const GeoExtensionDepotRow: FC<IGeoExtensionDepotRowProps> = memo(({
 
 
 const GeoExtensionRow: FC<IGeoExtensionRowProps> = memo(({
-    className, status, isCurrent, isAdded, isPartial,
+    className,
     geoName, isAllDepotChecked, isChecked, isPreSelected, 
     geoKey, depotCount, depots,
     geoCheckHandler, depoCheckHandler, allDepotCheckHandler
 }) => {
     return(
         <tr className={className ?? ""}>
-            <td className={clsx(
-                "py-2 px-3 border-r align-middle whitespace-nowrap",
-            )}>
+            <td className={clsx("py-2 px-3 border-r align-middle whitespace-nowrap")}>
                 <label
                     data-state={isChecked ? "checked" : "unchecked"}
                     className={clsx(
                         "flex items-center gap-2 text-xs font-medium rounded px-1 py-0.5 cursor-pointer",
-                        !isPreSelected && isChecked && "data-[state=checked]:bg-emerald-50 data-[state=checked]:text-emerald-800",
-                        isPreSelected && !isChecked && "text-red-500",
+                        !isPreSelected && isChecked && "data-[state=checked]:bg-emerald-50 data-[state=checked]:text-emerald-800 data-[state=checked]:border-emerald-300",
+                        isPreSelected && !isChecked && "text-red-500 bg-red-50",
                     )}
                 >
                     <Checkbox 
                         className={clsx(
                             "h-4 w-4 rounded-sm border border-primary focus-visible:ring-2",
-                            !isPreSelected && isChecked && "data-[state=checked]:bg-emerald-50 data-[state=checked]:text-emerald-800",
+                            !isPreSelected && isChecked && "data-[state=checked]:bg-emerald-500 data-[state=checked]:text-primary-foreground",
                             isPreSelected && !isChecked && "opacity-50 border-red-400"
                         )}
                         onCheckedChange={(checked: boolean)=>geoCheckHandler(checked, geoKey ?? "")}
@@ -97,24 +98,11 @@ const GeoExtensionRow: FC<IGeoExtensionRowProps> = memo(({
                     <span 
                         className={clsx(
                             isPreSelected && !isChecked && "line-through",
-                            isPartial && "text-red-500"
                         )}
                     >{geoName ?? null}</span>
-                    {isPreSelected && (
-                        <span className={clsx(
-                            "ml-auto text-[10px] font-semibold",
-                            isCurrent && "text-primary",
-                            isAdded && "text-emerald-500",
-                            isPartial && "text-red-500"
-                        )}>{status}</span>
-                    )}
                 </label>
             </td>
-            <td 
-                className={clsx(
-                    "py-2 px-3",
-                )}
-            >
+            <td className={clsx("py-2 px-3",)}>
                 <div
                     className={clsx(
                         "flex flex-wrap gap-x-2 gap-y-1",
@@ -128,7 +116,7 @@ const GeoExtensionRow: FC<IGeoExtensionRowProps> = memo(({
                             isAllDepotChecked ? "bg-emerald-50 border-emerald-300 text-emerald-700" : "bg-muted/50 border-muted text-muted-foreground hover:bg-muted"
                         )}>
                             <Checkbox 
-                                className="peer h-3 w-3 shrink-0 rounded-sm border border-primary focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500 data-[state=checked]:text-primary-foreground"
+                                className="peer h-3.5 w-3.5 shrink-0 rounded-sm border border-primary focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500 data-[state=checked]:text-primary-foreground"
                                 checked={isAllDepotChecked}
                                 onCheckedChange={(checked: boolean)=>allDepotCheckHandler(checked, geoKey ?? "")}
                             />
@@ -146,7 +134,6 @@ const GeoExtensionRow: FC<IGeoExtensionRowProps> = memo(({
                         />
                     ))}
                 </div>
-                
             </td>
         </tr>
     )
@@ -162,9 +149,8 @@ const GeoExtensionEdit: FC<IGeoExtensionProps> = ({
     geoCheckHandler, depoCheckHandler, allDepotCheckHandler
 }) => {
     return (
-        <div className="max-h-[52vh] overflow-y-auto pr-1 -mr-1">
+        <div className="max-h-[60vh] overflow-y-auto pr-1 -mr-1">
             <div className="space-y-3">
-
                 <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground py-2 border-b">
                     {(GEO_EXTENSION_INDICATOR ?? []).map((item)=>(
                         <span className="flex items-center gap-1.5" key={item.label}>
@@ -173,7 +159,6 @@ const GeoExtensionEdit: FC<IGeoExtensionProps> = ({
                         </span>
                     ))}
                 </div>
-
                 <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1.5">
                         <span className="w-2.5 h-2.5 rounded-full bg-primary/80 inline-block"/>

@@ -1,13 +1,18 @@
 import { 
-    IAmendmentStep, ITypeOption, type TEditView, 
+    IAmendmentStep, ITypeOption, type TEditView, type TReviewView, 
     IGeoExtensionIndecator, IChannelAmendmentIndecator
 } from "@/../shared/types/amendment-request";
 import TypeStep from "@/pages/amendment-request/type-step";
 import EditStep from "@/pages/amendment-request/edit-step";
 import ReviewStep from "@/pages/amendment-request/review-step";
+
 import GeoExtensionEdit from "@/pages/amendment-request/geo-extension-edit";
 import ChannelAmendmentEdit from "@/pages/amendment-request/channel-amendment-edit";
 import SourcingAmendmentEdit from "@/pages/amendment-request/sourcing-amendment-edit";
+
+import GeoExtensionReview from "@/pages/amendment-request/geo-extension-review";
+import ChannelAmendmentReview from "@/pages/amendment-request/channel-amendment-review";
+import SourcingAmendmentReview from "@/pages/amendment-request/sourcing-amendment-review";
 
 
 import { Map, Radio, PackageSearch, Check, Plus, X } from "lucide-react";
@@ -24,6 +29,12 @@ export const GEO_EXTENSION_INDICATOR: IGeoExtensionIndecator[] = [
     {label: "Current selection", bgColor: "bg-blue-500"},
     {label: "New addition (click to toggle)", bgColor: "bg-emerald-500"},
     {label: "Available", bgColor: "border border-border bg-white"},
+]
+
+export const GEO_EXTENSION_REVIEW_INDICATOR: IGeoExtensionIndecator[] = [
+    {label: "Existing", bgColor: "bg-blue-500"},
+    {label: "Adding", bgColor: "bg-emerald-500"},
+    {label: "Removing", bgColor: "bg-red-500"},
 ]
 
 export const CHANNEL_AMENDMENT_INDICATOR: IChannelAmendmentIndecator[] = [
@@ -59,8 +70,20 @@ export const TYPE_OPTIONS: ITypeOption[] = [
     },
 ]
 
+export const GEO_REVIEW_SECTION = [
+    {title: "Existing Geographies (no change)", key: "existing"}, 
+    {title: "Added Geographies", key: "added"}, 
+    {title:"Remove Geographies", key: "removed"}
+]
+
 export const EDIT_VIEW_COMPONENT: TEditView = {
     geoExtension: GeoExtensionEdit,
     channelAmendment: ChannelAmendmentEdit,
     sourcingAmendment: SourcingAmendmentEdit
+}
+
+export const REVIEW_VIEW_COMPONENT: TReviewView = {
+    geoExtension: GeoExtensionReview,
+    channelAmendment: ChannelAmendmentReview,
+    sourcingAmendment: SourcingAmendmentReview
 }

@@ -1,5 +1,5 @@
 import {useCallback, useMemo, useState} from "react";
-import {IAmendCluster, IGeoAmemdClusterDom} from "@/../shared/types/amendment-request";
+import {IAmendCluster, IGeoAmemdClusterDom, IGeoAmemdClusterReviewDom} from "@/../shared/types/amendment-request";
 
 interface IUseGeoExtensionAmendmentProps {
     clusters: IAmendCluster[] | null;
@@ -8,7 +8,7 @@ interface IUseGeoExtensionAmendmentProps {
 }
 
 export const useGeoExtensionAmendment = ({clusters, selectedGeo, selectedDepotKeys}: IUseGeoExtensionAmendmentProps) => {
-
+    const [businessJustification, setBusinessJustification] = useState<string>("");
     // Current selected state
     const [geographies, setGeographies] = useState<string[]|null>(()=>selectedGeo ?? []); // To store the selected geographies
     const [depots, setdepots] = useState<string[]|null>(()=>selectedDepotKeys ?? []); // To store the selected depots
@@ -83,37 +83,65 @@ export const useGeoExtensionAmendment = ({clusters, selectedGeo, selectedDepotKe
         const selectedGeoSet = new Set(selectedGeo);
         const depotsSet = new Set(depots);
         const geographiesSet = new Set(geographies);
-        
+        const selectedDepotKeysSet = new Set(selectedDepotKeys);
+
         return (clusters ?? []).map((cluster): IGeoAmemdClusterDom => {
-            let status = "";
             const selectedDepotCount = cluster.geoKey === null ? 0 : (depots ?? []).filter((depot) => depot.startsWith(cluster.geoKey!)).length;
-            const selectedPreDepotCount = cluster.geoKey === null ? 0 : (selectedDepotKeys ?? []).filter((depot) => depot.startsWith(cluster.geoKey!)).length;
             const isPreSelected = cluster.geoKey? selectedGeoSet.has(cluster.geoKey) : false;
             const isChecked = cluster.geoKey? geographiesSet.has(cluster.geoKey) : false;
             const isAllDepotChecked = cluster.depotCount === null ? false : cluster.depotCount === selectedDepotCount;
-
-            const isCurrent = selectedDepotCount === selectedPreDepotCount;
-            const isAdded = selectedDepotCount > selectedPreDepotCount;
-            const isPartial = selectedDepotCount < selectedPreDepotCount;
-            const isRemoved = (selectedDepotCount < selectedPreDepotCount) && (selectedDepotCount === 0);
-
-            if(isCurrent) status = "current";
-            if(isAdded) status = "adding";
-            if(isPartial) status = "partial";
-            if(isRemoved) status = "removing";
-
             return {
                 ...cluster,
-                status, isCurrent, isAdded, isPartial, isRemoved,
                 isPreSelected, isChecked, isAllDepotChecked,
                 depots: (cluster?.depots ?? []).map((depot)=>({
                     ...depot,
-                    isChecked: depot?.depotKey ? depotsSet.has(depot.depotKey) : false
+                    isChecked: depot?.depotKey ? depotsSet.has(depot.depotKey) : false,
+                    isPreCheck: depot?.depotKey ? (selectedDepotKeysSet.has(depot.depotKey) && depotsSet.has(depot.depotKey)) : false,
+                    isAdded: depot?.depotKey ? (!selectedDepotKeysSet.has(depot.depotKey) && depotsSet.has(depot.depotKey)) : false,
+                    isRemoved: depot?.depotKey ? (selectedDepotKeysSet.has(depot.depotKey) && !depotsSet.has(depot.depotKey)) : false,
                 }))
             };
         });
 
     }, [clusters, selectedGeo, selectedDepotKeys, depots, geographies])
+
+
+    const clusterReviewDom = useMemo<IGeoAmemdClusterReviewDom[]>(()=>{
+        const selectedGeoSet = new Set(selectedGeo);
+        const addedGeosSet = new Set(addedGeos);
+        const removedGeosSet = new Set(removedGeos);
+
+        const selectedDepotKeysSet = new Set(selectedDepotKeys);
+        const addedDepotsSet = new Set(addedDepots);
+        const removedDepotsSet = new Set (removedDepots);
+
+        const isGeoShowOnReview =  (arg: string|null) => arg === null ? false : (selectedGeoSet.has(arg) || addedGeosSet.has(arg) || removedGeosSet.has(arg));
+        const isDepotShowOnReview =  (arg: string|null) => arg === null ? false : (selectedDepotKeysSet.has(arg) || addedDepotsSet.has(arg) || removedDepotsSet.has(arg));
+
+        return (clusters ?? []).filter((cluster) => isGeoShowOnReview(cluster?.geoKey ?? null)).map((cluster) => {
+            const geoKey = cluster?.geoKey;
+            return{
+                ...cluster,
+                isPreSelected: geoKey != null && selectedGeoSet.has(geoKey),
+                isAdded: geoKey != null && addedGeosSet.has(geoKey),
+                isRemoved: geoKey != null && removedGeosSet.has(geoKey),
+                isExtende: geoKey != null && (!removedGeosSet.has(geoKey) && selectedGeoSet.has(geoKey)),
+                addedDepotCount: (cluster?.depots ?? []).filter((depot) => addedDepotsSet.has(depot.depotKey)).length ?? 0,
+                removedDepotCount: (cluster?.depots ?? []).filter((depot) => removedDepotsSet.has(depot.depotKey)).length ?? 0,
+                depots: (cluster?.depots ?? []).filter((depot) => isDepotShowOnReview(depot?.depotKey ?? null)).map((depot)=>{
+                    const depotKey = depot?.depotKey;
+                    return{
+                        ...depot,
+                        isPreSelected: depotKey != null && selectedDepotKeysSet.has(depotKey),
+                        isAdded: depotKey != null && addedDepotsSet.has(depotKey),
+                        isRemoved: depotKey != null && removedDepotsSet.has(depotKey),
+                        isExtende: depotKey != null && (!removedDepotsSet.has(depotKey) && selectedDepotKeysSet.has(depotKey)),
+                    }
+                })
+            }
+        })
+
+    },[clusters, selectedGeo, selectedDepotKeys, addedGeos, removedGeos, addedDepots, removedDepots])
 
 
     const allDepotCheckHandler = useCallback((checked: boolean, geo: string) => {
@@ -183,6 +211,7 @@ export const useGeoExtensionAmendment = ({clusters, selectedGeo, selectedDepotKe
         });
     },[geoHandleByDepot])
 
+
     const addDeport = useCallback((deport: string) => {
         const parentGeo = (deport ?? "").split("::")[0] ?? "";
         setdepots((prev) => {
@@ -191,6 +220,7 @@ export const useGeoExtensionAmendment = ({clusters, selectedGeo, selectedDepotKe
             return updatedDepot;
         });
     },[geoHandleByDepot])
+    
 
     const depoCheckHandler = (checked: boolean, deport: string) => {
         if(!checked) removeDeport(deport)
@@ -201,8 +231,10 @@ export const useGeoExtensionAmendment = ({clusters, selectedGeo, selectedDepotKe
         initialGeoCount, initialDepotCount,
         addedGeos, addedGeoCount, removedGeos, removedGeoCount,
         addedDepots, addedDepotCount, removedDepots, removedDepotCount,
-        clusterDom, 
-        geoCheckHandler, depoCheckHandler, allDepotCheckHandler
+        clusterDom, clusterReviewDom,
+        businessJustification,
+        geoCheckHandler, depoCheckHandler, allDepotCheckHandler,
+        setBusinessJustification
     }
 
 }
