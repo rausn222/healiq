@@ -695,6 +695,33 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   };
 
 
+  const mapDepotToSourcingInfo = (
+    depot: any,
+    depotToSourcingMap: Map<string, string>,
+    cluster: any,
+    clusterMap: any[]
+  ) => {
+    // Build the key for lookup using the cluster name and depot code
+    const depotKey = `${cluster.cluster_name}::${depot.depot_code}`;
+    const sourcingDepotCode = depotToSourcingMap.get(depotKey) || depot.depot_code;
+
+    // Search for sourcing depot across all clusters
+    let sourcingDepotObj: any = null;
+    for (const clstr of clusterMap) {
+      sourcingDepotObj = clstr.depots.find((sd: any) => sd.depot_code === sourcingDepotCode);
+      if (sourcingDepotObj) break;
+    }
+
+    const sourcingDepotId = sourcingDepotObj?.depot_id || depot.depot_id;
+    const isCentralized = depot.depot_id !== sourcingDepotId;
+
+    return {
+      depot_id: depot.depot_id,
+      sourcing_depot_id: sourcingDepotId,
+      is_centralized: isCentralized,
+    };
+  };
+
   const buildSourcingMatrix = (
     geography: string[],
     depots: string[],
@@ -706,6 +733,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     sourcingMode?: string,
     centralizedGeo?: string[],
     centralizedDepots?: string[],
+    depotSourceMap?: Record<string, string>,
   ) => {
     // Determine which geography and depots to use based on sourcing mode
     const geoToUse = sourcingMode === "centralized" && centralizedGeo?.length ? centralizedGeo : geography;
@@ -726,6 +754,15 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       }
     });
 
+    // Create a map of geo::depot_code to sourcing_depot_code for quick lookup
+    const depotToSourcingMap = new Map<string, string>();
+    if (depotSourceMap) {
+      Object.entries(depotSourceMap).forEach(([key, sourcingDepotCode]) => {
+        // Key format is already "geo::depotCode", store as-is for precise lookup
+        depotToSourcingMap.set(key, sourcingDepotCode);
+      });
+    }
+
     return clusterMap
       .map(cluster => {
         if (!selectedGeoSet.has(cluster.cluster_name)) return null;
@@ -733,21 +770,32 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         // Get only depots selected for this specific geography
         const selectedDepotsForGeo = depotsByGeo.get(cluster.cluster_name) || new Set<string>();
 
-        const matchedDepotIds = cluster.depots
+        const matchedDepots = cluster.depots
           .filter((d: any) => selectedDepotsForGeo.has(d.depot_code))
-          .map((d: any) => ({ depot_id: d.depot_id }));
+          .map((d: any) => mapDepotToSourcingInfo(d, depotToSourcingMap, cluster, clusterMap));
 
-        if (matchedDepotIds.length === 0) return null;
+        if (matchedDepots.length === 0) return null;
 
         return {
           cluster_id: cluster.cluster_id,
-          depots: matchedDepotIds,
+          depots: matchedDepots,
         };
       })
       .filter(Boolean);
   };
 
-  const buildPatchPayload = (form: any, entry: any, apiClusters: any, sourcingMode?: string, centralizedGeo?: string[], centralizedDepots?: string[], financeInputs?: IFinanceInput) => {
+  const buildPatchPayload = (
+    form: any,
+    entry: any,
+    apiClusters: any,
+    options?: {
+      sourcingMode?: string;
+      centralizedGeo?: string[];
+      centralizedDepots?: string[];
+      financeInputs?: IFinanceInput;
+      depotSourceMap?: Record<string, string>;
+    }
+  ) => {
     // Look up the latest email based on current assigned person
     const assignedPersonEmail = form.assignedPerson
       ? (userDataFinal.find((u: any) => u.full_name === form.assignedPerson)?.email || form.assignedPersonEmail)
@@ -793,19 +841,20 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         form.geography,
         form.depot,
         apiClusters,
-        sourcingMode,
-        centralizedGeo,
-        centralizedDepots
+        options?.sourcingMode,
+        options?.centralizedGeo,
+        options?.centralizedDepots,
+        options?.depotSourceMap
       ),
       finance_team_inputs: {
-        mrp: financeInputs?.mrp ?? 0,
-        retailer_margin: String(financeInputs?.retailerMargin ?? 0),
-        retailer_margin_type: financeInputs?.retailerMarginType ?? "",
-        rs_margin: String(financeInputs?.rsMargin ?? 0),
-        rs_margin_type: financeInputs?.rsMarginType ?? "",
-        price_off: String(financeInputs?.priceOff ?? 0),
-        price_off_type: financeInputs?.priceOffType ?? "",
-        wrapper_price: financeInputs?.wrapperPrice ?? 0
+        mrp: options?.financeInputs?.mrp ?? 0,
+        retailer_margin: String(options?.financeInputs?.retailerMargin ?? 0),
+        retailer_margin_type: options?.financeInputs?.retailerMarginType ?? "",
+        rs_margin: String(options?.financeInputs?.rsMargin ?? 0),
+        rs_margin_type: options?.financeInputs?.rsMarginType ?? "",
+        price_off: String(options?.financeInputs?.priceOff ?? 0),
+        price_off_type: options?.financeInputs?.priceOffType ?? "",
+        wrapper_price: options?.financeInputs?.wrapperPrice ?? 0
       }
     };
   };
@@ -860,10 +909,19 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     assigneeMutation.mutate({ assignee: buildAssignee(assignedPerson, assignedPersonEmail, id) });
   };
 
-  const handleConfirmSubmit = (apiClusters: any, sourcingMode?: string, centralizedGeo?: string[], centralizedDepots?: string[], financeInputs?: IFinanceInput) => {
+  const handleConfirmSubmit = (apiClusters: any, sourcingMode?: string, centralizedGeo?: string[], centralizedDepots?: string[], financeInputs?: IFinanceInput, depotSourceMap?: Record<string, string>) => {
     if (!form || !id) return;
     setShowConfirmDialog(false);
-    transitionMutation.mutate({ form: buildPatchPayload(form, entry, apiClusters, sourcingMode, centralizedGeo, centralizedDepots, financeInputs), entryId: id });
+    transitionMutation.mutate({
+      form: buildPatchPayload(form, entry, apiClusters, {
+        sourcingMode,
+        centralizedGeo,
+        centralizedDepots,
+        financeInputs,
+        depotSourceMap
+      }),
+      entryId: id
+    });
   };
 
   const { data: distributionData, isLoading: distributionDataLoading } =

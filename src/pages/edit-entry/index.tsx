@@ -21,6 +21,7 @@ import { SavePredecessorButton } from "./savePredecessorButton";
 import {
     collectGeosAndDepots,
     areAllDepotsSelected,
+    getDepotSourceMapFromApi,
     getEditRestrictionMessage,
     getTooltip,
     conditionString,
@@ -127,6 +128,7 @@ export default function EditEntry() {
     const [originalFormData, setOriginalFormData] = useState<any>(null);
     const [isCopyPredecessorChecked, setIsCopyPredecessorChecked] = useState(false);
     const [financeInputs, setFinanceInputs] = useState<IFinanceInput>({ ...FINANCE_INPUTS });
+    const [depotSourceMap, setDepotSourceMap] = useState<Record<string, string>>({});
 
     // Track if user manually toggled the checkbox to prevent auto-check from overriding
     const manualToggleRef = useRef(false);
@@ -234,8 +236,10 @@ export default function EditEntry() {
         setIsReadOnly(false);
     };
 
-    // Initialize sourcing matrix from entry data
+    const availableDepotsForSelectedGeo = getAvailableDepots(selectedGeo, CLUSTERS);
+    const filteredSelectedDepots = selectedDepotKeys.filter(depotKey => availableDepotsForSelectedGeo.includes(depotKey));
 
+    // Initialize sourcing matrix from entry data
     useEffect(() => {
         if (isSourcingMatrixInitialized || !entry || selectedGeo.length === 0) {
             return;
@@ -243,8 +247,10 @@ export default function EditEntry() {
 
         try {
             const sourcingMatrix = (entry as any)?.sourcingMatrix;
+            const initialMap = getDepotSourceMapFromApi(sourcingMatrix, CLUSTERS);
 
             if (!Array.isArray(sourcingMatrix) || sourcingMatrix.length === 0) {
+                setDepotSourceMap(initialMap);
                 setSourcingMode("decentralized");
                 setIsSourcingMatrixInitialized(true);
                 return;
@@ -257,12 +263,13 @@ export default function EditEntry() {
             );
 
             if (geos.size === 0 || depots.size === 0) {
+                setDepotSourceMap(initialMap);
                 setSourcingMode("decentralized");
                 setIsSourcingMatrixInitialized(true);
                 return;
             }
 
-            // Compare only against depots selected in the Distribution tab
+            setDepotSourceMap(initialMap);
             if (areAllDepotsSelected(depots, new Set(filteredSelectedDepots))) {
                 setSourcingMode("decentralized");
             } else {
@@ -276,7 +283,7 @@ export default function EditEntry() {
             console.error("Failed to initialize sourcing matrix:", error);
             setIsSourcingMatrixInitialized(true);
         }
-    }, [isSourcingMatrixInitialized, entry, selectedGeo, CLUSTERS]);
+    }, [isSourcingMatrixInitialized, entry, selectedGeo, CLUSTERS, filteredSelectedDepots]);
 
     // Helper: Process predecessor distribution items to build geo/depot/channel sets
     const processPredecessorDistribution = (dist: any, accumulators: { geoSet: Set<string>; depotSet: Set<string>; channelMap: Record<string, Set<string>> }) => {
@@ -395,11 +402,8 @@ export default function EditEntry() {
 
     const handleConfirmActivate = () => {
         // Pass sourcing configuration to handleConfirmSubmit
-        handleConfirmSubmit(apiClusters, sourcingMode, centralizedGeo, filteredCentralizedDepots, financeInputs);
+        handleConfirmSubmit(apiClusters, sourcingMode, centralizedGeo, filteredCentralizedDepots, financeInputs, depotSourceMap);
     };
-
-    const availableDepotsForSelectedGeo = getAvailableDepots(selectedGeo, CLUSTERS);
-    const filteredSelectedDepots = selectedDepotKeys.filter(depotKey => availableDepotsForSelectedGeo.includes(depotKey));
 
     // Show only the depots selected in the Distribution tab
     const depotsForSourcingMatrix = filteredSelectedDepots;
@@ -1092,6 +1096,8 @@ export default function EditEntry() {
                                 toggleCentralizedGeo={toggleCentralizedGeo}
                                 clusters={CLUSTERS}
                                 isReadOnly={isReadOnly || isDistributionSourcingDisabled}
+                                initialDepotSourceMap={depotSourceMap}
+                                onDepotSourceMapChange={setDepotSourceMap}
                             />
                         </TabsContent>
                         <TabsContent value="finance" className="mt-0">
@@ -1226,6 +1232,7 @@ export default function EditEntry() {
                     centralizedDepots={centralizedDepots}
                     status={entry.networkStatus!}
                     financeInputs={financeInputs}
+                    depotSourceMap={depotSourceMap}
                 />
             </main>
         </div>
