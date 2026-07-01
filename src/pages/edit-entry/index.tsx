@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ArrowLeft, Loader2, Save, Lock, AlertTriangle, LoaderCircle, Edit2, X, TriangleAlert, ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { getAvailableDepots, getStatusVariant, sortChannels } from "@/helpers/edit-entry/edit-entry-helper";
 import { ConfirmDialog } from "./confirmDialog";
@@ -26,6 +26,7 @@ import {
     conditionString,
     chooseResponse,
 } from "./edit-entry.helpers";
+import AmendmentRequestPopup from "@/pages/amendment-request";
 import { BasicInfoTab } from "./BasicInfoTab";
 import { ProductDetailsTab } from "./ProductDetailsTab";
 import { DimensionsTab } from "./DimensionsTab";
@@ -52,6 +53,7 @@ import {
     FINANCE_INPUTS
 } from "@/lib/constants";
 import { IFinanceInput } from "@/../shared/types/finance-inputs";
+import {IAmendCluster} from "@/../shared/types/amendment-request";
 import clsx from "clsx";
 
 export default function EditEntry() {
@@ -127,6 +129,7 @@ export default function EditEntry() {
     const [originalFormData, setOriginalFormData] = useState<any>(null);
     const [isCopyPredecessorChecked, setIsCopyPredecessorChecked] = useState(false);
     const [financeInputs, setFinanceInputs] = useState<IFinanceInput>({ ...FINANCE_INPUTS });
+    const [showAmendmentPopup, setShowAmendmentPopup] = useState(false);
 
     // Track if user manually toggled the checkbox to prevent auto-check from overriding
     const manualToggleRef = useRef(false);
@@ -800,6 +803,32 @@ export default function EditEntry() {
         }))
     }
 
+    
+    const amendCluster = useMemo<IAmendCluster[]>(() => {
+        return (CLUSTERS ?? []).map((cluster: any) => {
+            const clusterObject: IAmendCluster = {
+                id: cluster?.cluster_id ?? null,
+                clusterId: cluster?.cluster_id ?? null,
+                geoId: cluster?.cluster_id ?? null,
+                geoName: cluster?.cluster_code ?? null,
+                geoKey: cluster?.cluster_name ?? null,
+                depotCount: cluster?.depots?.length ?? 0,
+                depots: [],
+            };
+
+            (cluster?.depots ?? []).forEach((depot: any) => {
+                clusterObject.depots.push({
+                    depotId: depot?.depot_id ?? null,
+                    depotName: depot?.depot_code ?? null,
+                    depotKey: `${cluster?.cluster_name ?? null}::${depot?.depot_code ?? null}`,
+                });
+            });
+
+            return clusterObject;
+        });
+    }, [CLUSTERS]);
+
+
     if (isLoading) {
         return (
             <div className="min-h-screen bg-background">
@@ -967,6 +996,7 @@ export default function EditEntry() {
                         <Button
                             variant="outline"
                             className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 hover-elevate active-elevate-2 border [border-color:var(--button-outline)] shadow-xs active:shadow-none min-h-9 px-4 py-2 gap-2 border-amber-400 text-amber-700 hover:bg-amber-50" data-testid="button-raise-amendment"
+                            onClick={()=>setShowAmendmentPopup(true)}
                         >
                             <TriangleAlert className="h-3.5 w-3.5 text-amber-600 shrink-0" />
                             {RAISE_AMENDMENT_REQUEST}
@@ -1227,6 +1257,23 @@ export default function EditEntry() {
                     status={entry.networkStatus!}
                     financeInputs={financeInputs}
                 />
+                {showAmendmentPopup && (
+                    <AmendmentRequestPopup 
+                        open={showAmendmentPopup}
+                        onOpenChange={(isOpen)=>setShowAmendmentPopup(isOpen)}
+                        cbuInfo = {{
+                            cbuCode: entry?.cbuCode ?? "",
+                            materialDescription: entry?.materialDescription ?? "",
+                            brand: entry?.brand ?? "",
+                        }}
+                        clusters={amendCluster}
+                        selectedGeo={selectedGeo}
+                        selectedDepotKeys={selectedDepotKeys}
+                        topChannels={TOP_CHANNELS}
+                        mtSubChannels={MT_SUB_CHANNELS}
+                        channelMapping={channelMapping}
+                    />
+                )}
             </main>
         </div>
     );
