@@ -1219,15 +1219,22 @@ describe("useNetworkEntryForm", () => {
             expect(result.current.form?.networkStatus).toBe("Draft");
         });
 
-        it("calculates network change date if not provided", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
+        it("keeps network change date empty when not provided", () => {
+            const originalNetworkChangeDate = mockEntry.networkChangeDate;
+            (mockEntry as any).networkChangeDate = null;
 
-            expect(result.current.form?.networkChangeDate).toBeDefined();
+            try {
+                const { result } = renderHook(() =>
+                    useNetworkEntryForm({
+                        clusters: mockClusters,
+                        channelsData: mockChannelsData,
+                    })
+                );
+
+                expect(result.current.form?.networkChangeDate).toBeNull();
+            } finally {
+                (mockEntry as any).networkChangeDate = originalNetworkChangeDate;
+            }
         });
     });
 

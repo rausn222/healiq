@@ -36,9 +36,6 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({
     addDays,
     setPrevTabBasic
 }) => {
-    const networkChangeHint = form.cbuCreatedDate
-        ? `Auto-calculated: CBU date + 15 days. Min: ${formatDateDisplay(addDays(form.cbuCreatedDate, 1))}`
-        : undefined;
 
     const startDateHint = form.networkChangeDate
         ? `Must be on or before (${formatDateDisplay(form.networkChangeDate)})`
@@ -143,9 +140,10 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({
                     <FormField label="Network Change Date" hint={"Must be on or after today"}>
                         <Input
                             type="date"
-                            value={form.networkChangeDate || ""}
+                            value={form.networkChangeDate ?? ""}
                             min={new Date().toISOString().split("T")[0]}
-                            onChange={(e) => updateField("networkChangeDate", e.target.value)}
+                            placeholder="dd-mm-yyyy"
+                            onChange={(e) => updateField("networkChangeDate", e.target.value || null)}
                             data-testid="input-network-change-date"
                             disabled={
                                 isReadOnly || entry.networkStatus === "Stock Movement Initiated"
