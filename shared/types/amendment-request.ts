@@ -87,6 +87,9 @@ export interface IAmendmentRequestPopupProps {
     clusters: IAmendCluster[] | null;
     selectedGeo: string[] | null;
     selectedDepotKeys:  string[] | null;
+    topChannels: any[];
+    mtSubChannels: any[];
+    channelMapping: Record<string, string[]>;
 }
 
 export interface IAmendmentStep {
@@ -139,7 +142,19 @@ export interface IGeoExtensionProps {
     setBusinessJustification: React.Dispatch<React.SetStateAction<string>>
 }
 
-export interface IChannelAmendmentProps {}
+export interface IChannelAmendmentProps {
+    addedChannel: string[] | null; 
+    addedChannelCount: number; 
+    removedChannel: string[] | null; 
+    removedChannelCount: number;
+    channelHeaderDom: any;
+    channelBodyDom: any[];
+    channelReviewDom: any[];
+    businessJustification: string;
+    onCheckedChangeHandler: (checked: boolean, value: string) => void;
+    onClickChangeHandler: (checked: boolean, value: string) => void;
+    setBusinessJustification: React.Dispatch<React.SetStateAction<string>>
+}
 
 export interface ISourcingAmendmentProps {}
 
@@ -152,7 +167,8 @@ export interface ISourcingAmendmentProps {}
 
 export interface IEditStepProps {
     selectType: TTypeOptionKey;
-    geoExtensionAmendment: IGeoExtensionProps
+    geoExtensionAmendment: IGeoExtensionProps;
+    channelAmendment: IChannelAmendmentProps;
 }
 
 export interface IEditStepComponentMap {
@@ -171,7 +187,8 @@ export type TEditView = {
 
 export interface IReviewStepProps {
     selectType: TTypeOptionKey;
-    geoExtensionAmendment: IGeoExtensionProps
+    geoExtensionAmendment: IGeoExtensionProps;
+    channelAmendment: IChannelAmendmentProps;
 }
 
 export interface IReviewStepComponentMap {

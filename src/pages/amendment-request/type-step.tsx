@@ -6,7 +6,7 @@ import clsx from "clsx";
 
 const TypeStep: FC<ITypeStepProps> = ({selectType, selectTypeHandler}) => {
     return (
-        <div className="max-h-[52vh] overflow-y-auto pr-1 -mr-1">
+        <div className="max-h-[60vh] overflow-y-auto pr-1 -mr-1">
             <div className="grid gap-2.5 py-1">
                 {(TYPE_OPTIONS ?? []).map(({id, label, description, icon: Icon, key})=>(
                     <button

@@ -1269,6 +1269,9 @@ export default function EditEntry() {
                         clusters={amendCluster}
                         selectedGeo={selectedGeo}
                         selectedDepotKeys={selectedDepotKeys}
+                        topChannels={TOP_CHANNELS}
+                        mtSubChannels={MT_SUB_CHANNELS}
+                        channelMapping={channelMapping}
                     />
                 )}
             </main>
