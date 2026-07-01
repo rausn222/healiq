@@ -161,7 +161,7 @@ export function MultiSelect({
                           }
                         }}
                         className={cn(
-                          "flex h-4 w-4 items-center justify-center rounded border border-gray-300 bg-white",
+                          "flex h-4 w-4 shrink-0 items-center justify-center rounded border border-gray-300 bg-white",
                           checked && "border-blue-500 bg-blue-500 text-white"
                         )}
                       >

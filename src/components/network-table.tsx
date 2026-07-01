@@ -54,6 +54,17 @@ function getStatusVariant(status: string | null): "default" | "secondary" | "des
   }
 }
 
+function getStatusBadgeProps(status: string | null) {
+  const normalizedStatus = status?.trim() ?? "";
+  const isInactive = ["Inactive", "Inactive Pack"].includes(normalizedStatus);
+
+  return {
+    label: isInactive ? "Inactive" : normalizedStatus || "Draft",
+    variant: isInactive ? "secondary" as const : getStatusVariant(normalizedStatus),
+    className: isInactive ? "bg-slate-500 text-white border-slate-500" : undefined,
+  };
+}
+
 function formatDate(dateStr: string | null | undefined): string {
   if (!dateStr) return "-";
   const d = new Date(dateStr);
@@ -202,9 +213,18 @@ export function NetworkTable({
                         {formatDate(entry.cbuCreatedDate)}
                       </TableCell>
                       <TableCell>
-                        <Badge variant={getStatusVariant(entry.networkStatus)} data-testid={`badge-status-${entry.id}`}>
-                          {entry.networkStatus || "Draft"}
-                        </Badge>
+                        {(() => {
+                          const badgeProps = getStatusBadgeProps(entry.networkStatus);
+                          return (
+                            <Badge
+                              variant={badgeProps.variant}
+                              className={badgeProps.className}
+                              data-testid={`badge-status-${entry.id}`}
+                            >
+                              {badgeProps.label}
+                            </Badge>
+                          );
+                        })()}
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground" data-testid={`text-date-${entry.id}`}>
                         {entry.networkStatus === "Draft" ? (
