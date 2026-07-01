@@ -415,7 +415,7 @@ describe("EditEntry", () => {
     it("renders inactive badge with muted slate background and white text", () => {
         (useNetworkEntryForm as any).mockReturnValue({
             ...mockFormReturn,
-            entry: { ...mockEntry, networkStatus: "Active", is_deleted: false },
+            entry: { ...mockEntry, networkStatus: "Active", is_deleted: true },
         });
 
         render(<EditEntry />);

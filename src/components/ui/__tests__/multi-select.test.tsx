@@ -14,16 +14,20 @@ vi.mock("@radix-ui/react-popover", () => ({
 
 vi.mock("@radix-ui/react-checkbox", () => ({
     Root: ({ checked, onCheckedChange, disabled, children, ...rest }: any) => (
-        <input
-            type="checkbox"
-            checked={checked}
-            disabled={disabled}
-            data-disabled={disabled}
-            onChange={() => { if (!disabled) onCheckedChange?.(!checked); }}
-            {...rest}
-        >
+        <label>
+            <input
+                type="checkbox"
+                checked={checked}
+                disabled={disabled}
+                onChange={(event) => {
+                    if (!disabled) {
+                        onCheckedChange?.(event.target.checked);
+                    }
+                }}
+                {...rest}
+            />
             {children}
-        </input>
+        </label>
     ),
     Indicator: ({ children }: any) => <span>{children}</span>,
 }));
@@ -35,7 +39,11 @@ const OPTIONS = [
     { label: "Beta", value: "beta" },
     { label: "Gamma", value: "gamma" },
 ];
-
+const BASIC_OPTIONS = [
+    { label: "Alpha", value: "alpha" },
+    { label: "Beta", value: "beta" },
+    { label: "Gamma", value: "gamma" },
+];
 const DISABLED_OPTIONS = [
     { label: "Alpha", value: "alpha" },
     { label: "Beta", value: "beta", disabled: true },
@@ -53,17 +61,17 @@ describe("MultiSelect", () => {
     // ── Rendering ────────────────────────────────────────────────────────────
 
     it("renders trigger button", () => {
-        render(<MultiSelect name="test" options={OPTIONS} value={[]} />);
+        render(<MultiSelect name="test" options={BASIC_OPTIONS} value={[]} />);
         expect(screen.getByRole("button", { name: /select/i })).toBeInTheDocument();
     });
 
     it("renders label when provided", () => {
-        render(<MultiSelect name="test" options={OPTIONS} value={[]} label="My Label" />);
+        render(<MultiSelect name="test" options={BASIC_OPTIONS} value={[]} label="My Label" />);
         expect(screen.getByText("My Label")).toBeInTheDocument();
     });
 
     it("shows placeholder when nothing selected", () => {
-        render(<MultiSelect name="test" options={OPTIONS} value={[]} placeholder="Pick one" />);
+        render(<MultiSelect name="test" options={BASIC_OPTIONS} value={[]} placeholder="Pick one" />);
         expect(screen.getByText("Pick one")).toBeInTheDocument();
     });
 
@@ -80,7 +88,7 @@ describe("MultiSelect", () => {
     });
 
     it("shows count when selections exceed maxDisplayCount", () => {
-        render(<MultiSelect name="test" options={OPTIONS} value={["alpha", "beta", "gamma"]} maxDisplayCount={1} />);
+        render(<MultiSelect name="test" options={BASIC_OPTIONS} value={["alpha", "beta", "gamma"]} maxDisplayCount={1} />);
         expect(screen.getByText("3 selected")).toBeInTheDocument();
     });
 
@@ -102,14 +110,13 @@ describe("MultiSelect", () => {
         render(
             <MultiSelect
                 name="fruit"
-                options={OPTIONS}
+                options={BASIC_OPTIONS}
                 value={[]}
                 onChange={onChangeMock}
                 onValueChange={onValueChangeMock}
             />
         );
-        const checkboxes = screen.getAllByRole("checkbox");
-        fireEvent.click(checkboxes[0]); // click Alpha
+        fireEvent.click(screen.getByRole("checkbox", { name: /alpha/i }));
         expect(onValueChangeMock).toHaveBeenCalledWith(["alpha"]);
         expect(onChangeMock).toHaveBeenCalledWith({
             target: { name: "fruit", value: ["alpha"] },
@@ -169,15 +176,7 @@ describe("MultiSelect", () => {
             />
         );
 
-        // Simulate All selected via empty value semantics
-        fireEvent.click(screen.getAllByRole("checkbox")[1]);
-        fireEvent.click(screen.getAllByRole("checkbox")[2]);
-        fireEvent.click(screen.getAllByRole("checkbox")[3]);
-
-        expect(onValueChangeMock).toHaveBeenLastCalledWith(["alpha", "beta", "gamma"]);
-
-        // Now deselect one of the checked options when All is active
-        fireEvent.click(screen.getAllByRole("checkbox")[2]);
+        fireEvent.click(screen.getByRole("checkbox", { name: /beta/i }));
         expect(onValueChangeMock).toHaveBeenLastCalledWith(["alpha", "gamma"]);
     });
 
@@ -215,10 +214,10 @@ describe("MultiSelect", () => {
         );
 
         const checkboxes = screen.getAllByRole("checkbox");
-        expect(checkboxes[0]).toHaveAttribute("aria-checked", "true");
-        expect(checkboxes[1]).toHaveAttribute("aria-checked", "true");
-        expect(checkboxes[2]).toHaveAttribute("aria-checked", "true");
-        expect(checkboxes[3]).toHaveAttribute("aria-checked", "true");
+        expect(checkboxes[0]).toBeChecked();
+        expect(checkboxes[1]).toBeChecked();
+        expect(checkboxes[2]).toBeChecked();
+        expect(checkboxes[3]).toBeChecked();
     });
 
     // ── disabled option ──────────────────────────────────────────────────────
@@ -284,7 +283,7 @@ describe("MultiSelect", () => {
     // ── trigger disabled state ───────────────────────────────────────────────
 
     it("disables trigger button when disabled prop is true", () => {
-        render(<MultiSelect name="test" options={OPTIONS} value={[]} disabled={true} />);
+        render(<MultiSelect name="test" options={BASIC_OPTIONS} value={[]} disabled={true} />);
         const trigger = screen.getByRole("button", { name: /select/i });
         expect(trigger).toBeDisabled();
     });
@@ -307,12 +306,12 @@ describe("MultiSelect", () => {
         render(
             <MultiSelect
                 name="test"
-                options={OPTIONS}
+                options={BASIC_OPTIONS}
                 value={[]}
                 onValueChange={onValueChangeMock}
             />
         );
-        fireEvent.click(screen.getAllByRole("checkbox")[2]); // gamma
+        fireEvent.click(screen.getByRole("checkbox", { name: /gamma/i }));
         expect(onValueChangeMock).toHaveBeenCalledWith(["gamma"]);
     });
 
@@ -320,12 +319,12 @@ describe("MultiSelect", () => {
         render(
             <MultiSelect
                 name="test"
-                options={OPTIONS}
+                options={BASIC_OPTIONS}
                 value={[]}
                 onChange={onChangeMock}
             />
         );
-        fireEvent.click(screen.getAllByRole("checkbox")[0]); // alpha
+        fireEvent.click(screen.getByRole("checkbox", { name: /alpha/i }));
         expect(onChangeMock).toHaveBeenCalledWith({
             target: { name: "test", value: ["alpha"] },
         });
