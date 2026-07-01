@@ -8,6 +8,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { ReadOnlyField, FormField } from "@/helpers/edit-entry/edit-entry-helper";
 import { PeoplePicker } from "@/components/people-picker";
+import { NETWORK_CHANGE_DATE_HINT } from "@/lib/constants";
 
 interface BasicInfoTabProps {
     form: any;
@@ -137,7 +138,7 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({
                             </Button>
                         )}
                     </FormField>
-                    <FormField label="Network Change Date" hint={"Must be on or after today"}>
+                    <FormField label="Network Change Date" hint={NETWORK_CHANGE_DATE_HINT}>
                         <Input
                             type="date"
                             value={form.networkChangeDate ?? ""}
