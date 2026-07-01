@@ -133,7 +133,7 @@ export default function EditEntry() {
 
     // Check if distribution and sourcing tabs should be disabled based on network status
     const isDistributionSourcingDisabled = entry?.networkStatus === "Stock Movement Initiated";
-    const isEntryInactive = (entry as { is_deleted?: boolean } | null)?.is_deleted === false;
+    const isEntryInactive = (entry as { is_deleted?: boolean } | null)?.is_deleted === true;
     const badgeVariant = isEntryInactive ? "secondary" : getStatusVariant(entry?.networkStatus ?? null);
     const badgeLabel = isEntryInactive ? "Inactive" : entry?.networkStatus || "Draft";
     const badgeClassName = isEntryInactive ? "bg-slate-500 text-white border-slate-500" : undefined;

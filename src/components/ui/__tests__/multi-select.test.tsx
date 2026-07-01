@@ -14,30 +14,31 @@ vi.mock("@radix-ui/react-popover", () => ({
 
 vi.mock("@radix-ui/react-checkbox", () => ({
     Root: ({ checked, onCheckedChange, disabled, children, ...rest }: any) => (
-        <button
-            role="checkbox"
-            aria-checked={checked}
+        <input
+            type="checkbox"
+            checked={checked}
             disabled={disabled}
             data-disabled={disabled}
-            onClick={() => { if (!disabled) onCheckedChange?.(!checked); }}
+            onChange={() => { if (!disabled) onCheckedChange?.(!checked); }}
             {...rest}
         >
             {children}
-        </button>
+        </input>
     ),
     Indicator: ({ children }: any) => <span>{children}</span>,
 }));
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const OPTIONS = [
+    { label: "All", value: "all" },
     { label: "Alpha", value: "alpha" },
-    { label: "Beta",  value: "beta"  },
+    { label: "Beta", value: "beta" },
     { label: "Gamma", value: "gamma" },
 ];
 
 const DISABLED_OPTIONS = [
     { label: "Alpha", value: "alpha" },
-    { label: "Beta",  value: "beta", disabled: true },
+    { label: "Beta", value: "beta", disabled: true },
 ];
 
 // ── Tests ──────────────────────────────────────────────────────────────────────
@@ -126,8 +127,98 @@ describe("MultiSelect", () => {
         );
         const checkboxes = screen.getAllByRole("checkbox");
         // alpha is checked (aria-checked=true); clicking removes it
-        fireEvent.click(checkboxes[0]);
+        fireEvent.click(checkboxes[1]);
         expect(onValueChangeMock).toHaveBeenCalledWith(["beta"]);
+    });
+
+    it("selecting All clears any other selected values", () => {
+        render(
+            <MultiSelect
+                name="fruit"
+                options={OPTIONS}
+                value={["alpha", "beta"]}
+                onValueChange={onValueChangeMock}
+            />
+        );
+        const checkboxes = screen.getAllByRole("checkbox");
+        fireEvent.click(checkboxes[0]);
+        expect(onValueChangeMock).toHaveBeenCalledWith([]);
+    });
+
+    it("unchecking All clears selection", () => {
+        render(
+            <MultiSelect
+                name="fruit"
+                options={OPTIONS}
+                value={["all"]}
+                onValueChange={onValueChangeMock}
+            />
+        );
+        const checkboxes = screen.getAllByRole("checkbox");
+        fireEvent.click(checkboxes[0]);
+        expect(onValueChangeMock).toHaveBeenCalledWith([]);
+    });
+
+    it("selecting a specific option when All is selected removes only that option", () => {
+        render(
+            <MultiSelect
+                name="fruit"
+                options={OPTIONS}
+                value={[]}
+                onValueChange={onValueChangeMock}
+            />
+        );
+
+        // Simulate All selected via empty value semantics
+        fireEvent.click(screen.getAllByRole("checkbox")[1]);
+        fireEvent.click(screen.getAllByRole("checkbox")[2]);
+        fireEvent.click(screen.getAllByRole("checkbox")[3]);
+
+        expect(onValueChangeMock).toHaveBeenLastCalledWith(["alpha", "beta", "gamma"]);
+
+        // Now deselect one of the checked options when All is active
+        fireEvent.click(screen.getAllByRole("checkbox")[2]);
+        expect(onValueChangeMock).toHaveBeenLastCalledWith(["alpha", "gamma"]);
+    });
+
+    it("automatically selects All after selecting every option manually", () => {
+        const TestWrapper = () => {
+            const [value, setValue] = React.useState<string[]>([]);
+            return (
+                <MultiSelect
+                    name="fruit"
+                    options={OPTIONS}
+                    value={value}
+                    onValueChange={setValue}
+                />
+            );
+        };
+
+        render(<TestWrapper />);
+
+        fireEvent.click(screen.getByRole("checkbox", { name: /alpha/i }));
+        fireEvent.click(screen.getByRole("checkbox", { name: /beta/i }));
+        fireEvent.click(screen.getByRole("checkbox", { name: /gamma/i }));
+
+        const allCheckbox = screen.getByRole("checkbox", { name: /all/i });
+        expect(allCheckbox).toBeChecked();
+    });
+
+    it("renders all item checkboxes checked when All is selected via empty value and all option present", () => {
+        render(
+            <MultiSelect
+                name="fruit"
+                options={OPTIONS}
+                value={[]}
+                onValueChange={onValueChangeMock}
+            />
+        );
+
+        const checkboxes = screen.getAllByRole("checkbox");
+        expect(checkboxes[0]).toHaveAttribute("aria-checked", "true");
+        expect(checkboxes[1]).toHaveAttribute("aria-checked", "true");
+        expect(checkboxes[2]).toHaveAttribute("aria-checked", "true");
+        expect(checkboxes[3]).toHaveAttribute("aria-checked", "true");
     });
 
     // ── disabled option ──────────────────────────────────────────────────────

@@ -140,15 +140,11 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({
                             </Button>
                         )}
                     </FormField>
-                    <FormField label="Network Change Date" hint={networkChangeHint}>
+                    <FormField label="Network Change Date" hint={"Must be on or after today"}>
                         <Input
                             type="date"
                             value={form.networkChangeDate || ""}
-                            min={
-                                form.cbuCreatedDate
-                                    ? addDays(form.cbuCreatedDate, 1)
-                                    : undefined
-                            }
+                            min={new Date().toISOString().split("T")[0]}
                             onChange={(e) => updateField("networkChangeDate", e.target.value)}
                             data-testid="input-network-change-date"
                             disabled={
@@ -156,7 +152,7 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({
                             }
                         />
                     </FormField>
-                    <FormField label="Start Date" hint={startDateHint}>
+                    <FormField label="Pricing Start Date" hint={startDateHint}>
                         <Input
                             type="date"
                             value={form.startDate || ""}
@@ -169,7 +165,7 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({
                             }
                         />
                     </FormField>
-                    <FormField label="End Date" hint={endDateHint}>
+                    <FormField label="Pricing End Date" hint={endDateHint}>
                         <Input
                             type="date"
                             value={form.endDate || ""}

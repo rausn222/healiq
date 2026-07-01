@@ -53,6 +53,7 @@ export function MultiSelect({
   maxDisplayCount = 1,
 }: Readonly<MultiSelectProps>) {
   const [open, setOpen] = React.useState(false);
+  const [allDeselected, setAllDeselected] = React.useState(false);
 
   const emitChange = React.useCallback(
     (nextValue: string[]) => {
@@ -67,12 +68,46 @@ export function MultiSelect({
     [name, onChange, onValueChange]
   );
 
-  const toggleValue = (selectedValue: string) => {
-    const exists = value.includes(selectedValue);
+  React.useEffect(() => {
+    if (value.length > 0) {
+      setAllDeselected(false);
+    }
+  }, [value]);
 
-    const nextValue = exists
-      ? value.filter((item) => item !== selectedValue)
-      : [...value, selectedValue];
+  const hasAllOption = options.some((option) => option.value === "all");
+  const nonAllValues = options.filter((option) => option.value !== "all").map((option) => option.value);
+  const explicitlyAllSelected = hasAllOption && value.length > 0 && value.length === nonAllValues.length && nonAllValues.every((item) => value.includes(item));
+  const hasAllSelected = value.includes("all") || (hasAllOption && value.length === 0 && !allDeselected) || explicitlyAllSelected;
+
+  const toggleValue = (selectedValue: string) => {
+    const isAll = selectedValue === "all";
+    const exists = value.includes(selectedValue);
+    const hasAll = hasAllSelected;
+
+    let nextValue: string[];
+
+    if (isAll) {
+      if (hasAll) {
+        nextValue = [];
+        setAllDeselected(true);
+      } else {
+        nextValue = [];
+        setAllDeselected(false);
+      }
+    } else if (hasAll) {
+      nextValue = nonAllValues.filter((item) => item !== selectedValue);
+    } else {
+      const nextValueBase = exists
+        ? value.filter((item) => item !== selectedValue)
+        : [...value, selectedValue];
+
+      if (!exists && hasAllOption && nextValueBase.length === nonAllValues.length && nonAllValues.every((item) => nextValueBase.includes(item))) {
+        nextValue = [];
+        setAllDeselected(false);
+      } else {
+        nextValue = nextValueBase;
+      }
+    }
 
     emitChange(nextValue);
   };
@@ -81,9 +116,9 @@ export function MultiSelect({
     emitChange([]);
   };
 
-  const selectedOptions = options.filter((option) =>
-    (value || []).includes(option.value)
-  );
+  const selectedOptions = hasAllSelected && (value.length === 0 || explicitlyAllSelected)
+    ? options.filter((option) => option.value === "all")
+    : options.filter((option) => (value || []).includes(option.value));
 
   const displayText = React.useMemo(() => {
     if (selectedOptions.length === 0) return placeholder;
@@ -142,7 +177,9 @@ export function MultiSelect({
             <div className="max-h-60 overflow-y-auto">
               {options.length > 0 ? (
                 options.map((option) => {
-                  const checked = (value || []).includes(option.value);
+                  const checked = option.value === "all"
+                    ? hasAllSelected
+                    : hasAllSelected || (value || []).includes(option.value);
 
                   return (
                     <label
