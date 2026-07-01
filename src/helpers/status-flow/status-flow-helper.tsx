@@ -78,6 +78,10 @@ export function getLabelClasses({ isCompleted, isCurrent, showAmber, isInactive 
   return "text-[11px] text-slate-500 text-center w-20";
 }
 
+export function getPricingStepTooltip(pricingStatus?: string) {
+  return pricingStatus;
+}
+
 export function getStepIcon({ isCompleted, isCurrent, showAmber, isInactive }: any) {
   if (isInactive) {
     if (showAmber) {

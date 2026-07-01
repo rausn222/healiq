@@ -1,7 +1,7 @@
 import { getLifecycleFlagClasses } from "@/controllers/useLifecycleData";
 import { STATUS_FLOW } from "@/lib/constants";
 import { useNetworkEntryForm } from "@/controllers/useNetworkEntryForm";
-import { getLabelClasses, getStepClasses, getStepIcon, getStepState } from "@/helpers/status-flow/status-flow-helper";
+import { getLabelClasses, getPricingStepTooltip, getStepClasses, getStepIcon, getStepState } from "@/helpers/status-flow/status-flow-helper";
 
 interface StatusFlowProps {
   currentStatus: string | null;
@@ -43,11 +43,16 @@ export function StatusFlow({ currentStatus, colorFlag, lifecycleData, isInactive
               const stepClasses = getStepClasses({ isCompleted, isCurrent, showAmber, isInactive });
               const labelClasses = getLabelClasses({ isCompleted, isCurrent, showAmber, isInactive });
               const stepIcon = getStepIcon({ isCompleted, isCurrent, showAmber, isInactive });
+              const pricingStepTooltip = status === "Pricing Updated" ? getPricingStepTooltip(pricingSummary?.data?.status) : undefined;
 
               return (
                 <div key={status} className="flex flex-col items-center">
                   <div className="relative mb-3">
-                    <div className={stepClasses} data-testid={`status-step-${idx}`}>
+                    <div
+                      className={stepClasses}
+                      data-testid={`status-step-${idx}`}
+                      title={pricingStepTooltip}
+                    >
                       {stepIcon}
 
                     </div>
