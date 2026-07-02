@@ -155,7 +155,7 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({
                         <Input
                             type="date"
                             value={form.startDate || ""}
-                            min={form.cbuCreatedDate || undefined}
+                            min={new Date().toISOString().split("T")[0]}
                             max={form.networkChangeDate || undefined}
                             onChange={(e) => updateField("startDate", e.target.value)}
                             data-testid="input-start-date"

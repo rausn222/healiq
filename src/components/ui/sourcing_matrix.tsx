@@ -88,8 +88,7 @@ export default function SourcingMatrix({
     const [selectVersionMap, setSelectVersionMap] = useState<Record<string, number>>({});
 
     useEffect(() => {
-        if (!initialDepotSourceMap) return;
-        setDepotSourceMap(prev => ({ ...prev, ...initialDepotSourceMap }));
+        setDepotSourceMap(initialDepotSourceMap || {});
     }, [initialDepotSourceMap]);
 
     useEffect(() => {
@@ -103,10 +102,6 @@ export default function SourcingMatrix({
             return nextMap;
         });
     }, [depotRowByKey]);
-
-    useEffect(() => {
-        onDepotSourceMapChange?.(depotSourceMap);
-    }, [depotSourceMap, onDepotSourceMapChange]);
 
     const sourcedDepots = useMemo(
         () =>
@@ -143,10 +138,23 @@ export default function SourcingMatrix({
     const selectedGeoCount = selectedGeo.length;
     const selectedDepotCount = selectedDepotRows.length;
 
+    const updateSourceMap = (updater: (prev: Record<string, string>) => Record<string, string>) => {
+        setDepotSourceMap(prev => {
+            const nextMap = updater(prev);
+            const anyDifferent = Object.entries(nextMap).some(([key, source]) => {
+                const row = depotRowByKey.get(key);
+                return row ? row.depot !== source : false;
+            });
+            handleSourcingModeChange(anyDifferent ? "centralized" : "decentralized");
+            onDepotSourceMapChange?.(nextMap);
+            return nextMap;
+        });
+    };
+
     const handleSourceChange = (depotKey: string, newSource: string) => {
         const originalDepot = depotRowByKey.get(depotKey)?.depot;
 
-        setDepotSourceMap(prev => {
+        updateSourceMap(prev => {
             const nextMap = { ...prev };
             if (originalDepot) {
                 selectedDepotRows
@@ -157,12 +165,6 @@ export default function SourcingMatrix({
             } else {
                 nextMap[depotKey] = newSource;
             }
-
-            const anyDifferent = Object.entries(nextMap).some(([key, source]) => {
-                const row = depotRowByKey.get(key);
-                return row ? row.depot !== source : false;
-            });
-            handleSourcingModeChange(anyDifferent ? "centralized" : "decentralized");
             return nextMap;
         });
 
@@ -182,7 +184,7 @@ export default function SourcingMatrix({
     const handleResetSource = (depotKey: string) => {
         const originalDepot = depotRowByKey.get(depotKey)?.depot;
 
-        setDepotSourceMap(prev => {
+        updateSourceMap(prev => {
             const nextMap = { ...prev };
             if (originalDepot) {
                 selectedDepotRows
@@ -193,11 +195,6 @@ export default function SourcingMatrix({
             } else {
                 delete nextMap[depotKey];
             }
-            const anyDifferent = Object.entries(nextMap).some(([key, source]) => {
-                const currentRow = depotRowByKey.get(key);
-                return currentRow ? currentRow.depot !== source : false;
-            });
-            handleSourcingModeChange(anyDifferent ? "centralized" : "decentralized");
             return nextMap;
         });
 

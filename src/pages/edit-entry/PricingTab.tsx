@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableHeader } from "@/components/ui/table";
 import { TableBody } from "@mui/material";
 import { useNetworkEntryForm } from "@/controllers/useNetworkEntryForm";
-import { depotColTitle, PriceTabs, pricingNotAvailable, pricingSummaryDescription, pricingSummaryHeader, regionColTitle, tabList } from "@/constants/pricing";
+import { clusterColTitle, PriceTabs, pricingNotAvailable, pricingSummaryDescription, pricingSummaryHeader, regionColTitle, tabList } from "@/constants/pricing";
 interface PricingTabProps {
     pricingData: any;
     prevTabBasic: boolean;
@@ -93,7 +93,7 @@ export const PricingTab: React.FC<PricingTabProps> = ({ pricingData, prevTabBasi
                                 <TableHeader>
                                     <tr className="text-xs text-muted-foreground border-b border-gray-200">
                                         <th className="text-left py-3 font-medium">{regionColTitle}</th>
-                                        <th className="text-left py-3 font-medium max-w-[180px]">{depotColTitle}</th>
+                                        <th className="text-left py-3 font-medium max-w-[180px]">{clusterColTitle}</th>
                                         {pricingSummary?.data?.channels?.map((channel: string) => (
                                             <th key={channel} className="py-3 font-medium ml-0.5 text-center">
                                                 {channel}
@@ -108,7 +108,7 @@ export const PricingTab: React.FC<PricingTabProps> = ({ pricingData, prevTabBasi
                                                 {region.region_name}
                                             </td>
                                             <td className="py-3 text-xs text-muted-foreground max-w-[180px] break-words leading-5">
-                                                {region.depots || "-"}
+                                                {region.cluster_name || "-"}
                                             </td>
                                             {pricingSummary?.data?.channels?.map((channel: string) => {
                                                 const value = region.pricing?.[channel];
