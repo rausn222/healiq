@@ -17,7 +17,7 @@ vi.mock("@/components/ui/table", () => ({
 }));
 
 vi.mock("@/components/ui/badge", () => ({
-    Badge: ({ children }: any) => <span>{children}</span>,
+    Badge: ({ children, className, ...props }: any) => <span className={className} {...props}>{children}</span>,
 }));
 
 vi.mock("@/components/ui/button", () => ({
@@ -220,6 +220,23 @@ describe("NetworkTable – high coverage suite", () => {
         );
 
         expect(screen.getByText("-")).toBeInTheDocument();
+    });
+
+    it("renders inactive status with the muted badge styling", () => {
+        render(
+            <NetworkTable
+                page={0}
+                setPage={setPage}
+                paged={[{ ...baseEntry, networkStatus: "Inactive" }]}
+                onEdit={onEdit}
+                dashboardMeta={dashboardMeta}
+                userData={baseUser}
+            />
+        );
+
+        const badge = screen.getByTestId("badge-status-1");
+        expect(badge).toHaveTextContent("Inactive");
+        expect(badge).toHaveClass("bg-slate-500", "text-white", "border-slate-500");
     });
 
     it("renders NetworkChangeType tooltip with fallback name", () => {

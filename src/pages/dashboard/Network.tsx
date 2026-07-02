@@ -179,9 +179,10 @@ export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPl
                     label={statusLabel}
                     options={[
                       { label: allStatusLabel, value: "all" },
-                      ...STATUS_FLOW.map(s => ({ label: s, value: s }))
+                      ...STATUS_FLOW.map(s => ({ label: s, value: s })),
+                      { label: "Inactive", value: "Inactive" }
                     ]}
-                    value={statusFilter.length === 0 ? [] : statusFilter}
+                    value={statusFilter}
                     onValueChange={(value) => {
                       setStatusFilter(value.filter(v => v !== "all"));
                       setPage(0);
@@ -203,7 +204,7 @@ export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPl
                         disabled: bgFilterDisabledByBulk
                       })) || [])
                     ]}
-                    value={bgFilter.length === 0 ? [] : bgFilter}
+                    value={bgFilter}
                     onValueChange={(value) => {
                       const filtered = value.filter(v => v !== "all");
                       setBgFilter(filtered);
@@ -228,7 +229,7 @@ export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPl
                       { label: allAssigneesLabel, value: "all" },
                       ...assigneeOptions.map((s: string) => ({ label: s, value: s }))
                     ]}
-                    value={assigneeFilter.length === 0 ? [] : assigneeFilter}
+                    value={assigneeFilter}
                     onValueChange={(value) => {
                       setAssigneeFilter(value.filter(v => v !== "all"));
                       setPage(0);
@@ -250,7 +251,7 @@ export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPl
                         value: month.toString()
                       }))
                     ]}
-                    value={monthFilter.length === 0 ? [] : monthFilter}
+                    value={monthFilter}
                     onValueChange={(value) => {
                       setMonthFilter(value.filter(v => v !== "all"));
                       setPage(0);
@@ -271,7 +272,7 @@ export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPl
                         value: year.toString()
                       }))
                     ]}
-                    value={yearFilter.length === 0 ? [] : yearFilter}
+                    value={yearFilter}
                     onValueChange={(value) => {
                       setYearFilter(value.filter(v => v !== "all"));
                       setPage(0);

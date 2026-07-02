@@ -27,6 +27,8 @@ const capturedSourcingMatrixTab = {
 };
 const capturedConfirmDialog = { handleConfirmActivate: undefined as any };
 
+const capturedAmendmentPopup = { props: undefined as any,};
+
 // Shared toast mock (re-assigned fresh in beforeEach)
 const testMocks = { toast: vi.fn() };
 
@@ -89,7 +91,7 @@ vi.mock("@/components/ui/tabs", () => ({
 }));
 
 vi.mock("@/components/ui/dialog", () => ({
-    Dialog: ({ open, children }: any) => open ? <div role="dialog">{children}</div> : null,
+    Dialog: ({ open, children }: any) => open ? <dialog open>{children}</dialog> : null,
     DialogContent: ({ children }: any) => <div>{children}</div>,
     DialogHeader: ({ children }: any) => <div>{children}</div>,
     DialogTitle: ({ children }: any) => <h2>{children}</h2>,
@@ -259,7 +261,7 @@ const mockForm = {
     startDate: "2024-01-01",
     endDate: "2024-12-31",
 
-    
+
     finance_team_inputs: {
         mrp: null,
         retailer_margin: null,
@@ -338,6 +340,7 @@ beforeEach(() => {
     capturedSourcingMatrixTab.toggleCentralizedDepot = undefined;
     capturedSourcingMatrixTab.toggleAllDepotsInGeo = undefined;
     capturedConfirmDialog.handleConfirmActivate = undefined;
+    capturedAmendmentPopup.props = undefined;
 
     (useNetworkEntryForm as any).mockReturnValue(mockFormReturn);
     (useReferenceData as any).mockReturnValue({
@@ -410,6 +413,19 @@ describe("EditEntry", () => {
     it("renders status badge on edit route", () => {
         render(<EditEntry />);
         expect(screen.getByTestId("badge-edit-status")).toHaveTextContent("Active");
+    });
+
+    it("renders inactive badge with muted slate background and white text", () => {
+        (useNetworkEntryForm as any).mockReturnValue({
+            ...mockFormReturn,
+            entry: { ...mockEntry, networkStatus: "Active", is_deleted: true },
+        });
+
+        render(<EditEntry />);
+
+        const badge = screen.getByTestId("badge-edit-status");
+        expect(badge).toHaveTextContent("Inactive");
+        expect(badge).toHaveClass("bg-slate-500", "text-white", "border-slate-500");
     });
 
     it("renders the tabs list", () => {
@@ -1213,6 +1229,118 @@ describe("View route (/view/)", () => {
         expect(screen.getByTestId("button-raise-amendment")).toBeInTheDocument();
     });
 
+    it("opens AmendmentRequestPopup when Raise Amendment Request is clicked", async () => {
+        const user = userEvent.setup();
+
+        render(<EditEntry />);
+
+        expect(screen.queryByTestId("amendment-request-popup")).not.toBeInTheDocument();
+
+        await user.click(screen.getByTestId("button-raise-amendment"));
+
+        expect(screen.getByTestId("amendment-request-popup")).toBeInTheDocument();
+        expect(capturedAmendmentPopup.props.open).toBe(true);
+    });
+
+    it("passes expected props to AmendmentRequestPopup", async () => {
+        const user = userEvent.setup();
+
+        const topChannels = [{ code: "GT", name: "General Trade" }];
+        const mtSubChannels = [{ code: "MT1", name: "Modern Trade 1" }];
+
+        (useReferenceData as any).mockReturnValue({
+            clusters: [
+                {
+                    cluster_id: 1,
+                    cluster_code: "N",
+                    cluster_name: "North",
+                    depots: [
+                        {
+                            depot_id: 10,
+                            depot_code: "D1",
+                        },
+                    ],
+                },
+            ],
+            geographyDepotMap: {},
+            topChannels,
+            mtSubChannels,
+            leafChannels: [],
+            depots: [],
+            channels: [],
+        });
+
+        (useNetworkEntryForm as any).mockReturnValue({
+            ...mockFormReturn,
+            entry: {
+                ...mockEntry,
+                cbuCode: "CBU-001",
+                materialDescription: "Test Material",
+                brand: "Test Brand",
+            },
+            selectedGeo: ["North"],
+            selectedDepotKeys: ["North::D1"],
+            channelMapping: {
+                North: ["GT"],
+            },
+        });
+
+        render(<EditEntry />);
+
+        await user.click(screen.getByTestId("button-raise-amendment"));
+
+        expect(capturedAmendmentPopup.props).toEqual(
+            expect.objectContaining({
+                open: true,
+                cbuInfo: {
+                    cbuCode: "CBU-001",
+                    materialDescription: "Test Material",
+                    brand: "Test Brand",
+                },
+                selectedGeo: ["North"],
+                selectedDepotKeys: ["North::D1"],
+                topChannels,
+                mtSubChannels,
+                channelMapping: {
+                    North: ["GT"],
+                },
+                clusters: [
+                    {
+                        id: 1,
+                        clusterId: 1,
+                        geoId: 1,
+                        geoName: "N",
+                        geoKey: "North",
+                        depotCount: 1,
+                        depots: [
+                            {
+                                depotId: 10,
+                                depotName: "D1",
+                                depotKey: "North::D1",
+                            },
+                        ],
+                    },
+                ],
+            })
+        );
+
+        expect(typeof capturedAmendmentPopup.props.onOpenChange).toBe("function");
+    });
+
+    it("closes AmendmentRequestPopup when onOpenChange is called with false", async () => {
+        const user = userEvent.setup();
+
+        render(<EditEntry />);
+
+        await user.click(screen.getByTestId("button-raise-amendment"));
+
+        expect(screen.getByTestId("amendment-request-popup")).toBeInTheDocument();
+
+        await user.click(screen.getByTestId("close-amendment-popup"));
+
+        expect(screen.queryByTestId("amendment-request-popup")).not.toBeInTheDocument();
+    });
+
     it("shows view-only banner", () => {
         render(<EditEntry />);
         expect(screen.getByText(/View only/i)).toBeInTheDocument();
@@ -1283,3 +1411,24 @@ describe("With lifecycle and cbuIdData", () => {
         expect(() => render(<EditEntry />)).not.toThrow();
     });
 });
+
+
+
+
+vi.mock("@/pages/amendment-request", () => ({
+    default: (props: any) => {
+        capturedAmendmentPopup.props = props;
+
+        return (
+            <div data-testid="amendment-request-popup">
+                Amendment Request Popup
+                <button
+                    data-testid="close-amendment-popup"
+                    onClick={() => props.onOpenChange(false)}
+                >
+                    Close Amendment Popup
+                </button>
+            </div>
+        );
+    },
+}));

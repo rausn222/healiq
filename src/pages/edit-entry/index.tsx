@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ArrowLeft, Loader2, Save, Lock, AlertTriangle, LoaderCircle, Edit2, X, TriangleAlert, ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { getAvailableDepots, getStatusVariant, sortChannels } from "@/helpers/edit-entry/edit-entry-helper";
 import { ConfirmDialog } from "./confirmDialog";
@@ -27,6 +27,7 @@ import {
     conditionString,
     chooseResponse,
 } from "./edit-entry.helpers";
+import AmendmentRequestPopup from "@/pages/amendment-request";
 import { BasicInfoTab } from "./BasicInfoTab";
 import { ProductDetailsTab } from "./ProductDetailsTab";
 import { DimensionsTab } from "./DimensionsTab";
@@ -53,6 +54,7 @@ import {
     FINANCE_INPUTS
 } from "@/lib/constants";
 import { IFinanceInput } from "@/../shared/types/finance-inputs";
+import { IAmendCluster } from "@/../shared/types/amendment-request";
 import clsx from "clsx";
 
 export default function EditEntry() {
@@ -128,6 +130,7 @@ export default function EditEntry() {
     const [originalFormData, setOriginalFormData] = useState<any>(null);
     const [isCopyPredecessorChecked, setIsCopyPredecessorChecked] = useState(false);
     const [financeInputs, setFinanceInputs] = useState<IFinanceInput>({ ...FINANCE_INPUTS });
+    const [showAmendmentPopup, setShowAmendmentPopup] = useState(false);
     const [depotSourceMap, setDepotSourceMap] = useState<Record<string, string>>({});
 
     // Track if user manually toggled the checkbox to prevent auto-check from overriding
@@ -135,6 +138,10 @@ export default function EditEntry() {
 
     // Check if distribution and sourcing tabs should be disabled based on network status
     const isDistributionSourcingDisabled = entry?.networkStatus === "Stock Movement Initiated";
+    const isEntryInactive = (entry as { is_deleted?: boolean } | null)?.is_deleted === true;
+    const badgeVariant = isEntryInactive ? "secondary" : getStatusVariant(entry?.networkStatus ?? null);
+    const badgeLabel = isEntryInactive ? "Inactive" : entry?.networkStatus || "Draft";
+    const badgeClassName = isEntryInactive ? "bg-slate-500 text-white border-slate-500" : undefined;
 
     const isAssignedPersonChanged = initialAssignedPerson !== form?.assignedPerson && form?.assignedPerson;
 
@@ -804,6 +811,32 @@ export default function EditEntry() {
         }))
     }
 
+
+    const amendCluster = useMemo<IAmendCluster[]>(() => {
+        return (CLUSTERS ?? []).map((cluster: any) => {
+            const clusterObject: IAmendCluster = {
+                id: cluster?.cluster_id ?? null,
+                clusterId: cluster?.cluster_id ?? null,
+                geoId: cluster?.cluster_id ?? null,
+                geoName: cluster?.cluster_code ?? null,
+                geoKey: cluster?.cluster_name ?? null,
+                depotCount: cluster?.depots?.length ?? 0,
+                depots: [],
+            };
+
+            (cluster?.depots ?? []).forEach((depot: any) => {
+                clusterObject.depots.push({
+                    depotId: depot?.depot_id ?? null,
+                    depotName: depot?.depot_code ?? null,
+                    depotKey: `${cluster?.cluster_name ?? null}::${depot?.depot_code ?? null}`,
+                });
+            });
+
+            return clusterObject;
+        });
+    }, [CLUSTERS]);
+
+
     if (isLoading) {
         return (
             <div className="min-h-screen bg-background">
@@ -856,8 +889,8 @@ export default function EditEntry() {
                                         <span className="text-xs text-muted-foreground">{STOCK_IN_MOTION}</span>
                                     </div>
                                 ) : !isViewRoute && (
-                                    <Badge variant={getStatusVariant(entry.networkStatus)} data-testid="badge-edit-status">
-                                        {entry.networkStatus || "Draft"}
+                                    <Badge variant={badgeVariant} className={badgeClassName} data-testid="badge-edit-status">
+                                        {badgeLabel}
                                     </Badge>
                                 )}
 
@@ -873,8 +906,8 @@ export default function EditEntry() {
                                         <span className="text-muted-foreground/40" />
                                         <span>
                                             <span className="mr-2">Network Status:</span>
-                                            <Badge variant={getStatusVariant(entry.networkStatus)} data-testid="badge-edit-status">
-                                                {entry.networkStatus || "Draft"}
+                                            <Badge variant={badgeVariant} className={badgeClassName} data-testid="badge-edit-status">
+                                                {badgeLabel}
                                             </Badge>
                                         </span>
                                     </>
@@ -884,8 +917,8 @@ export default function EditEntry() {
                                         <span className="text-muted-foreground/40" />
                                         <span>
                                             <span className="mr-2">Material Status:</span>
-                                            <Badge variant={getStatusVariant(entry.networkStatus)} data-testid="badge-edit-status">
-                                                {entry.networkStatus || "Draft"}
+                                            <Badge variant={badgeVariant} className={badgeClassName} data-testid="badge-edit-status">
+                                                {badgeLabel}
                                             </Badge>
                                         </span>
                                     </>
@@ -905,8 +938,8 @@ export default function EditEntry() {
                     <div className="flex items-center gap-2 flex-wrap">
                         {(() => {
                             const isRestrictedStatus = entry?.networkStatus === "Stock Movement Initiated" || entry?.networkStatus === "Network Transition Complete";
-                            const showEditButton = isReadOnly && !isRestrictedStatus;
-                            const showEditActions = !isReadOnly && !isRestrictedStatus;
+                            const showEditButton = !isEntryInactive && isReadOnly && !isRestrictedStatus;
+                            const showEditActions = !isEntryInactive && !isReadOnly && !isRestrictedStatus;
 
                             if (!isViewRoute && showEditButton) {
                                 return (
@@ -971,6 +1004,7 @@ export default function EditEntry() {
                         <Button
                             variant="outline"
                             className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 hover-elevate active-elevate-2 border [border-color:var(--button-outline)] shadow-xs active:shadow-none min-h-9 px-4 py-2 gap-2 border-amber-400 text-amber-700 hover:bg-amber-50" data-testid="button-raise-amendment"
+                            onClick={() => setShowAmendmentPopup(true)}
                         >
                             <TriangleAlert className="h-3.5 w-3.5 text-amber-600 shrink-0" />
                             {RAISE_AMENDMENT_REQUEST}
@@ -979,7 +1013,7 @@ export default function EditEntry() {
                 )}
 
 
-                {!isViewRoute && <StatusFlow currentStatus={entry.networkStatus} lifecycleData={lifecycleData} />}
+                {!isViewRoute && <StatusFlow currentStatus={entry.networkStatus} lifecycleData={lifecycleData} isInactive={isEntryInactive} />}
                 {!isViewRoute && (
                     <div className="flex items-center gap-2 mb-5 px-1">
                         <Lock className="h-3.5 w-3.5 text-muted-foreground" />
@@ -1234,6 +1268,23 @@ export default function EditEntry() {
                     financeInputs={financeInputs}
                     depotSourceMap={depotSourceMap}
                 />
+                {showAmendmentPopup && (
+                    <AmendmentRequestPopup
+                        open={showAmendmentPopup}
+                        onOpenChange={(isOpen) => setShowAmendmentPopup(isOpen)}
+                        cbuInfo={{
+                            cbuCode: entry?.cbuCode ?? "",
+                            materialDescription: entry?.materialDescription ?? "",
+                            brand: entry?.brand ?? "",
+                        }}
+                        clusters={amendCluster}
+                        selectedGeo={selectedGeo}
+                        selectedDepotKeys={selectedDepotKeys}
+                        topChannels={TOP_CHANNELS}
+                        mtSubChannels={MT_SUB_CHANNELS}
+                        channelMapping={channelMapping}
+                    />
+                )}
             </main>
         </div>
     );

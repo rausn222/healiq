@@ -229,6 +229,8 @@ export const NO_GEOGRAPHY_DATA_AVAILABLE = "No geography data available";
 export const GEOGRAPHY = "Geography";
 export const Available_Depots = "Available Depots";
 
+export const NETWORK_CHANGE_DATE_HINT = "Must be on or after today";
+
 // Network Status Flow - enum as key-value pairs
 export const NETWORK_STATUS = {
   DRAFT: "Draft",
@@ -271,5 +273,5 @@ export const FINANCE_INPUTS: IFinanceInput = {
   rsMarginType: "Percentage",
   priceOff: null,
   priceOffType: "Percentage",
-  wrapperPrice: null 
+  wrapperPrice: null
 };
