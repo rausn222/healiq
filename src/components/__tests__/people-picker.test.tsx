@@ -13,6 +13,14 @@ vi.mock("@/controllers/useUserManagementEntries", () => ({
   useUserManagementEntries: vi.fn(),
 }));
 
+vi.mock("@tanstack/react-query", async () => {
+  const actual = await vi.importActual<any>("@tanstack/react-query");
+  return {
+    ...actual,
+    useQuery: vi.fn().mockReturnValue({ data: undefined }),
+  };
+});
+
 vi.mock("@/components/ui/input", async () => {
   const React = await import("react");
   return {

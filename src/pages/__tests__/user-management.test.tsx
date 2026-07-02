@@ -73,7 +73,11 @@ const mockReassignMutateAsync = vi.fn();
 
 vi.mock("@/controllers/useNetworkEntries", () => ({
     useNetworkEntries: () => ({
-        bgData: { data: [{ short_description: "B&W" }, { short_description: "FOODS" }] },
+        bgData: { data: [
+            { short_description: "B&W", parent_group: null },
+            { short_description: "FOODS", parent_group: null },
+            { short_description: "SUB-UNIT", parent_group: "B&W" }, // filtered out (non-null parent)
+        ] },
         userData: { data: { email: "admin@test.com" } },
     }),
 }));

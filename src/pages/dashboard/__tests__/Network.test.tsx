@@ -100,7 +100,7 @@ const baseProps = {
 
 function renderNetwork(propsOverride = {}, hookOverride = {}) {
     Object.assign(mockHook, hookOverride);
-    return render(<Network {...baseProps} {...propsOverride} />);
+    return render(<Network {...baseProps} {...mockHook} {...propsOverride} />);
 }
 
 // ─── Tests ────────────────────────────────────────────────────────────────────
