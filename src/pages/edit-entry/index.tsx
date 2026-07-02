@@ -21,6 +21,7 @@ import { SavePredecessorButton } from "./savePredecessorButton";
 import {
     collectGeosAndDepots,
     areAllDepotsSelected,
+    getDepotSourceMapFromApi,
     getEditRestrictionMessage,
     getTooltip,
     conditionString,
@@ -53,7 +54,7 @@ import {
     FINANCE_INPUTS
 } from "@/lib/constants";
 import { IFinanceInput } from "@/../shared/types/finance-inputs";
-import {IAmendCluster} from "@/../shared/types/amendment-request";
+import { IAmendCluster } from "@/../shared/types/amendment-request";
 import clsx from "clsx";
 
 export default function EditEntry() {
@@ -130,6 +131,7 @@ export default function EditEntry() {
     const [isCopyPredecessorChecked, setIsCopyPredecessorChecked] = useState(false);
     const [financeInputs, setFinanceInputs] = useState<IFinanceInput>({ ...FINANCE_INPUTS });
     const [showAmendmentPopup, setShowAmendmentPopup] = useState(false);
+    const [depotSourceMap, setDepotSourceMap] = useState<Record<string, string>>({});
 
     // Track if user manually toggled the checkbox to prevent auto-check from overriding
     const manualToggleRef = useRef(false);
@@ -241,8 +243,10 @@ export default function EditEntry() {
         setIsReadOnly(false);
     };
 
-    // Initialize sourcing matrix from entry data
+    const availableDepotsForSelectedGeo = getAvailableDepots(selectedGeo, CLUSTERS);
+    const filteredSelectedDepots = selectedDepotKeys.filter(depotKey => availableDepotsForSelectedGeo.includes(depotKey));
 
+    // Initialize sourcing matrix from entry data
     useEffect(() => {
         if (isSourcingMatrixInitialized || !entry || selectedGeo.length === 0) {
             return;
@@ -250,8 +254,10 @@ export default function EditEntry() {
 
         try {
             const sourcingMatrix = (entry as any)?.sourcingMatrix;
+            const initialMap = getDepotSourceMapFromApi(sourcingMatrix, CLUSTERS);
 
             if (!Array.isArray(sourcingMatrix) || sourcingMatrix.length === 0) {
+                setDepotSourceMap(initialMap);
                 setSourcingMode("decentralized");
                 setIsSourcingMatrixInitialized(true);
                 return;
@@ -264,12 +270,13 @@ export default function EditEntry() {
             );
 
             if (geos.size === 0 || depots.size === 0) {
+                setDepotSourceMap(initialMap);
                 setSourcingMode("decentralized");
                 setIsSourcingMatrixInitialized(true);
                 return;
             }
 
-            // Compare only against depots selected in the Distribution tab
+            setDepotSourceMap(initialMap);
             if (areAllDepotsSelected(depots, new Set(filteredSelectedDepots))) {
                 setSourcingMode("decentralized");
             } else {
@@ -283,7 +290,7 @@ export default function EditEntry() {
             console.error("Failed to initialize sourcing matrix:", error);
             setIsSourcingMatrixInitialized(true);
         }
-    }, [isSourcingMatrixInitialized, entry, selectedGeo, CLUSTERS]);
+    }, [isSourcingMatrixInitialized, entry, selectedGeo, CLUSTERS, filteredSelectedDepots]);
 
     // Helper: Process predecessor distribution items to build geo/depot/channel sets
     const processPredecessorDistribution = (dist: any, accumulators: { geoSet: Set<string>; depotSet: Set<string>; channelMap: Record<string, Set<string>> }) => {
@@ -402,11 +409,8 @@ export default function EditEntry() {
 
     const handleConfirmActivate = () => {
         // Pass sourcing configuration to handleConfirmSubmit
-        handleConfirmSubmit(apiClusters, sourcingMode, centralizedGeo, filteredCentralizedDepots, financeInputs);
+        handleConfirmSubmit(apiClusters, sourcingMode, centralizedGeo, filteredCentralizedDepots, financeInputs, depotSourceMap);
     };
-
-    const availableDepotsForSelectedGeo = getAvailableDepots(selectedGeo, CLUSTERS);
-    const filteredSelectedDepots = selectedDepotKeys.filter(depotKey => availableDepotsForSelectedGeo.includes(depotKey));
 
     // Show only the depots selected in the Distribution tab
     const depotsForSourcingMatrix = filteredSelectedDepots;
@@ -807,7 +811,7 @@ export default function EditEntry() {
         }))
     }
 
-    
+
     const amendCluster = useMemo<IAmendCluster[]>(() => {
         return (CLUSTERS ?? []).map((cluster: any) => {
             const clusterObject: IAmendCluster = {
@@ -1000,7 +1004,7 @@ export default function EditEntry() {
                         <Button
                             variant="outline"
                             className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 hover-elevate active-elevate-2 border [border-color:var(--button-outline)] shadow-xs active:shadow-none min-h-9 px-4 py-2 gap-2 border-amber-400 text-amber-700 hover:bg-amber-50" data-testid="button-raise-amendment"
-                            onClick={()=>setShowAmendmentPopup(true)}
+                            onClick={() => setShowAmendmentPopup(true)}
                         >
                             <TriangleAlert className="h-3.5 w-3.5 text-amber-600 shrink-0" />
                             {RAISE_AMENDMENT_REQUEST}
@@ -1126,6 +1130,8 @@ export default function EditEntry() {
                                 toggleCentralizedGeo={toggleCentralizedGeo}
                                 clusters={CLUSTERS}
                                 isReadOnly={isReadOnly || isDistributionSourcingDisabled}
+                                initialDepotSourceMap={depotSourceMap}
+                                onDepotSourceMapChange={setDepotSourceMap}
                             />
                         </TabsContent>
                         <TabsContent value="finance" className="mt-0">
@@ -1260,12 +1266,13 @@ export default function EditEntry() {
                     centralizedDepots={centralizedDepots}
                     status={entry.networkStatus!}
                     financeInputs={financeInputs}
+                    depotSourceMap={depotSourceMap}
                 />
                 {showAmendmentPopup && (
-                    <AmendmentRequestPopup 
+                    <AmendmentRequestPopup
                         open={showAmendmentPopup}
-                        onOpenChange={(isOpen)=>setShowAmendmentPopup(isOpen)}
-                        cbuInfo = {{
+                        onOpenChange={(isOpen) => setShowAmendmentPopup(isOpen)}
+                        cbuInfo={{
                             cbuCode: entry?.cbuCode ?? "",
                             materialDescription: entry?.materialDescription ?? "",
                             brand: entry?.brand ?? "",

@@ -59,6 +59,40 @@ export function areAllDepotsSelected(
     return Array.from(selected).every(d => available.has(d));
 }
 
+export function getDepotSourceMapFromApi(
+    sourcingMatrix: any[],
+    clusters: any[]
+): Record<string, string> {
+    const result: Record<string, string> = {};
+    if (!Array.isArray(sourcingMatrix)) return result;
+
+    const depotIdToCode = new Map<number, string>();
+    for (const cluster of clusters) {
+        if (!Array.isArray(cluster.depots)) continue;
+        for (const depot of cluster.depots) {
+            depotIdToCode.set(depot.depot_id, depot.depot_code);
+        }
+    }
+
+    for (const cluster of sourcingMatrix) {
+        const clusterObj = clusters.find((c: any) => c.cluster_id === cluster.cluster_id);
+        if (!clusterObj || !Array.isArray(cluster.depots)) continue;
+
+        for (const depot of cluster.depots) {
+            const depotObj = clusterObj.depots?.find((d: any) => d.depot_id === depot.depot_id);
+            if (!depotObj) continue;
+
+            const sourcingDepotCode = depotIdToCode.get(depot.sourcing_depot_id) || depotObj.depot_code;
+            if (!sourcingDepotCode || sourcingDepotCode === depotObj.depot_code) continue;
+
+            const depotKey = `${clusterObj.cluster_name}::${depotObj.depot_code}`;
+            result[depotKey] = sourcingDepotCode;
+        }
+    }
+
+    return result;
+}
+
 export const getEditRestrictionMessage = (isViewer: boolean) =>
     isViewer ? "Viewers cannot edit entries"
         : "You don't have permission to edit this entry";
