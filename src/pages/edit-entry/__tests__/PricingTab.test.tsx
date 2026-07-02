@@ -26,7 +26,7 @@ const mockPricingSummary = {
             {
                 region_code: "1",
                 region_name: "Tamil Nadu",
-                depots: "DEP1",
+                cluster_name: "Cluster A",
                 pricing: { KA: "₹100", RD: null },
             },
         ],
@@ -117,7 +117,7 @@ describe("PricingTab", () => {
         fireEvent.click(screen.getByTestId("tab-price-summary"));
 
         expect(screen.getByText("Geography", { exact: false })).toBeInTheDocument();
-        expect(screen.getByText("Depot", { exact: false })).toBeInTheDocument();
+        expect(screen.getByRole("columnheader", { name: /Cluster/i })).toBeInTheDocument();
     });
 
     it("renders NA when pricing missing", () => {
