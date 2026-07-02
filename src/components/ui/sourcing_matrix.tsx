@@ -2,10 +2,22 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Building2, Boxes, X } from "lucide-react";
+import { Building2, Boxes, X, Info } from "lucide-react";
 import { Card, CardContent, CardHeader } from "./card";
 import { useReferenceData } from "@/controllers/useReferenceData";
 import { useEffect, useMemo, useState } from "react";
+import {
+    CENTRALIZED,
+    CENTRALIZED_TOOLTIP,
+    DECENTRALIZED,
+    DECENTRALIZED_TOOLTIP,
+    DISTRIBUTION_DEPOT,
+    DISTRIBUTION_DEPOT_TOOLTIP,
+    GEOGRAPHY, NO_GEO_SELECTED, SELECT_CLUSTER, SOURCING_BY_DEPOT,
+    SOURCING_DEPOT,
+    SOURCING_DEPOT_SELECTION_MESSAGE,
+    SOURCING_DEPOT_TOOLTIP
+} from "@/lib/constants";
 
 interface SourcingMatrixProps {
     sourcingMode: any;
@@ -124,7 +136,10 @@ export default function SourcingMatrix({
         [sourcedDepots]
     );
 
-    const modeLabel = hasCentralizedSelection ? "Centralized" : "Decentralized";
+    const modeLabel = hasCentralizedSelection ? CENTRALIZED : DECENTRALIZED;
+    const modeTooltipText = hasCentralizedSelection
+        ? DECENTRALIZED_TOOLTIP
+        : CENTRALIZED_TOOLTIP;
     const selectedGeoCount = selectedGeo.length;
     const selectedDepotCount = selectedDepotRows.length;
 
@@ -206,11 +221,21 @@ export default function SourcingMatrix({
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                     <Boxes className="h-4 w-4 text-primary" />
-                    <h3 className="text-sm font-semibold">{modeLabel}</h3>
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+
+                                <h3 className="text-sm font-semibold cursor-help">{modeLabel} <Info className="h-3 w-3 text-primary ml-1 inline-block cursor-help" /></h3>
+
+
+                            </TooltipTrigger>
+                            <TooltipContent>{modeTooltipText} </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
                 </div>
                 <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="text-[10px]">{selectedGeoCount} geo selected</Badge>
-                    <Badge variant="outline" className="text-[10px]">{selectedDepotCount} depots selected</Badge>
+                    <Badge variant="outline" className="text-[10px]">{selectedGeoCount} Geo Selected</Badge>
+                    <Badge variant="outline" className="text-[10px]">{selectedDepotCount} Depots Selected</Badge>
                 </div>
             </div>
 
@@ -218,8 +243,8 @@ export default function SourcingMatrix({
                 <Card>
                     <CardContent className="py-10 text-center">
                         <Building2 className="h-8 w-8 text-muted-foreground/40 mx-auto mb-3" />
-                        <p className="text-sm text-muted-foreground">No geography selected in Distribution tab.</p>
-                        <p className="text-xs text-muted-foreground/60 mt-1">Select clusters in the Distribution tab first.</p>
+                        <p className="text-sm text-muted-foreground">{NO_GEO_SELECTED}</p>
+                        <p className="text-xs text-muted-foreground/60 mt-1">{SELECT_CLUSTER}</p>
                     </CardContent>
                 </Card>
             ) : (
@@ -227,10 +252,10 @@ export default function SourcingMatrix({
                     <CardHeader className="pb-3">
                         <div className="flex items-center gap-2">
                             <Boxes className="h-4 w-4 text-primary" />
-                            <h3 className="text-sm font-semibold">Sourcing by Depot</h3>
+                            <h3 className="text-sm font-semibold">{SOURCING_BY_DEPOT}</h3>
                         </div>
                         <p className="text-xs text-muted-foreground mt-1">
-                            Choose a sourcing depot for each selected depot. Changing any row switches to Centralized.
+                            {SOURCING_DEPOT_SELECTION_MESSAGE} {modeLabel === DECENTRALIZED ? "Changing any row switches to Centralized." : null}
                         </p>
                     </CardHeader>
                     <CardContent>
@@ -238,9 +263,27 @@ export default function SourcingMatrix({
                             <table className="w-full text-sm">
                                 <thead>
                                     <tr className="bg-muted/50 border-b">
-                                        <th className="text-left py-2 px-3 font-medium text-xs w-[25%]">Geography</th>
-                                        <th className="text-left py-2 px-3 font-medium text-xs w-[25%]">Distribution Depot</th>
-                                        <th className="text-left py-2 px-3 font-medium text-xs w-[50%]">Sourcing Depot</th>
+                                        <th className="text-left py-2 px-3 font-medium text-xs w-[25%]">{GEOGRAPHY}</th>
+                                        <th className="text-left py-2 px-3 font-medium text-xs w-[25%]">
+                                            <TooltipProvider>
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <span className="cursor-help">{DISTRIBUTION_DEPOT} <Info className="h-3 w-3 text-primary ml-1 inline-block cursor-help" /></span>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>{DISTRIBUTION_DEPOT_TOOLTIP}</TooltipContent>
+                                                </Tooltip>
+                                            </TooltipProvider>
+                                        </th>
+                                        <th className="text-left py-2 px-3 font-medium text-xs w-[50%]">
+                                            <TooltipProvider>
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <span className="cursor-help">{SOURCING_DEPOT} <Info className="h-3 w-3 text-primary ml-1 inline-block cursor-help" /></span>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>{SOURCING_DEPOT_TOOLTIP}</TooltipContent>
+                                                </Tooltip>
+                                            </TooltipProvider>
+                                        </th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -257,60 +300,27 @@ export default function SourcingMatrix({
                                                 </td>
                                                 <td className="py-2 px-3 align-middle">
                                                     <div className="flex items-center gap-2 max-w-xs">
-                                                        {isDisabledSourceDepot ? (
-                                                            <TooltipProvider>
-                                                                <Tooltip>
-                                                                    <TooltipTrigger asChild>
-                                                                        <span className="w-full">
-                                                                            <Select
-                                                                                key={`${row.depotKey}-${selectVersionMap[row.depotKey] ?? 0}`}
-                                                                                value={depotSourceMap[row.depotKey] ?? row.depot}
-                                                                                onValueChange={(value) => handleSourceChange(row.depotKey, value)}
-                                                                                disabled={isReadOnly || isDisabledSourceDepot}
-                                                                            >
-                                                                                <SelectTrigger className="w-full h-9 text-sm">
-                                                                                    <SelectValue />
-                                                                                </SelectTrigger>
-                                                                                <SelectContent>
-                                                                                    {sourcingOptions
-                                                                                        .filter(option =>
-                                                                                            option === (depotSourceMap[row.depotKey] ?? row.depot) || !unavailableSourceDepots.has(option)
-                                                                                        )
-                                                                                        .map(option => (
-                                                                                            <SelectItem key={option} value={option}>
-                                                                                                {option}
-                                                                                            </SelectItem>
-                                                                                        ))}
-                                                                                </SelectContent>
-                                                                            </Select>
-                                                                        </span>
-                                                                    </TooltipTrigger>
-                                                                    <TooltipContent>This is a Sourcing Depot</TooltipContent>
-                                                                </Tooltip>
-                                                            </TooltipProvider>
-                                                        ) : (
-                                                            <Select
-                                                                key={`${row.depotKey}-${selectVersionMap[row.depotKey] ?? 0}`}
-                                                                value={depotSourceMap[row.depotKey] ?? row.depot}
-                                                                onValueChange={(value) => handleSourceChange(row.depotKey, value)}
-                                                                disabled={isReadOnly || isDisabledSourceDepot}
-                                                            >
-                                                                <SelectTrigger className="w-full h-9 text-sm">
-                                                                    <SelectValue />
-                                                                </SelectTrigger>
-                                                                <SelectContent>
-                                                                    {sourcingOptions
-                                                                        .filter(option =>
-                                                                            option === (depotSourceMap[row.depotKey] ?? row.depot) || !unavailableSourceDepots.has(option)
-                                                                        )
-                                                                        .map(option => (
-                                                                            <SelectItem key={option} value={option}>
-                                                                                {option}
-                                                                            </SelectItem>
-                                                                        ))}
-                                                                </SelectContent>
-                                                            </Select>
-                                                        )}
+                                                        <Select
+                                                            key={`${row.depotKey}-${selectVersionMap[row.depotKey] ?? 0}`}
+                                                            value={depotSourceMap[row.depotKey] ?? row.depot}
+                                                            onValueChange={(value) => handleSourceChange(row.depotKey, value)}
+                                                            disabled={isReadOnly || isDisabledSourceDepot}
+                                                        >
+                                                            <SelectTrigger className="w-full h-9 text-sm">
+                                                                <SelectValue />
+                                                            </SelectTrigger>
+                                                            <SelectContent>
+                                                                {sourcingOptions
+                                                                    .filter(option =>
+                                                                        option === (depotSourceMap[row.depotKey] ?? row.depot) || !unavailableSourceDepots.has(option)
+                                                                    )
+                                                                    .map(option => (
+                                                                        <SelectItem key={option} value={option}>
+                                                                            {option}
+                                                                        </SelectItem>
+                                                                    ))}
+                                                            </SelectContent>
+                                                        </Select>
                                                         {Object.hasOwn(depotSourceMap, row.depotKey) && depotSourceMap[row.depotKey] !== row.depot && !isReadOnly && !isDisabledSourceDepot && (
                                                             <Button
                                                                 type="button"

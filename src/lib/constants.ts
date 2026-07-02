@@ -231,6 +231,19 @@ export const Available_Depots = "Available Depots";
 
 export const NETWORK_CHANGE_DATE_HINT = "Must be on or after today";
 
+export const DISTRIBUTION_DEPOT = "Distribution Depot";
+export const DISTRIBUTION_DEPOT_TOOLTIP = "This is the depot that directly serves customer demand and handles invoicing/dispatch.";
+export const SOURCING_DEPOT = "Sourcing Depot";
+export const SOURCING_DEPOT_TOOLTIP = "This is the depot that supplies stock to the distribution depot.";
+export const SOURCING_DEPOT_SELECTION_MESSAGE = "Select a sourcing depot for each distribution depot.";
+export const SOURCING_BY_DEPOT = "Sourcing by Depot";
+export const DECENTRALIZED = "Decentralized";
+export const CENTRALIZED = "Centralized";
+export const DECENTRALIZED_TOOLTIP = "Distribution depots may receive stock from a different sourcing depot, which acts as the replenishment hub.";
+export const CENTRALIZED_TOOLTIP = "Each distribution depot sources and serves demand independently.";
+export const NO_GEO_SELECTED = "No geography selected in Distribution tab.";
+export const SELECT_CLUSTER = "Select clusters in the Distribution tab first.";
+
 // Network Status Flow - enum as key-value pairs
 export const NETWORK_STATUS = {
   DRAFT: "Draft",

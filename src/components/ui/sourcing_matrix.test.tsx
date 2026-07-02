@@ -153,8 +153,8 @@ describe("SourcingMatrix", () => {
             />
         );
 
-        expect(screen.getByText("2 geo selected")).toBeInTheDocument();
-        expect(screen.getByText("3 depots selected")).toBeInTheDocument();
+        expect(screen.getByText("2 Geo Selected")).toBeInTheDocument();
+        expect(screen.getByText("3 Depots Selected")).toBeInTheDocument();
     });
 
     it("switches to centralize mode when a different sourcing depot is selected", async () => {
