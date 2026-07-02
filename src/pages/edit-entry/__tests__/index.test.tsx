@@ -91,7 +91,7 @@ vi.mock("@/components/ui/tabs", () => ({
 }));
 
 vi.mock("@/components/ui/dialog", () => ({
-    Dialog: ({ open, children }: any) => open ? <div role="dialog">{children}</div> : null,
+    Dialog: ({ open, children }: any) => open ? <dialog open>{children}</dialog> : null,
     DialogContent: ({ children }: any) => <div>{children}</div>,
     DialogHeader: ({ children }: any) => <div>{children}</div>,
     DialogTitle: ({ children }: any) => <h2>{children}</h2>,
@@ -261,7 +261,7 @@ const mockForm = {
     startDate: "2024-01-01",
     endDate: "2024-12-31",
 
-    
+
     finance_team_inputs: {
         mrp: null,
         retailer_margin: null,
@@ -413,6 +413,19 @@ describe("EditEntry", () => {
     it("renders status badge on edit route", () => {
         render(<EditEntry />);
         expect(screen.getByTestId("badge-edit-status")).toHaveTextContent("Active");
+    });
+
+    it("renders inactive badge with muted slate background and white text", () => {
+        (useNetworkEntryForm as any).mockReturnValue({
+            ...mockFormReturn,
+            entry: { ...mockEntry, networkStatus: "Active", is_deleted: true },
+        });
+
+        render(<EditEntry />);
+
+        const badge = screen.getByTestId("badge-edit-status");
+        expect(badge).toHaveTextContent("Inactive");
+        expect(badge).toHaveClass("bg-slate-500", "text-white", "border-slate-500");
     });
 
     it("renders the tabs list", () => {

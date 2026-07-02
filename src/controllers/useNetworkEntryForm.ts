@@ -182,12 +182,9 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
 
   useEffect(() => {
     if (entry && !form) {
-      const autoChangeDate = (!entry.networkChangeDate && entry.cbuCreatedDate)
-        ? addDays(entry.cbuCreatedDate, 16)
-        : entry.networkChangeDate;
       setForm({
         ...entry,
-        networkChangeDate: autoChangeDate,
+        networkChangeDate: entry.networkChangeDate ?? null,
         geography: entry.geography || [],
         depot: mapDepotsToGeoKeys(entry.geography || [], entry.depot || []),
         channel: entry.channel || [],

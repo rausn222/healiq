@@ -136,6 +136,10 @@ export default function EditEntry() {
 
     // Check if distribution and sourcing tabs should be disabled based on network status
     const isDistributionSourcingDisabled = entry?.networkStatus === "Stock Movement Initiated";
+    const isEntryInactive = (entry as { is_deleted?: boolean } | null)?.is_deleted === true;
+    const badgeVariant = isEntryInactive ? "secondary" : getStatusVariant(entry?.networkStatus ?? null);
+    const badgeLabel = isEntryInactive ? "Inactive" : entry?.networkStatus || "Draft";
+    const badgeClassName = isEntryInactive ? "bg-slate-500 text-white border-slate-500" : undefined;
 
     const isAssignedPersonChanged = initialAssignedPerson !== form?.assignedPerson && form?.assignedPerson;
 
@@ -881,8 +885,8 @@ export default function EditEntry() {
                                         <span className="text-xs text-muted-foreground">{STOCK_IN_MOTION}</span>
                                     </div>
                                 ) : !isViewRoute && (
-                                    <Badge variant={getStatusVariant(entry.networkStatus)} data-testid="badge-edit-status">
-                                        {entry.networkStatus || "Draft"}
+                                    <Badge variant={badgeVariant} className={badgeClassName} data-testid="badge-edit-status">
+                                        {badgeLabel}
                                     </Badge>
                                 )}
 
@@ -898,8 +902,8 @@ export default function EditEntry() {
                                         <span className="text-muted-foreground/40" />
                                         <span>
                                             <span className="mr-2">Network Status:</span>
-                                            <Badge variant={getStatusVariant(entry.networkStatus)} data-testid="badge-edit-status">
-                                                {entry.networkStatus || "Draft"}
+                                            <Badge variant={badgeVariant} className={badgeClassName} data-testid="badge-edit-status">
+                                                {badgeLabel}
                                             </Badge>
                                         </span>
                                     </>
@@ -909,8 +913,8 @@ export default function EditEntry() {
                                         <span className="text-muted-foreground/40" />
                                         <span>
                                             <span className="mr-2">Material Status:</span>
-                                            <Badge variant={getStatusVariant(entry.networkStatus)} data-testid="badge-edit-status">
-                                                {entry.networkStatus || "Draft"}
+                                            <Badge variant={badgeVariant} className={badgeClassName} data-testid="badge-edit-status">
+                                                {badgeLabel}
                                             </Badge>
                                         </span>
                                     </>
@@ -930,8 +934,8 @@ export default function EditEntry() {
                     <div className="flex items-center gap-2 flex-wrap">
                         {(() => {
                             const isRestrictedStatus = entry?.networkStatus === "Stock Movement Initiated" || entry?.networkStatus === "Network Transition Complete";
-                            const showEditButton = isReadOnly && !isRestrictedStatus;
-                            const showEditActions = !isReadOnly && !isRestrictedStatus;
+                            const showEditButton = !isEntryInactive && isReadOnly && !isRestrictedStatus;
+                            const showEditActions = !isEntryInactive && !isReadOnly && !isRestrictedStatus;
 
                             if (!isViewRoute && showEditButton) {
                                 return (
@@ -1005,7 +1009,7 @@ export default function EditEntry() {
                 )}
 
 
-                {!isViewRoute && <StatusFlow currentStatus={entry.networkStatus} lifecycleData={lifecycleData} />}
+                {!isViewRoute && <StatusFlow currentStatus={entry.networkStatus} lifecycleData={lifecycleData} isInactive={isEntryInactive} />}
                 {!isViewRoute && (
                     <div className="flex items-center gap-2 mb-5 px-1">
                         <Lock className="h-3.5 w-3.5 text-muted-foreground" />
