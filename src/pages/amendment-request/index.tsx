@@ -3,35 +3,52 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import {IAmendmentRequestPopupProps, type TTypeOptionKey, IGeoExtensionProps, IChannelAmendmentProps} from "@/../shared/types/amendment-request";
 import CbuInfo from "@/pages/amendment-request/cbu-info";
 import StepIndicator from "@/pages/amendment-request/step-indication";
-import { ChevronLeft, ChevronRight, TriangleAlert } from "lucide-react";
+import { ChevronLeft, ChevronRight, TriangleAlert, LoaderCircle } from "lucide-react";
 import { AMENDMENT_STEPS } from "@/constants/amendment-request";
+import {useNetworkEntries} from "@/controllers/useNetworkEntries";
 import {useGeoExtensionAmendment} from "@/controllers/useGeoExtensionAmendment";
 import {useChannelAmendment} from "@/controllers/useChannelAmendment";
+import { useMutation } from "@tanstack/react-query";
+import { API_BASE } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { apiFetch } from "@/services/api";
 import clsx from "clsx";
 
 const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({ 
     open, onOpenChange, cbuInfo, 
     clusters, selectedGeo, selectedDepotKeys,
-    topChannels, mtSubChannels, channelMapping
+    topChannels, mtSubChannels, channelMapping,
+    channels
 }) => {
     const amendmentStepsLen = AMENDMENT_STEPS.length;
+    const { toast } = useToast();
+    const { userData } = useNetworkEntries();
     const [currentStep, setCurrentStep] = useState<number>(1);
     const [selectType, setSelectType] = useState<TTypeOptionKey | null>(null);
-
-
+    
+    
+    // Custom hook that manages all geo extension amendment state
     const geoExtensionAmendment: IGeoExtensionProps = useGeoExtensionAmendment({clusters, selectedGeo, selectedDepotKeys});
+    // Custom hook that manages all channel amendment state
     const channelAmendment: IChannelAmendmentProps = useChannelAmendment({topChannels, mtSubChannels, channelMapping});
 
-
-
-    // Handler for the forward navigation of the steps
+    
+    /**
+     * Moves the user to the next step.
+     * Navigation is allowed only if the current step is not the last step.
+     */
     const handleForward = useCallback(() => {
         if (currentStep < amendmentStepsLen) {
         setCurrentStep((prev) => prev + 1);
         }
     }, [currentStep, amendmentStepsLen]);
 
-    // Handler for the backward navigation of the steps
+    
+
+    /**
+     * Moves the user to the previous step.
+     * Navigation is allowed only if the current step is greater than step 1.
+     */
     const handleBackward = useCallback(() => {
         if (currentStep > 1) {
         setCurrentStep((prev) => prev - 1);
@@ -39,15 +56,22 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
     }, [currentStep]);
 
 
-    // To render the current step component based on the currentStep state
+    /**
+     * Finds and returns the component that should be rendered
+     * for the currently active step.
+     *
+     * Example:
+     * currentStep = 1 -> Select Type component
+     * currentStep = 2 -> Amendment form component
+     * currentStep = 3 -> Review component
+     */
     const CurrentComponent = useMemo(()=>{
         const currentStepObj = AMENDMENT_STEPS.find((step)=>step.id === currentStep);
         return currentStepObj?.component ?? null;
     }, [currentStep])
 
-    
 
-    // Generates the action button label and icon dynamically based on the active step
+    //  Generates the primary action button label dynamically
     const buttonTitleSet = useMemo(()=>{
         if(currentStep === 1){
             return "Continue"
@@ -72,7 +96,10 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
     },[currentStep])
 
 
-    // Generate the step namming indicator
+    /**
+     * Generates the text shown on the right side of the dialog title.
+     * This helps the user understand which part of the flow they are in.
+     */
     const namingIndicator = useMemo(()=>{
         if(currentStep === 1) return "Select Type";
         if(currentStep === 3) return "Review & Confirm";
@@ -84,12 +111,15 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
     },[currentStep, selectType])
 
 
-
-    // geo extension validation
+    /**
+     * Validates whether any geo-related change has been made.
+     *
+     * The geo amendment is valid if:
+     * - At least one depot is added, or
+     * - At least one geo is removed, or
+     * - At least one depot is removed
+     */
     const hasValidGeoChanges = ({
-        addedGeos,
-        addedDepots,
-        addedGeoCount,
         addedDepotCount,
         removedGeoCount,
         removedDepotCount,
@@ -97,16 +127,36 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
         if (addedDepotCount > 0) return true;
         if (removedGeoCount > 0) return true;
         if (removedDepotCount > 0) return true;
-
-        return (
-            addedGeoCount > 0 &&
-            addedGeos?.every((geo) =>
-                addedDepots?.some((item) => item.startsWith(`${geo}::`))
-            )
-        );
     };
 
-    // channel extension validation
+    
+    /**
+     * Validates newly added geos.
+     *
+     * If a new geo is added, then at least one depot must be selected
+     * under that geo. This prevents submitting an empty geo extension.
+     */
+    const hasValidGeoAdd = ({
+        addedGeos,
+        addedDepots,
+        addedGeoCount,
+    }: typeof geoExtensionAmendment) => {
+        if(addedGeoCount > 0){
+            return addedGeos?.every((geo) =>
+                addedDepots?.some((item) => item.startsWith(`${geo}::`))
+            )
+        }
+       return true;
+    }
+
+  
+    /**
+     * Validates whether any channel-related change has been made.
+     *
+     * The channel amendment is valid if:
+     * - At least one channel is added, or
+     * - At least one channel is removed
+     */
     const hasValidChannelChanges = ({
         addedChannelCount,
         removedChannelCount,
@@ -114,18 +164,32 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
         return addedChannelCount > 0 || removedChannelCount > 0;
     };
 
+    
+    /**
+     * Checks whether business justification is entered.
+     * Business justification is required before final submission.
+     */
     const hasBusinessJustification = (businessJustification?: string) => {
         return businessJustification !== "";
     };
 
-    // Generates the action disablity dynamically based on the condition
+
+
+    /**
+     * Controls whether the primary action button should be disabled.
+     *
+     * The button is enabled only when the current step has valid data:
+     * - Step 1: Amendment type must be selected
+     * - Step 2: Geo/channel changes must be valid
+     * - Step 3: Business justification must be provided
+     */
     const isButtonDisabled = useMemo(() => {
         const isStepOneValid = currentStep === 1 && selectType !== null;
 
         const isGeoExtensionStepTwoValid =
             currentStep === 2 &&
             selectType === "geoExtension" &&
-            hasValidGeoChanges(geoExtensionAmendment);
+            hasValidGeoChanges(geoExtensionAmendment) && hasValidGeoAdd(geoExtensionAmendment);
 
         const isChannelAmendmentStepTwoValid =
             currentStep === 2 &&
@@ -157,6 +221,142 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
     }, [currentStep, selectType, geoExtensionAmendment, channelAmendment]);
 
 
+
+    /**
+     * React Query mutation used to raise the service request.
+     *
+     * It sends the prepared payload to the backend API and handles:
+     * - Success toast
+     * - Error toast
+     * - Closing the popup after completion
+     */
+    const raiseServiceRequest = useMutation<any, Error, any>({
+        mutationFn: async (payload): Promise<any> => {
+            const res = await apiFetch(`${API_BASE}/api/v1/service-requests/raise`, {
+                method: "POST",
+                body: JSON.stringify(payload),
+            });
+
+            const json = await res?.json();
+
+            if (!json?.success) {
+                
+                throw new Error(json?.error || "Failed to raise service request");
+            }
+            return json.data;
+        },
+        onSuccess: () => {
+            toast({
+                title: "Success",
+                description: "Data created successfully",
+            });
+        },
+        onError: (error) => {
+            toast({
+                title: "Failed",
+                description: error.message || "Something went wrong",
+                variant: "destructive",
+            });
+        },
+        onSettled: () => {
+            onOpenChange(false);
+        }
+
+    });
+
+
+
+    /**
+     * Prepares and submits the payload for geo extension amendment.
+     *
+     * Payload includes:
+     * - User email
+     * - Basepack and CBU information
+     * - Business justification
+     * - Requested geo/depot distribution changes
+     */
+    const raiseGeoExtensionAmendmentRequest = useCallback(() => {
+        const {geoRequestedDistribution, businessJustification} = geoExtensionAmendment;
+        const payload = {
+            "type_id": 2,
+            "raised_by": userData?.data?.email ?? "",
+            "basepack_code": cbuInfo?.basepackId ?? "",
+            "cbu_code": cbuInfo?.cbuCode ?? "",
+            "change_data": {
+                "change_type": "geo_amendment",
+                "business_justification": businessJustification,
+                "requested_distribution": geoRequestedDistribution
+            }
+        }
+        raiseServiceRequest.mutate(payload);
+    }, [geoExtensionAmendment, cbuInfo, raiseServiceRequest, userData]);
+
+
+    
+    /**
+     * Prepares and submits the payload for channel amendment.
+     *
+     * This function also converts frontend codes/keys into backend IDs:
+     * - Cluster geoKey -> clusterId
+     * - Channel code -> channelId
+     */
+    const raiseChannelExtensionAmendmentRequest = useCallback(() => {
+        const {requestedDistribution, businessJustification} = channelAmendment;
+
+        const clusterMap = new Map (
+            (clusters ?? []).map((cluster) => [cluster?.geoKey, cluster?.clusterId])
+        );
+        
+        const channelMap = new Map(
+            (channels ?? []).map(channel => [channel.code, channel.id])
+        );
+
+        const transformedData = (requestedDistribution ?? []).map((item) => ({
+            cluster_id: clusterMap.get(item.cluster) ?? null,
+            channels: (item.channels ?? []).map((channel) => ({
+                channel_id: channelMap.get(channel) ?? null
+            }))
+        }));
+
+        const payload = {
+            "type_id": 3,
+            "raised_by": userData?.data?.email ?? "",
+            "basepack_code": cbuInfo?.basepackId ?? "",
+            "cbu_code": cbuInfo?.cbuCode ?? "",
+            "change_data": {
+                "change_type": "channel_amendment",
+                "business_justification": businessJustification,
+                "requested_distribution": transformedData
+            }
+        }
+
+        raiseServiceRequest.mutate(payload);
+
+    }, [channelAmendment, channels, clusters, cbuInfo, raiseServiceRequest, userData])
+
+
+    
+    /**
+     * Handles click on the primary action button.
+     *
+     * If user is on final step:
+     * - Submit the selected amendment request
+     *
+     * Otherwise:
+     * - Move to the next step
+     */
+    const onClickHandler = useCallback(() => {
+        if (currentStep === 3) {
+            if(selectType === "geoExtension"){
+                raiseGeoExtensionAmendmentRequest();
+            }
+            if(selectType === "channelAmendment"){
+                raiseChannelExtensionAmendmentRequest();
+            }
+        }else{
+            handleForward();
+        }
+    },[currentStep,selectType])
 
 
 
@@ -222,11 +422,18 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
                             currentStep === 3 ? "bg-amber-600" : "bg-primary"
                         )}
 
-                        disabled={isButtonDisabled}
+                        disabled={raiseServiceRequest.isPending || isButtonDisabled}
 
-                        onClick={handleForward}
+                        onClick={onClickHandler}
                     >
-                        {buttonTitleSet}
+                        {raiseServiceRequest.isPending ?(
+                            <Fragment>
+                                <LoaderCircle className="h-4 w-4 animate-spin"/>
+                                Submiting SR
+                            </Fragment>
+                            
+                        ): buttonTitleSet}
+                        
                     </button>
                 </DialogFooter>
             </DialogContent>

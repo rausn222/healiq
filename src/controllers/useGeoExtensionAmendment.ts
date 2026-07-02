@@ -1,5 +1,5 @@
 import {useCallback, useMemo, useState} from "react";
-import {IAmendCluster, IGeoAmemdClusterDom, IGeoAmemdClusterReviewDom} from "@/../shared/types/amendment-request";
+import {IAmendCluster, IGeoAmemdClusterDom, IGeoAmemdClusterReviewDom, IGeoRequestedDistribution} from "@/../shared/types/amendment-request";
 
 interface IUseGeoExtensionAmendmentProps {
     clusters: IAmendCluster[] | null;
@@ -186,9 +186,6 @@ export const useGeoExtensionAmendment = ({clusters, selectedGeo, selectedDepotKe
     },[depotHandleByGeo])
 
 
-
-
-
     const geoHandleByDepot = useCallback((geo: string, depots: string[])=>{
         const isPreSelected = geo ? new Set(selectedGeo).has(geo) : false;
         const selectedDepot = (depots ?? []).filter((depot)=> depot?.startsWith(geo)).length ?? 0;
@@ -197,7 +194,7 @@ export const useGeoExtensionAmendment = ({clusters, selectedGeo, selectedDepotKe
         }
 
         if(isPreSelected && selectedDepot > 0){
-            setGeographies((prev) => [...(prev??[]), geo])
+            setGeographies((prev) => [...new Set([...(prev ?? []), geo])]);
         }
 
     },[selectedGeo])
@@ -227,12 +224,23 @@ export const useGeoExtensionAmendment = ({clusters, selectedGeo, selectedDepotKe
         if(checked) addDeport(deport);
     }
 
+
+    const geoRequestedDistribution = useMemo<IGeoRequestedDistribution[]>(() => {
+        return (clusters ?? []).filter((cluster)=> geographies?.includes(cluster?.geoKey ?? "")).map((cluster)=>({
+            cluster_id: cluster?.clusterId ?? null,
+            depots: (cluster?.depots ?? []).filter((depot)=> depots?.includes(depot?.depotKey ?? "")).map((depot)=>({
+                depot_id: depot?.depotId ?? null,
+            }))
+        }))
+    }, [clusters, geographies, depots])
+
+
     return {
         initialGeoCount, initialDepotCount,
         addedGeos, addedGeoCount, removedGeos, removedGeoCount,
         addedDepots, addedDepotCount, removedDepots, removedDepotCount,
         clusterDom, clusterReviewDom,
-        businessJustification,
+        businessJustification, geoRequestedDistribution,
         geoCheckHandler, depoCheckHandler, allDepotCheckHandler,
         setBusinessJustification
     }

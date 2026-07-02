@@ -71,3 +71,12 @@ export const formatPriceValid = (priceValid: string | null): string => {
     // optional: format to DD-MMM-YY if you want; keeping as is for now
     return formatDate(priceValid);
 }
+
+
+
+
+export const formatDateForInput = (date: Date | null): string => {
+  if (!date) return "";
+
+  return date.toISOString().split("T")[0];
+};

@@ -130,7 +130,7 @@ const CbusTable = ({
                                             (cbu.price_end === "-" || cbu.price_end != null) ? "text-muted-foreground" : "text-slate-700"
                                         )}
                                     >
-                                        {cbu.price_end === "-" || cbu.price_end != null ? <span>{cbu.price_end}</span> : <span className="text-sm text-muted-foreground">—</span>}                                                                
+                                        {cbu.price_end === "-" || cbu.price_end != null ? <span>{formatDate(cbu.price_end)}</span> : <span className="text-sm text-muted-foreground">—</span>}                                                                
                                     </TableCell>
                                     <TableCell className="py-3 px-4">
                                         <Button 

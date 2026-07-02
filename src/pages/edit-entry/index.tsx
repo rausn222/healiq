@@ -770,22 +770,7 @@ export default function EditEntry() {
         }
 
         // Validate finance inputs
-        const financeInputErrors: string[] = [];
-        const financeTeamInputs = (form as any)?.finance_team_inputs ?? null;
-        if (!financeInputs.mrp && !financeTeamInputs?.mrp) financeInputErrors.push("MRP is required");
-        if (!financeInputs.retailerMargin && !financeTeamInputs?.retailer_margin) financeInputErrors.push("Retailer Margin is required");
-        if (!financeInputs.rsMargin && !financeTeamInputs?.rs_margin) financeInputErrors.push("RS Margin is required");
-        if (!financeInputs.priceOff && !financeTeamInputs?.price_off) financeInputErrors.push("Price Off is required");
-        if (!financeInputs.wrapperPrice && !financeTeamInputs?.wrapper_price) financeInputErrors.push("Price to be printed on wrapper by Factory is required");
-
-        if (financeInputErrors.length > 0) {
-            toast({
-                title: "Validation Failed",
-                description: financeInputErrors.join(", ").trim(),
-                variant: "destructive",
-            });
-            return;
-        }
+        
 
         // All validations passed, proceed with original handleSubmit
         handleSubmit(e);
@@ -1276,8 +1261,10 @@ export default function EditEntry() {
                             cbuCode: entry?.cbuCode ?? "",
                             materialDescription: entry?.materialDescription ?? "",
                             brand: entry?.brand ?? "",
+                            basepackId: entry?.basepack ?? "",
                         }}
                         clusters={amendCluster}
+                        channels={channels}
                         selectedGeo={selectedGeo}
                         selectedDepotKeys={selectedDepotKeys}
                         topChannels={TOP_CHANNELS}
