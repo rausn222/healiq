@@ -35,13 +35,8 @@ export const useUserManagementEntries = () => {
         mutationFn: async (payload: any[]) => {
             return apiRequest("POST", `/api/v1/cbu-listings/assign`, payload);
         },
-        onSuccess: (_, payload) => {
+        onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["/api/network-entries"] });
-            const count = payload.length;
-            toast({
-                title: "Entries reassigned",
-                description: `${count} network ${count === 1 ? "entry has" : "entries have"} been reassigned successfully.`,
-            });
         },
     });
 

@@ -6,7 +6,6 @@ import { Input } from "@/components/ui/input";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { allAssigneesLabel, allBgsLabel, allMonthsLabel, allYearsLabel, assigneeLabel, assignToAssigneesLabel, bgLabel, BulkActionAssigneeLabel, currentYear, monthLabel, SeachPlaceholderNetwork, startYear, statusLabel, tooltipForBulkAction, yearLabel } from "@/constants/dashboard";
-import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { allStatusLabel, clearFilterButtonLabel, exportLabel, filtersLabel, STATUS_FLOW } from "@/lib/constants";
 import type { NetworkEntry } from "@shared/schema";
 import { NeworkProps } from "@shared/types/network";
@@ -15,12 +14,13 @@ import { useLocation } from "wouter";
 
 export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPlanner, bulkActionMode, setBulkActionMode,
   selectedEntries, setSelectedEntries, setShowBulkAssignDialog, setShowExportDialog, bgFilterDisabledByBulk,
-  assigneeFilterDisabledByBulk, setAssigneeFilterDisabledByBulk, assigneeOptions, setBgFilterDisabledByBulk, isBGLead, bgFilterValue, currentUserName }: Readonly<NeworkProps>) {
+  assigneeFilterDisabledByBulk, setAssigneeFilterDisabledByBulk, assigneeOptions, setBgFilterDisabledByBulk, isBGLead, bgFilterValue, currentUserName,
+  entries, stats, searchQuery, setSearchQuery, page, setPage, bgFilter, setBgFilter, showFilters, setShowFilters,
+  statusFilter, setStatusFilter, bgData, assigneeFilter, setAssigneeFilter, monthFilter, setMonthFilter, yearFilter,
+  setYearFilter, dashboardMeta, userData,
+}: Readonly<NeworkProps>) {
 
   const [, navigate] = useLocation();
-  const { entries, stats, searchQuery, setSearchQuery, page, setPage, bgFilter, setBgFilter, showFilters, setShowFilters,
-    statusFilter, setStatusFilter, bgData, assigneeFilter, setAssigneeFilter, monthFilter, setMonthFilter, yearFilter,
-    setYearFilter, dashboardMeta, userData } = useNetworkEntries();
 
   const toggleEntrySelection = (entryId: string) => {
     setSelectedEntries(prev => {
@@ -131,7 +131,7 @@ export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPl
                         variant={bulkActionMode ? "default" : "outline"}
                         size="sm"
                         onClick={toggleBulkMode}
-                        disabled={isCurrentUserSuperUser && bgFilter.length === 0}
+                        disabled={isCurrentUserSuperUser && bgFilter.length !== 1}
                         data-testid="button-bulk-action"
                         className="flex-1 sm:flex-none disabled:cursor-not-allowed"
                       >

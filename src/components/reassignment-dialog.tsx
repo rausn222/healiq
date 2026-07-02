@@ -1,52 +1,66 @@
 import { useState, useMemo } from "react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription, } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle, Users, LayoutList, } from "lucide-react";
+import { AlertTriangle, Users, LayoutList, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ReassignmentDialogProps } from "@shared/types/reassignment-dialog";
 import { triggerBody, triggerLabel } from "@/helpers/reassignment-dialog/reassignment-dialog-helper";
 import { BulkAssignments } from "@/helpers/reassignment-dialog/bulk-mode";
 import { IndividualAssignments } from "@/helpers/reassignment-dialog/individual-mode";
 
-export function ReassignmentDialog({ open, onCancel, onConfirm, affectedEntries, availablePlanners, trigger, userName, isPending, }: Readonly<ReassignmentDialogProps>) {
+export function ReassignmentDialog({ open, onCancel, onConfirm, affectedEntries, availablePlanners, trigger, userName, isPending, keepBgs, }: Readonly<ReassignmentDialogProps>) {
   const [mode, setMode] = useState<"bulk" | "individual">("individual");
   // Per-BG bulk assignees: { [businessGroup]: plannerName }
   const [bulkAssignees, setBulkAssignees] = useState<Record<string, string>>({});
   const [individual, setIndividual] = useState<Record<string, string>>({});
 
-  // Group entries by business_group
+  const allEntriesArr: any[] = useMemo(
+    () => Array.isArray(affectedEntries) ? affectedEntries : [...affectedEntries],
+    [affectedEntries]
+  );
+
+  // Entries that must be reassigned (outside NP's new BGs — keepBgs is pre-expanded to include child BGs)
+  const requiredEntries: any[] = useMemo(
+    () => keepBgs?.length ? allEntriesArr.filter((e: any) => !keepBgs.includes(e.business_group)) : allEntriesArr,
+    [allEntriesArr, keepBgs]
+  );
+
+  // Entries that stay with the user (in NP's new BGs or any child BG thereof)
+  const keptEntries: any[] = useMemo(
+    () => keepBgs?.length ? allEntriesArr.filter((e: any) => keepBgs.includes(e.business_group)) : [],
+    [allEntriesArr, keepBgs]
+  );
+
+  // Group REQUIRED entries by business_group (only these go to bulk/individual modes)
   const entriesByBg = useMemo(() => {
     const groups: Record<string, any[]> = {};
-    const entries: any[] = Array.isArray(affectedEntries) ? affectedEntries : [...affectedEntries];
-    entries.forEach((e: any) => {
+    requiredEntries.forEach((e: any) => {
       const bg = e.business_group || "Unknown BG";
       if (!groups[bg]) groups[bg] = [];
       groups[bg].push(e);
     });
     return groups;
-  }, [affectedEntries]);
+  }, [requiredEntries]);
 
   const bgList = useMemo(() => Object.keys(entriesByBg).sort((a, b) => a.localeCompare(b)), [entriesByBg]);
 
-  const totalEntries: number = useMemo(() => {
-    const entries: any[] = Array.isArray(affectedEntries) ? affectedEntries : [...affectedEntries];
-    return entries.length;
-  }, [affectedEntries]);
+  // Progress counts are based on REQUIRED entries only
+  const totalEntries: number = requiredEntries.length;
 
   const assignedCount = useMemo(() => {
-    const entries: any[] = Array.isArray(affectedEntries) ? affectedEntries : [...affectedEntries];
     if (mode === "bulk") {
-      return entries.filter((e: any) => !!bulkAssignees[e.business_group || "Unknown BG"]).length;
+      return requiredEntries.filter((e: any) => !!bulkAssignees[e.business_group || "Unknown BG"]).length;
     }
-    return entries.filter((e: any) => !!individual[e.cbu_id]).length;
-  }, [mode, bulkAssignees, individual, affectedEntries]);
+    return requiredEntries.filter((e: any) => !!individual[e.cbu_id]).length;
+  }, [mode, bulkAssignees, individual, requiredEntries]);
 
-  const allAssigned = assignedCount === totalEntries;
+  // allAssigned is true when all REQUIRED entries are assigned (or there are none)
+  const allAssigned = totalEntries === 0 || assignedCount === totalEntries;
 
+  // handleConfirm only sends assignments for REQUIRED entries
   const handleConfirm = () => {
     const assignments: Record<string, string> = {};
-    const entries: any[] = Array.isArray(affectedEntries) ? affectedEntries : [...affectedEntries];
-    entries.forEach((e: any) => {
+    requiredEntries.forEach((e: any) => {
       const bg = e.business_group || "Unknown BG";
       assignments[e.cbu_id] = mode === "bulk" ? (bulkAssignees[bg] ?? "") : (individual[e.cbu_id] ?? "");
     });
@@ -64,11 +78,11 @@ export function ReassignmentDialog({ open, onCancel, onConfirm, affectedEntries,
     });
   };
 
-  // Check if any BG has zero available planners
+  // Check if any REQUIRED BG has zero available planners (keepBgs BGs don't need planners)
   const bgsWithNoPlanners = bgList.filter(
     (bg) => availablePlanners.filter((p) => p.departments?.includes(bg)).length === 0
   );
-  const noPlanners = availablePlanners.length === 0;
+  const noPlanners = totalEntries > 0 && availablePlanners.length === 0;
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onCancel(); }}>
@@ -92,16 +106,16 @@ export function ReassignmentDialog({ open, onCancel, onConfirm, affectedEntries,
             </div>
           </div>
 
-          {/* Progress pill */}
+          {/* Progress pill — only counts required entries */}
           <div className="mt-4 flex items-center gap-3">
             <div className="flex-1 h-1.5 rounded-full bg-white/20 overflow-hidden">
               <div
                 className="h-full rounded-full bg-white transition-all duration-300"
-                style={{ width: `${totalEntries ? (assignedCount / totalEntries) * 100 : 0}%` }}
+                style={{ width: `${totalEntries ? (assignedCount / totalEntries) * 100 : 100}%` }}
               />
             </div>
             <span className="text-xs font-semibold text-white shrink-0">
-              {assignedCount} / {totalEntries} reassigned
+              {totalEntries === 0 ? "All entries stay with you" : `${assignedCount} / ${totalEntries} reassigned`}
             </span>
           </div>
         </div>
@@ -109,31 +123,48 @@ export function ReassignmentDialog({ open, onCancel, onConfirm, affectedEntries,
         {/* ── Body ──────────────────────────────────────────── */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5 min-h-0">
 
-          {/* Mode toggle */}
-          <div className="flex items-center gap-1 bg-muted rounded-lg p-1 w-fit border">
-            {(["bulk", "individual"] as const).map((m) => (
-              <button
-                key={m}
-                onClick={() => setMode(m)}
-                data-testid={`tab-reassign-${m}`}
-                className={cn(
-                  "flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all",
-                  mode === m
-                    ? "bg-background text-foreground shadow-sm border border-border/50"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {m === "bulk"
-                  ? <Users className="h-4 w-4" />
-                  : <LayoutList className="h-4 w-4" />
-                }
-                {m === "bulk" ? "Bulk Assign" : "Assign Individually"}
-              </button>
-            ))}
-          </div>
+          {/* "Stays with you" info block — shown when some entries are in NP's own BGs */}
+          {keptEntries.length > 0 && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 flex items-start gap-3">
+              <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+              <div>
+                <p className="text-sm font-semibold text-emerald-800">
+                  {keptEntries.length} {keptEntries.length === 1 ? "entry stays" : "entries stay"} with you
+                </p>
+                <p className="text-xs text-emerald-700 mt-0.5">
+                  These CBUs are in your new Network Planner BG ({keepBgs?.join(", ")}) and will remain assigned to you.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Mode toggle — only shown when there are entries that need reassignment */}
+          {totalEntries > 0 && (
+            <div className="flex items-center gap-1 bg-muted rounded-lg p-1 w-fit border">
+              {(["bulk", "individual"] as const).map((m) => (
+                <button
+                  key={m}
+                  onClick={() => setMode(m)}
+                  data-testid={`tab-reassign-${m}`}
+                  className={cn(
+                    "flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all",
+                    mode === m
+                      ? "bg-background text-foreground shadow-sm border border-border/50"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {m === "bulk"
+                    ? <Users className="h-4 w-4" />
+                    : <LayoutList className="h-4 w-4" />
+                  }
+                  {m === "bulk" ? "Bulk Assign" : "Assign Individually"}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* ── Bulk mode: per-BG sections ──────────────────── */}
-          {mode === "bulk" && (
+          {totalEntries > 0 && mode === "bulk" && (
             <BulkAssignments
               bgList={bgList}
               entriesByBg={entriesByBg}
@@ -143,7 +174,7 @@ export function ReassignmentDialog({ open, onCancel, onConfirm, affectedEntries,
             />
           )}
           {/* ── Individual mode: entries grouped by BG ──────── */}
-          {mode === "individual" && (
+          {totalEntries > 0 && mode === "individual" && (
             <IndividualAssignments
               bgList={bgList}
               entriesByBg={entriesByBg}
@@ -199,7 +230,9 @@ export function ReassignmentDialog({ open, onCancel, onConfirm, affectedEntries,
             >
               {isPending
                 ? "Reassigning…"
-                : `Confirm & Reassign (${totalEntries})`
+                : totalEntries === 0
+                  ? "Confirm (No Reassignment Needed)"
+                  : `Confirm & Reassign (${totalEntries})`
               }
             </Button>
           </div>

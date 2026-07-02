@@ -17,11 +17,12 @@ import Network from "./Network";
 export default function Dashboard() {
   const { entries, loadingData, searchQuery, setSearchQuery, statusFilter, setStatusFilter, bgFilter, setBgFilter,
     assigneeFilter, setAssigneeFilter, monthFilter, setMonthFilter, yearFilter,
-    setYearFilter, showFilters, setShowFilters, userData, bgData,
+    setYearFilter, showFilters, setShowFilters, userData, bgData, stats, page, setPage, dashboardMeta,
   } = useNetworkEntries();
   const { userDataFinal: userManagementUsers = [] } = useUserManagementEntries();
   const networkPlannerUsers = userManagementUsers.filter(
     (user: any) =>
+      user.is_active &&
       user.roles?.some(
         (r: any) => r.role_name === applicationRole?.networkPlanner || r.role_name === applicationRole?.superUser
       )
@@ -123,20 +124,31 @@ export default function Dashboard() {
 
   const filteredAssigneeOptions = useMemo(() => {
     // For bulk action dialog, use the BG filter value; otherwise use selected entries BGs
-    const bgsToCheck = bulkActionMode && bgFilter !== ALL ? [bgFilter] : selectedEntriesBGs;
+    const bgsToCheck = bulkActionMode && bgFilter.length > 0 ? bgFilter : selectedEntriesBGs;
 
     if (bgsToCheck.length !== 1) {
       return networkPlannerUsers.map((u: any) => u.full_name || u.azure_oid || unknownUser);
     }
 
     const selectedBG = bgsToCheck[0];
+
+    // If selectedBG is a child BG, also match users assigned to the parent BG
+    const bgList: any[] = bgData?.data || [];
+    const bgItem = bgList.find((b: any) => b.short_description === selectedBG || b.name === selectedBG);
+    const parentBgItem = bgItem?.parent_group
+      ? bgList.find((p: any) => String(p.bg_id) === String(bgItem.parent_group))
+      : null;
+    const parentBG: string | null = parentBgItem?.short_description || null;
+
     // Exclude current user if they are a network planner without BG lead role
     const shouldExcludeCurrentUser = isCurrentUserNetworkPlanner && !isCurrentUserSuperUser && !isBGLead;
 
     return networkPlannerUsers
       .filter((u: any) => {
         const isSuperUser = u.roles?.some((r: any) => r.role_name === applicationRole?.superUser);
-        const matchesBG = u?.business_groups[0]?.bg === selectedBG;
+        const matchesBG = u?.business_groups?.some(
+          (bg: any) => bg.bg === selectedBG || (parentBG && bg.bg === parentBG)
+        );
         const isCurrentUser = u.full_name === currentUserFromAuth?.full_name || u.email === currentUserFromAuth?.email;
 
         if (shouldExcludeCurrentUser && isCurrentUser) {
@@ -145,7 +157,7 @@ export default function Dashboard() {
         return isSuperUser || matchesBG;
       })
       .map((u: any) => u.full_name || u.azure_oid || unknownUser);
-  }, [selectedEntriesBGs, networkPlannerUsers, bulkActionMode, bgFilter, isCurrentUserNetworkPlanner, isCurrentUserSuperUser, isBGLead, currentUserFromAuth]);
+  }, [selectedEntriesBGs, networkPlannerUsers, bulkActionMode, bgFilter, bgData, isCurrentUserNetworkPlanner, isCurrentUserSuperUser, isBGLead, currentUserFromAuth]);
 
   const bgFilterValue = useMemo(() => {
     if (!currentUserBG || !bgData?.data) return currentUserBG;
@@ -159,7 +171,7 @@ export default function Dashboard() {
       const savedFilters = sessionStorage.getItem("dashboardFilters");
       // Only initialize if no saved filters exist (first visit)
       if (!savedFilters) {
-        setBgFilter(bgFilterValue);
+        setBgFilter([bgFilterValue]);
         setAssigneeFilter(currentUserName);
       }
       networkPlannerInitialized.current = true;
@@ -252,10 +264,45 @@ export default function Dashboard() {
             </TabsList>
 
             <TabsContent value="entries" className="mt-0 space-y-6">
-              <Network isCurrentUserSuperUser={isCurrentUserSuperUser} isCurrentUserNetworkPlanner={isCurrentUserNetworkPlanner} bulkActionMode={bulkActionMode} setBulkActionMode={setBulkActionMode} selectedEntries={selectedEntries}
-                setSelectedEntries={setSelectedEntries} setShowBulkAssignDialog={setShowBulkAssignDialog} setShowExportDialog={setShowExportDialog}
-                bgFilterDisabledByBulk={bgFilterDisabledByBulk} assigneeFilterDisabledByBulk={assigneeFilterDisabledByBulk} setAssigneeFilterDisabledByBulk={setAssigneeFilterDisabledByBulk} assigneeOptions={assigneeOptions}
-                setBgFilterDisabledByBulk={setBgFilterDisabledByBulk} isBGLead={isBGLead} currentUserName={currentUserName} bgFilterValue={bgFilterValue} />
+              <Network
+                isCurrentUserSuperUser={isCurrentUserSuperUser}
+                isCurrentUserNetworkPlanner={isCurrentUserNetworkPlanner}
+                bulkActionMode={bulkActionMode}
+                setBulkActionMode={setBulkActionMode}
+                selectedEntries={selectedEntries}
+                setSelectedEntries={setSelectedEntries}
+                setShowBulkAssignDialog={setShowBulkAssignDialog}
+                setShowExportDialog={setShowExportDialog}
+                bgFilterDisabledByBulk={bgFilterDisabledByBulk}
+                assigneeFilterDisabledByBulk={assigneeFilterDisabledByBulk}
+                setAssigneeFilterDisabledByBulk={setAssigneeFilterDisabledByBulk}
+                assigneeOptions={assigneeOptions}
+                setBgFilterDisabledByBulk={setBgFilterDisabledByBulk}
+                isBGLead={isBGLead}
+                currentUserName={currentUserName}
+                bgFilterValue={bgFilterValue}
+                entries={entries}
+                stats={stats}
+                searchQuery={searchQuery}
+                setSearchQuery={setSearchQuery}
+                page={page}
+                setPage={setPage}
+                bgFilter={bgFilter}
+                setBgFilter={setBgFilter}
+                showFilters={showFilters}
+                setShowFilters={setShowFilters}
+                statusFilter={statusFilter}
+                setStatusFilter={setStatusFilter}
+                bgData={bgData}
+                assigneeFilter={assigneeFilter}
+                setAssigneeFilter={setAssigneeFilter}
+                monthFilter={monthFilter}
+                setMonthFilter={setMonthFilter}
+                yearFilter={yearFilter}
+                setYearFilter={setYearFilter}
+                dashboardMeta={dashboardMeta}
+                userData={userData}
+              />
             </TabsContent>
 
             <TabsContent value={dashboardTabs?.summary.toLocaleLowerCase()} className="mt-0">
