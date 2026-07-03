@@ -1,5 +1,5 @@
 import { Category } from "@/../shared/types/notification";
-import { Bell, BookOpen, Boxes, Info, Layers, Mail, MapPin, Network, Package, Ruler, Settings, Tag, UserCheck, ReceiptText } from "lucide-react";
+import { Bell, BookOpen, Boxes, Info, Layers, Mail, MapPin, Network, Package, Ruler, Settings, Tag, UserCheck, ReceiptText, RefreshCw } from "lucide-react";
 import { IFinanceInput } from "@/../shared/types/finance-inputs";
 
 export const API_BASE_ENV = import.meta.env.VITE_API_BASE_ENV;
@@ -117,6 +117,18 @@ export const MODULES = [
     path: API_BASE_ENV === 'qa' ? "/paid-bible" : '/overview',
     accent: "from-[#0d8ecf] to-[#00b0d7]",
     features: ["Basepack & Material Matrix", "Geo Applicability", "Network Updates Feed", "Amendment Requests"],
+    badge: "New",
+  },
+  {
+    id: "ccr",
+    title: "CCR",
+    subtitle: "Customer Change Request",
+    description:
+      "Manage customer coverage replacements end-to-end. Track successor-predecessor transitions, DOH thresholds, depot mappings, and SLA compliance across National and Regional customers.",
+    icon: RefreshCw,
+    path: "/ccr",
+    accent: "from-[#0d8ecf] to-[#00b0d7]",
+    features: ["Trigger State Monitoring", "DOH Threshold Tracking", "Depot Mapping & Sourcing", "SLA & Escalation Management"],
     badge: "New",
   },
   {

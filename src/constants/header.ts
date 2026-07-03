@@ -11,6 +11,10 @@ export const NetworkPlanningNavItems: INavItem[] = [
 ];
 
 
+export const CcrNavItems: INavItem[] = [
+    { label: "CCR Workspace", path: "/ccr" },
+];
+
 export const PaidBibleNavItems: INavItem[] = [
     { label: "Overview", path: "/overview" },
     { label: "Network Updates", path: "/network-updates" },

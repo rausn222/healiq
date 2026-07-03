@@ -11,6 +11,7 @@ import HomePage from "@/pages/home";
 import { IntegrationMonitoringContent } from "./pages/integrationMonitoring";
 import NetworkPlanningLayout from "@/pages/layout/NetworkPlanningLayout";
 import PaidBibleLayout from "@/pages/layout/PaidBibleLayout";
+import CcrLayout from "@/pages/layout/CcrLayout";
 import NotificationRoute from "@/pages/layout/NotificationRoute";
 import ProtectedRoute from "./components/ProtectedRoute";
 import PublicRoute from "./components/PublicRoute";
@@ -23,6 +24,7 @@ const AdminRoute = () => <ProtectedRoute component={AdminCenterPage} />;
 const PaidBibleComingSoonRoute = () => <ProtectedRoute component={PaidBiblePage} />;
 const NetworkPlanningLayoutRoute = () => <ProtectedRoute component={NetworkPlanningLayout} />;
 const PaidBibleLayoutRoute = () => <ProtectedRoute component={PaidBibleLayout} />;
+const CcrLayoutRoute = () => <ProtectedRoute component={CcrLayout} />;
 
 function Router() {
   return (
@@ -44,6 +46,8 @@ function Router() {
       <Route path="/service-requests" component={PaidBibleLayoutRoute} />
       <Route path="/basepack-details/:bpCode" component={PaidBibleLayoutRoute} />
       <Route path="/paid-bible" component={PaidBibleComingSoonRoute} />
+      {/* CCR Route */}
+      <Route path="/ccr" component={CcrLayoutRoute} />
       <Route path="/notifications" component={NotificationRoute} />
       <Route component={NotFound} />
     </Switch>
