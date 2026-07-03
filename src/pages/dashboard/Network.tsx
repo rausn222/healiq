@@ -6,10 +6,10 @@ import { Input } from "@/components/ui/input";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { allAssigneesLabel, allBgsLabel, allMonthsLabel, allYearsLabel, assigneeLabel, assignToAssigneesLabel, bgLabel, BulkActionAssigneeLabel, currentYear, monthLabel, SeachPlaceholderNetwork, startYear, statusLabel, tooltipForBulkAction, yearLabel } from "@/constants/dashboard";
-import { allStatusLabel, clearFilterButtonLabel, exportLabel, filtersLabel, STATUS_FLOW } from "@/lib/constants";
+import { allStatusLabel, clearFilterButtonLabel, filtersLabel, STATUS_FLOW } from "@/lib/constants";
 import type { NetworkEntry } from "@shared/schema";
 import { NeworkProps } from "@shared/types/network";
-import { Download, Filter, Search, Users, X } from "lucide-react";
+import { Filter, Search, Users, X } from "lucide-react";
 import { useLocation } from "wouter";
 
 export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPlanner, bulkActionMode, setBulkActionMode,
@@ -156,16 +156,6 @@ export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPl
               >
                 <Filter className="h-4 w-4 mr-1.5" />
                 {filtersLabel}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setShowExportDialog(true)}
-                data-testid="button-export"
-                className="flex-1 sm:flex-none"
-              >
-                <Download className="h-4 w-4 mr-1.5" />
-                {exportLabel}
               </Button>
             </div>
           </div>

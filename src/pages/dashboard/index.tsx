@@ -4,13 +4,14 @@ import { useUserManagementEntries } from "@/controllers/useUserManagementEntries
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { ExportDialog } from "@/components/export-dialog";
+import { UploadFtrExcelDialog } from "@/components/upload-ftr-excel-dialog";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { BarChart3, LayoutList, PieChart, LoaderCircle } from "lucide-react";
+import { BarChart3, LayoutList, PieChart, LoaderCircle, Download, FileSpreadsheet } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { currentYear, dashbaordDescription, dashboardHeader, dashboardTabs, dialogue, messages, startYear, TOAST_MESSAGES } from "@/constants/dashboard";
-import { ALL, applicationRole, assignButtonLabel, cancelButtonLabel, NA, unknownUser } from "@/lib/constants";
+import { ALL, applicationRole, assignButtonLabel, cancelButtonLabel, exportLabel, NA, unknownUser } from "@/lib/constants";
 import Summary from "./Summary";
 import Network from "./Network";
 
@@ -37,6 +38,7 @@ export default function Dashboard() {
   const [showBulkAssignDialog, setShowBulkAssignDialog] = useState(false);
   const [bgFilterDisabledByBulk, setBgFilterDisabledByBulk] = useState(false);
   const [assigneeFilterDisabledByBulk, setAssigneeFilterDisabledByBulk] = useState(false);
+  const [showUploadDialog, setShowUploadDialog] = useState(false);
   const [showExportDialog, setShowExportDialog] = useState(false);
   const [exportFilters, setExportFilters] = useState({
     status: ALL,
@@ -113,6 +115,7 @@ export default function Dashboard() {
     u.email === currentUserFromAuth?.email
   );
   const currentUserBG = currentUserFromList?.business_groups[0]?.bg || currentUserFromAuth?.business_groups[0]?.bg;
+  const isViewer = currentUserFromAuth?.roles?.some((r: any) => r.role_name === applicationRole.viewer);
   const currentUserName = currentUserFromAuth?.full_name || currentUserFromAuth?.azure_oid;
   const isBGLead = currentUserFromList?.business_groups[0]?.bg_lead === true;
   const isCurrentUserSuperUser = currentUserFromList?.roles?.some(
@@ -251,17 +254,41 @@ export default function Dashboard() {
             <LoaderCircle className="animate-spin w-10 h-10 text-blue-500" />
           </div> :
           <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as "summary" | "entries")}>
-            <TabsList className="mb-4">
-              <TabsTrigger value="summary" data-testid="tab-summary" className="gap-1.5">
-                <PieChart className="h-3.5 w-3.5" />
-                {dashboardTabs?.summary}
-              </TabsTrigger>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
+              <TabsList className="flex flex-wrap gap-2">
+                <TabsTrigger value="summary" data-testid="tab-summary" className="gap-1.5">
+                  <PieChart className="h-3.5 w-3.5" />
+                  {dashboardTabs?.summary}
+                </TabsTrigger>
 
-              <TabsTrigger value="entries" data-testid="tab-entries" className="gap-1.5">
-                <LayoutList className="h-3.5 w-3.5" />
-                {dashboardTabs?.entries}
-              </TabsTrigger>
-            </TabsList>
+                <TabsTrigger value="entries" data-testid="tab-entries" className="gap-1.5">
+                  <LayoutList className="h-3.5 w-3.5" />
+                  {dashboardTabs?.entries}
+                </TabsTrigger>
+              </TabsList>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowUploadDialog(true)}
+                  data-testid="button-upload-ftr"
+                  disabled={isViewer}
+                >
+                  <FileSpreadsheet className="h-4 w-4 mr-1.5 text-emerald-700" />
+                  Upload FTR Excel
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowExportDialog(true)}
+                  data-testid="button-export"
+                >
+                  <Download className="h-4 w-4 mr-1.5" />
+                  {exportLabel}
+                </Button>
+              </div>
+            </div>
 
             <TabsContent value="entries" className="mt-0 space-y-6">
               <Network
@@ -311,6 +338,7 @@ export default function Dashboard() {
           </Tabs>}
       </main>
 
+      <UploadFtrExcelDialog open={showUploadDialog} onOpenChange={setShowUploadDialog} />
       <Dialog open={showBulkAssignDialog} onOpenChange={setShowBulkAssignDialog}>
         <DialogContent className="max-w-md" data-testid="dialog-bulk-assign">
           <DialogHeader>
