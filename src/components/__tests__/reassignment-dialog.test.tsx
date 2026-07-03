@@ -10,6 +10,14 @@ import { StatusPill } from "@/helpers/reassignment-dialog/reassignment-dialog-he
    MOCKS (Radix Dialog + Select render inline)
    ───────────────────────────────────────────── */
 
+vi.mock("@tanstack/react-query", async () => {
+  const actual = await vi.importActual<any>("@tanstack/react-query");
+  return {
+    ...actual,
+    useQuery: vi.fn().mockReturnValue({ data: undefined }),
+  };
+});
+
 vi.mock("@/components/ui/dialog", async () => {
   return {
     Dialog: ({ open, children }: any) =>

@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogTitle, DialogDescription, } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, Users, LayoutList, CheckCircle2 } from "lucide-react";
@@ -78,10 +79,26 @@ export function ReassignmentDialog({ open, onCancel, onConfirm, affectedEntries,
     });
   };
 
-  // Check if any REQUIRED BG has zero available planners (keepBgs BGs don't need planners)
-  const bgsWithNoPlanners = bgList.filter(
-    (bg) => availablePlanners.filter((p) => p.departments?.includes(bg)).length === 0
-  );
+  const { data: bgData } = useQuery<any>({ queryKey: ["api", "v1", "master-data", "business-groups", "all"] });
+
+  // Check if any REQUIRED BG has zero available planners (keepBgs BGs don't need planners).
+  // Also checks the parent BG so child-BG entries aren't falsely flagged as having no planners.
+  const bgsWithNoPlanners = useMemo(() => {
+    const masterBgList: any[] = bgData?.data || [];
+    return bgList.filter((bg) => {
+      const bgItem = masterBgList.find((b: any) => b.short_description === bg || b.name === bg);
+      const parentBgItem = bgItem?.parent_group
+        ? masterBgList.find((p: any) => String(p.bg_id) === String(bgItem.parent_group))
+        : null;
+      const parentBG: string | null = parentBgItem?.short_description || null;
+      return availablePlanners.filter((p) => {
+        if (!p.isActive) return false;
+        const isSuperUser = (p.roles as any)?.some((r: any) => r.role_name === "Super User");
+        if (isSuperUser) return true;
+        return p.departments?.includes(bg) || (parentBG !== null && p.departments?.includes(parentBG));
+      }).length === 0;
+    });
+  }, [bgList, availablePlanners, bgData]);
   const noPlanners = totalEntries > 0 && availablePlanners.length === 0;
 
   return (
