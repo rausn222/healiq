@@ -21,6 +21,8 @@ export interface ReassignmentDialogProps {
   trigger: ReassignTrigger;
   userName: string;
   isPending?: boolean;
+  /** BGs the user will keep as Network Planner — entries in these BGs are shown but NOT required for assignment */
+  keepBgs?: string[];
 }
 
 /* ── Status colours ─────────────────────────────────────────────── */

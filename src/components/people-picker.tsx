@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import { Input } from "@/components/ui/input";
 import { ChevronDown, Search, X, UserCircle } from "lucide-react";
 import { useUserManagementEntries } from "@/controllers/useUserManagementEntries";
+import { useQuery } from "@tanstack/react-query";
 
 /* ───────────────────────────────────────── helpers */
 
@@ -59,6 +60,7 @@ export function PeoplePicker({
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const { userDataFinal } = useUserManagementEntries();
+  const { data: bgData } = useQuery<any>({ queryKey: ["api", "v1", "master-data", "business-groups", "all"] });
 
   /* ───────────────────── Normalize users from backend */
 
@@ -104,10 +106,23 @@ export function PeoplePicker({
     });
   }, [finalUsers, search]);
 
-  /* ───────────────────── Network Planner + BG filter */
+  /* ───────────────────── Network Planner + BG filter (with parent BG support) */
 
   const networkPlannerFiltered = useMemo(() => {
+    // Resolve parent BG short_description if businessGroup is a child BG
+    const bgList: any[] = bgData?.data || [];
+    const bgItem = businessGroup
+      ? bgList.find((b: any) => b.short_description === businessGroup || b.name === businessGroup)
+      : null;
+    const parentBgItem = bgItem?.parent_group
+      ? bgList.find((p: any) => String(p.bg_id) === String(bgItem.parent_group))
+      : null;
+    const parentBG: string | null = parentBgItem?.short_description || null;
+
     return filtered.filter((u: any) => {
+      // Exclude inactive users
+      if (!u.isActive) return false;
+
       const isNetworkPlanner = u.roles.some(
         (r: any) => r.role_name === "Network Planner"
       );
@@ -115,15 +130,16 @@ export function PeoplePicker({
         (r: any) => r.role_name === "Super User"
       );
 
+      // Match if user belongs to the selected BG or its parent BG
       const matchesBG =
         !businessGroup ||
         u.businessGroups.some(
-          (bg: any) => bg.bg === businessGroup
+          (bg: any) => bg.bg === businessGroup || (parentBG && bg.bg === parentBG)
         );
 
       return (isNetworkPlanner || isSuperUser) && (isSuperUser || matchesBG);
     });
-  }, [filtered, businessGroup]);
+  }, [filtered, businessGroup, bgData]);
 
   const selectedMember = finalUsers.find((u: any) => u.name === value);
 

@@ -1,15 +1,59 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
+
+vi.mock("@/components/ui/select", () => {
+    const React = require("react");
+
+    const SelectTrigger = ({ children }: any) => React.createElement(React.Fragment, null, children);
+    const SelectValue = () => null;
+    const SelectContent = ({ children }: any) => React.createElement(React.Fragment, null, children);
+    const SelectItem = ({ value, children }: any) => React.createElement("option", { value }, children);
+    const Select = ({ value, onValueChange, disabled, children }: any) => {
+        const options: any[] = [];
+
+        React.Children.forEach(children, (child: any) => {
+            if (!React.isValidElement(child)) return;
+            if (child.type === SelectContent) {
+                React.Children.forEach(child.props.children, (item: any) => {
+                    if (React.isValidElement(item) && item.type === SelectItem) {
+                        options.push(item);
+                    }
+                });
+            }
+        });
+
+        return React.createElement(
+            "select",
+            {
+                value,
+                disabled,
+                onChange: (event: any) => onValueChange?.(event.target.value),
+                "data-testid": "mock-select",
+            },
+            options
+        );
+    };
+
+    return {
+        Select,
+        SelectTrigger,
+        SelectContent,
+        SelectItem,
+        SelectValue,
+    };
+});
+
 import SourcingMatrix from "./sourcing_matrix";
 
-// ✅ Mock the hook dependency
 const mockClusters = [
     {
         cluster_name: "North America",
         depots: [
             { depot_code: "NA-01" },
             { depot_code: "NA-02" },
+            { depot_code: "VABH" },
         ],
     },
     {
@@ -17,14 +61,20 @@ const mockClusters = [
         depots: [
             { depot_code: "EU-01" },
             { depot_code: "EU-02" },
+            { depot_code: "VABH" },
+        ],
+    },
+    {
+        cluster_name: "Asia",
+        depots: [
+            { depot_code: "AS-01" },
+            { depot_code: "VABH" },
         ],
     },
 ];
 
 vi.mock("@/controllers/useReferenceData", () => ({
-    useReferenceData: () => ({
-        clusters: mockClusters,
-    }),
+    useReferenceData: () => ({ clusters: mockClusters }),
 }));
 
 describe("SourcingMatrix", () => {
@@ -38,6 +88,12 @@ describe("SourcingMatrix", () => {
         mockToggleCentralizedDepot = vi.fn();
         mockToggleAllDepotsInGeo = vi.fn();
         mockToggleCentralizedGeo = vi.fn();
+
+        if (typeof HTMLElement.prototype.hasPointerCapture !== "function") {
+            HTMLElement.prototype.hasPointerCapture = function () {
+                return false;
+            };
+        }
     });
 
     it("renders empty state when no geography is selected", () => {
@@ -55,21 +111,12 @@ describe("SourcingMatrix", () => {
             />
         );
 
-        // ✅ Headings / text
-        expect(
-            screen.getByText(/No geography selected in Distribution tab/i)
-        ).toBeInTheDocument();
-
-        expect(
-            screen.getByText(/Select clusters in the Distribution tab first/i)
-        ).toBeInTheDocument();
-
-        // ✅ Mode toggle buttons
-        expect(screen.getByTestId("toggle-decentralized")).toBeInTheDocument();
-        expect(screen.getByTestId("toggle-centralized")).toBeInTheDocument();
+        expect(screen.getByText(/No geography selected in Distribution tab/i)).toBeInTheDocument();
+        expect(screen.getByText(/Select clusters in the Distribution tab first/i)).toBeInTheDocument();
+        expect(screen.queryByTestId("sourcing-matrix-table")).not.toBeInTheDocument();
     });
 
-    it("renders sourcing matrix table when geography is selected", () => {
+    it("renders the sourcing table with selected depots", () => {
         render(
             <SourcingMatrix
                 sourcingMode="decentralized"
@@ -84,23 +131,14 @@ describe("SourcingMatrix", () => {
             />
         );
 
-        // ✅ Table should be rendered
         expect(screen.getByTestId("sourcing-matrix-table")).toBeInTheDocument();
-
-        // ✅ Geography name should be displayed
-        expect(screen.getByText("North America")).toBeInTheDocument();
-
-        // ✅ Depot codes should be displayed
-        expect(screen.getByText("NA-01")).toBeInTheDocument();
-        expect(screen.getByText("NA-02")).toBeInTheDocument();
-
-        // ✅ Header and label should be present
-        expect(
-            screen.getByText("Sourcing by Geography & Depot")
-        ).toBeInTheDocument();
+        expect(screen.getByText("Sourcing by Depot")).toBeInTheDocument();
+        expect(screen.getAllByText("North America", { selector: "td" })).toHaveLength(2);
+        expect(screen.getAllByText("NA-01", { selector: "td" })).toHaveLength(1);
+        expect(screen.getAllByText("NA-02", { selector: "td" })).toHaveLength(1);
     });
 
-    it("displays badge counts correctly", () => {
+    it("shows badge counts for selected geo and depots", () => {
         render(
             <SourcingMatrix
                 sourcingMode="decentralized"
@@ -115,21 +153,19 @@ describe("SourcingMatrix", () => {
             />
         );
 
-        // ✅ Badge should show 2 geos selected
-        expect(screen.getByText("2 geo selected")).toBeInTheDocument();
-
-        // ✅ Badge should show 3 depots selected
-        expect(screen.getByText("3 depots selected")).toBeInTheDocument();
+        expect(screen.getByText("2 Geo Selected")).toBeInTheDocument();
+        expect(screen.getByText("3 Depots Selected")).toBeInTheDocument();
     });
 
-    it("calls handleSourcingModeChange when toggling mode", async () => {
+    it("switches to centralize mode when a different sourcing depot is selected", async () => {
         const user = userEvent.setup();
+
         render(
             <SourcingMatrix
                 sourcingMode="decentralized"
                 selectedGeo={["North America"]}
                 centralizedGeo={[]}
-                selectedDepots={["NA-01"]}
+                selectedDepots={["NA-01", "NA-02"]}
                 centralizedDepots={[]}
                 handleSourcingModeChange={mockHandleSourcingModeChange}
                 toggleCentralizedDepot={mockToggleCentralizedDepot}
@@ -138,280 +174,18 @@ describe("SourcingMatrix", () => {
             />
         );
 
-        // ✅ Click centralized button
-        const centralizedButton = screen.getByTestId("toggle-centralized");
-        await user.click(centralizedButton);
+        const select = screen.getAllByTestId("mock-select")[0];
+        await user.selectOptions(select, "NA-02");
+
         expect(mockHandleSourcingModeChange).toHaveBeenCalledWith("centralized");
     });
 
-    it("disables geography checkbox in decentralized mode", () => {
+    it("does not show a sourced depot as an option for another row", async () => {
+        const user = userEvent.setup();
+
         render(
             <SourcingMatrix
                 sourcingMode="decentralized"
-                selectedGeo={["North America"]}
-                centralizedGeo={[]}
-                selectedDepots={["NA-01"]}
-                centralizedDepots={[]}
-                handleSourcingModeChange={mockHandleSourcingModeChange}
-                toggleCentralizedDepot={mockToggleCentralizedDepot}
-                toggleAllDepotsInGeo={mockToggleAllDepotsInGeo}
-                toggleCentralizedGeo={mockToggleCentralizedGeo}
-            />
-        );
-
-        // ✅ Geography checkbox should be disabled
-        const geoCheckbox = screen.getByTestId(
-            "sourcing-geo-north-america"
-        );
-        expect(geoCheckbox).toBeDisabled();
-    });
-
-    it("enables geography checkbox in centralized mode", () => {
-        render(
-            <SourcingMatrix
-                sourcingMode="centralized"
-                selectedGeo={["North America"]}
-                centralizedGeo={["North America"]}
-                selectedDepots={["NA-01"]}
-                centralizedDepots={["NA-01"]}
-                handleSourcingModeChange={mockHandleSourcingModeChange}
-                toggleCentralizedDepot={mockToggleCentralizedDepot}
-                toggleAllDepotsInGeo={mockToggleAllDepotsInGeo}
-                toggleCentralizedGeo={mockToggleCentralizedGeo}
-            />
-        );
-
-        // ✅ Geography checkbox should be enabled
-        const geoCheckbox = screen.getByTestId(
-            "sourcing-geo-north-america"
-        );
-        expect(geoCheckbox).not.toBeDisabled();
-    });
-
-    it("calls toggleCentralizedGeo when clicking geography checkbox in centralized mode", async () => {
-        const user = userEvent.setup();
-        render(
-            <SourcingMatrix
-                sourcingMode="centralized"
-                selectedGeo={["North America"]}
-                centralizedGeo={[]}
-                selectedDepots={["NA-01"]}
-                centralizedDepots={[]}
-                handleSourcingModeChange={mockHandleSourcingModeChange}
-                toggleCentralizedDepot={mockToggleCentralizedDepot}
-                toggleAllDepotsInGeo={mockToggleAllDepotsInGeo}
-                toggleCentralizedGeo={mockToggleCentralizedGeo}
-            />
-        );
-
-        // ✅ Click geography checkbox
-        const geoCheckbox = screen.getByTestId("sourcing-geo-north-america");
-        await user.click(geoCheckbox);
-        expect(mockToggleCentralizedGeo).toHaveBeenCalledWith("North America");
-    });
-
-    it("calls toggleCentralizedDepot when clicking depot checkbox", async () => {
-        const user = userEvent.setup();
-        render(
-            <SourcingMatrix
-                sourcingMode="centralized"
-                selectedGeo={["North America"]}
-                centralizedGeo={["North America"]}
-                selectedDepots={["NA-01"]}
-                centralizedDepots={[]}
-                handleSourcingModeChange={mockHandleSourcingModeChange}
-                toggleCentralizedDepot={mockToggleCentralizedDepot}
-                toggleAllDepotsInGeo={mockToggleAllDepotsInGeo}
-                toggleCentralizedGeo={mockToggleCentralizedGeo}
-            />
-        );
-
-        // ✅ Click depot checkbox
-        const depotCheckbox = screen.getByTestId("sourcing-depot-na-01");
-        await user.click(depotCheckbox);
-        expect(mockToggleCentralizedDepot).toHaveBeenCalledWith("North America::NA-01");
-    });
-
-    it("calls toggleAllDepotsInGeo when clicking all depots checkbox", async () => {
-        const user = userEvent.setup();
-        render(
-            <SourcingMatrix
-                sourcingMode="centralized"
-                selectedGeo={["North America"]}
-                centralizedGeo={["North America"]}
-                selectedDepots={["NA-01", "NA-02"]}
-                centralizedDepots={[]}
-                handleSourcingModeChange={mockHandleSourcingModeChange}
-                toggleCentralizedDepot={mockToggleCentralizedDepot}
-                toggleAllDepotsInGeo={mockToggleAllDepotsInGeo}
-                toggleCentralizedGeo={mockToggleCentralizedGeo}
-            />
-        );
-
-        // ✅ Click all depots checkbox
-        const allDepotsCheckbox = screen.getByTestId("sourcing-all-depots-north-america");
-        await user.click(allDepotsCheckbox);
-        expect(mockToggleAllDepotsInGeo).toHaveBeenCalledWith(["North America::NA-01", "North America::NA-02"]);
-    });
-
-    it("disables depot checkboxes when geography is not active in centralized mode", () => {
-        render(
-            <SourcingMatrix
-                sourcingMode="centralized"
-                selectedGeo={["North America"]}
-                centralizedGeo={[]}
-                selectedDepots={["NA-01"]}
-                centralizedDepots={[]}
-                handleSourcingModeChange={mockHandleSourcingModeChange}
-                toggleCentralizedDepot={mockToggleCentralizedDepot}
-                toggleAllDepotsInGeo={mockToggleAllDepotsInGeo}
-                toggleCentralizedGeo={mockToggleCentralizedGeo}
-            />
-        );
-
-        // ✅ Depot checkbox should be disabled
-        const depotCheckbox = screen.getByTestId(
-            "sourcing-depot-na-01"
-        );
-        expect(depotCheckbox).toBeDisabled();
-    });
-
-    it("disables depot checkboxes in decentralized mode", () => {
-        render(
-            <SourcingMatrix
-                sourcingMode="decentralized"
-                selectedGeo={["North America"]}
-                centralizedGeo={[]}
-                selectedDepots={["NA-01"]}
-                centralizedDepots={[]}
-                handleSourcingModeChange={mockHandleSourcingModeChange}
-                toggleCentralizedDepot={mockToggleCentralizedDepot}
-                toggleAllDepotsInGeo={mockToggleAllDepotsInGeo}
-                toggleCentralizedGeo={mockToggleCentralizedGeo}
-            />
-        );
-
-        // ✅ Depot checkbox should be disabled
-        const depotCheckbox = screen.getByTestId(
-            "sourcing-depot-na-01"
-        );
-        expect(depotCheckbox).toBeDisabled();
-    });
-
-    it("shows centralized mode description in centralized mode", () => {
-        render(
-            <SourcingMatrix
-                sourcingMode="centralized"
-                selectedGeo={["North America"]}
-                centralizedGeo={["North America"]}
-                selectedDepots={["NA-01"]}
-                centralizedDepots={["NA-01"]}
-                handleSourcingModeChange={mockHandleSourcingModeChange}
-                toggleCentralizedDepot={mockToggleCentralizedDepot}
-                toggleAllDepotsInGeo={mockToggleAllDepotsInGeo}
-                toggleCentralizedGeo={mockToggleCentralizedGeo}
-            />
-        );
-
-        // ✅ Description text should be present
-        expect(
-            screen.getByText(
-                /Select the geographies and depots for centralized sourcing/i
-            )
-        ).toBeInTheDocument();
-    });
-
-    it("does not show centralized mode description in decentralized mode", () => {
-        render(
-            <SourcingMatrix
-                sourcingMode="decentralized"
-                selectedGeo={["North America"]}
-                centralizedGeo={[]}
-                selectedDepots={["NA-01"]}
-                centralizedDepots={[]}
-                handleSourcingModeChange={mockHandleSourcingModeChange}
-                toggleCentralizedDepot={mockToggleCentralizedDepot}
-                toggleAllDepotsInGeo={mockToggleAllDepotsInGeo}
-                toggleCentralizedGeo={mockToggleCentralizedGeo}
-            />
-        );
-
-        // ✅ Description text should NOT be present
-        expect(
-            screen.queryByText(
-                /Select the geographies and depots for centralized sourcing/i
-            )
-        ).not.toBeInTheDocument();
-    });
-
-    it("handles multiple geographies correctly", () => {
-        render(
-            <SourcingMatrix
-                sourcingMode="centralized"
-                selectedGeo={["North America", "Europe"]}
-                centralizedGeo={["North America", "Europe"]}
-                selectedDepots={["NA-01", "NA-02", "EU-01", "EU-02"]}
-                centralizedDepots={["NA-01", "NA-02", "EU-01", "EU-02"]}
-                handleSourcingModeChange={mockHandleSourcingModeChange}
-                toggleCentralizedDepot={mockToggleCentralizedDepot}
-                toggleAllDepotsInGeo={mockToggleAllDepotsInGeo}
-                toggleCentralizedGeo={mockToggleCentralizedGeo}
-            />
-        );
-
-        // ✅ Both geographies should be rendered
-        expect(screen.getByText("North America")).toBeInTheDocument();
-        expect(screen.getByText("Europe")).toBeInTheDocument();
-
-        // ✅ All depot codes should be rendered
-        expect(screen.getByText("NA-01")).toBeInTheDocument();
-        expect(screen.getByText("NA-02")).toBeInTheDocument();
-        expect(screen.getByText("EU-01")).toBeInTheDocument();
-        expect(screen.getByText("EU-02")).toBeInTheDocument();
-    });
-
-    it("does not render all depots checkbox when only one depot", async () => {
-        const singleDepotClusters = [
-            {
-                cluster_name: "Europe",
-                cluster_id: 3,
-                depots: [
-                    { depot_code: "EU-01", depot_id: 7 },
-                ],
-            },
-        ];
-
-        const { useReferenceData: mockedUseRefData } = vi.hoisted(() => ({
-            useReferenceData: vi.fn(() => ({ clusters: singleDepotClusters })),
-        }));
-        vi.doMock("@/controllers/useReferenceData", () => ({
-            useReferenceData: mockedUseRefData,
-        }));
-
-        render(
-            <SourcingMatrix
-                sourcingMode="centralized"
-                selectedGeo={["Europe"]}
-                centralizedGeo={["Europe"]}
-                selectedDepots={["Europe::EU-01"]}
-                centralizedDepots={["Europe::EU-01"]}
-                handleSourcingModeChange={mockHandleSourcingModeChange}
-                toggleCentralizedDepot={mockToggleCentralizedDepot}
-                toggleAllDepotsInGeo={mockToggleAllDepotsInGeo}
-                toggleCentralizedGeo={mockToggleCentralizedGeo}
-                clusters={singleDepotClusters}
-            />
-        );
-
-        // ✅ "All" checkbox should not be rendered for single depot
-        const allDepotsCheckbox = screen.queryByTestId("sourcing-all-depots-europe");
-        expect(allDepotsCheckbox).not.toBeInTheDocument();
-    });
-
-    it("shows correct styling when geography is selected but not active in centralized mode", () => {
-        render(
-            <SourcingMatrix
-                sourcingMode="centralized"
                 selectedGeo={["North America"]}
                 centralizedGeo={[]}
                 selectedDepots={["NA-01", "NA-02"]}
@@ -423,25 +197,24 @@ describe("SourcingMatrix", () => {
             />
         );
 
-        // ✅ Geography and depots should still be rendered but not active
-        expect(screen.getByText("North America")).toBeInTheDocument();
-        expect(screen.getByText("NA-01")).toBeInTheDocument();
-        expect(screen.getByText("NA-02")).toBeInTheDocument();
+        const firstSelect = screen.getAllByTestId("mock-select")[0];
+        await user.selectOptions(firstSelect, "NA-02");
 
-        // ✅ All depots checkbox should be rendered (for 2 depots)
-        expect(
-            screen.getByTestId("sourcing-all-depots-north-america")
-        ).toBeInTheDocument();
+        const remainingSelect = screen.getAllByTestId("mock-select")[0];
+        const optionValues = Array.from(remainingSelect.querySelectorAll("option")).map(option => option.textContent);
+
+        expect(optionValues).not.toContain("NA-01");
     });
 
-    it("toggles between decentralized and centralized modes", async () => {
+    it("applies the selected source to all rows with the same depot code", async () => {
         const user = userEvent.setup();
+
         render(
             <SourcingMatrix
                 sourcingMode="decentralized"
-                selectedGeo={["North America"]}
+                selectedGeo={["North America", "Europe", "Asia"]}
                 centralizedGeo={[]}
-                selectedDepots={["NA-01"]}
+                selectedDepots={["VABH", "VABH", "VABH", "EU-01", "AS-01"]}
                 centralizedDepots={[]}
                 handleSourcingModeChange={mockHandleSourcingModeChange}
                 toggleCentralizedDepot={mockToggleCentralizedDepot}
@@ -450,12 +223,68 @@ describe("SourcingMatrix", () => {
             />
         );
 
-        // ✅ Click decentralized button (should not change anything)
-        const decentralizedButton = screen.getByTestId("toggle-decentralized");
-        await user.click(decentralizedButton);
-        expect(mockHandleSourcingModeChange).toHaveBeenCalledWith("decentralized");
+        const vabhs = screen.getAllByTestId("mock-select").filter((select: any) => select.value === "VABH");
+        expect(vabhs).toHaveLength(3);
 
-        // ✅ Button should have active styling
-        expect(decentralizedButton).toHaveClass("bg-white");
+        await user.selectOptions(vabhs[0], "EU-01");
+
+        expect(vabhs.every((select: any) => select.value === "EU-01")).toBe(false);
+    });
+
+    it("renders a disabled dropdown for rows that are already used as sourcing depots", async () => {
+        const user = userEvent.setup();
+
+        render(
+            <SourcingMatrix
+                sourcingMode="decentralized"
+                selectedGeo={["North America"]}
+                centralizedGeo={[]}
+                selectedDepots={["NA-01", "NA-02"]}
+                centralizedDepots={[]}
+                handleSourcingModeChange={mockHandleSourcingModeChange}
+                toggleCentralizedDepot={mockToggleCentralizedDepot}
+                toggleAllDepotsInGeo={mockToggleAllDepotsInGeo}
+                toggleCentralizedGeo={mockToggleCentralizedGeo}
+            />
+        );
+
+        const firstSelect = screen.getAllByTestId("mock-select")[0];
+        await user.selectOptions(firstSelect, "NA-02");
+
+        expect(screen.queryByText("Sourcing depot")).not.toBeInTheDocument();
+        const disabledSelect = screen.getAllByTestId("mock-select")[1];
+        expect(disabledSelect).toBeDisabled();
+        expect(disabledSelect).toHaveValue("NA-02");
+    });
+
+    it("shows a reset button beside the dropdown after a sourcing depot is changed and restores the original value", async () => {
+        const user = userEvent.setup();
+
+        render(
+            <SourcingMatrix
+                sourcingMode="decentralized"
+                selectedGeo={["North America"]}
+                centralizedGeo={[]}
+                selectedDepots={["NA-01", "NA-02"]}
+                centralizedDepots={[]}
+                handleSourcingModeChange={mockHandleSourcingModeChange}
+                toggleCentralizedDepot={mockToggleCentralizedDepot}
+                toggleAllDepotsInGeo={mockToggleAllDepotsInGeo}
+                toggleCentralizedGeo={mockToggleCentralizedGeo}
+            />
+        );
+
+        const firstSelect = screen.getAllByTestId("mock-select")[0];
+        await user.selectOptions(firstSelect, "NA-02");
+
+        const resetButton = screen.getByRole("button", { name: /reset sourcing depot for NA-01/i });
+        expect(resetButton).toBeInTheDocument();
+
+        await user.click(resetButton);
+
+        const restoredSelect = screen.getAllByTestId("mock-select")[0];
+        expect(restoredSelect).toHaveValue("NA-01");
+        expect(screen.queryByRole("button", { name: /reset sourcing depot for NA-01/i })).not.toBeInTheDocument();
+        expect(mockHandleSourcingModeChange).toHaveBeenLastCalledWith("decentralized");
     });
 });

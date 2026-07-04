@@ -100,7 +100,7 @@ const baseProps = {
 
 function renderNetwork(propsOverride = {}, hookOverride = {}) {
     Object.assign(mockHook, hookOverride);
-    return render(<Network {...baseProps} {...propsOverride} />);
+    return render(<Network {...baseProps} {...mockHook} {...propsOverride} />);
 }
 
 // ─── Tests ────────────────────────────────────────────────────────────────────
@@ -205,13 +205,7 @@ describe("Network Component", () => {
         expect(baseProps.setAssigneeFilterDisabledByBulk).toHaveBeenCalledWith(false);
     });
 
-    // ── Export dialog ────────────────────────────────────────────────────────
-
-    it("opens export dialog", () => {
-        renderNetwork();
-        fireEvent.click(screen.getByTestId("button-export"));
-        expect(baseProps.setShowExportDialog).toHaveBeenCalledWith(true);
-    });
+    // The export button is rendered by the dashboard wrapper, not the Network sub-component.
 
     // ── Bulk action bar ──────────────────────────────────────────────────────
 

@@ -18,7 +18,8 @@ interface ConfirmDialogProps {
     centralizedGeo: string[];
     centralizedDepots: string[];
     status: string;
-    financeInputs: IFinanceInput
+    financeInputs: IFinanceInput;
+    depotSourceMap?: Record<string, string>;
 }
 
 
@@ -48,7 +49,7 @@ const getPercentageSymbol = (
     if (hasValue(fallbackValue)) {
         return isPercentage(fallbackType);
     }
-  return null;
+    return null;
 };
 
 
@@ -66,11 +67,12 @@ export function ConfirmDialog({
     centralizedGeo,
     centralizedDepots,
     status,
-    financeInputs
+    financeInputs,
+    depotSourceMap = {}
 }: Readonly<ConfirmDialogProps>) {
     return (
         <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
-            <DialogContent className="max-w-xl max-h-[80vh] overflow-y-auto" data-testid="dialog-confirm-submit">
+            <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto" data-testid="dialog-confirm-submit">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <AlertTriangle className="h-5 w-5 text-amber-500" />
@@ -115,7 +117,7 @@ export function ConfirmDialog({
                             const allCh = sortChannels(Array.from(new Set(geo.flatMap(g => (mapping[g] || []).filter(c => c !== "MT")))));
                             const mtSubCodes = new Set(MT_SUB_CHANNELS.map(c => c.code));
                             return geo.length > 0 && dep.length > 0 && allCh.length > 0 ? (
-                                <div className="overflow-x-auto max-h-60">
+                                <div className="overflow-x-auto">
                                     <table className="w-full text-xs border-collapse">
                                         <thead>
                                             <tr className="border-b">
@@ -174,10 +176,9 @@ export function ConfirmDialog({
                         </div>
                         {(() => {
                             const distributionGeo = (form?.geography as string[]) || [];
-                            let geo = sourcingMode === "centralized" ? centralizedGeo : distributionGeo;
-                            // Filter sourcing matrix to only show clusters that are in the distribution matrix
+                            let geo = centralizedGeo.length > 0 ? centralizedGeo : distributionGeo;
                             geo = geo.filter((g: string) => distributionGeo.includes(g));
-                            const depots = sourcingMode === "centralized" ? centralizedDepots : selectedDepots;
+                            const depots = centralizedDepots.length > 0 ? centralizedDepots : selectedDepots;
                             const DEPOT_KEY_SEPARATOR = "::";
 
                             const getGeoDepots = (geoName: string): string[] => {
@@ -185,34 +186,49 @@ export function ConfirmDialog({
                                 if (!geoDepotsMaster) return [];
 
                                 const prefix = geoName + DEPOT_KEY_SEPARATOR;
+                                const usePrefixedFormat = depots.some((d: string) => d.includes(DEPOT_KEY_SEPARATOR));
+
                                 return geoDepotsMaster.depots
                                     .filter((depot: any) =>
-                                        sourcingMode === "centralized"
+                                        usePrefixedFormat
                                             ? depots.includes(prefix + depot.depot_code)
                                             : depots.includes(depot.depot_code)
                                     )
                                     .map((depot: any) => depot.depot_code);
                             };
 
-                            const geoRows = geo
-                                .map((g: any) => ({ geo: g, depots: getGeoDepots(g) }))
-                                .filter(row => row.depots.length > 0);
+                            const geoRows = geo.flatMap((g: any) => {
+                                const depotList = getGeoDepots(g);
+                                return depotList.map(depot => {
+                                    const depotKey = `${g}::${depot}`;
+                                    const sourcingDepot = depotSourceMap[depotKey] || depot;
+                                    return {
+                                        geo: g,
+                                        depot: depot,
+                                        sourcingDepot: sourcingDepot
+                                    };
+                                });
+                            });
 
                             return geo.length > 0 && depots.length > 0 ? (
-                                <div className="overflow-x-auto max-h-60">
+                                <div className="overflow-x-auto">
                                     <table className="w-full text-xs border-collapse">
                                         <thead>
                                             <tr className="border-b">
                                                 <th className="text-left py-1 pr-2 text-muted-foreground font-medium align-top">Cluster</th>
-                                                <th className="text-left py-1 pr-2 text-muted-foreground font-medium align-top">Depots</th>
+                                                <th className="text-left py-1 pr-2 text-muted-foreground font-medium align-top">Distribution Depot</th>
+                                                <th className="text-left py-1 pr-2 text-muted-foreground font-medium align-top">Sourcing Depot</th>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             {geoRows.map(row => (
-                                                <tr key={row.geo} className="border-b border-border/50 align-top">
+                                                <tr key={`${row.geo}-${row.depot}`} className="border-b border-border/50 align-top">
                                                     <td className="py-1 pr-2 font-medium text-left align-top">{row.geo.length > 16 ? row.geo.substring(0, 14) + "..." : row.geo}</td>
                                                     <td className="py-1 pr-2 font-mono text-muted-foreground text-left align-top">
-                                                        {row.depots.join(", ")}
+                                                        {row.depot}
+                                                    </td>
+                                                    <td className="py-1 pr-2 font-mono text-muted-foreground text-left align-top">
+                                                        {row.sourcingDepot}
                                                     </td>
                                                 </tr>
                                             ))}
@@ -236,7 +252,7 @@ export function ConfirmDialog({
                                 <div className="text-muted-foreground">
                                     {financeInputs?.retailerMargin ?? form?.finance_team_inputs?.retailer_margin ?? null}
                                     {getPercentageSymbol(
-                                        financeInputs?.retailerMargin ,financeInputs?.retailerMarginType,
+                                        financeInputs?.retailerMargin, financeInputs?.retailerMarginType,
                                         form?.finance_team_inputs?.retailer_margin, form?.finance_team_inputs?.retailer_margin_type
                                     )}
                                 </div>

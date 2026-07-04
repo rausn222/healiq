@@ -18,6 +18,7 @@ import UserDialog from "@/components/subcomponents/UserDialog";
 import { applicationRole } from "@/lib/constants";
 import { REASSIGN_TRIGGER, ReassignTrigger } from "@shared/types/reassignment-dialog";
 
+
 export function UserManagementContent() {
   const { toast } = useToast();
   const [subTab, setSubTab] = useState<SubTab>("users");
@@ -29,7 +30,7 @@ export function UserManagementContent() {
   const { userDataFinal, addUserMutation, loading, reassignMutation, allEntries, updateUserMutation, deleteUserMutation, setSelectedUser, } = useUserManagementEntries();
   const { bgData, userData } = useNetworkEntries();
   const currentUserEmail: string | undefined = userData?.data?.email;
-  const bgDatas = bgData?.data?.map((s: any) => s.short_description);
+  const bgDatas = bgData?.data?.filter((s: any) => s.parent_group === null).map((s: any) => s.short_description);
 
   const finalUsers: PortalUser[] = useMemo(() => {
     return userDataFinal.map((u: any) => ({
@@ -82,6 +83,7 @@ export function UserManagementContent() {
     userName: string;
     onComplete?: () => void;   // called after successful reassignment + action
     onCancel?: () => void;     // called when reassign dialog is dismissed (resets UserDialog)
+    keepBgs?: string[];        // NP's new BGs — entries in these stay with the user, not reassigned
   }>({ open: false, pending: null, affectedEntries: [], availablePlanners: [], trigger: REASSIGN_TRIGGER.deactivation, userName: "" });
 
   const openEdit = (user: PortalUser) => {
@@ -103,11 +105,25 @@ export function UserManagementContent() {
     setShowDialog("deactivate");
   };
 
-  /** Available planners for reassignment — same BG, active NPs, not the user themselves */
+  /** Available planners for reassignment — same BG (or parent BG), active NPs, not the user themselves */
   const getAvailablePlanners = (bg: string, excludeName: string): PortalUser[] => {
     console.log(bg, excludeName);
     // Parse the bg string (could be "B&W, FOODS, OTHERS" or just "B&W")
     const bgArray = bg.split(",").map((b) => b.trim()).filter(Boolean);
+
+    // Expand with parent BGs so planners assigned to a parent BG are included
+    // when the CBU's BG is a child BG.
+    const masterBgList: any[] = bgData?.data || [];
+    const expandedBgArray = [...bgArray];
+    bgArray.forEach((b) => {
+      const bgItem = masterBgList.find((item: any) => item.short_description === b || item.name === b);
+      if (bgItem?.parent_group) {
+        const parentItem = masterBgList.find((p: any) => String(p.bg_id) === String(bgItem.parent_group));
+        if (parentItem?.short_description && !expandedBgArray.includes(parentItem.short_description)) {
+          expandedBgArray.push(parentItem.short_description);
+        }
+      }
+    });
 
     return finalUsers.filter((p) => {
       // Must be active
@@ -116,9 +132,13 @@ export function UserManagementContent() {
       // Exclude the user being edited
       if (p.name === excludeName) return false;
 
-      // Must have at least one matching BG
+      // Super Users are always available regardless of BG
+      const isSuperUser = p.roles && Array.isArray(p.roles) && p.roles.some((r: any) => r.role_name === applicationRole.superUser);
+      if (isSuperUser) return true;
+
+      // Must have at least one matching BG (child or parent)
       if (!p.departments || p.departments.length === 0) return false;
-      if (!bgArray.some((userBg) => p.departments?.includes(userBg))) return false;
+      if (!expandedBgArray.some((userBg) => p.departments?.includes(userBg))) return false;
 
       // Must have Network Planner role (check roles array, which is more reliable for multi-role users)
       const hasNP = p.roles && Array.isArray(p.roles) && p.roles.some((r: any) => r.role_name === applicationRole.networkPlanner);
@@ -338,6 +358,18 @@ export function UserManagementContent() {
         .filter(Boolean);
 
       if (payload.length === 0) {
+        // If all entries were in keepBgs (NP's own BGs), no API call needed — just proceed
+        if (reassignState.keepBgs?.length) {
+          toast({
+            title: "Role updated",
+            description: "All assigned CBUs are in your new Network Planner BG — no reassignment needed.",
+            className: "bg-emerald-400 text-white border-emerald-500",
+          });
+          const { onComplete } = reassignState;
+          setReassignState((s) => ({ ...s, open: false, pending: null }));
+          if (onComplete) onComplete();
+          return;
+        }
         toast({
           title: "No valid assignments",
           description: "Please check that all planners are correctly assigned.",
@@ -347,6 +379,11 @@ export function UserManagementContent() {
       }
 
       await reassignMutation.mutateAsync(payload);
+      toast({
+        title: "CBUs reassigned",
+        description: "All entries have been successfully reassigned.",
+        className: "bg-emerald-400 text-white border-emerald-500",
+      });
       const { onComplete } = reassignState;
       setReassignState((s) => ({ ...s, open: false, pending: null }));
       if (onComplete) onComplete();
@@ -437,15 +474,22 @@ export function UserManagementContent() {
       trigger,
       pending,
       completeHandler,
+      keepBgs,
     }: {
       type: "edit" | "deactivate";
       affectedEntries: any[];
       trigger: ReassignTrigger;
       pending: any;
       completeHandler: () => void;
+      keepBgs?: string[];
     }) => {
-      const bgs = getUniqueBgs(affectedEntries);
+      // For planner availability, only look at BGs that need reassignment (not keepBgs)
+      const requiredEntries = keepBgs?.length
+        ? affectedEntries.filter((e: any) => !keepBgs.includes(e.business_group))
+        : affectedEntries;
+      const bgs = getUniqueBgs(requiredEntries.length > 0 ? requiredEntries : affectedEntries);
       const planners = getAvailablePlanners(bgs, editTarget.name);
+      console.log(keepBgs);
 
       setReassignState({
         open: true,
@@ -456,6 +500,7 @@ export function UserManagementContent() {
         userName: editTarget.name,
         onComplete: completeHandler,
         onCancel: onComplete,
+        keepBgs,
       });
     };
 
@@ -487,22 +532,51 @@ export function UserManagementContent() {
     const suRoleChanged = wasSU && form.role !== applicationRole.superUser;
     const oldDepts = editTarget.department ? [editTarget.department] : [];
     const bgRemoved = wasNP && oldDepts.some(dept => !form.departments.includes(dept));
+    // NP → SU: no reassignment — Super User can manage all CBUs
     const needsReassignment =
-      (wasNP && (roleChanged || bgRemoved)) || (wasSU && suRoleChanged);
+      (wasNP && form.role !== applicationRole.superUser && (roleChanged || bgRemoved)) || (wasSU && suRoleChanged);
 
     if (!needsReassignment) {
       handleEditApply(form, onComplete, { allRemovedBgLeads, replacementBgLeads, isActivate });
       return;
     }
 
+    // For SU → NP: show ALL entries but mark NP's own BGs as "keepBgs" (no reassignment needed for those).
+    // For SU → other roles: all entries need reassignment.
+    // For NP → role/BG change: only entries outside new departments need reassignment.
     const affectedEntries = suRoleChanged
       ? [...(allEntries as any[])]
       : (allEntries as any[]).filter(
         (entry: { business_group: string }) =>
           !form.departments.includes(entry.business_group)
       );
+    const bgList: any[] = bgData?.data || [];
 
-    if (affectedEntries.length === 0) {
+    console.log(affectedEntries);
+
+    // For each CBU entry, check if it stays with the NP:
+    // — direct match: entry's BG is one of the NP's selected BGs
+    // — child match: find the entry's BG in bgList, then look up its parent by ID,
+    //                and check if that parent is one of the NP's selected BGs
+    const isEntryCovered = (entryBg: string): boolean => {
+      if (form.departments.includes(entryBg)) return true;
+      const bgItem = bgList.find((b: any) => b.short_description === entryBg || b.name === entryBg);
+      
+      if (!bgItem?.parent_group) return false;
+      console.log(bgItem);
+      const parentBg = bgList.find((p: any) => String(p.bg_id) === String(bgItem.parent_group));
+      console.log(parentBg);
+      return !!(parentBg && (form.departments.includes(parentBg.short_description) || form.departments.includes(parentBg.name)));
+    };
+
+    // keepBgs = business_group values of entries that stay with the NP
+    const keepBgs = (suRoleChanged && form.role === applicationRole.networkPlanner && form.departments.length > 0)
+      ? [...new Set(affectedEntries.filter((e: any) => isEntryCovered(e.business_group)).map((e: any) => e.business_group))]
+      : undefined;
+
+    const allCovered = keepBgs != null && affectedEntries.every((e: any) => isEntryCovered(e.business_group));
+
+    if (affectedEntries.length === 0 || allCovered) {
       handleEditApply(form, onComplete, { allRemovedBgLeads, replacementBgLeads, isActivate });
       return;
     }
@@ -522,7 +596,8 @@ export function UserManagementContent() {
         removedBgLeads: allRemovedBgLeads,
         replacementBgLeads,
       },
-      completeHandler: onComplete,
+      completeHandler: () => handleEditApply(form, onComplete, { allRemovedBgLeads, replacementBgLeads, isActivate }),
+      keepBgs,
     });
   };
 
@@ -812,6 +887,7 @@ export function UserManagementContent() {
         trigger={reassignState.trigger}
         userName={reassignState.userName}
         isPending={reassignMutation.isPending}
+        keepBgs={reassignState.keepBgs}
       />
     </div >)
     }</>

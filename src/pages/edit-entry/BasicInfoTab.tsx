@@ -8,6 +8,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { ReadOnlyField, FormField } from "@/helpers/edit-entry/edit-entry-helper";
 import { PeoplePicker } from "@/components/people-picker";
+import { NETWORK_CHANGE_DATE_HINT } from "@/lib/constants";
 
 interface BasicInfoTabProps {
     form: any;
@@ -36,9 +37,6 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({
     addDays,
     setPrevTabBasic
 }) => {
-    const networkChangeHint = form.cbuCreatedDate
-        ? `Auto-calculated: CBU date + 15 days. Min: ${formatDateDisplay(addDays(form.cbuCreatedDate, 1))}`
-        : undefined;
 
     const startDateHint = form.networkChangeDate
         ? `Must be on or before (${formatDateDisplay(form.networkChangeDate)})`
@@ -140,27 +138,24 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({
                             </Button>
                         )}
                     </FormField>
-                    <FormField label="Network Change Date" hint={networkChangeHint}>
+                    <FormField label="Network Change Date" hint={NETWORK_CHANGE_DATE_HINT}>
                         <Input
                             type="date"
-                            value={form.networkChangeDate || ""}
-                            min={
-                                form.cbuCreatedDate
-                                    ? addDays(form.cbuCreatedDate, 1)
-                                    : undefined
-                            }
-                            onChange={(e) => updateField("networkChangeDate", e.target.value)}
+                            value={form.networkChangeDate ?? ""}
+                            min={new Date().toISOString().split("T")[0]}
+                            placeholder="dd-mm-yyyy"
+                            onChange={(e) => updateField("networkChangeDate", e.target.value || null)}
                             data-testid="input-network-change-date"
                             disabled={
                                 isReadOnly || entry.networkStatus === "Stock Movement Initiated"
                             }
                         />
                     </FormField>
-                    <FormField label="Start Date" hint={startDateHint}>
+                    <FormField label="Pricing Start Date" hint={startDateHint}>
                         <Input
                             type="date"
                             value={form.startDate || ""}
-                            min={form.cbuCreatedDate || undefined}
+                            min={new Date().toISOString().split("T")[0]}
                             max={form.networkChangeDate || undefined}
                             onChange={(e) => updateField("startDate", e.target.value)}
                             data-testid="input-start-date"
@@ -169,7 +164,7 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({
                             }
                         />
                     </FormField>
-                    <FormField label="End Date" hint={endDateHint}>
+                    <FormField label="Pricing End Date" hint={endDateHint}>
                         <Input
                             type="date"
                             value={form.endDate || ""}
