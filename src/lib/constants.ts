@@ -88,6 +88,11 @@ export const TAB_CONFIG = [
     icon: Tag,
   },
   {
+    value: "ftr",
+    label: ["FTR"],
+    icon: ReceiptText,
+  },
+  {
     value: "audit",
     label: ["Audit", "Trail"],
     icon: Info,

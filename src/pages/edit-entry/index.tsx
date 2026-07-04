@@ -32,6 +32,7 @@ import { BasicInfoTab } from "./BasicInfoTab";
 import { ProductDetailsTab } from "./ProductDetailsTab";
 import { DimensionsTab } from "./DimensionsTab";
 import { PricingTab } from "./PricingTab";
+import { FtrTab } from "./FtrTab";
 import { SourcingMatrixTab } from "./SourcingMatrixTab";
 import { DistributionTab } from "./DistributionTab";
 import { AuditTrailTab } from "./AuditTrailTab";
@@ -142,6 +143,18 @@ export default function EditEntry() {
     const badgeVariant = isEntryInactive ? "secondary" : getStatusVariant(entry?.networkStatus ?? null);
     const badgeLabel = isEntryInactive ? "Inactive" : entry?.networkStatus || "Draft";
     const badgeClassName = isEntryInactive ? "bg-slate-500 text-white border-slate-500" : undefined;
+
+    const ftrTabVisible = !["Draft", "Active", "Pricing Updated"].includes(entry?.networkStatus ?? "");
+    const visibleTabConfig = useMemo(
+        () => TAB_CONFIG.filter((tab) => tab.value !== "ftr" || ftrTabVisible),
+        [ftrTabVisible]
+    );
+
+    useEffect(() => {
+        if (activeTab === "ftr" && !ftrTabVisible) {
+            setActiveTab(visibleTabConfig[0]?.value ?? "basic");
+        }
+    }, [activeTab, ftrTabVisible, setActiveTab, visibleTabConfig]);
 
     const isAssignedPersonChanged = initialAssignedPerson !== form?.assignedPerson && form?.assignedPerson;
 
@@ -1046,7 +1059,7 @@ export default function EditEntry() {
                             className="w-full flex flex-nowrap items-center gap-1 overflow-x-auto overflow-y-hidden no-scrollbar mb-4 sm:mb-6 bg-muted/50 p-1 rounded-md"
                             data-testid="tabs-edit"
                         >
-                            {TAB_CONFIG.map(({ value, label, icon: Icon }) => (
+                            {visibleTabConfig.map(({ value, label, icon: Icon }) => (
                                 <TabsTrigger
                                     key={value}
                                     value={value}
@@ -1116,6 +1129,17 @@ export default function EditEntry() {
                                 setActiveTab={setActiveTab}
                             />
                         </TabsContent>
+
+                        {ftrTabVisible && (
+                            <TabsContent value="ftr" className="mt-0">
+                                <FtrTab
+                                    form={form}
+                                    entry={entry}
+                                    isReadOnly={isReadOnly}
+                                    updateField={updateField as (key: string, value: any) => void}
+                                />
+                            </TabsContent>
+                        )}
 
                         <TabsContent value="sourcing" className="mt-0">
                             <SourcingMatrixTab
@@ -1199,19 +1223,19 @@ export default function EditEntry() {
                         </Button>
 
                         <div className="text-sm text-muted-foreground">
-                            {TAB_CONFIG.findIndex(tab => tab.value === activeTab) + 1} of {TAB_CONFIG.length}
+                            {visibleTabConfig.findIndex(tab => tab.value === activeTab) + 1} of {visibleTabConfig.length}
                         </div>
 
                         <Button
                             type="button"
                             variant="outline"
                             onClick={() => {
-                                const currentIndex = TAB_CONFIG.findIndex(tab => tab.value === activeTab);
-                                if (currentIndex < TAB_CONFIG.length - 1) {
-                                    setActiveTab(TAB_CONFIG[currentIndex + 1].value);
+                                const currentIndex = visibleTabConfig.findIndex(tab => tab.value === activeTab);
+                                if (currentIndex < visibleTabConfig.length - 1) {
+                                    setActiveTab(visibleTabConfig[currentIndex + 1].value);
                                 }
                             }}
-                            disabled={activeTab === TAB_CONFIG.at(-1)?.value}
+                            disabled={activeTab === visibleTabConfig.at(-1)?.value}
                             className="gap-2"
                         >
                             Next

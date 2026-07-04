@@ -154,6 +154,15 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     queryFn: async () => {
       const res = await apiFetch(`${API_BASE}/api/v1/cbu-listings/${id}`);
       const cbuIdData = await res?.json();
+      const ftrApproval = cbuIdData.data.ftr_approval || {};
+      const apiFtrLinks = Array.isArray(ftrApproval.ftr_links)
+        ? ftrApproval.ftr_links.map((link: any) => ({
+          ftrLink: link.ftr_link,
+          description: link.description,
+        }))
+        : [];
+      const apiFtrImages = Array.isArray(ftrApproval.ftr_images) ? ftrApproval.ftr_images : [];
+
       return {
         ...cbuIdData.data,
         ...toCamelCaseObject(cbuIdData.data),
@@ -165,12 +174,15 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         successorCode: cbuIdData.data.cbu_code,
         pcAtChannelState: cbuIdData.data.pc_At_Channel,
         ftrImagesLink: cbuIdData.data.ftr_Image,
+        ftrLinks: apiFtrLinks,
+        ftrImages: apiFtrImages,
+        ftrImageCount: apiFtrImages.length,
         netWeight: cbuIdData.data.net_weight_g,
         grossWeight: cbuIdData.data.gross_weight_g,
         length: cbuIdData.data.length_mm,
         width: cbuIdData.data.width_mm,
         height: cbuIdData.data.height_mm,
-        networkStatus: normalizeStatus(cbuIdData.data.status)
+        networkStatus: normalizeStatus(cbuIdData.data.status),
       };
     },
   });
