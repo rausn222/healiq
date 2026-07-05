@@ -786,10 +786,6 @@ export default function EditEntry() {
         const financeInputErrors: string[] = [];
         const financeTeamInputs = (form as any)?.finance_team_inputs ?? null;
         if (!financeInputs.mrp && !financeTeamInputs?.mrp) financeInputErrors.push("MRP is required");
-        if (!financeInputs.retailerMargin && !financeTeamInputs?.retailer_margin) financeInputErrors.push("Retailer Margin is required");
-        if (!financeInputs.rsMargin && !financeTeamInputs?.rs_margin) financeInputErrors.push("RS Margin is required");
-        if (!financeInputs.priceOff && !financeTeamInputs?.price_off) financeInputErrors.push("Price Off is required");
-        if (!financeInputs.wrapperPrice && !financeTeamInputs?.wrapper_price) financeInputErrors.push("Price to be printed on wrapper by Factory is required");
 
         if (financeInputErrors.length > 0) {
             toast({
