@@ -116,7 +116,7 @@ describe("SourcingMatrix", () => {
         expect(screen.queryByTestId("sourcing-matrix-table")).not.toBeInTheDocument();
     });
 
-    it("renders the sourcing table with selected depots", () => {
+    it("renders the sourcing table with selected DC", () => {
         render(
             <SourcingMatrix
                 sourcingMode="decentralized"
@@ -132,7 +132,7 @@ describe("SourcingMatrix", () => {
         );
 
         expect(screen.getByTestId("sourcing-matrix-table")).toBeInTheDocument();
-        expect(screen.getByText("Sourcing by Depot")).toBeInTheDocument();
+        expect(screen.getByText("Invoicing by DC")).toBeInTheDocument();
         expect(screen.getAllByText("North America", { selector: "td" })).toHaveLength(2);
         expect(screen.getAllByText("NA-01", { selector: "td" })).toHaveLength(1);
         expect(screen.getAllByText("NA-02", { selector: "td" })).toHaveLength(1);

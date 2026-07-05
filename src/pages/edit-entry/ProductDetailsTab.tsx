@@ -150,17 +150,6 @@ export const ProductDetailsTab: React.FC<ProductDetailsTabProps> = ({
                         value={form.csdIndexNo}
                         testId="input-csd-index"
                     />
-                    <FormField label="FTR Images Link">
-                        <Input
-                            value={form.ftrImagesLink || ""}
-                            onChange={(e) => updateField("ftrImagesLink", e.target.value)}
-                            placeholder="Enter FTR images link"
-                            data-testid="input-ftr-link"
-                            disabled={
-                                isReadOnly || entry.networkStatus === "Stock Movement Initiated"
-                            }
-                        />
-                    </FormField>
                 </CardContent>
             </Card>
         </div>

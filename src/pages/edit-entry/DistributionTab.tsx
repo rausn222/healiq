@@ -162,7 +162,7 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
             <TabsList className="grid w-full grid-cols-3 mb-4">
                 <TabsTrigger value="geo-depot" className="text-xs">
                     <Building2 className="h-3.5 w-3.5 mr-1.5" />
-                    Geo → Depot
+                    Geo → DC
                 </TabsTrigger>
                 <TabsTrigger value="geo-channel" className="text-xs">
                     <Radio className="h-3.5 w-3.5 mr-1.5" />
@@ -254,7 +254,7 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                                             !allClustersSelected
                                         }
                                     />
-                                    <span className="text-xs font-medium">All Depots</span>
+                                    <span className="text-xs font-medium">All DC</span>
                                 </label>
                             </div>
                         </div>
@@ -536,7 +536,7 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                                                     Geography
                                                 </th>
                                                 <th className="text-left py-2 pr-3 text-muted-foreground font-medium">
-                                                    Depot
+                                                    DC
                                                 </th>
                                                 {allMatrixChannels.map((ch) => (
                                                     <th
