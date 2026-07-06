@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { apiUploadRequest } from "@/lib/queryClient";
+import { apiUploadRequest, API_BASE } from "@/lib/queryClient";
 import { useLocation } from "wouter";
 
 const getUploadButtonLabel = (isUploading: boolean, selectedCount: number) => {
@@ -125,7 +126,9 @@ export const FtrTab: React.FC<FtrTabProps> = ({ form, entry, isReadOnly, updateF
         event.target.value = "";
     };
 
+    const queryClient = useQueryClient();
     const { toast } = useToast();
+    const { data: authData } = useQuery<any>({ queryKey: ["api", "v1", "auth", "me"] });
 
     const performUpload = async () => {
         setIsUploading(true);
@@ -133,6 +136,9 @@ export const FtrTab: React.FC<FtrTabProps> = ({ form, entry, isReadOnly, updateF
             const formData = new FormData();
             formData.append("cbu_code", entry?.cbuCode ?? form?.cbuCode ?? "");
             selectedFiles.forEach((file) => formData.append("images", file));
+            // include current user info from auth/me so backend can record who uploaded
+            formData.append("full_name", authData?.data?.full_name || "");
+            formData.append("email", authData?.data?.email || "");
 
             const result = await apiUploadRequest<any>(
                 "/api/v1/ftr-approvals/upload-images",
@@ -144,6 +150,9 @@ export const FtrTab: React.FC<FtrTabProps> = ({ form, entry, isReadOnly, updateF
                 description: result?.message || "FTR images uploaded successfully.",
                 className: "bg-emerald-400 text-white border-emerald-500",
             });
+
+            queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/cbu-listings/${entry?.cbuId}`] });
+            queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/cbu-listings/lifecycle/${entry?.cbuId}`] });
 
             updateField("ftrImages", selectedFiles);
             updateField("ftrImageCount", imageCount + selectedFiles.length);
