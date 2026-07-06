@@ -22,6 +22,7 @@ import {
     TFieldType,
 } from "@/../shared/types/finance-inputs";
 import { ReceiptText } from "lucide-react";
+import clsx from "clsx";
 
 interface IFinanceInputsTabProps {
     form: any;
@@ -242,8 +243,11 @@ export const FinanceInputsTab = ({
                                     />
                                 </TableCell>
 
-                                <TableCell className="text-xs text-muted-foreground">
-                                    Number
+                                <TableCell className="pr-4 border-b border-border/50 items-center hover:bg-muted/20">
+                                    <span className={clsx(
+                                        "flex justify-center items-center h-8 w-36 rounded-md border border-input bg-background px-3 py-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 text-sm",
+                                        isReadOnly && "cursor-not-allowed opacity-50"
+                                    )}>Number</span>
                                 </TableCell>
                             </TableRow>
 
@@ -285,7 +289,7 @@ export const FinanceInputsTab = ({
                                     />
                                 </TableCell>
 
-                                <TableCell className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
+                                <TableCell className="pr-4 border-b border-border/50 items-center hover:bg-muted/20">
                                     <Select
                                         value={financeInputs.retailerMarginType}
                                         onValueChange={(value) =>
@@ -350,7 +354,7 @@ export const FinanceInputsTab = ({
                                     />
                                 </TableCell>
 
-                                <TableCell className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
+                                <TableCell className="pr-4 border-b border-border/50 items-center hover:bg-muted/20">
                                     <Select
                                         value={financeInputs.rsMarginType}
                                         onValueChange={(value) =>
@@ -415,7 +419,7 @@ export const FinanceInputsTab = ({
                                     />
                                 </TableCell>
 
-                                <TableCell className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
+                                <TableCell className="pr-4 border-b border-border/50 items-center hover:bg-muted/20">
                                     <Select
                                         value={financeInputs.priceOffType}
                                         onValueChange={(value) =>
@@ -481,8 +485,11 @@ export const FinanceInputsTab = ({
                                     />
                                 </TableCell>
 
-                                <TableCell className="text-xs text-muted-foreground">
-                                    Number
+                                <TableCell className="pr-4 border-b border-border/50 items-center hover:bg-muted/20">
+                                    <span className={clsx(
+                                        "flex justify-center items-center h-8 w-36 rounded-md border border-input bg-background px-3 py-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 text-sm",
+                                        isReadOnly && "cursor-not-allowed opacity-50"
+                                    )}>Number</span>
                                 </TableCell>
                             </TableRow>
                         </TableBody>
