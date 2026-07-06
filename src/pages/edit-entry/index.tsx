@@ -9,9 +9,8 @@ import { addDays, formatDateDisplay } from "@/lib/date-utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { ArrowLeft, Loader2, Save, Lock, AlertTriangle, LoaderCircle, Edit2, X, TriangleAlert, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, Loader2, Save, Lock, LoaderCircle, Edit2, X, TriangleAlert, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState, useRef, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { getAvailableDepots, getStatusVariant, sortChannels } from "@/helpers/edit-entry/edit-entry-helper";
@@ -42,14 +41,11 @@ import {
     BACK_TO_DASHBOARD,
     BACK_TO_OVERVIEW,
     cancelButtonLabel,
-    CENTRALIZED_TO_DECENTRALIZED_SWITCH_MESSAGE,
     EDIT,
     ENTRY_NOT_FOUND,
     FIELD_SOURCED_FROM_DATA_NOT_EDITABLE,
-    KEEP_SELECTING,
     RAISE_AMENDMENT_REQUEST,
     STOCK_IN_MOTION,
-    SWITCH_TO_DECENTRALIZED,
     TAB_CONFIG,
     VIEWING_THIS_FROM_PAID_BIBLE,
     FINANCE_INPUTS
@@ -122,8 +118,6 @@ export default function EditEntry() {
     const [sourcingMode, setSourcingMode] = useState<"decentralized" | "centralized">("decentralized");
     const [centralizedGeo, setCentralizedGeo] = useState<string[]>([]);
     const [centralizedDepots, setCentralizedDepots] = useState<string[]>([]);
-    const [showSourcingAllDialog, setShowSourcingAllDialog] = useState(false);
-    const [lastSelectedGroup, setLastSelectedGroup] = useState<string[]>([]);
     const [distributionTab, setDistributionTab] = useState<"geo-depot" | "geo-channel" | "summary">("geo-depot");
     const [initialAssignedPerson, setInitialAssignedPerson] = useState<string | null>(null);
     const [isSourcingMatrixInitialized, setIsSourcingMatrixInitialized] = useState(false);
@@ -428,24 +422,6 @@ export default function EditEntry() {
     // Show only the depots selected in the Distribution tab
     const depotsForSourcingMatrix = filteredSelectedDepots;
 
-    // Check if all clusters and depots are selected in centralized mode, and show dialog if so
-    useEffect(() => {
-        if (sourcingMode !== "centralized") {
-            return; // Only check in centralized mode
-        }
-
-        // Check if all geos are selected
-        const allGeosSelected = selectedGeo.length > 0 && selectedGeo.every(geo => centralizedGeo.includes(geo));
-
-        // Check if all depots are selected
-        const allDepotsSelected = filteredSelectedDepots.length > 0 && filteredSelectedDepots.every(depot => centralizedDepots.includes(depot));
-
-        // If all clusters and all depots are selected, show the dialog
-        if (allGeosSelected && allDepotsSelected && selectedGeo.length > 0 && filteredSelectedDepots.length > 0) {
-            setShowSourcingAllDialog(true);
-        }
-    }, [sourcingMode, selectedGeo, centralizedGeo, filteredSelectedDepots, centralizedDepots]);
-
     // Filter centralized depots to only those from selected geographies
     const DEPOT_KEY_SEPARATOR = "::";
     const filteredCentralizedDepots = centralizedDepots.filter(depotKey => {
@@ -566,10 +542,6 @@ export default function EditEntry() {
 
         setCentralizedDepots(prev => {
             const isAdding = !prev.includes(depotKey);
-            if (isAdding) {
-                // Track this single depot as a group of 1
-                setLastSelectedGroup([depotKey]);
-            }
             return isAdding ? [...prev, depotKey] : prev.filter(d => d !== depotKey);
         });
     };
@@ -586,8 +558,6 @@ export default function EditEntry() {
 
         setCentralizedDepots(prev => {
             const allSelected = validDepotsToToggle.every(d => prev.includes(d));
-            // Track the entire group that was toggled
-            setLastSelectedGroup(validDepotsToToggle);
             if (allSelected) {
                 // Deselecting all - remove them
                 return prev.filter(d => !validDepotsToToggle.includes(d));
@@ -604,7 +574,6 @@ export default function EditEntry() {
 
     const handleSourcingModeChange = (mode: "decentralized" | "centralized") => {
         setSourcingMode(mode);
-        setLastSelectedGroup([]);
         if (mode === "centralized") {
             setCentralizedGeo([]);
             setCentralizedDepots([]);
@@ -799,16 +768,6 @@ export default function EditEntry() {
         // All validations passed, proceed with original handleSubmit
         handleSubmit(e);
     };
-
-    const closeCentralizeSelectionDialogue = () => {
-        setShowSourcingAllDialog(false);
-        // Deselect the last selected group of depots
-        if (lastSelectedGroup.length > 0) {
-            setCentralizedDepots(prev => prev.filter(d => !lastSelectedGroup.includes(d)));
-            setLastSelectedGroup([]);
-        }
-        setActiveTab("sourcing");
-    }
 
     // Extract depot codes for green highlighting from CBU data
     const depotCodesForGreenHighlight = cbuIdData?.data?.list_of_depots_stock_movement_inititated || [];
@@ -1240,38 +1199,6 @@ export default function EditEntry() {
                     </div>
                 </form>
 
-                {/* Sourcing Matrix — "all selected" dialog */}
-                <Dialog open={showSourcingAllDialog} onOpenChange={() => closeCentralizeSelectionDialogue()}>
-                    <DialogContent className="max-w-md" data-testid="dialog-sourcing-all">
-                        <DialogHeader>
-                            <DialogTitle className="flex items-center gap-2">
-                                <AlertTriangle className="h-5 w-5 text-amber-500" />
-                                Switch to Decentralized?
-                            </DialogTitle>
-                            <DialogDescription>
-                                {CENTRALIZED_TO_DECENTRALIZED_SWITCH_MESSAGE}
-                            </DialogDescription>
-                        </DialogHeader>
-                        <DialogFooter className="gap-2 sm:gap-0">
-                            <Button
-                                variant="outline"
-                                data-testid="sourcing-all-keep-centralized"
-                                onClick={() => closeCentralizeSelectionDialogue()}
-                            >
-                                {KEEP_SELECTING}
-                            </Button>
-                            <Button
-                                data-testid="sourcing-all-switch-decentralized"
-                                onClick={() => {
-                                    handleSourcingModeChange("decentralized");
-                                    setShowSourcingAllDialog(false);
-                                }}
-                            >
-                                {SWITCH_TO_DECENTRALIZED}
-                            </Button>
-                        </DialogFooter>
-                    </DialogContent>
-                </Dialog>
                 <ConfirmDialog
                     showConfirmDialog={showConfirmDialog}
                     setShowConfirmDialog={setShowConfirmDialog}
