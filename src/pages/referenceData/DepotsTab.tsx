@@ -238,9 +238,9 @@ function MapDepotDialog({ open, onOpenChange }: MapDepotDialogProps) {
             <DialogContent className="max-w-lg">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <Link2 className="h-5 w-5" />Map Depot to Cluster
+                        <Link2 className="h-5 w-5" />Map DC to Cluster
                     </DialogTitle>
-                    <DialogDescription>Select a depot and assign it to one or more clusters</DialogDescription>
+                    <DialogDescription>Select a DC and assign it to one or more clusters</DialogDescription>
                 </DialogHeader>
 
                 <div className="space-y-4">
@@ -312,7 +312,7 @@ function MapDepotDialog({ open, onOpenChange }: MapDepotDialogProps) {
                         onClick={handleSubmit}
                         disabled={!depotId || clusterIds.length === 0 || !attachment || mapDepotMutation.isPending || !!fileSizeError}
                     >
-                        {mapDepotMutation.isPending ? "Mapping..." : "Map Depot"}
+                        {mapDepotMutation.isPending ? "Mapping..." : "Map DC"}
                     </Button>
                 </DialogFooter>
             </DialogContent>
@@ -334,7 +334,7 @@ export function DepotsTab({ depots }: DepotsTabProps) {
                 </Button>
                 <Button size="sm" className="bg-[#00b0d7] hover:bg-[#0099b8] text-white font-semibold rounded-lg" onClick={() => setIsMapOpen(true)} >
                     <Link2 className="h-4 w-4 mr-2" />
-                    <span className="hidden sm:inline">Map Depot</span>
+                    <span className="hidden sm:inline">Map DC</span>
                     <span className="sm:hidden">Map</span>
                 </Button>
             </div>

@@ -45,7 +45,7 @@ function ClustersTable({ data }: ClustersTableProps) {
             <TableHeader>
                 <TableRow>
                     <TableHead>Name</TableHead>
-                    <TableHead>Depot Names</TableHead>
+                    <TableHead>DC Names</TableHead>
                     <TableHead>Status</TableHead>
                 </TableRow>
             </TableHeader>

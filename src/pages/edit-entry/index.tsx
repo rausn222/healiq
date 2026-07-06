@@ -517,7 +517,7 @@ export default function EditEntry() {
             if (invalidGeo) {
                 toast({
                     title: "Missing depots for selected geography",
-                    description: "One or more selected geographies have no selected depots. Please choose depots first on the Geo → Depot tab.",
+                    description: "One or more selected geographies have no selected DC. Please choose DC first on the Geo → DC tab.",
                     variant: "destructive",
                 });
                 return;
@@ -752,7 +752,7 @@ export default function EditEntry() {
         });
 
         if (invalidDepotGeo) {
-            fallbackErrors.push("One or more selected geographies have no selected depot");
+            fallbackErrors.push("One or more selected geographies have no selected DC");
         }
 
         const invalidChannelGeo = selectedGeo.find(geo => {

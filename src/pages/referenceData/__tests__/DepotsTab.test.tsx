@@ -195,7 +195,7 @@ function openAddDialog() {
 
 /** Opens the Map Depot dialog */
 function openMapDialog() {
-    fireEvent.click(screen.getByRole("button", { name: /Map Depot/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Map DC/ }));
 }
 
 /** Fills all required fields in the Add Depot dialog */
@@ -392,17 +392,17 @@ describe("DepotsTab", () => {
         render(<DepotsTab depots={depots} />);
         openMapDialog();
 
-        expect(screen.getByText("Map Depot to Cluster")).toBeInTheDocument();
+        expect(screen.getByText("Map DC to Cluster")).toBeInTheDocument();
     });
 
     it("closes Map Depot dialog when Cancel is clicked", () => {
         render(<DepotsTab depots={depots} />);
         openMapDialog();
-        expect(screen.getByText("Map Depot to Cluster")).toBeInTheDocument();
+        expect(screen.getByText("Map DC to Cluster")).toBeInTheDocument();
 
         fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
-        expect(screen.queryByText("Map Depot to Cluster")).not.toBeInTheDocument();
+        expect(screen.queryByText("Map DC to Cluster")).not.toBeInTheDocument();
     });
 
     it("renders depot options in the Map Depot select", () => {
@@ -488,7 +488,7 @@ describe("DepotsTab", () => {
         fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
         openMapDialog();
-        expect(screen.getByText("Map Depot to Cluster")).toBeInTheDocument();
+        expect(screen.getByText("Map DC to Cluster")).toBeInTheDocument();
         expect(screen.queryByText("Description")).not.toBeInTheDocument();
     });
 });
