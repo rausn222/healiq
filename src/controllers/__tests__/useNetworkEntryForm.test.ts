@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { useNetworkEntryForm } from "../useNetworkEntryForm";
+import { queryClient, apiRequest } from "@/lib/queryClient";
 
 /* ===== Mocks ===== */
 
@@ -711,7 +712,9 @@ describe("useNetworkEntryForm", () => {
             expect(typeof result.current.handleConfirmSubmit).toBe("function");
         });
 
-        it("has handleAssigneeSubmit function", () => {
+        it("invalidates lifecycle query after successful transition submit", async () => {
+            vi.mocked(apiRequest).mockResolvedValue({ success: true } as any);
+
             const { result } = renderHook(() =>
                 useNetworkEntryForm({
                     clusters: mockClusters,
@@ -719,714 +722,522 @@ describe("useNetworkEntryForm", () => {
                 })
             );
 
-            expect(typeof result.current.handleAssigneeSubmit).toBe("function");
-        });
-    });
-
-    describe("Draft status", () => {
-        it("identifies draft status", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
-
-            expect(result.current.isDraft).toBe(true);
-        });
-    });
-
-    describe("Loading states", () => {
-        it("returns false for isPending initially", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
-
-            expect(result.current.isPending).toBe(false);
-        });
-
-        it("returns isLoading property", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
-
-            expect(typeof result.current.isLoading).toBe("boolean");
-        });
-    });
-
-    describe("Entry and pricing data", () => {
-        it("returns entry data", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
-
-            expect(result.current.entry).toBeDefined();
-            expect(result.current.entry?.cbuCode).toBe("CBU001");
-        });
-
-        it("returns pricing data", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
-
-            expect(result.current.pricingData).toBeDefined();
-        });
-    });
-
-    describe("Distribution data", () => {
-        it("returns distribution data", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
-
-            expect(result.current.distributionData).toBeDefined();
-        });
-    });
-
-    describe("Navigation", () => {
-        it("has navigate function", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
-
-            expect(typeof result.current.navigate).toBe("function");
-        });
-    });
-
-    describe("MT channel handling", () => {
-        it("toggles MT channel across geographies", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                    mtSubChannels: [
-                        { id: "3", code: "MT-A", name: "MT Sub A" },
-                        { id: "4", code: "MT-B", name: "MT Sub B" },
-                    ],
-                })
-            );
-
-            act(() => {
-                result.current.updateField("geography", ["APAC", "EMEA"]);
-                result.current.setChannelMapping({ APAC: [], EMEA: [] });
-                result.current.toggleColumnChannel("MT");
-            });
-
-            expect(result.current.form?.channelMapping["APAC"]).toBeDefined();
-            expect(result.current.form?.channelMapping["EMEA"]).toBeDefined();
-        });
-
-        it("handles MT sub channel toggle for single geography", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                    mtSubChannels: [
-                        { id: "3", code: "MT-A", name: "MT Sub A" },
-                        { id: "4", code: "MT-B", name: "MT Sub B" },
-                    ],
-                })
-            );
-
-            act(() => {
-                result.current.setChannelMapping({ APAC: [] });
-                result.current.toggleGeoChannel("APAC", "MT");
-            });
-
-            const mapping = result.current.form?.channelMapping["APAC"] || [];
-            expect(mapping.length).toBeGreaterThan(0);
-        });
-    });
-
-    describe("Channel auto-selection", () => {
-        it("auto-selects single depot when geography added", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                    geographyDepotMap: {
-                        APAC: ["SG", "HK"],
-                        SingleDepot: ["OnlyOne"],
-                    },
-                })
-            );
-
-            act(() => {
-                result.current.updateField("geography", []);
-                result.current.toggleArrayItem("geography", "SingleDepot");
-            });
-
-            expect(result.current.form?.depot).toContain("OnlyOne");
-        });
-    });
-
-    describe("All depots calculation", () => {
-        it("determines if all depots are selected", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
-
-            expect(typeof result.current.allDepotsSelected).toBe("boolean");
-        });
-
-        it("extracts depot codes correctly", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
-
-            act(() => {
-                result.current.updateField("depot", ["SG", "HK"]);
-            });
-
-            expect(result.current.selectedDepots).toContain("SG");
-            expect(result.current.selectedDepots).toContain("HK");
-        });
-    });
-
-    describe("Channel mapping updates", () => {
-        it("updates channel array when mapping changes", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
-
-            act(() => {
-                result.current.setChannelMapping({ APAC: ["RETAIL", "ONLINE"] });
-            });
-
-            expect(result.current.form?.channel).toContain("RETAIL");
-            expect(result.current.form?.channel).toContain("ONLINE");
-        });
-
-        it("handles empty mapping", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
-
-            act(() => {
-                result.current.setChannelMapping({});
-            });
-
-            expect(result.current.form?.channel).toBeDefined();
-        });
-    });
-
-    describe("Depot key handling", () => {
-        it("formats depot keys correctly", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
-
-            act(() => {
-                result.current.updateField("depot", ["APAC::SG"]);
-            });
-
-            expect(result.current.selectedDepotKeys).toContain("APAC::SG");
-        });
-    });
-
-    describe("Channel selection edge cases", () => {
-        it("handles empty selected channels", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
-
-            act(() => {
-                result.current.updateField("channel", []);
-            });
-
-            expect(result.current.selectedChannels).toEqual([]);
-        });
-
-        it("toggles only one channel in mapping", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
-
-            act(() => {
-                result.current.setChannelMapping({ APAC: ["RETAIL", "ONLINE"] });
-                result.current.toggleGeoChannel("APAC", "RETAIL");
-            });
-
-            expect(result.current.form?.channelMapping["APAC"]).not.toContain("RETAIL");
-            expect(result.current.form?.channelMapping["APAC"]).toContain("ONLINE");
-        });
-    });
-
-    describe("Form state persistence", () => {
-        it("preserves form state across multiple updates", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
-
-            act(() => {
-                result.current.updateField("brand", "Brand1");
-            });
-
-            const firstBrand = result.current.form?.brand;
-
-            act(() => {
-                result.current.updateField("format", "Format1");
-            });
-
-            expect(result.current.form?.brand).toBe(firstBrand);
-            expect(result.current.form?.format).toBe("Format1");
-        });
-    });
-
-    describe("Leaf channel count", () => {
-        it("counts leaf channels correctly", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                    topChannels: [
-                        { id: "1", code: "RETAIL", name: "Retail" },
-                        { id: "2", code: "ONLINE", name: "Online" },
-                        { id: "5", code: "WHOLESALE", name: "Wholesale" },
-                    ],
-                })
-            );
-
-            act(() => {
-                result.current.updateField("channel", ["RETAIL", "ONLINE"]);
-            });
-
-            expect(result.current.selectedLeafCount).toBe(2);
-        });
-    });
-
-    describe("Multiple geographies with multiple channels", () => {
-        it("applies different channels to different geographies", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
-
-            act(() => {
-                result.current.updateField("geography", ["APAC", "EMEA"]);
-                result.current.setChannelMapping({
-                    APAC: ["RETAIL"],
-                    EMEA: ["ONLINE"],
-                });
-            });
-
-            expect(result.current.form?.channelMapping["APAC"]).toContain("RETAIL");
-            expect(result.current.form?.channelMapping["EMEA"]).toContain("ONLINE");
-        });
-    });
-
-    describe("State after form initialization", () => {
-        it("initializes form from entry data", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
-
-            expect(result.current.form?.cbuCode).toBe("CBU001");
-            expect(result.current.form?.networkStatus).toBe("Draft");
-        });
-
-        it("has correct initial channel mapping", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
-
-            expect(result.current.form?.channelMapping).toBeDefined();
-            expect(Object.keys(result.current.form?.channelMapping || {}).length).toBeGreaterThanOrEqual(0);
-        });
-    });
-
-    describe("Empty data handling", () => {
-        it("handles empty clusters array", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: [],
-                    channelsData: mockChannelsData,
-                })
-            );
-
-            expect(result.current.form).toBeDefined();
-            // Even with empty clusters, the form will have data from mockEntry
-            expect(Array.isArray(result.current.selectedGeo)).toBe(true);
-        });
-
-        it("handles empty channels data", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: [],
-                })
-            );
-
-            expect(result.current.form).toBeDefined();
-        });
-    });
-
-    describe("Geometry changes with depot impact", () => {
-        it("removes depot when associated geography is removed", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                    geographyDepotMap: {
-                        APAC: ["SG", "HK"],
-                        EMEA: ["UK", "DE"],
-                    },
-                })
-            );
-
-            act(() => {
-                result.current.updateField("geography", ["APAC", "EMEA"]);
-                result.current.updateField("depot", ["SG", "UK"]);
-                result.current.toggleArrayItem("geography", "APAC");
-            });
-
-            expect(result.current.form?.geography).toContain("EMEA");
-            expect(result.current.form?.depot).not.toContain("SG");
-        });
-    });
-
-    describe("Form submission", () => {
-        it("handles handleSubmit with mock event", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
-
-            const mockEvent = {
-                preventDefault: vi.fn(),
-            };
-
-            expect(() => {
-                result.current.handleSubmit(mockEvent as any);
-            }).not.toThrow();
-        });
-
-        it("calls handleConfirmSubmit with parameters", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
-
-            expect(() => {
+            await act(async () => {
                 result.current.handleConfirmSubmit(mockClusters);
-            }).not.toThrow();
-        });
+            });
 
-        it("calls handleAssigneeSubmit with assignee data", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
-
-            expect(() => {
-                result.current.handleAssigneeSubmit("John", "john@example.com");
-            }).not.toThrow();
+            const invalidateQueries = vi.mocked(queryClient.invalidateQueries);
+            expect(invalidateQueries).toHaveBeenCalledWith({
+                queryKey: ["http://localhost:3000/api/v1/cbu-listings/lifecycle/1"],
+            });
+            expect(invalidateQueries).toHaveBeenCalledWith({
+                queryKey: ["http://localhost:3000/api/v1/price-data/pricing-status/1"],
+            });
         });
     });
+});
 
-    describe("Distribution data initialization", () => {
-        it("loads distribution data when provided", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
+describe("Draft status", () => {
+    it("identifies draft status", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
 
-            expect(result.current.distributionData).toBeDefined();
-        });
+        expect(result.current.isDraft).toBe(true);
+    });
+});
 
-        it("processes distribution data with clusters", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
+describe("Loading states", () => {
+    it("returns false for isPending initially", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
 
-            // The hook should process distribution data when it changes
-            expect(result.current.form).toBeDefined();
-        });
+        expect(result.current.isPending).toBe(false);
     });
 
-    describe("Form initialization from entry", () => {
-        it("populates form with entry data", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
+    it("returns isLoading property", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
 
-            expect(result.current.form).toBeDefined();
-            expect(result.current.form?.cbuCode).toBe("CBU001");
-            expect(result.current.form?.networkStatus).toBe("Draft");
-        });
+        expect(typeof result.current.isLoading).toBe("boolean");
+    });
+});
 
-        it("keeps network change date empty when not provided", () => {
-            const originalNetworkChangeDate = mockEntry.networkChangeDate;
-            (mockEntry as any).networkChangeDate = null;
+describe("Entry and pricing data", () => {
+    it("returns entry data", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
 
-            try {
-                const { result } = renderHook(() =>
-                    useNetworkEntryForm({
-                        clusters: mockClusters,
-                        channelsData: mockChannelsData,
-                    })
-                );
-
-                expect(result.current.form?.networkChangeDate).toBeNull();
-            } finally {
-                (mockEntry as any).networkChangeDate = originalNetworkChangeDate;
-            }
-        });
+        expect(result.current.entry).toBeDefined();
+        expect(result.current.entry?.cbuCode).toBe("CBU001");
     });
 
-    describe("Channel and depot validation", () => {
-        it("validates that channels are properly mapped", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
+    it("returns pricing data", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
 
-            act(() => {
-                result.current.setChannelMapping({ APAC: ["RETAIL"] });
-            });
+        expect(result.current.pricingData).toBeDefined();
+    });
+});
 
-            expect(result.current.channelMapping["APAC"]).toContain("RETAIL");
+describe("Distribution data", () => {
+    it("returns distribution data", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
+
+        expect(result.current.distributionData).toBeDefined();
+    });
+});
+
+describe("Navigation", () => {
+    it("has navigate function", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
+
+        expect(typeof result.current.navigate).toBe("function");
+    });
+});
+
+describe("MT channel handling", () => {
+    it("toggles MT channel across geographies", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+                mtSubChannels: [
+                    { id: "3", code: "MT-A", name: "MT Sub A" },
+                    { id: "4", code: "MT-B", name: "MT Sub B" },
+                ],
+            })
+        );
+
+        act(() => {
+            result.current.updateField("geography", ["APAC", "EMEA"]);
+            result.current.setChannelMapping({ APAC: [], EMEA: [] });
+            result.current.toggleColumnChannel("MT");
         });
 
-        it("handles depot selection with key format", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
-
-            const key = "APAC::SG";
-            act(() => {
-                result.current.updateField("depot", [key]);
-            });
-
-            expect(result.current.selectedDepotKeys).toContain(key);
-        });
+        expect(result.current.form?.channelMapping["APAC"]).toBeDefined();
+        expect(result.current.form?.channelMapping["EMEA"]).toBeDefined();
     });
 
-    describe("Field update edge cases", () => {
-        it("handles undefined field values safely", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
+    it("handles MT sub channel toggle for single geography", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+                mtSubChannels: [
+                    { id: "3", code: "MT-A", name: "MT Sub A" },
+                    { id: "4", code: "MT-B", name: "MT Sub B" },
+                ],
+            })
+        );
 
-            act(() => {
-                result.current.updateField("brand", undefined as any);
-            });
-
-            expect(result.current.form?.brand).toBeUndefined();
+        act(() => {
+            result.current.setChannelMapping({ APAC: [] });
+            result.current.toggleGeoChannel("APAC", "MT");
         });
 
-        it("maintains form structure when updating nested fields", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
+        const mapping = result.current.form?.channelMapping["APAC"] || [];
+        expect(mapping.length).toBeGreaterThan(0);
+    });
+});
 
-            const initialForm = { ...result.current.form };
+describe("Channel auto-selection", () => {
+    it("auto-selects single depot when geography added", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+                geographyDepotMap: {
+                    APAC: ["SG", "HK"],
+                    SingleDepot: ["OnlyOne"],
+                },
+            })
+        );
 
-            act(() => {
-                result.current.setChannelMapping({ APAC: ["RETAIL"] });
-            });
-
-            expect(result.current.form?.cbuCode).toBe(initialForm?.cbuCode);
+        act(() => {
+            result.current.updateField("geography", []);
+            result.current.toggleArrayItem("geography", "SingleDepot");
         });
+
+        expect(result.current.form?.depot).toContain("OnlyOne");
+    });
+});
+
+describe("All depots calculation", () => {
+    it("determines if all depots are selected", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
+
+        expect(typeof result.current.allDepotsSelected).toBe("boolean");
     });
 
-    describe("Cluster and depot interactions", () => {
-        it("updates available depots when geographies change", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                    geographyDepotMap: {
-                        APAC: ["SG", "HK"],
-                        EMEA: ["UK", "DE"],
-                    },
-                })
-            );
+    it("extracts depot codes correctly", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
 
-            act(() => {
-                result.current.updateField("geography", ["APAC"]);
-            });
-
-            expect(result.current.selectedGeo).toContain("APAC");
+        act(() => {
+            result.current.updateField("depot", ["SG", "HK"]);
         });
 
-        it("maintains depot selection when possible", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
+        expect(result.current.selectedDepots).toContain("SG");
+        expect(result.current.selectedDepots).toContain("HK");
+    });
+});
 
-            act(() => {
-                result.current.updateField("depot", ["SG", "HK"]);
-            });
+describe("Channel mapping updates", () => {
+    it("updates channel array when mapping changes", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
 
-            expect(result.current.form?.depot.length).toBe(2);
+        act(() => {
+            result.current.setChannelMapping({ APAC: ["RETAIL", "ONLINE"] });
         });
+
+        expect(result.current.form?.channel).toContain("RETAIL");
+        expect(result.current.form?.channel).toContain("ONLINE");
     });
 
-    describe("Complex channel scenarios", () => {
-        it("handles MT channel with all sub-channels", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                    mtSubChannels: [
-                        { id: "3", code: "MT-A", name: "MT Sub A" },
-                        { id: "4", code: "MT-B", name: "MT Sub B" },
-                        { id: "5", code: "MT-C", name: "MT Sub C" },
-                    ],
-                })
-            );
+    it("handles empty mapping", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
 
-            act(() => {
-                result.current.setChannelMapping({ APAC: ["MT-A", "MT-B", "MT-C"] });
-            });
-
-            expect(result.current.form?.channelMapping["APAC"]).toBeDefined();
+        act(() => {
+            result.current.setChannelMapping({});
         });
 
-        it("deselects all MT when one MT-sub is removed", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                    mtSubChannels: [
-                        { id: "3", code: "MT-A", name: "MT Sub A" },
-                        { id: "4", code: "MT-B", name: "MT Sub B" },
-                    ],
-                })
-            );
+        expect(result.current.form?.channel).toBeDefined();
+    });
+});
 
-            act(() => {
-                result.current.setChannelMapping({ APAC: ["MT", "MT-A", "MT-B"] });
-                result.current.toggleGeoChannel("APAC", "MT-A");
-            });
+describe("Depot key handling", () => {
+    it("formats depot keys correctly", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
 
-            expect(result.current.form?.channelMapping["APAC"]).not.toContain("MT");
+        act(() => {
+            result.current.updateField("depot", ["APAC::SG"]);
         });
+
+        expect(result.current.selectedDepotKeys).toContain("APAC::SG");
+    });
+});
+
+describe("Channel selection edge cases", () => {
+    it("handles empty selected channels", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
+
+        act(() => {
+            result.current.updateField("channel", []);
+        });
+
+        expect(result.current.selectedChannels).toEqual([]);
     });
 
-    describe("Advanced geography scenarios", () => {
-        it("handles multiple geographies with mixed channels", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
+    it("toggles only one channel in mapping", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
 
-            act(() => {
-                result.current.updateField("geography", ["APAC", "EMEA"]);
-                result.current.setChannelMapping({
-                    APAC: ["RETAIL"],
-                    EMEA: ["ONLINE"],
-                });
-                result.current.toggleColumnChannel("RETAIL");
-            });
-
-            expect(result.current.form?.channelMapping["APAC"]).toContain("RETAIL");
-            expect(result.current.form?.channelMapping["EMEA"]).toContain("RETAIL");
+        act(() => {
+            result.current.setChannelMapping({ APAC: ["RETAIL", "ONLINE"] });
+            result.current.toggleGeoChannel("APAC", "RETAIL");
         });
 
-        it("handles depot keys with special format", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
+        expect(result.current.form?.channelMapping["APAC"]).not.toContain("RETAIL");
+        expect(result.current.form?.channelMapping["APAC"]).toContain("ONLINE");
+    });
+});
 
-            const depotKey1 = "APAC::SG";
-            const depotKey2 = "EMEA::UK";
+describe("Form state persistence", () => {
+    it("preserves form state across multiple updates", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
 
-            act(() => {
-                result.current.updateField("depot", [depotKey1, depotKey2]);
-            });
-
-            expect(result.current.selectedDepotKeys).toContain(depotKey1);
-            expect(result.current.selectedDepotKeys).toContain(depotKey2);
+        act(() => {
+            result.current.updateField("brand", "Brand1");
         });
+
+        const firstBrand = result.current.form?.brand;
+
+        act(() => {
+            result.current.updateField("format", "Format1");
+        });
+
+        expect(result.current.form?.brand).toBe(firstBrand);
+        expect(result.current.form?.format).toBe("Format1");
+    });
+});
+
+describe("Leaf channel count", () => {
+    it("counts leaf channels correctly", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+                topChannels: [
+                    { id: "1", code: "RETAIL", name: "Retail" },
+                    { id: "2", code: "ONLINE", name: "Online" },
+                    { id: "5", code: "WHOLESALE", name: "Wholesale" },
+                ],
+            })
+        );
+
+        act(() => {
+            result.current.updateField("channel", ["RETAIL", "ONLINE"]);
+        });
+
+        expect(result.current.selectedLeafCount).toBe(2);
+    });
+});
+
+describe("Multiple geographies with multiple channels", () => {
+    it("applies different channels to different geographies", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
+
+        act(() => {
+            result.current.updateField("geography", ["APAC", "EMEA"]);
+            result.current.setChannelMapping({
+                APAC: ["RETAIL"],
+                EMEA: ["ONLINE"],
+            });
+        });
+
+        expect(result.current.form?.channelMapping["APAC"]).toContain("RETAIL");
+        expect(result.current.form?.channelMapping["EMEA"]).toContain("ONLINE");
+    });
+});
+
+describe("State after form initialization", () => {
+    it("initializes form from entry data", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
+
+        expect(result.current.form?.cbuCode).toBe("CBU001");
+        expect(result.current.form?.networkStatus).toBe("Draft");
     });
 
-    describe("Form validation and constraints", () => {
-        it("properly tracks form state changes", () => {
+    it("has correct initial channel mapping", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
+
+        expect(result.current.form?.channelMapping).toBeDefined();
+        expect(Object.keys(result.current.form?.channelMapping || {}).length).toBeGreaterThanOrEqual(0);
+    });
+});
+
+describe("Empty data handling", () => {
+    it("handles empty clusters array", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: [],
+                channelsData: mockChannelsData,
+            })
+        );
+
+        expect(result.current.form).toBeDefined();
+        // Even with empty clusters, the form will have data from mockEntry
+        expect(Array.isArray(result.current.selectedGeo)).toBe(true);
+    });
+
+    it("handles empty channels data", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: [],
+            })
+        );
+
+        expect(result.current.form).toBeDefined();
+    });
+});
+
+describe("Geometry changes with depot impact", () => {
+    it("removes depot when associated geography is removed", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+                geographyDepotMap: {
+                    APAC: ["SG", "HK"],
+                    EMEA: ["UK", "DE"],
+                },
+            })
+        );
+
+        act(() => {
+            result.current.updateField("geography", ["APAC", "EMEA"]);
+            result.current.updateField("depot", ["SG", "UK"]);
+            result.current.toggleArrayItem("geography", "APAC");
+        });
+
+        expect(result.current.form?.geography).toContain("EMEA");
+        expect(result.current.form?.depot).not.toContain("SG");
+    });
+});
+
+describe("Form submission", () => {
+    it("handles handleSubmit with mock event", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
+
+        const mockEvent = {
+            preventDefault: vi.fn(),
+        };
+
+        expect(() => {
+            result.current.handleSubmit(mockEvent as any);
+        }).not.toThrow();
+    });
+
+    it("calls handleConfirmSubmit with parameters", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
+
+        expect(() => {
+            result.current.handleConfirmSubmit(mockClusters);
+        }).not.toThrow();
+    });
+
+    it("calls handleAssigneeSubmit with assignee data", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
+
+        expect(() => {
+            result.current.handleAssigneeSubmit("John", "john@example.com");
+        }).not.toThrow();
+    });
+});
+
+describe("Distribution data initialization", () => {
+    it("loads distribution data when provided", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
+
+        expect(result.current.distributionData).toBeDefined();
+    });
+
+    it("processes distribution data with clusters", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
+
+        // The hook should process distribution data when it changes
+        expect(result.current.form).toBeDefined();
+    });
+});
+
+describe("Form initialization from entry", () => {
+    it("populates form with entry data", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
+
+        expect(result.current.form).toBeDefined();
+        expect(result.current.form?.cbuCode).toBe("CBU001");
+        expect(result.current.form?.networkStatus).toBe("Draft");
+    });
+
+    it("keeps network change date empty when not provided", () => {
+        const originalNetworkChangeDate = mockEntry.networkChangeDate;
+        (mockEntry as any).networkChangeDate = null;
+
+        try {
             const { result } = renderHook(() =>
                 useNetworkEntryForm({
                     clusters: mockClusters,
@@ -1434,146 +1245,347 @@ describe("useNetworkEntryForm", () => {
                 })
             );
 
-            const originalCode = result.current.form?.cbuCode;
+            expect(result.current.form?.networkChangeDate).toBeNull();
+        } finally {
+            (mockEntry as any).networkChangeDate = originalNetworkChangeDate;
+        }
+    });
+});
 
-            act(() => {
-                result.current.updateField("cbuCode", "NEW-CODE");
+describe("Channel and depot validation", () => {
+    it("validates that channels are properly mapped", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
+
+        act(() => {
+            result.current.setChannelMapping({ APAC: ["RETAIL"] });
+        });
+
+        expect(result.current.channelMapping["APAC"]).toContain("RETAIL");
+    });
+
+    it("handles depot selection with key format", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
+
+        const key = "APAC::SG";
+        act(() => {
+            result.current.updateField("depot", [key]);
+        });
+
+        expect(result.current.selectedDepotKeys).toContain(key);
+    });
+});
+
+describe("Field update edge cases", () => {
+    it("handles undefined field values safely", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
+
+        act(() => {
+            result.current.updateField("brand", undefined as any);
+        });
+
+        expect(result.current.form?.brand).toBeUndefined();
+    });
+
+    it("maintains form structure when updating nested fields", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
+
+        const initialForm = { ...result.current.form };
+
+        act(() => {
+            result.current.setChannelMapping({ APAC: ["RETAIL"] });
+        });
+
+        expect(result.current.form?.cbuCode).toBe(initialForm?.cbuCode);
+    });
+});
+
+describe("Cluster and depot interactions", () => {
+    it("updates available depots when geographies change", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+                geographyDepotMap: {
+                    APAC: ["SG", "HK"],
+                    EMEA: ["UK", "DE"],
+                },
+            })
+        );
+
+        act(() => {
+            result.current.updateField("geography", ["APAC"]);
+        });
+
+        expect(result.current.selectedGeo).toContain("APAC");
+    });
+
+    it("maintains depot selection when possible", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
+
+        act(() => {
+            result.current.updateField("depot", ["SG", "HK"]);
+        });
+
+        expect(result.current.form?.depot.length).toBe(2);
+    });
+});
+
+describe("Complex channel scenarios", () => {
+    it("handles MT channel with all sub-channels", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+                mtSubChannels: [
+                    { id: "3", code: "MT-A", name: "MT Sub A" },
+                    { id: "4", code: "MT-B", name: "MT Sub B" },
+                    { id: "5", code: "MT-C", name: "MT Sub C" },
+                ],
+            })
+        );
+
+        act(() => {
+            result.current.setChannelMapping({ APAC: ["MT-A", "MT-B", "MT-C"] });
+        });
+
+        expect(result.current.form?.channelMapping["APAC"]).toBeDefined();
+    });
+
+    it("deselects all MT when one MT-sub is removed", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+                mtSubChannels: [
+                    { id: "3", code: "MT-A", name: "MT Sub A" },
+                    { id: "4", code: "MT-B", name: "MT Sub B" },
+                ],
+            })
+        );
+
+        act(() => {
+            result.current.setChannelMapping({ APAC: ["MT", "MT-A", "MT-B"] });
+            result.current.toggleGeoChannel("APAC", "MT-A");
+        });
+
+        expect(result.current.form?.channelMapping["APAC"]).not.toContain("MT");
+    });
+});
+
+describe("Advanced geography scenarios", () => {
+    it("handles multiple geographies with mixed channels", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
+
+        act(() => {
+            result.current.updateField("geography", ["APAC", "EMEA"]);
+            result.current.setChannelMapping({
+                APAC: ["RETAIL"],
+                EMEA: ["ONLINE"],
             });
-
-            expect(result.current.form?.cbuCode).not.toBe(originalCode);
+            result.current.toggleColumnChannel("RETAIL");
         });
 
-        it("handles rapid successive updates", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
-
-            act(() => {
-                result.current.updateField("brand", "Brand1");
-                result.current.updateField("format", "Format1");
-                result.current.updateField("brand", "Brand2");
-                result.current.updateField("format", "Format2");
-            });
-
-            expect(result.current.form?.brand).toBe("Brand2");
-            expect(result.current.form?.format).toBe("Format2");
-        });
+        expect(result.current.form?.channelMapping["APAC"]).toContain("RETAIL");
+        expect(result.current.form?.channelMapping["EMEA"]).toContain("RETAIL");
     });
 
-    describe("Default values and options", () => {
-        it("uses provided geography depot map", () => {
-            const customMap = {
-                CustomGeo: ["CustomDepot1", "CustomDepot2"],
-            };
+    it("handles depot keys with special format", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
 
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                    geographyDepotMap: customMap,
-                })
-            );
+        const depotKey1 = "APAC::SG";
+        const depotKey2 = "EMEA::UK";
 
-            expect(result.current.form).toBeDefined();
+        act(() => {
+            result.current.updateField("depot", [depotKey1, depotKey2]);
         });
 
-        it("uses provided top channels", () => {
-            const customChannels = [
-                { id: "10", code: "CUSTOM1", name: "Custom 1" },
-                { id: "11", code: "CUSTOM2", name: "Custom 2" },
-            ];
+        expect(result.current.selectedDepotKeys).toContain(depotKey1);
+        expect(result.current.selectedDepotKeys).toContain(depotKey2);
+    });
+});
 
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                    topChannels: customChannels,
-                })
-            );
+describe("Form validation and constraints", () => {
+    it("properly tracks form state changes", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
 
-            expect(result.current.form).toBeDefined();
+        const originalCode = result.current.form?.cbuCode;
+
+        act(() => {
+            result.current.updateField("cbuCode", "NEW-CODE");
         });
 
-        it("uses provided MT sub channels", () => {
-            const customMTChannels = [
-                { id: "20", code: "CUSTOM-MT-A", name: "Custom MT A" },
-                { id: "21", code: "CUSTOM-MT-B", name: "Custom MT B" },
-            ];
-
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                    mtSubChannels: customMTChannels,
-                })
-            );
-
-            expect(result.current.form).toBeDefined();
-        });
+        expect(result.current.form?.cbuCode).not.toBe(originalCode);
     });
 
-    describe("Return value properties", () => {
-        it("returns all necessary handler functions", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
+    it("handles rapid successive updates", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
 
-            expect(typeof result.current.updateField).toBe("function");
-            expect(typeof result.current.toggleArrayItem).toBe("function");
-            expect(typeof result.current.toggleGeoChannel).toBe("function");
-            expect(typeof result.current.toggleAllGeoChannels).toBe("function");
-            expect(typeof result.current.toggleColumnChannel).toBe("function");
-            expect(typeof result.current.toggleAllColumnsAllGeos).toBe("function");
-            expect(typeof result.current.applyChannelsToAllGeos).toBe("function");
-            expect(typeof result.current.setChannelMapping).toBe("function");
-            expect(typeof result.current.toggleAllClusters).toBe("function");
-            expect(typeof result.current.toggleAllDepots).toBe("function");
+        act(() => {
+            result.current.updateField("brand", "Brand1");
+            result.current.updateField("format", "Format1");
+            result.current.updateField("brand", "Brand2");
+            result.current.updateField("format", "Format2");
         });
 
-        it("returns all state variables", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                })
-            );
+        expect(result.current.form?.brand).toBe("Brand2");
+        expect(result.current.form?.format).toBe("Format2");
+    });
+});
 
-            expect(typeof result.current.entry).not.toBeUndefined();
-            expect(typeof result.current.form).not.toBeUndefined();
-            expect(typeof result.current.activeTab).toBe("string");
-            expect(typeof result.current.showConfirmDialog).toBe("boolean");
-            expect(typeof result.current.channelMapping).toBe("object");
-            expect(typeof result.current.allClustersSelected).toBe("boolean");
-            expect(typeof result.current.allDepotsSelected).toBe("boolean");
-        });
+describe("Default values and options", () => {
+    it("uses provided geography depot map", () => {
+        const customMap = {
+            CustomGeo: ["CustomDepot1", "CustomDepot2"],
+        };
+
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+                geographyDepotMap: customMap,
+            })
+        );
+
+        expect(result.current.form).toBeDefined();
     });
 
-    describe("Depot initialization from distribution data", () => {
-        it("initializes depot when not initialized and previous depot is empty", () => {
-            const { result } = renderHook(() =>
-                useNetworkEntryForm({
-                    clusters: mockClusters,
-                    channelsData: mockChannelsData,
-                    geographyDepotMap: {
-                        APAC: ["SG", "HK"],
-                    },
-                })
-            );
+    it("uses provided top channels", () => {
+        const customChannels = [
+            { id: "10", code: "CUSTOM1", name: "Custom 1" },
+            { id: "11", code: "CUSTOM2", name: "Custom 2" },
+        ];
 
-            // Ensure depot starts empty
-            act(() => {
-                result.current.updateField("depot", []);
-            });
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+                topChannels: customChannels,
+            })
+        );
 
-            // Observable result proves block executed
-            expect(result.current.form?.depot).toEqual(["APAC::SG"]);
-        });
+        expect(result.current.form).toBeDefined();
     });
 
+    it("uses provided MT sub channels", () => {
+        const customMTChannels = [
+            { id: "20", code: "CUSTOM-MT-A", name: "Custom MT A" },
+            { id: "21", code: "CUSTOM-MT-B", name: "Custom MT B" },
+        ];
+
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+                mtSubChannels: customMTChannels,
+            })
+        );
+
+        expect(result.current.form).toBeDefined();
+    });
+});
+
+describe("Return value properties", () => {
+    it("returns all necessary handler functions", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
+
+        expect(typeof result.current.updateField).toBe("function");
+        expect(typeof result.current.toggleArrayItem).toBe("function");
+        expect(typeof result.current.toggleGeoChannel).toBe("function");
+        expect(typeof result.current.toggleAllGeoChannels).toBe("function");
+        expect(typeof result.current.toggleColumnChannel).toBe("function");
+        expect(typeof result.current.toggleAllColumnsAllGeos).toBe("function");
+        expect(typeof result.current.applyChannelsToAllGeos).toBe("function");
+        expect(typeof result.current.setChannelMapping).toBe("function");
+        expect(typeof result.current.toggleAllClusters).toBe("function");
+        expect(typeof result.current.toggleAllDepots).toBe("function");
+    });
+
+    it("returns all state variables", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
+
+        expect(typeof result.current.entry).not.toBeUndefined();
+        expect(typeof result.current.form).not.toBeUndefined();
+        expect(typeof result.current.activeTab).toBe("string");
+        expect(typeof result.current.showConfirmDialog).toBe("boolean");
+        expect(typeof result.current.channelMapping).toBe("object");
+        expect(typeof result.current.allClustersSelected).toBe("boolean");
+        expect(typeof result.current.allDepotsSelected).toBe("boolean");
+    });
+});
+
+describe("Depot initialization from distribution data", () => {
+    it("initializes depot when not initialized and previous depot is empty", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+                geographyDepotMap: {
+                    APAC: ["SG", "HK"],
+                },
+            })
+        );
+
+        // Ensure depot starts empty
+        act(() => {
+            result.current.updateField("depot", []);
+        });
+
+        // Observable result proves block executed
+        expect(result.current.form?.depot).toEqual(["APAC::SG"]);
+    });
 });

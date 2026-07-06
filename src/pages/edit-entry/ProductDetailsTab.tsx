@@ -4,8 +4,7 @@ import {
     CardContent,
     CardHeader,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { ReadOnlyField, FormField } from "@/helpers/edit-entry/edit-entry-helper";
+import { ReadOnlyField } from "@/helpers/edit-entry/edit-entry-helper";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { PREDECESSOR_TOOLTIP_MESSAGE } from "@/lib/constants";

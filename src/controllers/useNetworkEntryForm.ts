@@ -621,6 +621,12 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       queryClient.invalidateQueries({
         queryKey: [`${API_BASE}/api/v1/cbu-listings/${id}`, "edit"],
       });
+      queryClient.invalidateQueries({
+        queryKey: [`${API_BASE}/api/v1/cbu-listings/lifecycle/${id}`],
+      });
+      queryClient.invalidateQueries({
+        queryKey: [`${API_BASE}/api/v1/price-data/pricing-status/${id}`],
+      });
       toast({
         title: entry?.networkStatus === "Draft"
           ? `${entry?.cbuCode} Entry activated successfully`

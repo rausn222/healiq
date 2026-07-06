@@ -12,6 +12,11 @@ vi.mock("@/hooks/use-toast", () => ({
     useToast: () => ({ toast: mockToast }),
 }));
 
+const mockNavigate = vi.fn();
+vi.mock("wouter", () => ({
+    useLocation: () => ["/", mockNavigate],
+}));
+
 vi.mock("@/components/ui/card", () => ({
     Card: ({ children }: any) => <div data-testid="card">{children}</div>,
     CardHeader: ({ children }: any) => <div>{children}</div>,
@@ -526,6 +531,10 @@ describe("FtrTab", () => {
             fireEvent.click(screen.getByTestId("button-upload-ftr-images"));
         });
 
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: /^upload$/i }));
+        });
+
         await waitFor(() => {
             expect(mockToast).toHaveBeenCalledWith(
                 expect.objectContaining({ title: "Upload successful" })
@@ -553,6 +562,10 @@ describe("FtrTab", () => {
             fireEvent.click(screen.getByTestId("button-upload-ftr-images"));
         });
 
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: /^upload$/i }));
+        });
+
         await waitFor(() => {
             expect(screen.queryByText("gone-1.png")).not.toBeInTheDocument();
             expect(screen.queryByText("gone-2.png")).not.toBeInTheDocument();
@@ -577,6 +590,10 @@ describe("FtrTab", () => {
             fireEvent.click(screen.getByTestId("button-upload-ftr-images"));
         });
 
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: /^upload$/i }));
+        });
+
         await waitFor(() => {
             expect(mockToast).toHaveBeenCalledWith(
                 expect.objectContaining({
@@ -586,7 +603,74 @@ describe("FtrTab", () => {
         });
     });
 
+    it("shows a confirmation dialog before uploading and proceeds after confirmation", async () => {
+        globalThis.fetch = vi.fn().mockResolvedValue({
+            ok: true,
+            json: async () => ({ message: "Uploaded!" }),
+        });
+
+        renderFtrTab({ form: { ...defaultForm, ftrImages: [] } });
+        const input = screen.getByTestId("input-upload-ftr-images");
+
+        await act(async () => {
+            fireEvent.change(input, {
+                target: {
+                    files: [makeFile("confirm-1.png"), makeFile("confirm-2.png"), makeFile("confirm-3.png")],
+                },
+            });
+        });
+
+        await act(async () => {
+            fireEvent.click(screen.getByTestId("button-upload-ftr-images"));
+        });
+
+        expect(screen.getByText(/Uploading image is irreversible/i)).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: /cancel/i })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: /^upload$/i })).toBeInTheDocument();
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: /^upload$/i }));
+        });
+
+        await waitFor(() => {
+            expect(mockToast).toHaveBeenCalledWith(
+                expect.objectContaining({ title: "Upload successful" })
+            );
+        });
+    });
+
     /* ── Upload — failure (non-ok response) ─────────────────────── */
+
+    it("redirects to home when the upload request is unauthorized", async () => {
+        vi.useFakeTimers();
+        globalThis.fetch = vi.fn().mockResolvedValue({
+            ok: false,
+            status: 401,
+            text: async () => JSON.stringify({ error: { code: "UNAUTHORIZED", message: "Token expired" } }),
+        });
+
+        renderFtrTab({ form: { ...defaultForm, ftrImages: [] } });
+        const input = screen.getByTestId("input-upload-ftr-images");
+
+        await act(async () => {
+            fireEvent.change(input, { target: { files: [makeFile("unauth-1.png"), makeFile("unauth-2.png"), makeFile("unauth-3.png")] } });
+        });
+
+        await act(async () => {
+            fireEvent.click(screen.getByTestId("button-upload-ftr-images"));
+        });
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: /^upload$/i }));
+        });
+
+        act(() => {
+            vi.advanceTimersByTime(500);
+        });
+
+        expect(mockNavigate).toHaveBeenCalledWith("/");
+        vi.useRealTimers();
+    });
 
     it("shows error toast when upload response is not ok (JSON error)", async () => {
         globalThis.fetch = vi.fn().mockResolvedValue({
@@ -604,6 +688,10 @@ describe("FtrTab", () => {
 
         await act(async () => {
             fireEvent.click(screen.getByTestId("button-upload-ftr-images"));
+        });
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: /^upload$/i }));
         });
 
         await waitFor(() => {
@@ -630,6 +718,10 @@ describe("FtrTab", () => {
             fireEvent.click(screen.getByTestId("button-upload-ftr-images"));
         });
 
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: /^upload$/i }));
+        });
+
         await waitFor(() => {
             expect(mockToast).toHaveBeenCalledWith(
                 expect.objectContaining({
@@ -653,6 +745,10 @@ describe("FtrTab", () => {
 
         await act(async () => {
             fireEvent.click(screen.getByTestId("button-upload-ftr-images"));
+        });
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: /^upload$/i }));
         });
 
         await waitFor(() => {
@@ -691,6 +787,10 @@ describe("FtrTab", () => {
 
         act(() => {
             fireEvent.click(screen.getByTestId("button-upload-ftr-images"));
+        });
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: /^upload$/i }));
         });
 
         await waitFor(() => {
