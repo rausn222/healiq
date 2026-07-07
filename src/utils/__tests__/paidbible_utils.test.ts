@@ -118,8 +118,8 @@ describe("formatPriceValid", () => {
         expect(formatPriceValid("9999-12-31")).toBe("9999 ∞");
     });
 
-    it("returns the value unchanged for normal dates", () => {
-        expect(formatPriceValid("2024-06-30")).toBe("30 June 2024");
+    it("formats normal dates with short month", () => {
+        expect(formatPriceValid("2024-06-30")).toBe("30 Jun 2024");
     });
 });
 

@@ -42,14 +42,14 @@ export interface IGeoAmemdDepotReviewDom extends IAmendDepot {
     isPreSelected: boolean;
     isAdded: boolean;
     isRemoved: boolean;
-    isExtende: boolean;
+    isExist: boolean;
 }
 
 export interface IGeoAmemdClusterReviewDom extends IAmendCluster {
     isPreSelected: boolean;
     isAdded: boolean;
     isRemoved: boolean;
-    isExtende: boolean;
+    isExist: boolean;
     addedDepotCount: number;
     removedDepotCount: number;
     depots: IGeoAmemdDepotReviewDom [];

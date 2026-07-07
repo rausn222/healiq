@@ -110,10 +110,10 @@ export const useGeoExtensionAmendment = ({clusters, selectedGeo, selectedDepotKe
         const selectedGeoSet = new Set(selectedGeo);
         const addedGeosSet = new Set(addedGeos);
         const removedGeosSet = new Set(removedGeos);
-
         const selectedDepotKeysSet = new Set(selectedDepotKeys);
         const addedDepotsSet = new Set(addedDepots);
         const removedDepotsSet = new Set (removedDepots);
+
 
         const isGeoShowOnReview =  (arg: string|null) => arg === null ? false : (selectedGeoSet.has(arg) || addedGeosSet.has(arg) || removedGeosSet.has(arg));
         const isDepotShowOnReview =  (arg: string|null) => arg === null ? false : (selectedDepotKeysSet.has(arg) || addedDepotsSet.has(arg) || removedDepotsSet.has(arg));
@@ -125,7 +125,7 @@ export const useGeoExtensionAmendment = ({clusters, selectedGeo, selectedDepotKe
                 isPreSelected: geoKey != null && selectedGeoSet.has(geoKey),
                 isAdded: geoKey != null && addedGeosSet.has(geoKey),
                 isRemoved: geoKey != null && removedGeosSet.has(geoKey),
-                isExtende: geoKey != null && (!removedGeosSet.has(geoKey) && selectedGeoSet.has(geoKey)),
+                isExist: geoKey != null && (!removedGeosSet.has(geoKey) && selectedGeoSet.has(geoKey)),
                 addedDepotCount: (cluster?.depots ?? []).filter((depot) => addedDepotsSet.has(depot.depotKey)).length ?? 0,
                 removedDepotCount: (cluster?.depots ?? []).filter((depot) => removedDepotsSet.has(depot.depotKey)).length ?? 0,
                 depots: (cluster?.depots ?? []).filter((depot) => isDepotShowOnReview(depot?.depotKey ?? null)).map((depot)=>{
@@ -135,7 +135,7 @@ export const useGeoExtensionAmendment = ({clusters, selectedGeo, selectedDepotKe
                         isPreSelected: depotKey != null && selectedDepotKeysSet.has(depotKey),
                         isAdded: depotKey != null && addedDepotsSet.has(depotKey),
                         isRemoved: depotKey != null && removedDepotsSet.has(depotKey),
-                        isExtende: depotKey != null && (!removedDepotsSet.has(depotKey) && selectedDepotKeysSet.has(depotKey)),
+                        isExist: depotKey != null && (!removedDepotsSet.has(depotKey) && selectedDepotKeysSet.has(depotKey)),
                     }
                 })
             }
