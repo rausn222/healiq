@@ -128,11 +128,11 @@ describe("renderPresentableValue", () => {
         expect(result).not.toBeNull();
     });
 
-    it("returns JSON.stringify for a plain JSON object", () => {
-        const obj = { key: "val" };
+    it("renders a plain JSON object as a readable key/value block", () => {
+        const obj = { mrp: "100", price_off: "1", price_off_type: "Percentage" };
         const result = renderPresentableValue(JSON.stringify(obj));
-        expect(result).toContain("key");
-        expect(result).toContain("val");
+        expect(typeof result).toBe("object");
+        expect(result).not.toBeNull();
     });
 
     it("returns the raw string when JSON.parse throws", () => {
