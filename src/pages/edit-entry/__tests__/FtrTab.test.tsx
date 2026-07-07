@@ -1,7 +1,17 @@
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import "@testing-library/jest-dom";
 import { FtrTab } from "../FtrTab";
+
+// Prevent tests from needing a QueryClient — partially mock useQuery to return empty auth data
+vi.mock("@tanstack/react-query", async (importOriginal) => {
+    const actual = await importOriginal<any>();
+    return {
+        ...actual,
+        useQuery: () => ({ data: { data: {} } }),
+    };
+});
 
 /* ======================
    MOCKS
@@ -79,13 +89,17 @@ function renderFtrTab(overrides: {
     entry?: any;
     isReadOnly?: boolean;
 } = {}) {
+    const queryClient = new QueryClient();
+
     return render(
-        <FtrTab
-            form={overrides.form ?? defaultForm}
-            entry={overrides.entry ?? defaultEntry}
-            isReadOnly={overrides.isReadOnly ?? false}
-            updateField={mockUpdateField}
-        />
+        <QueryClientProvider client={queryClient}>
+            <FtrTab
+                form={overrides.form ?? defaultForm}
+                entry={overrides.entry ?? defaultEntry}
+                isReadOnly={overrides.isReadOnly ?? false}
+                updateField={mockUpdateField}
+            />
+        </QueryClientProvider>
     );
 }
 
