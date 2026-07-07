@@ -1,4 +1,4 @@
-import { useMemo, useCallback } from "react";
+import { useMemo } from "react";
 import { Card, CardContent, CardHeader } from "../../components/ui/card";
 import {
     Table,
@@ -17,8 +17,7 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import {
-    IFinanceInput,
-    TFieldType,
+    IFinanceInput
 } from "@/../shared/types/finance-inputs";
 import { ReceiptText } from "lucide-react";
 import {  FormField } from "@/helpers/edit-entry/edit-entry-helper";
