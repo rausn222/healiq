@@ -19,7 +19,7 @@ vi.mock("@/components/PricingData", () => ({
     PricingData: () => <div data-testid="pricing-data" />,
 }));
 
-const mockPricingSummary = {
+let mockPricingSummary: any = {
     data: {
         channels: ["KA", "RD"],
         region_pricing: [
@@ -55,6 +55,19 @@ const baseProps = {
 describe("PricingTab", () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        mockPricingSummary = {
+            data: {
+                channels: ["KA", "RD"],
+                region_pricing: [
+                    {
+                        region_code: "1",
+                        region_name: "Tamil Nadu",
+                        cluster_name: "Cluster A",
+                        pricing: { KA: "₹100", RD: null },
+                    },
+                ],
+            },
+        };
     });
 
     it("renders tabs and headers", () => {
@@ -120,13 +133,15 @@ describe("PricingTab", () => {
         expect(screen.getByRole("columnheader", { name: /Cluster/i })).toBeInTheDocument();
     });
 
-    it("renders NA when pricing missing", () => {
+    it("renders '-' when pricing is null", () => {
         render(<PricingTab {...baseProps} />);
 
         fireEvent.click(screen.getByTestId("tab-price-summary"));
 
-        expect(screen.getByText("NA")).toBeInTheDocument();
+        const placeholderCells = screen.getAllByText("-");
+        expect(placeholderCells.some((element) => element.className.includes("text-gray-400"))).toBe(true);
     });
+
     it("applies spacing class m-1 on price value", () => {
         render(<PricingTab {...baseProps} prevTabBasic={true} />);
 
