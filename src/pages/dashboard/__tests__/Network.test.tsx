@@ -42,6 +42,19 @@ vi.mock("@/components/ui/tooltip", () => ({
     TooltipContent: ({ children }: any) => <div>{children}</div>,
 }));
 
+const { mockMultiSelect } = vi.hoisted(() => ({
+    mockMultiSelect: vi.fn((props: any) => (
+        <div
+            data-testid={`multiselect-${props.name}`}
+            data-searchable={props.isSearchable ? "true" : "false"}
+        />
+    )),
+}));
+
+vi.mock("@/components/ui/multi-select", () => ({
+    MultiSelect: (props: any) => mockMultiSelect(props),
+}));
+
 // ─── Hook mock (mutable) ──────────────────────────────────────────────────────
 
 const mockHook = {
@@ -173,6 +186,13 @@ describe("Network Component", () => {
         mockHook.showFilters = true;
         renderNetwork();
         expect(screen.getByTestId("filters-panel")).toBeInTheDocument();
+    });
+
+    it("renders the assignee multiselect as searchable when filters are shown", () => {
+        mockHook.showFilters = true;
+        renderNetwork();
+
+        expect(screen.getByTestId("multiselect-assignee")).toHaveAttribute("data-searchable", "true");
     });
 
     it("does not show clear-filters button when no filters are active", () => {
