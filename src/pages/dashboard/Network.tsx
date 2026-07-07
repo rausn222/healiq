@@ -228,6 +228,7 @@ export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPl
                     width="w-[160px]"
                     disabled={assigneeFilterDisabledByBulk}
                     maxDisplayCount={1}
+                    isSearchable={true}
                   />
                 </div>
                 <div className="space-y-1">

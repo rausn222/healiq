@@ -17,6 +17,7 @@ export function getAuditActionDescription(type: string): string {
         draft_saved: "Saved Draft",
         assigned_person_email: "changed the Assigned Person",
         assigned_person: "changed the Assigned Person",
+        finance_inputs: "updated the Finance Inputs",
     };
     return descriptions[type] || type;
 }
@@ -46,9 +47,36 @@ export function getRelativeTime(dateStr: string): string {
     return "just now";
 }
 
+const formatLabel = (label: string) =>
+    label
+        .replaceAll("_", " ")
+        .replaceAll(/\b\w/g, (match) => match.toUpperCase());
+
+const renderObject = (obj: Record<string, any>): React.ReactNode =>
+    React.createElement(
+        "div",
+        { className: "space-y-2 text-sm" },
+        Object.entries(obj).map(([key, val]) =>
+            React.createElement(
+                "div",
+                { key, className: "flex gap-2" },
+                React.createElement(
+                    "span",
+                    { className: "font-medium text-muted-foreground" },
+                    `${formatLabel(key)}:`
+                ),
+                React.createElement("span", null, renderPresentableValue(val))
+            )
+        )
+    );
+
 export function renderPresentableValue(value: any): React.ReactNode {
     if (value === null || value === undefined) {
         return "—";
+    }
+
+    if (typeof value === "object") {
+        return renderObject(value);
     }
 
     // Try to parse as JSON if it looks like JSON
@@ -87,7 +115,7 @@ export function renderPresentableValue(value: any): React.ReactNode {
                     return parsed.map(String).join(", ");
                 }
             } else {
-                return JSON.stringify(parsed, null, 2);
+                return renderObject(parsed);
             }
         } catch {
             return String(value);

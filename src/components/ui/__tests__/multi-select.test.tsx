@@ -99,6 +99,30 @@ describe("MultiSelect", () => {
         expect(screen.getByText("Gamma")).toBeInTheDocument();
     });
 
+    it("renders a search input when isSearchable is true", () => {
+        render(<MultiSelect name="test" options={OPTIONS} value={[]} isSearchable={true} />);
+        expect(screen.getByPlaceholderText("Search...")).toBeInTheDocument();
+    });
+
+    it("filters options based on the search term when isSearchable is true", () => {
+        render(<MultiSelect name="test" options={OPTIONS} value={[]} isSearchable={true} />);
+
+        fireEvent.change(screen.getByPlaceholderText("Search..."), { target: { value: "alp" } });
+
+        expect(screen.getByText("Alpha")).toBeInTheDocument();
+        expect(screen.queryByText("Beta")).not.toBeInTheDocument();
+        expect(screen.queryByText("Gamma")).not.toBeInTheDocument();
+    });
+
+    it("shows a no-options message when the search term has no matches", () => {
+        render(<MultiSelect name="test" options={OPTIONS} value={[]} isSearchable={true} />);
+
+        fireEvent.change(screen.getByPlaceholderText("Search..."), { target: { value: "zzz" } });
+
+        expect(screen.getByText("No options available")).toBeInTheDocument();
+        expect(screen.queryByText("Alpha")).not.toBeInTheDocument();
+    });
+
     it("renders 'No options available' when options is empty", () => {
         render(<MultiSelect name="test" options={[]} value={[]} />);
         expect(screen.getByText("No options available")).toBeInTheDocument();
