@@ -27,7 +27,7 @@ const capturedSourcingMatrixTab = {
 };
 const capturedConfirmDialog = { handleConfirmActivate: undefined as any };
 
-const capturedAmendmentPopup = { props: undefined as any,};
+const capturedAmendmentPopup = { props: undefined as any, };
 
 // Shared toast mock (re-assigned fresh in beforeEach)
 const testMocks = { toast: vi.fn() };
@@ -144,6 +144,8 @@ vi.mock("../DistributionTab", () => ({
 
 vi.mock("../AuditTrailTab", () => ({ AuditTrailTab: () => <div data-testid="audit-trail-tab" /> }));
 
+vi.mock("../FtrTab", () => ({ FtrTab: () => <div data-testid="ftr-tab" /> }));
+
 vi.mock("../FinanceInputsTab", () => ({
     FinanceInputsTab: (props: any) => {
         capturedFinanceInputsTab.handler = props.financeInputsHandler;
@@ -192,14 +194,11 @@ vi.mock("@/lib/constants", () => ({
     BACK_TO_DASHBOARD: "Back to Dashboard",
     BACK_TO_OVERVIEW: "Back to Overview",
     cancelButtonLabel: "Cancel",
-    CENTRALIZED_TO_DECENTRALIZED_SWITCH_MESSAGE: "Switch message",
     EDIT: "Edit",
     ENTRY_NOT_FOUND: "Entry not found",
     FIELD_SOURCED_FROM_DATA_NOT_EDITABLE: "Not editable",
-    KEEP_SELECTING: "Keep selecting",
     RAISE_AMENDMENT_REQUEST: "Raise Amendment Request",
     STOCK_IN_MOTION: "Stock in motion",
-    SWITCH_TO_DECENTRALIZED: "Switch to Decentralized",
     FINANCE_INPUTS: {
         mrp: null,
         retailerMargin: null,
@@ -215,8 +214,9 @@ vi.mock("@/lib/constants", () => ({
         { value: "product", label: ["Product", "Details"], icon: () => null },
         { value: "dimensions", label: ["Dimensions"], icon: () => null },
         { value: "distribution", label: ["Distribution"], icon: () => null },
-        { value: "sourcing", label: ["Sourcing", "Matrix"], icon: () => null },
+        { value: "sourcing", label: ["Invoicing", "Matrix"], icon: () => null },
         { value: "price", label: ["Pricing"], icon: () => null },
+        { value: "ftr", label: ["FTR"], icon: () => null },
         { value: "audit", label: ["Audit", "Trail"], icon: () => null },
     ],
     VIEWING_THIS_FROM_PAID_BIBLE: "Viewing from paid bible",
@@ -433,7 +433,7 @@ describe("EditEntry", () => {
         expect(screen.getByTestId("tabs-edit")).toBeInTheDocument();
     });
 
-    it("renders all tab sub-components", () => {
+    it("renders all visible tab sub-components for Active status", () => {
         render(<EditEntry />);
         expect(screen.getByTestId("basic-info-tab")).toBeInTheDocument();
         expect(screen.getByTestId("product-details-tab")).toBeInTheDocument();
@@ -442,6 +442,7 @@ describe("EditEntry", () => {
         expect(screen.getByTestId("sourcing-matrix-tab")).toBeInTheDocument();
         expect(screen.getByTestId("finance-inputs-tab")).toBeInTheDocument();
         expect(screen.getByTestId("audit-trail-tab")).toBeInTheDocument();
+        expect(screen.queryByTestId("ftr-tab")).not.toBeInTheDocument();
     });
 
     it("renders ConfirmDialog component", () => {
@@ -1421,11 +1422,8 @@ vi.mock("@/pages/amendment-request", () => ({
 
         return (
             <div data-testid="amendment-request-popup">
-                Amendment Request Popup
-                <button
-                    data-testid="close-amendment-popup"
-                    onClick={() => props.onOpenChange(false)}
-                >
+                <div>Amendment Request Popup</div>
+                <button data-testid="close-amendment-popup" onClick={() => props.onOpenChange(false)}>
                     Close Amendment Popup
                 </button>
             </div>

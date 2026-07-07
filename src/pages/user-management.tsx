@@ -105,11 +105,25 @@ export function UserManagementContent() {
     setShowDialog("deactivate");
   };
 
-  /** Available planners for reassignment — same BG, active NPs, not the user themselves */
+  /** Available planners for reassignment — same BG (or parent BG), active NPs, not the user themselves */
   const getAvailablePlanners = (bg: string, excludeName: string): PortalUser[] => {
     console.log(bg, excludeName);
     // Parse the bg string (could be "B&W, FOODS, OTHERS" or just "B&W")
     const bgArray = bg.split(",").map((b) => b.trim()).filter(Boolean);
+
+    // Expand with parent BGs so planners assigned to a parent BG are included
+    // when the CBU's BG is a child BG.
+    const masterBgList: any[] = bgData?.data || [];
+    const expandedBgArray = [...bgArray];
+    bgArray.forEach((b) => {
+      const bgItem = masterBgList.find((item: any) => item.short_description === b || item.name === b);
+      if (bgItem?.parent_group) {
+        const parentItem = masterBgList.find((p: any) => String(p.bg_id) === String(bgItem.parent_group));
+        if (parentItem?.short_description && !expandedBgArray.includes(parentItem.short_description)) {
+          expandedBgArray.push(parentItem.short_description);
+        }
+      }
+    });
 
     return finalUsers.filter((p) => {
       // Must be active
@@ -118,9 +132,13 @@ export function UserManagementContent() {
       // Exclude the user being edited
       if (p.name === excludeName) return false;
 
-      // Must have at least one matching BG
+      // Super Users are always available regardless of BG
+      const isSuperUser = p.roles && Array.isArray(p.roles) && p.roles.some((r: any) => r.role_name === applicationRole.superUser);
+      if (isSuperUser) return true;
+
+      // Must have at least one matching BG (child or parent)
       if (!p.departments || p.departments.length === 0) return false;
-      if (!bgArray.some((userBg) => p.departments?.includes(userBg))) return false;
+      if (!expandedBgArray.some((userBg) => p.departments?.includes(userBg))) return false;
 
       // Must have Network Planner role (check roles array, which is more reliable for multi-role users)
       const hasNP = p.roles && Array.isArray(p.roles) && p.roles.some((r: any) => r.role_name === applicationRole.networkPlanner);

@@ -1,9 +1,25 @@
-import { useMemo } from "react";
+import { useMemo, useCallback } from "react";
 import { Card, CardContent, CardHeader } from "../../components/ui/card";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+    Table,
+    TableHeader,
+    TableBody,
+    TableRow,
+    TableHead,
+    TableCell,
+} from "@/components/ui/table";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
-import { IFinanceInput } from "@/../shared/types/finance-inputs";
+import {
+    IFinanceInput,
+    TFieldType,
+} from "@/../shared/types/finance-inputs";
 import { ReceiptText } from "lucide-react";
 import {  FormField } from "@/helpers/edit-entry/edit-entry-helper";
 import { formatDateForInput } from "@/utils/paidbible_utils";
@@ -12,7 +28,10 @@ interface IFinanceInputsTabProps {
     form: any;
     isReadOnly: boolean;
     financeInputs: IFinanceInput;
-    financeInputsHandler: (name: keyof IFinanceInput, value: IFinanceInput[keyof IFinanceInput]) => void
+    financeInputsHandler: (
+        name: keyof IFinanceInput,
+        value: IFinanceInput[keyof IFinanceInput]
+    ) => void;
 }
 
 export const FinanceInputsTab = ({form, isReadOnly, financeInputs, financeInputsHandler}: IFinanceInputsTabProps) => {
@@ -36,13 +55,16 @@ export const FinanceInputsTab = ({form, isReadOnly, financeInputs, financeInputs
             <CardContent className="shadcn-card rounded-xl border bg-card border-card-border text-card-foreground shadow-sm">
                 <CardHeader className="flex flex-col space-y-1.5 p-6 pb-3">
                     <div className="flex items-center gap-2">
-                        <ReceiptText className="h-4 w-4 text-[#00b0d7]"/>
+                        <ReceiptText className="h-4 w-4 text-[#00b0d7]" />
                         <p className="text-sm font-semibold">Finance Inputs</p>
                     </div>
+
                     <div className="text-[11px] text-muted-foreground mt-0.5">
-                        Fields to be completed by the Network Planner. For percentage/number fields, select the input type first.
+                        Fields to be completed by the Network Planner. For
+                        percentage/number fields, select the input type first.
                     </div>
                 </CardHeader>
+
                 <div className="p-6 pt-0 px-0">
                     <Table>
                         <TableHeader>
@@ -53,13 +75,18 @@ export const FinanceInputsTab = ({form, isReadOnly, financeInputs, financeInputs
                                 <TableHead>Type</TableHead>
                             </TableRow>
                         </TableHeader>
+
                         <TableBody>
 
                             <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
-                                <TableCell className="text-sm font-medium">MRP</TableCell>
+                                <TableCell className="flex iten-centers text-sm font-medium gap-2">
+                                    MRP <span className="text-red-600">*</span>
+                                </TableCell>
+
                                 <TableCell className="text-sm text-muted-foreground tabular-nums">
                                     <span className="italic text-muted-foreground/50">__</span>
                                 </TableCell>
+
                                 <TableCell className="pr-4">
                                     <FormField label="" hint="">
                                         <Input 
@@ -617,5 +644,5 @@ export const FinanceInputsTab = ({form, isReadOnly, financeInputs, financeInputs
                 </div>
             </CardContent>
         </Card>
-    )
-}
+    );
+};

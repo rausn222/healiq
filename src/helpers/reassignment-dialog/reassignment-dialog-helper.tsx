@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { REASSIGN_TRIGGER, ReassignTrigger, STATUS_META } from "@shared/types/reassignment-dialog";
 import { CheckCircle2, Crown } from "lucide-react";
 import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 
 export function StatusPill({ status }: Readonly<{ status: string | null }>) {
   const m = STATUS_META[status ?? ""] ?? { bg: "bg-slate-100", text: "text-slate-500", dot: "bg-slate-400" };
@@ -55,13 +56,28 @@ export function PlannerSelect({
   testId?: string;
   size?: "default" | "sm";
 }>) {
+  const { data: bgData } = useQuery<any>({ queryKey: ["api", "v1", "master-data", "business-groups", "all"] });
+
   const filteredPlanners = useMemo(() => {
     if (!businessGroup) return planners;
 
-    return planners.filter(p =>
-      p.departments?.includes(businessGroup)
-    );
-  }, [planners, businessGroup]);
+    // Resolve parent BG so planners assigned to a parent BG are included
+    // when the CBU's BG is a child BG.
+    const bgList: any[] = bgData?.data || [];
+    const bgItem = bgList.find((b: any) => b.short_description === businessGroup || b.name === businessGroup);
+    const parentBgItem = bgItem?.parent_group
+      ? bgList.find((p: any) => String(p.bg_id) === String(bgItem.parent_group))
+      : null;
+    const parentBG: string | null = parentBgItem?.short_description || null;
+
+    return planners.filter(p => {
+      if (!p.isActive) return false;
+      const isSuperUser = (p.roles as any)?.some((r: any) => r.role_name === "Super User");
+      if (isSuperUser) return true;
+      return p.departments?.includes(businessGroup) ||
+        (parentBG !== null && p.departments?.includes(parentBG));
+    });
+  }, [planners, businessGroup, bgData]);
 
   return (
     <Select value={value} onValueChange={onChange}>
