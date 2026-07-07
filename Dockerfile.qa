@@ -1,5 +1,5 @@
 # ── Build stage ─────────────────────────────────────────────
-FROM node:20-alpine3.20 AS builder
+FROM node:20-alpine3.22 AS builder
 
 # ✅ IMPORTANT: update all packages first
 RUN apk update && apk upgrade
@@ -18,7 +18,7 @@ ENV VITE_API_BASE_ENV="qa"
 RUN npx vite build
 
 # ── Production stage (Nginx) ────────────────────────────────
-FROM nginx:alpine3.20
+FROM nginx:alpine3.22
 RUN apk update && apk upgrade
 
 COPY --from=builder /app/dist /usr/share/nginx/html
