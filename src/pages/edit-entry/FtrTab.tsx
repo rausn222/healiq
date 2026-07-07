@@ -1,8 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { apiUploadRequest } from "@/lib/queryClient";
+import { apiUploadRequest, API_BASE } from "@/lib/queryClient";
+import { useLocation } from "wouter";
 
 const getUploadButtonLabel = (isUploading: boolean, selectedCount: number) => {
     if (isUploading) {
@@ -20,9 +24,11 @@ interface FtrTabProps {
 
 export const FtrTab: React.FC<FtrTabProps> = ({ form, entry, isReadOnly, updateField }) => {
     const fileInputRef = useRef<HTMLInputElement | null>(null);
+    const [, navigate] = useLocation();
     const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
     const [selectedPreviews, setSelectedPreviews] = useState<string[]>([]);
     const [isUploading, setIsUploading] = useState(false);
+    const [showUploadConfirmation, setShowUploadConfirmation] = useState(false);
 
     const normalizeUrl = (value: any) => {
         if (!value) return null;
@@ -120,24 +126,19 @@ export const FtrTab: React.FC<FtrTabProps> = ({ form, entry, isReadOnly, updateF
         event.target.value = "";
     };
 
+    const queryClient = useQueryClient();
     const { toast } = useToast();
+    const { data: authData } = useQuery<any>({ queryKey: ["api", "v1", "auth", "me"] });
 
-    const handleUploadClick = async () => {
-        if (selectedFiles.length === 0 || isUploading) return;
-        if (!isInitialUploadMinimumMet) {
-            toast({
-                title: "Upload requires at least 3 images",
-                description: "Please select at least 3 images for the first upload.",
-                variant: "destructive",
-            });
-            return;
-        }
-
+    const performUpload = async () => {
         setIsUploading(true);
         try {
             const formData = new FormData();
             formData.append("cbu_code", entry?.cbuCode ?? form?.cbuCode ?? "");
             selectedFiles.forEach((file) => formData.append("images", file));
+            // include current user info from auth/me so backend can record who uploaded
+            formData.append("full_name", authData?.data?.full_name || "");
+            formData.append("email", authData?.data?.email || "");
 
             const result = await apiUploadRequest<any>(
                 "/api/v1/ftr-approvals/upload-images",
@@ -150,6 +151,9 @@ export const FtrTab: React.FC<FtrTabProps> = ({ form, entry, isReadOnly, updateF
                 className: "bg-emerald-400 text-white border-emerald-500",
             });
 
+            queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/cbu-listings/${entry?.cbuId}`] });
+            queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/cbu-listings/lifecycle/${entry?.cbuId}`] });
+
             updateField("ftrImages", selectedFiles);
             updateField("ftrImageCount", imageCount + selectedFiles.length);
             setSelectedFiles([]);
@@ -157,15 +161,41 @@ export const FtrTab: React.FC<FtrTabProps> = ({ form, entry, isReadOnly, updateF
             setSelectedPreviews([]);
         } catch (error: any) {
             const message = error?.message || "An unexpected error occurred while uploading images.";
+            const errorCode = error?.error?.code || error?.code || (error?.status === 401 ? "UNAUTHORIZED" : undefined);
             toast({
                 title: "Upload failed",
                 description: message,
                 variant: "destructive",
             });
+
+            if (errorCode === "UNAUTHORIZED") {
+                setTimeout(() => {
+                    navigate("/");
+                }, 500);
+            }
             console.error(error);
         } finally {
             setIsUploading(false);
+            setShowUploadConfirmation(false);
         }
+    };
+
+    const handleUploadClick = () => {
+        if (selectedFiles.length === 0 || isUploading) return;
+        if (!isInitialUploadMinimumMet) {
+            toast({
+                title: "Upload requires at least 3 images",
+                description: "Please select at least 3 images for the first upload.",
+                variant: "destructive",
+            });
+            return;
+        }
+
+        setShowUploadConfirmation(true);
+    };
+
+    const handleConfirmUpload = async () => {
+        await performUpload();
     };
 
     const triggerFileInput = () => {
@@ -387,6 +417,25 @@ export const FtrTab: React.FC<FtrTabProps> = ({ form, entry, isReadOnly, updateF
                     </Tabs>
                 </CardContent>
             </Card>
+
+            <Dialog open={showUploadConfirmation} onOpenChange={(open) => setShowUploadConfirmation(open)}>
+                <DialogContent className="sm:max-w-md" data-testid="dialog-upload-ftr-confirmation">
+                    <DialogHeader>
+                        <DialogTitle>Upload confirmation</DialogTitle>
+                        <DialogDescription>
+                            Uploading image is irreversible, please ensure the image being uploaded includes Front, Back, and EAN image. Are you sure you want to upload it?
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter className="gap-2 sm:gap-2">
+                        <Button type="button" variant="outline" onClick={() => setShowUploadConfirmation(false)}>
+                            Cancel
+                        </Button>
+                        <Button type="button" onClick={handleConfirmUpload} disabled={isUploading}>
+                            Upload
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 };

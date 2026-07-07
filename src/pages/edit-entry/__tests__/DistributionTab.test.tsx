@@ -123,12 +123,12 @@ describe("DistributionTab", () => {
             expect(screen.getByTestId("distribution-matrix")).toBeInTheDocument();
         });
 
-        it("renders table headers with Geography and Depot", () => {
+        it("renders table headers with Geography and DC", () => {
             render(<DistributionTab {...baseProps} />);
 
             const matrix = screen.getByTestId("distribution-matrix");
             expect(within(matrix).getByText("Geography")).toBeInTheDocument();
-            expect(within(matrix).getByText("Depot")).toBeInTheDocument();
+            expect(within(matrix).getByText("DC")).toBeInTheDocument();
         });
 
         it("renders MT badge for MT channels", () => {
@@ -158,11 +158,11 @@ describe("DistributionTab", () => {
 
             const matrix = screen.getByTestId("distribution-matrix");
             expect(
-                within(matrix).getByText(/Select geography, depots, and channels/i)
+                within(matrix).getByText(/Select geography, DC, and channels/i)
             ).toBeInTheDocument();
         });
 
-        it("shows message when no depots selected", () => {
+        it("shows message when no DC selected", () => {
             render(
                 <DistributionTab
                     {...baseProps}
@@ -172,7 +172,7 @@ describe("DistributionTab", () => {
 
             const matrix = screen.getByTestId("distribution-matrix");
             expect(
-                within(matrix).getByText(/Select geography, depots, and channels/i)
+                within(matrix).getByText(/Select geography, DC, and channels/i)
             ).toBeInTheDocument();
         });
 
@@ -186,7 +186,7 @@ describe("DistributionTab", () => {
 
             const matrix = screen.getByTestId("distribution-matrix");
             expect(
-                within(matrix).getByText(/Select geography, depots, and channels/i)
+                within(matrix).getByText(/Select geography, DC, and channels/i)
             ).toBeInTheDocument();
         });
     });

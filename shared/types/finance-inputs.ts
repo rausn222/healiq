@@ -1,12 +1,14 @@
-type NumericValue = string | number | null;
+export type NumericValue = string | number | null;
+
+export type TFieldType = "Percentage" | "Number";
 
 export interface IFinanceInput {
     mrp: NumericValue;
     retailerMargin: NumericValue;
-    retailerMarginType: "Percentage" | "Number";
+    retailerMarginType: TFieldType;
     rsMargin: NumericValue;
-    rsMarginType: "Percentage" | "Number";
+    rsMarginType: TFieldType;
     priceOff: NumericValue;
-    priceOffType: "Percentage" | "Number";
+    priceOffType: TFieldType;
     wrapperPrice: NumericValue;
 }

@@ -252,7 +252,7 @@ export default function SourcingMatrix({
                             <h3 className="text-sm font-semibold">{SOURCING_BY_DEPOT}</h3>
                         </div>
                         <p className="text-xs text-muted-foreground mt-1">
-                            {SOURCING_DEPOT_SELECTION_MESSAGE} {modeLabel === DECENTRALIZED ? "Changing any row switches to Centralized." : null}
+                            {SOURCING_DEPOT_SELECTION_MESSAGE} {modeLabel === DECENTRALIZED ? "Changing any row switches to Centralized invoicing scenario." : null}
                         </p>
                     </CardHeader>
                     <CardContent>

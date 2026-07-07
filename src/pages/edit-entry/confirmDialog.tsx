@@ -122,7 +122,7 @@ export function ConfirmDialog({
                                         <thead>
                                             <tr className="border-b">
                                                 <th className="text-left py-1 pr-2 text-muted-foreground font-medium align-top">Cluster</th>
-                                                <th className="text-left py-1 pr-2 text-muted-foreground font-medium align-top">Depot</th>
+                                                <th className="text-left py-1 pr-2 text-muted-foreground font-medium align-top">DC</th>
                                                 {allCh.map((c: any) => (
                                                     <th key={c} className="text-center py-1 px-1 text-muted-foreground font-medium align-top">
                                                         {mtSubCodes.has(c) ? (
@@ -169,7 +169,7 @@ export function ConfirmDialog({
                     </div>
                     <div className="border-t pt-3">
                         <div className="flex items-center justify-between mb-2">
-                            <p className="text-muted-foreground text-xs">Sourcing Matrix Preview</p>
+                            <p className="text-muted-foreground text-xs">Invoicing Matrix Preview</p>
                             <span className="text-xs font-medium px-2 py-1 rounded-full bg-[#00b0d7]/10 text-[#00b0d7]">
                                 {sourcingMode === "centralized" ? "Centralized" : "Decentralized"}
                             </span>
@@ -216,8 +216,8 @@ export function ConfirmDialog({
                                         <thead>
                                             <tr className="border-b">
                                                 <th className="text-left py-1 pr-2 text-muted-foreground font-medium align-top">Cluster</th>
-                                                <th className="text-left py-1 pr-2 text-muted-foreground font-medium align-top">Distribution Depot</th>
-                                                <th className="text-left py-1 pr-2 text-muted-foreground font-medium align-top">Sourcing Depot</th>
+                                                <th className="text-left py-1 pr-2 text-muted-foreground font-medium align-top">Selected DC</th>
+                                                <th className="text-left py-1 pr-2 text-muted-foreground font-medium align-top">Invoicing DC</th>
                                             </tr>
                                         </thead>
                                         <tbody>

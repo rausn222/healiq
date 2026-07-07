@@ -34,6 +34,7 @@ interface MultiSelectProps {
   triggerClassName?: string;
   contentClassName?: string;
   maxDisplayCount?: number;
+  isSearchable?: boolean;
 }
 
 export function MultiSelect({
@@ -51,8 +52,10 @@ export function MultiSelect({
   triggerClassName,
   contentClassName,
   maxDisplayCount = 1,
+  isSearchable = false,
 }: Readonly<MultiSelectProps>) {
   const [open, setOpen] = React.useState(false);
+  const [searchTerm, setSearchTerm] = React.useState("");
   const [allDeselected, setAllDeselected] = React.useState(false);
 
   const emitChange = React.useCallback(
@@ -78,6 +81,16 @@ export function MultiSelect({
   const nonAllValues = options.filter((option) => option.value !== "all").map((option) => option.value);
   const explicitlyAllSelected = hasAllOption && value.length > 0 && value.length === nonAllValues.length && nonAllValues.every((item) => value.includes(item));
   const hasAllSelected = value.includes("all") || (hasAllOption && value.length === 0 && !allDeselected) || explicitlyAllSelected;
+
+  const filteredOptions = React.useMemo(() => {
+    if (!isSearchable) return options;
+    const normalizedSearch = searchTerm.trim().toLowerCase();
+    if (!normalizedSearch) return options;
+    return options.filter((option) =>
+      option.label.toLowerCase().includes(normalizedSearch) ||
+      option.value.toLowerCase().includes(normalizedSearch)
+    );
+  }, [options, searchTerm, isSearchable]);
 
   const toggleValue = (selectedValue: string) => {
     const isAll = selectedValue === "all";
@@ -146,7 +159,13 @@ export function MultiSelect({
         <input key={item} type="hidden" name={name} value={item} />
       ))}
 
-      <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Root
+        open={open}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setSearchTerm("");
+          setOpen(nextOpen);
+        }}
+      >
         <Popover.Trigger asChild>
           <button
             id={`multi-select-${name}`}
@@ -174,9 +193,21 @@ export function MultiSelect({
               contentClassName
             )}
           >
+            {isSearchable && (
+              <div className="mb-2 px-2">
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(event) => setSearchTerm(event.target.value)}
+                  placeholder="Search..."
+                  aria-label={`Search ${label ?? name} options`}
+                  className="w-full rounded border border-gray-300 bg-white px-2 py-1 text-sm outline-none transition-colors focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                />
+              </div>
+            )}
             <div className="max-h-60 overflow-y-auto">
-              {options.length > 0 ? (
-                options.map((option) => {
+              {filteredOptions.length > 0 ? (
+                filteredOptions.map((option) => {
                   const checked = option.value === "all"
                     ? hasAllSelected
                     : hasAllSelected || (value || []).includes(option.value);

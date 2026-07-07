@@ -74,7 +74,7 @@ export const TAB_CONFIG = [
   },
   {
     value: "sourcing",
-    label: ["Sourcing", "Matrix"],
+    label: ["Invoicing", "Matrix"],
     icon: Boxes,
   },
   {
@@ -209,15 +209,15 @@ export const filtersLabel = "Filters";
 export const exportLabel = "Export";
 export const PREDECESSOR_TOOLTIP_MESSAGE: string = "Predecessor code is only editable for Relaunch CBU";
 export const PREV_TAB_LINK_LABEL = "Basic Info";
-export const GEOGRAPHY_AND_DEPOT = "Geography & Depot";
+export const GEOGRAPHY_AND_DEPOT = "Geography & DC";
 export const GEO = "Geo";
-export const DEPOT = "Depot";
+export const DEPOT = "DC";
 export const STOCK_DISPATCHED = "Stock Dispatched";
 export const CHANNEL_BY_GEOGRAPHY = "Channel by Geography";
-export const DEPOT_SELECTION_MESSAGE = `Select geographies in the "Geo → Depot" tab first to configure channels.`;
+export const DEPOT_SELECTION_MESSAGE = `Select geographies in the "Geo → DC" tab first to configure channels.`;
 export const DISTRIBUTION_MATRIX_PREVIEW = "Distribution Matrix Preview";
-export const COVERAGE_BY_GEO_DEPOT_AND_CHANNEL = "Shows coverage by geography, depot, and channel (per geography)"
-export const SELECT_GEO_DEPOT_CHANNEL_TO_SEE_DISTRIBUTION = "Select geography, depots, and channels to see the distribution matrix.";
+export const COVERAGE_BY_GEO_DEPOT_AND_CHANNEL = "Shows coverage by geography, DC, and channel (per geography)"
+export const SELECT_GEO_DEPOT_CHANNEL_TO_SEE_DISTRIBUTION = "Select geography, DC, and channels to see the distribution matrix.";
 export const BACK_TO_DASHBOARD = "Back to Dashboard";
 export const BACK_TO_OVERVIEW = "Back to Overview";
 export const EDIT = "Edit";
@@ -232,20 +232,20 @@ export const SWITCH_TO_DECENTRALIZED = "Yes, switch to Decentralized";
 
 export const NO_GEOGRAPHY_DATA_AVAILABLE = "No geography data available";
 export const GEOGRAPHY = "Geography";
-export const Available_Depots = "Available Depots";
+export const Available_Depots = "Available DC";
 
 export const NETWORK_CHANGE_DATE_HINT = "Must be on or after today";
 
-export const DISTRIBUTION_DEPOT = "Distribution Depot";
-export const DISTRIBUTION_DEPOT_TOOLTIP = "This is the depot that directly serves customer demand and handles invoicing/dispatch.";
-export const SOURCING_DEPOT = "Sourcing Depot";
-export const SOURCING_DEPOT_TOOLTIP = "This is the depot that supplies stock to the distribution depot.";
-export const SOURCING_DEPOT_SELECTION_MESSAGE = "Select a sourcing depot for each distribution depot.";
-export const SOURCING_BY_DEPOT = "Sourcing by Depot";
+export const DISTRIBUTION_DEPOT = "Selected DC";
+export const DISTRIBUTION_DEPOT_TOOLTIP = "DC selected in the Distribution Matrix tab and included in the current network configuration.";
+export const SOURCING_DEPOT = "Invoicing DC";
+export const SOURCING_DEPOT_TOOLTIP = "DC responsible for invoicing, fulfilling, and servicing customer orders for the selected DC.";
+export const SOURCING_DEPOT_SELECTION_MESSAGE = "Configure which Invoicing DC is responsible for invoicing and fulfilling customer orders for each selected DC.";
+export const SOURCING_BY_DEPOT = "Invoicing by DC";
 export const DECENTRALIZED = "Decentralized";
 export const CENTRALIZED = "Centralized";
-export const DECENTRALIZED_TOOLTIP = "Distribution depots may receive stock from a different sourcing depot, which acts as the replenishment hub.";
-export const CENTRALIZED_TOOLTIP = "Each distribution depot sources and serves demand independently.";
+export const DECENTRALIZED_TOOLTIP = "The selected DC acts as its own Invoicing DC and directly invoices and fulfils customer orders.";
+export const CENTRALIZED_TOOLTIP = "Customer orders are invoiced and fulfilled by a designated Invoicing DC that is different from the selected DC.";
 export const NO_GEO_SELECTED = "No geography selected in Distribution tab.";
 export const SELECT_CLUSTER = "Select clusters in the Distribution tab first.";
 

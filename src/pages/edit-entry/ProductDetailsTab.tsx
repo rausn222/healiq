@@ -4,8 +4,7 @@ import {
     CardContent,
     CardHeader,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { ReadOnlyField, FormField } from "@/helpers/edit-entry/edit-entry-helper";
+import { ReadOnlyField } from "@/helpers/edit-entry/edit-entry-helper";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { PREDECESSOR_TOOLTIP_MESSAGE } from "@/lib/constants";
@@ -150,17 +149,6 @@ export const ProductDetailsTab: React.FC<ProductDetailsTabProps> = ({
                         value={form.csdIndexNo}
                         testId="input-csd-index"
                     />
-                    <FormField label="FTR Images Link">
-                        <Input
-                            value={form.ftrImagesLink || ""}
-                            onChange={(e) => updateField("ftrImagesLink", e.target.value)}
-                            placeholder="Enter FTR images link"
-                            data-testid="input-ftr-link"
-                            disabled={
-                                isReadOnly || entry.networkStatus === "Stock Movement Initiated"
-                            }
-                        />
-                    </FormField>
                 </CardContent>
             </Card>
         </div>
