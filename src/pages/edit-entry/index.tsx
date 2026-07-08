@@ -190,12 +190,18 @@ export default function EditEntry() {
             let errors = [];
 
             // Validate depots for all selected geographies
-            const invalidDepotGeo = selectedGeo.find(geo => {
-                const cluster = CLUSTERS.find((c: any) => (c.cluster_name ?? c.name) === geo);
+            const invalidDepotGeo = selectedGeo.some((geo) => {
+                const cluster = CLUSTERS.find(
+                    (c: any) => (c.cluster_name ?? c.name) === geo
+                );
                 const clusterDepots = cluster?.depots?.map((d: any) => d.depot_code) || [];
+
                 const hasDepotSelected = clusterDepots.some((dep: any) => {
                     const geoDepotKey = `${geo}::${dep}`;
-                    return selectedDepotKeys.includes(geoDepotKey) || selectedDepots.includes(dep);
+                    return (
+                        selectedDepotKeys.includes(geoDepotKey) ||
+                        selectedDepots.includes(dep)
+                    );
                 });
                 return !hasDepotSelected;
             });
