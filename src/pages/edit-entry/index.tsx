@@ -960,6 +960,7 @@ export default function EditEntry() {
                                                 sourcingMode={sourcingMode}
                                                 centralizedGeo={centralizedGeo}
                                                 centralizedDepots={centralizedDepots}
+                                                financeInputs={financeInputs}
                                             />
                                         )}
                                         <Button onClick={handleSubmitWithValidation} disabled={isPending} data-testid="button-save" className="gap-2">

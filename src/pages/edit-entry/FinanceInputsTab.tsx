@@ -146,7 +146,7 @@ export const FinanceInputsTab = ({
     financeInputs,
     financeInputsHandler,
 }: IFinanceInputsTabProps) => {
-    const networkType = useMemo(() => form?.network_type ?? null, [form]);
+    const networkType = form?.network_type ?? null;
 
     const visibleFields = useMemo(() => {
         return getFinanceFieldConfigs(networkType).filter((field) => field.show);

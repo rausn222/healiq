@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Loader2, Save } from "lucide-react";
 import { useSaveAsDraft } from "@/controllers/useSaveAsDraft";
+import { IFinanceInput } from "@/../shared/types/finance-inputs";
 
 interface SaveAsDraftButtonProps {
     readonly cbuId: string;
@@ -15,6 +16,7 @@ interface SaveAsDraftButtonProps {
     readonly sourcingMode?: string;
     readonly centralizedGeo?: string[];
     readonly centralizedDepots?: string[];
+    readonly financeInputs?: IFinanceInput;
 }
 
 export function SaveAsDraftButton({
@@ -30,6 +32,7 @@ export function SaveAsDraftButton({
     sourcingMode,
     centralizedGeo,
     centralizedDepots,
+    financeInputs,
 }: Readonly<SaveAsDraftButtonProps>) {
     const { handleSaveAsDraft, isPending } = useSaveAsDraft({
         cbuId,
@@ -44,6 +47,7 @@ export function SaveAsDraftButton({
         sourcingMode,
         centralizedGeo,
         centralizedDepots,
+        financeInputs
     });
 
     return (
