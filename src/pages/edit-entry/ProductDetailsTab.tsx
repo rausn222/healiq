@@ -80,14 +80,18 @@ export const ProductDetailsTab: React.FC<ProductDetailsTabProps> = ({
                         };
 
                         if (isRelaunchCBU && !isReadOnly) {
-                            const fallbackPredecessors = form.predecessorCode ? [form.predecessorCode] : [];
+                            const fallbackPredecessors = form.predecessorCode
+                                ? [{ code: form.predecessorCode, material_description: form.predecessorCode }]
+                                : [];
                             const predecessorOptions = hasPredecessors
                                 ? entry.list_predecessors
                                 : fallbackPredecessors;
 
-                            // Ensure current value is in the list
                             const allOptions = form.predecessorCode && hasPredecessors
-                                ? Array.from(new Set([form.predecessorCode, ...entry.list_predecessors]))
+                                ? Array.from(new Map([
+                                    [{ code: form.predecessorCode, material_description: form.predecessorCode }],
+                                    ...entry.list_predecessors.map((item: any) => [item])
+                                ].flat().map((item: any) => [item.code, item]))).map(([, item]) => item)
                                 : predecessorOptions;
 
                             return (
@@ -100,11 +104,17 @@ export const ProductDetailsTab: React.FC<ProductDetailsTabProps> = ({
                                                     <SelectValue placeholder="Select predecessor code" />
                                                 </SelectTrigger>
                                                 <SelectContent>
-                                                    {allOptions.map((code: string) => (
-                                                        <SelectItem key={code} value={code}>
-                                                            {code}
-                                                        </SelectItem>
-                                                    ))}
+                                                    {allOptions.map((item: any) => {
+                                                        const label = item?.code
+                                                            ? `${item.code}: ${item.material_description || ""}`.trim()
+                                                            : String(item);
+
+                                                        return (
+                                                            <SelectItem key={item?.code || String(item)} value={item?.code || String(item)}>
+                                                                {label}
+                                                            </SelectItem>
+                                                        );
+                                                    })}
                                                 </SelectContent>
                                             </Select>
                                         </div>
