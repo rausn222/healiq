@@ -24,6 +24,10 @@ describe("getAuditActionDescription", () => {
         expect(getAuditActionDescription("draft_saved")).toBe("Saved Draft");
         expect(getAuditActionDescription("assigned_person_email")).toBe("changed the Assigned Person");
         expect(getAuditActionDescription("assigned_person")).toBe("changed the Assigned Person");
+        expect(getAuditActionDescription("finance_inputs")).toBe("changed the Finance Inputs");
+        expect(getAuditActionDescription("ftr_approved")).toBe("added the images to FTR");
+        expect(getAuditActionDescription("copy_from_resource_code")).toBe("changed the Copy From Resource Code");
+        expect(getAuditActionDescription("predecessor_code")).toBe("changed the Predecessor Code");
     });
 
     it("returns the raw type for unknown keys", () => {

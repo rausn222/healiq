@@ -3,6 +3,15 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import "@testing-library/jest-dom";
 import { UploadFtrExcelDialog } from "./upload-ftr-excel-dialog";
 
+// Prevent tests from needing a QueryClient — partially mock useQuery to return empty auth data
+vi.mock("@tanstack/react-query", async (importOriginal) => {
+    const actual = await importOriginal<any>();
+    return {
+        ...actual,
+        useQuery: () => ({ data: { data: {} } }),
+    };
+});
+
 /* ======================
    MOCKS
 ====================== */

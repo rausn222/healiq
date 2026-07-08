@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { read, utils } from "xlsx";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ interface ParsedRow {
 
 export function UploadFtrExcelDialog({ open, onOpenChange }: Readonly<UploadFtrExcelDialogProps>) {
     const { toast } = useToast();
+    const { data: authData } = useQuery<any>({ queryKey: ["api", "v1", "auth", "me"] });
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [fileName, setFileName] = useState<string>("");
     const [parsedRows, setParsedRows] = useState<ParsedRow[]>([]);
@@ -111,6 +113,9 @@ export function UploadFtrExcelDialog({ open, onOpenChange }: Readonly<UploadFtrE
         try {
             const formData = new FormData();
             formData.append("file", selectedFile);
+            // include current user info from auth/me so backend can record who uploaded
+            formData.append("full_name", authData?.data?.full_name || "");
+            formData.append("email", authData?.data?.email || "");
 
             const result = await apiUploadRequest<any>(
                 "/api/v1/ftr-approvals/import",
