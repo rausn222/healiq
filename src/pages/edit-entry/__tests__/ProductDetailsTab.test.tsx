@@ -23,17 +23,25 @@ vi.mock("@/helpers/edit-entry/edit-entry-helper", () => ({
 }));
 
 /* Select mock — calls onValueChange when an item is clicked */
+const cloneWithValueChange = (element: any, onValueChange: any) => {
+    if (!React.isValidElement(element)) {
+        return element;
+    }
+
+    const children = element.props?.children;
+    const clonedChildren = typeof children === "function"
+        ? children(onValueChange)
+        : React.Children.map(children, (child: any) => cloneWithValueChange(child, onValueChange));
+
+    return React.cloneElement(element as React.ReactElement<any>, { _onValueChange: onValueChange }, clonedChildren);
+};
+
 vi.mock("@/components/ui/select", () => ({
     Select: ({ children, value, onValueChange }: any) => (
         <div data-testid="select-root" data-value={value}>
-            {/* Pass onValueChange down so SelectItem can call it */}
             {typeof children === "function"
                 ? children(onValueChange)
-                : React.Children.map(children, (child: any) =>
-                    React.isValidElement(child)
-                        ? React.cloneElement(child as React.ReactElement<any>, { _onValueChange: onValueChange })
-                        : child
-                )}
+                : React.Children.map(children, (child: any) => cloneWithValueChange(child, onValueChange))}
         </div>
     ),
     SelectTrigger: ({ children, id, "data-testid": testId, _onValueChange }: any) => (
@@ -42,11 +50,7 @@ vi.mock("@/components/ui/select", () => ({
     SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
     SelectContent: ({ children, _onValueChange }: any) => (
         <div data-testid="select-content">
-            {React.Children.map(children, (child: any) =>
-                React.isValidElement(child)
-                    ? React.cloneElement(child as React.ReactElement<any>, { _onValueChange })
-                    : child
-            )}
+            {React.Children.map(children, (child: any) => cloneWithValueChange(child, _onValueChange))}
         </div>
     ),
     SelectItem: ({ children, value, _onValueChange }: any) => (
@@ -385,6 +389,47 @@ describe("ProductDetailsTab", () => {
             },
         });
         expect(screen.getByTestId("select-item-P001")).toHaveTextContent("P001: My Product");
+    });
+
+    it("filters predecessor options by code when searching", () => {
+        renderTab({
+            isReadOnly: false,
+            form: { typeOfNetwork: "REL-001", predecessorCode: "" },
+            entry: {
+                ...baseEntry,
+                list_predecessors: [
+                    { code: "P001", material_description: "Product One" },
+                    { code: "P002", material_description: "Product Two" },
+                ],
+            },
+        });
+
+        fireEvent.change(screen.getByTestId("input-predecessor-search"), {
+            target: { value: "P002" },
+        });
+
+        expect(screen.getByTestId("select-item-P002")).toBeInTheDocument();
+        expect(screen.queryByTestId("select-item-P001")).not.toBeInTheDocument();
+    });
+
+    it("keeps focus on the search input while typing", () => {
+        renderTab({
+            isReadOnly: false,
+            form: { typeOfNetwork: "REL-001", predecessorCode: "" },
+            entry: {
+                ...baseEntry,
+                list_predecessors: [{ code: "P001", material_description: "Product One" }],
+            },
+        });
+
+        const input = screen.getByTestId("input-predecessor-search");
+        input.focus();
+
+        fireEvent.change(input, {
+            target: { value: "P001" },
+        });
+
+        expect(document.activeElement).toBe(input);
     });
 
     it("trims label when material_description is empty", () => {
