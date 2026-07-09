@@ -1,17 +1,14 @@
-import {FC, useCallback, useMemo, useState, Fragment} from "react";
+import {FC, useCallback, useMemo, useState, Fragment, ReactNode} from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {IAmendmentRequestPopupProps, type TTypeOptionKey, IGeoExtensionProps, IChannelAmendmentProps} from "@/../shared/types/amendment-request";
 import CbuInfo from "@/pages/amendment-request/cbu-info";
 import StepIndicator from "@/pages/amendment-request/step-indication";
 import { ChevronLeft, ChevronRight, TriangleAlert, LoaderCircle } from "lucide-react";
-import { AMENDMENT_STEPS } from "@/constants/amendment-request";
+import { AMENDMENT_STEPS, AMENDMENT_KEY_MAP, AMENDMENT_KEY_MESSAGE_MAP } from "@/constants/amendment-request";
 import {useNetworkEntries} from "@/controllers/useNetworkEntries";
 import {useGeoExtensionAmendment} from "@/controllers/useGeoExtensionAmendment";
 import {useChannelAmendment} from "@/controllers/useChannelAmendment";
-import { useMutation } from "@tanstack/react-query";
-import { API_BASE } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
-import { apiFetch } from "@/services/api";
+import useAmendment from "@/controllers/useAmendments";
 import clsx from "clsx";
 
 const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({ 
@@ -21,16 +18,73 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
     channels
 }) => {
     const amendmentStepsLen = AMENDMENT_STEPS.length;
-    const { toast } = useToast();
     const { userData } = useNetworkEntries();
     const [currentStep, setCurrentStep] = useState<number>(1);
     const [selectType, setSelectType] = useState<TTypeOptionKey | null>(null);
     
+    const {raisedAmendments, isLoading, raiseServiceRequestHandler} = useAmendment({cubCode: cbuInfo?.cbuCode ?? ""});
     
     // Custom hook that manages all geo extension amendment state
     const geoExtensionAmendment: IGeoExtensionProps = useGeoExtensionAmendment({clusters, selectedGeo, selectedDepotKeys});
     // Custom hook that manages all channel amendment state
     const channelAmendment: IChannelAmendmentProps = useChannelAmendment({topChannels, mtSubChannels, channelMapping});
+
+
+
+    const PendingRequest = useMemo<ReactNode | null>(()=>{
+        if (!selectType) return null;
+        const title = AMENDMENT_KEY_MESSAGE_MAP[selectType];
+        const amendmentKey = AMENDMENT_KEY_MAP[selectType];
+        if (!amendmentKey) return null;
+        const srIds = raisedAmendments?.[amendmentKey] ?? [];
+        if (!srIds.length) return null;
+
+        const isMultiple = srIds.length > 1;
+
+        const titleMessage = isMultiple
+            ? `Multiple ${title} requests are already pending for this CBU.`
+            : `A ${title} request is already pending for this CBU.`;
+        
+        const srMessage = `The following ${isMultiple? "SRs are" : "SR is"} awaiting approval:`
+
+        return (
+            <div className="w-full rounded-lg border border-amber-200 bg-amber-50/80 px-4 py-3 shadow-sm">
+                <div className="flex items-start gap-3">
+                    <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100">
+                        <TriangleAlert className="h-4 w-4 text-amber-700" />
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-amber-900">{titleMessage}</p>
+
+                        <p className="mt-1 text-sm leading-5 text-amber-800">
+                            {srMessage}
+                        </p>
+                        <div className="mt-1 flex flex-wrap gap-1">
+                            {srIds.map((srId, index) => (
+                                <Fragment key={srId}>
+                                    <a
+                                        href={`/service-requests`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-sm font-medium text-amber-900 underline underline-offset-2"
+                                    >
+                                        {srId}
+                                    </a>
+                                    {index < srIds.length - 1 && (
+                                        <span className="text-sm text-amber-800">,</span>
+                                    )}
+                                </Fragment>
+                            ))}
+                        </div>
+                        <p className="mt-1 text-sm leading-5 text-amber-800">
+                            Submitting another may create a duplicate.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        )
+    }, [raisedAmendments, selectType])
 
     
     /**
@@ -39,11 +93,9 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
      */
     const handleForward = useCallback(() => {
         if (currentStep < amendmentStepsLen) {
-        setCurrentStep((prev) => prev + 1);
+            setCurrentStep((prev) => prev + 1);
         }
     }, [currentStep, amendmentStepsLen]);
-
-    
 
     /**
      * Moves the user to the previous step.
@@ -51,7 +103,7 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
      */
     const handleBackward = useCallback(() => {
         if (currentStep > 1) {
-        setCurrentStep((prev) => prev - 1);
+            setCurrentStep((prev) => prev - 1);
         }
     }, [currentStep]);
 
@@ -222,49 +274,6 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
 
 
 
-    /**
-     * React Query mutation used to raise the service request.
-     *
-     * It sends the prepared payload to the backend API and handles:
-     * - Success toast
-     * - Error toast
-     * - Closing the popup after completion
-     */
-    const raiseServiceRequest = useMutation<any, Error, any>({
-        mutationFn: async (payload): Promise<any> => {
-            const res = await apiFetch(`${API_BASE}/api/v1/service-requests/raise`, {
-                method: "POST",
-                body: JSON.stringify(payload),
-            });
-
-            const json = await res?.json();
-
-            if (!json?.success) {
-                
-                throw new Error(json?.error || "Failed to raise service request");
-            }
-            return json.data;
-        },
-        onSuccess: () => {
-            toast({
-                title: "Success",
-                description: "Data created successfully",
-            });
-        },
-        onError: (error) => {
-            toast({
-                title: "Failed",
-                description: error.message || "Something went wrong",
-                variant: "destructive",
-            });
-        },
-        onSettled: () => {
-            onOpenChange(false);
-        }
-
-    });
-
-
 
     /**
      * Prepares and submits the payload for geo extension amendment.
@@ -288,8 +297,13 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
                 "requested_distribution": geoRequestedDistribution
             }
         }
-        raiseServiceRequest.mutate(payload);
-    }, [geoExtensionAmendment, cbuInfo, raiseServiceRequest, userData]);
+        raiseServiceRequestHandler.mutate(payload, {
+            onSettled: () => {
+                onOpenChange?.(false);
+            }
+        });
+
+    }, [geoExtensionAmendment, cbuInfo, userData]);
 
 
     
@@ -330,9 +344,13 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
             }
         }
 
-        raiseServiceRequest.mutate(payload);
+        raiseServiceRequestHandler.mutate(payload, {
+            onSettled: () => {
+                onOpenChange?.(false);
+            }
+        });
 
-    }, [channelAmendment, channels, clusters, cbuInfo, raiseServiceRequest, userData])
+    }, [channelAmendment, channels, clusters, cbuInfo, userData])
 
 
     
@@ -384,7 +402,9 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
                     <CurrentComponent 
                         {...(currentStep === 1) && {
                             selectType,
-                            selectTypeHandler: (type: TTypeOptionKey) => setSelectType((prev) => (prev === type ? null : type))
+                            selectTypeHandler: (type: TTypeOptionKey) => setSelectType((prev) => (prev === type ? null : type)),
+                            isLoading,
+                            PendingRequest
                         }}
                         {...(currentStep === 2) && {
                             selectType, 
@@ -422,11 +442,11 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
                             currentStep === 3 ? "bg-amber-600" : "bg-primary"
                         )}
 
-                        disabled={raiseServiceRequest.isPending || isButtonDisabled}
+                        disabled={raiseServiceRequestHandler.isPending || isButtonDisabled}
 
                         onClick={onClickHandler}
                     >
-                        {raiseServiceRequest.isPending ?(
+                        {raiseServiceRequestHandler.isPending ?(
                             <Fragment>
                                 <LoaderCircle className="h-4 w-4 animate-spin"/>
                                 Submiting SR

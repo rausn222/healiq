@@ -1,10 +1,29 @@
 import {FC} from "react";
 import {ITypeStepProps} from "@/../shared/types/amendment-request";
 import {TYPE_OPTIONS} from "@/constants/amendment-request";
-import {CircleCheck} from "lucide-react"
+import {CircleCheck, TriangleAlert} from "lucide-react"
+import { Skeleton } from "@mui/material";
 import clsx from "clsx";
 
-const TypeStep: FC<ITypeStepProps> = ({selectType, selectTypeHandler}) => {
+const TypeStep: FC<ITypeStepProps> = ({
+    selectType, selectTypeHandler, 
+    isLoading, PendingRequest
+}) => {
+
+    if(isLoading){
+        return (
+            <div className="max-h-[60vh] overflow-y-auto pr-1 -mr-1">
+                <div className="grid gap-2.5 py-1">
+                    {(TYPE_OPTIONS ?? []).map(({id})=>(
+                        <Skeleton 
+                            key={id} variant="text" animation="wave" 
+                            className="flex items-start gap-4 rounded-xl border p-4 text-left transition-all"
+                        />
+                    ))}
+                </div>
+            </div>
+        )
+    }
     return (
         <div className="max-h-[60vh] overflow-y-auto pr-1 -mr-1">
             <div className="grid gap-2.5 py-1">
@@ -30,6 +49,7 @@ const TypeStep: FC<ITypeStepProps> = ({selectType, selectTypeHandler}) => {
                         )}
                     </button>
                 ))}
+                {PendingRequest}
             </div>
         </div>
     )

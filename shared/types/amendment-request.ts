@@ -1,11 +1,23 @@
-import { ComponentType } from "react";
+import { ComponentType, ReactNode } from "react";
 import {ChannelMaster} from "@/../src/controllers/useReferenceData";
 
 export type TTypeOptionKey =
   | "geoExtension"
   | "channelAmendment"
   | "sourcingAmendment";
+  
 
+export interface IUseAmendmentExtendedProps {
+    cubCode: string;
+    onOpenChange?: (open: boolean) => void;
+}
+
+export interface IRaisedAmendment {
+    cbu_code: string;
+    channel_amendment: string[];
+    geo_amendment: string[];
+    status_change: string[];
+}
 
 export interface IAmendDepot {
     depotId: number | null;
@@ -111,6 +123,8 @@ export interface IStepIndicatorProps {
 export interface ITypeStepProps {
     selectType: TTypeOptionKey | null;
     selectTypeHandler: (type: TTypeOptionKey) => void;
+    isLoading: boolean;
+    PendingRequest: ReactNode | null;
 }
 
 
