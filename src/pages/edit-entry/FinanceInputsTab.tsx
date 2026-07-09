@@ -1,4 +1,4 @@
-import { useMemo, useCallback } from "react";
+import { useMemo } from "react";
 import { Card, CardContent, CardHeader } from "../../components/ui/card";
 import {
     Table,
@@ -17,12 +17,11 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import {
-    IFinanceInput,
-    NumericValue,
-    TFieldType,
+    IFinanceInput
 } from "@/../shared/types/finance-inputs";
 import { ReceiptText } from "lucide-react";
-import clsx from "clsx";
+import {  FormField } from "@/helpers/edit-entry/edit-entry-helper";
+import { formatDateForInput } from "@/utils/paidbible_utils";
 
 interface IFinanceInputsTabProps {
     form: any;
@@ -34,150 +33,21 @@ interface IFinanceInputsTabProps {
     ) => void;
 }
 
-const isNumeric = (value: unknown): boolean => {
-    if (value === null || value === "") return false;
-    return Number.isFinite(Number(value));
-};
+export const FinanceInputsTab = ({form, isReadOnly, financeInputs, financeInputsHandler}: IFinanceInputsTabProps) => {
 
-const isPercentage = (value: unknown): boolean => {
-    if (!isNumeric(value)) return false;
+    const launchType = new Set(["LAU-NL"]);
+    const reLaunchType = new Set(["REL-BAPC", "REL-BFPC", "REL-CCC", "REL-GC", "REL-OAC", "REL-OFC", "REL-OPC", "REL-PC"]);
+    const childParentType = new Set(["CPPCC-FCP"]);
+    const transitTrialType = new Set(["TT-QPRCRP"]);
 
-    const numericValue = Number(value);
-
-    if (numericValue < 0) return false;
-    if (numericValue > 100) return false;
-
-    return true;
-};
-
-const clampPercentageValue = (value: NumericValue): NumericValue => {
-    if (value === null || value === "") return value;
-
-    const numericValue = Number(value);
-
-    if (!Number.isFinite(numericValue)) return value;
-    if (numericValue < 0) return 0;
-    if (numericValue > 100) return 100;
-
-    return value;
-};
-
-export const FinanceInputsTab = ({
-    form,
-    isReadOnly,
-    financeInputs,
-    financeInputsHandler,
-}: IFinanceInputsTabProps) => {
-    const currentValue = useMemo(() => {
-        const getSuffix = (type?: string) => {
-            return type === "Percentage" ? "%" : "";
-        };
-
-        const formatValue = (
-            value: string | number | null | undefined,
-            type?: string
-        ) => {
-            if (value === null || value === undefined || value === "") {
-                return null;
-            }
-
-            const suffix = getSuffix(type);
-            return `${value} ${suffix}`.trim();
-        };
-
-        const financeTeamInputs = form?.finance_team_inputs;
-
-        const retailerMargin = formatValue(
-            financeTeamInputs?.retailer_margin,
-            financeTeamInputs?.retailer_margin_type
-        );
-
-        const rsMargin = formatValue(
-            financeTeamInputs?.rs_margin,
-            financeTeamInputs?.rs_margin_type
-        );
-
-        const priceOff = formatValue(
-            financeTeamInputs?.price_off,
-            financeTeamInputs?.price_off_type
-        );
-
-        return {
-            mrp: financeTeamInputs?.mrp ?? null,
-            retailerMargin,
-            rsMargin,
-            priceOff,
-            wrapperPrice: financeTeamInputs?.wrapper_price ?? null,
-        };
+    const networkType = useMemo(() => {
+        return form?.network_type ?? null;
     }, [form]);
 
-    const onChangeHandler = useCallback(
-        <K extends keyof IFinanceInput>(
-            name: K,
-            value: IFinanceInput[K]
-        ) => {
-            if (value === null || value === "") {
-                financeInputsHandler(name, value);
-                return;
-            }
+    const onChangeHandler = (name: keyof IFinanceInput, value: IFinanceInput[keyof IFinanceInput]) => {
+        financeInputsHandler(name, value);
+    }
 
-            if (
-                name === "retailerMargin" &&
-                financeInputs.retailerMarginType === "Percentage" &&
-                !isPercentage(value)
-            ) {
-                return;
-            }
-
-            if (
-                name === "rsMargin" &&
-                financeInputs.rsMarginType === "Percentage" &&
-                !isPercentage(value)
-            ) {
-                return;
-            }
-
-            if (
-                name === "priceOff" &&
-                financeInputs.priceOffType === "Percentage" &&
-                !isPercentage(value)
-            ) {
-                return;
-            }
-
-            if (name === "retailerMarginType" && value === "Percentage") {
-                financeInputsHandler(
-                    "retailerMargin",
-                    clampPercentageValue(financeInputs.retailerMargin)
-                );
-            }
-
-            if (name === "rsMarginType" && value === "Percentage") {
-                financeInputsHandler(
-                    "rsMargin",
-                    clampPercentageValue(financeInputs.rsMargin)
-                );
-            }
-
-            if (name === "priceOffType" && value === "Percentage") {
-                financeInputsHandler(
-                    "priceOff",
-                    clampPercentageValue(financeInputs.priceOff)
-                );
-            }
-
-            financeInputsHandler(name, value);
-        },
-        [
-            financeInputs.retailerMargin,
-            financeInputs.retailerMarginType,
-            financeInputs.rsMargin,
-            financeInputs.rsMarginType,
-            financeInputs.priceOff,
-            financeInputs.priceOffType,
-            financeInputsHandler,
-        ]
-    );
 
     return (
         <Card>
@@ -206,292 +76,568 @@ export const FinanceInputsTab = ({
                         </TableHeader>
 
                         <TableBody>
+
                             <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
                                 <TableCell className="flex iten-centers text-sm font-medium gap-2">
                                     MRP <span className="text-red-600">*</span>
                                 </TableCell>
 
                                 <TableCell className="text-sm text-muted-foreground tabular-nums">
-                                    {currentValue?.mrp ?? (
-                                        <span className="italic text-muted-foreground/50">
-                                            __
-                                        </span>
-                                    )}
+                                    <span className="italic text-muted-foreground/50">__</span>
                                 </TableCell>
 
                                 <TableCell className="pr-4">
-                                    <Input
-                                        type="number"
-                                        className="flex w-full rounded-md border border-input bg-background px-3 py-2 ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm h-8 text-sm"
-                                        placeholder="Enter value"
-                                        min={0}
-                                        step={0.01}
-                                        name="mrp"
-                                        value={financeInputs.mrp ?? ""}
-                                        onChange={(e) => {
-                                            onChangeHandler(
-                                                "mrp",
-                                                e.target.value === ""
-                                                    ? null
-                                                    : Number(e.target.value)
-                                            );
-                                        }}
-                                        onWheel={(e) => {
-                                            e.currentTarget.blur();
-                                        }}
-                                        readOnly={isReadOnly}
-                                    />
+                                    <FormField label="" hint="">
+                                        <Input 
+                                            type="number"
+                                            className="w-full h-8 rounded-md border px-3 text-sm focus-visible:ring-2 disabled:opacity-50 placeholder:text-muted-foreground"
+                                            placeholder="Enter value" min={0} step={0.01}
+                                            name="mrp" value={financeInputs.mrp ?? ""}
+                                            onChange={(e)=> onChangeHandler("mrp", e.target.value)}
+                                            onWheel={(e) => {e.currentTarget.blur();}}
+                                            readOnly={isReadOnly}
+                                        />
+                                    </FormField>
                                 </TableCell>
-
-                                <TableCell className="pr-4 border-b border-border/50 items-center hover:bg-muted/20">
-                                    <span className={clsx(
-                                        "flex justify-center items-center h-8 w-36 rounded-md border border-input bg-background px-3 py-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 text-sm",
-                                        isReadOnly && "cursor-not-allowed opacity-50"
-                                    )}>Number</span>
+                                <TableCell className="text-xs text-muted-foreground">
+                                    <div className="flex w-36 h-8 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground opacity-50">Number</div>
                                 </TableCell>
                             </TableRow>
+                            {(childParentType.has(networkType) || launchType.has(networkType) || reLaunchType.has(networkType)) && (
+                                <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
+                                    <TableCell className="text-sm font-medium">Retailer Margin</TableCell>
+                                    <TableCell className="text-sm text-muted-foreground tabular-nums">
+                                        <span className="italic text-muted-foreground/50">__</span>
+                                    </TableCell>
+                                    <TableCell className="pr-4">
+                                        <FormField label="" hint="">
+                                            <Input 
+                                                type="number"
+                                                className="w-full h-8 rounded-md border px-3 text-sm focus-visible:ring-2 disabled:opacity-50 placeholder:text-muted-foreground"
+                                                placeholder="0 - 10" min={0} max={100} step={1}
+                                                name="retailer_margin" value={financeInputs.retailer_margin ?? ""}
+                                                onChange={(e)=>{
+                                                    onChangeHandler("retailer_margin", e.target.value)
+                                                }}
+                                                onWheel={(e) => {e.currentTarget.blur();}}
+                                                readOnly={isReadOnly}
+                                            />
+                                        </FormField>
+                                    </TableCell>
+                                    <TableCell className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
+                                        <Select 
+                                            value={financeInputs.retailer_margin_type}
+                                            onValueChange={(value)=> onChangeHandler("retailer_margin_type", value)}
+                                            disabled={isReadOnly}
+                                        >
+                                            <SelectTrigger className="w-36 h-8 rounded-md border px-3 text-sm focus-visible:ring-2 disabled:opacity-50">
+                                                <SelectValue  />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="percentage">% Percentage</SelectItem>
+                                                <SelectItem value="number">Number</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                            {(childParentType.has(networkType) || launchType.has(networkType) || reLaunchType.has(networkType)) && (
+                                <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
+                                    <TableCell className="text-sm font-medium">RS Margin</TableCell>
+                                    <TableCell className="text-sm text-muted-foreground tabular-nums">
+                                        <span className="italic text-muted-foreground/50">__</span>
+                                    </TableCell>
+                                    <TableCell className="pr-4">
+                                        <FormField label="" hint="">
+                                            <Input 
+                                                type="number"
+                                                className="w-full h-8 rounded-md border px-3 text-sm focus-visible:ring-2 disabled:opacity-50 placeholder:text-muted-foreground"
+                                                placeholder="0 - 10" min={0} max={100} step={1}
+                                                name="rs_margin" value={financeInputs.rs_margin ?? ""}
+                                                onChange={(e)=>{
+                                                    onChangeHandler("rs_margin", e.target.value)
+                                                }}
+                                                onWheel={(e) => {e.currentTarget.blur();}}
+                                                readOnly={isReadOnly}
+                                            />
+                                        </FormField>
+                                    </TableCell>
+                                    <TableCell className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
+                                        <Select 
+                                            value={financeInputs.rs_margin_type}
+                                            onValueChange={(value)=> onChangeHandler("rs_margin_type", value)}
+                                            disabled={isReadOnly}
+                                        >
+                                            <SelectTrigger className="w-36 h-8 rounded-md border px-3 text-sm focus-visible:ring-2 disabled:opacity-50">
+                                                <SelectValue  />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="percentage">% Percentage</SelectItem>
+                                                <SelectItem value="number">Number</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </TableCell>
+                                </TableRow> 
+                            )}
 
-                            <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
-                                <TableCell className="text-sm font-medium">
-                                    Retailer Margin
-                                </TableCell>
+                            {(launchType.has(networkType) || reLaunchType.has(networkType)) && (
+                                <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
+                                    <TableCell className="text-sm font-medium">Price Off</TableCell>
+                                    <TableCell className="text-sm text-muted-foreground tabular-nums">
+                                        <span className="italic text-muted-foreground/50">__</span>
+                                    </TableCell>
+                                    <TableCell className="pr-4">
+                                        <FormField label="" hint="">
+                                            <Input 
+                                                type="number"
+                                                className="w-full h-8 rounded-md border px-3 text-sm focus-visible:ring-2 disabled:opacity-50 placeholder:text-muted-foreground"
+                                                placeholder="0 - 10" min={0} max={100} step={1}
+                                                name="price_off" value={financeInputs.price_off ?? ""}
+                                                onChange={(e)=>{
+                                                    onChangeHandler("price_off", e.target.value)
+                                                }}
+                                                onWheel={(e) => {e.currentTarget.blur();}}
+                                                readOnly={isReadOnly}
+                                            />
+                                        </FormField>
+                                    </TableCell>
+                                    <TableCell className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
+                                        <Select 
+                                            value={financeInputs.price_off_type}
+                                            onValueChange={(value)=> onChangeHandler("price_off_type", value)}
+                                            disabled={isReadOnly}
+                                        >
+                                            <SelectTrigger className="w-36 h-8 rounded-md border px-3 text-sm focus-visible:ring-2 disabled:opacity-50">
+                                                <SelectValue  />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="percentage">% Percentage</SelectItem>
+                                                <SelectItem value="number">Number</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </TableCell>
+                                </TableRow> 
+                            )}
+                            {(launchType.has(networkType) || reLaunchType.has(networkType)) && (
+                                <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
+                                    <TableCell className="text-sm font-medium">Price to be printed on <br /> wrapper by Factory</TableCell>
+                                    <TableCell className="text-sm text-muted-foreground tabular-nums">
+                                        <span className="italic text-muted-foreground/50">__</span>
+                                    </TableCell>
+                                    <TableCell className="pr-4">
+                                        <FormField label="" hint="">
+                                            <Input 
+                                                type="number"
+                                                className="w-full h-8 rounded-md border px-3 text-sm focus-visible:ring-2 disabled:opacity-50 placeholder:text-muted-foreground"
+                                                placeholder="Enter value" step={1}
+                                                name="wrapper_price" value={financeInputs.wrapper_price ?? ""}
+                                                onChange={(e)=>{
+                                                    onChangeHandler("wrapper_price", e.target.value)
+                                                }}
+                                                onWheel={(e) => {e.currentTarget.blur();}}
+                                                readOnly={isReadOnly}
+                                            />
+                                        </FormField>
+                                    </TableCell>
+                                    <TableCell className="text-xs text-muted-foreground">
+                                        <div className="flex w-36 h-8 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground opacity-50">Number</div>
+                                    </TableCell>
+                                </TableRow> 
+                            )}
+                            {(transitTrialType.has(networkType) || childParentType.has(networkType)) && (
+                                <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
+                                    <TableCell className="text-sm font-medium">Production Activation</TableCell>
+                                    <TableCell className="text-sm text-muted-foreground tabular-nums">
+                                        <span className="italic text-muted-foreground/50">__</span>
+                                    </TableCell>
+                                    <TableCell className="pr-4">
+                                        <FormField label="" hint="">
+                                            <Input 
+                                                type="Date"
+                                                className="w-full h-8 rounded-md border px-3 text-sm focus-visible:ring-2 disabled:opacity-50 placeholder:text-muted-foreground"
+                                                name="production_activation" value={formatDateForInput(financeInputs.production_activation) ?? null}
+                                                onChange={(e)=>{
+                                                    onChangeHandler("production_activation", e.target.value)
+                                                }}
+                                                onWheel={(e) => {e.currentTarget.blur();}}
+                                                readOnly={isReadOnly}
+                                            />
+                                        </FormField>
+                                    </TableCell>
+                                    <TableCell className="text-xs text-muted-foreground">
+                                        <div className="flex w-36 h-8 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground opacity-50">Date</div>
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                            
+                            {(transitTrialType.has(networkType) || childParentType.has(networkType)) && (
+                                <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
+                                    <TableCell className="text-sm font-medium">Invoicing Activation</TableCell>
+                                    <TableCell className="text-sm text-muted-foreground tabular-nums">
+                                        <span className="italic text-muted-foreground/50">__</span>
+                                    </TableCell>
+                                    <TableCell className="pr-4">
+                                        <FormField label="" hint="">
+                                            <Input 
+                                                type="Date"
+                                                className="w-full h-8 rounded-md border px-3 text-sm focus-visible:ring-2 disabled:opacity-50 placeholder:text-muted-foreground"
+                                                name="invoicing_activation" value={formatDateForInput(financeInputs.invoicing_activation) ?? null}
+                                                onChange={(e)=>{
+                                                    onChangeHandler("invoicing_activation", e.target.value)
+                                                }}
+                                                onWheel={(e) => {e.currentTarget.blur();}}
+                                                readOnly={isReadOnly}
+                                            />
+                                        </FormField>
+                                    </TableCell>
+                                    <TableCell className="text-xs text-muted-foreground">
+                                        <div className="flex w-36 h-8 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground opacity-50">Date</div>
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                            
+                            {childParentType.has(networkType) && (
+                                <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
+                                    <TableCell className="text-sm font-medium">Production End Date</TableCell>
+                                    <TableCell className="text-sm text-muted-foreground tabular-nums">
+                                        <span className="italic text-muted-foreground/50">__</span>
+                                    </TableCell>
+                                    <TableCell className="pr-4">
+                                        <FormField label="" hint="">
+                                            <Input 
+                                                type="Date"
+                                                className="w-full h-8 rounded-md border px-3 text-sm focus-visible:ring-2 disabled:opacity-50 placeholder:text-muted-foreground"
+                                                name="production_end_date" value={formatDateForInput(financeInputs.production_end_date) ?? null}
+                                                onChange={(e)=>{
+                                                    onChangeHandler("production_end_date", e.target.value)
+                                                }}
+                                                onWheel={(e) => {e.currentTarget.blur();}}
+                                                readOnly={isReadOnly}
+                                            />
+                                        </FormField>
+                                    </TableCell>
+                                    <TableCell className="text-xs text-muted-foreground">
+                                        <div className="flex w-36 h-8 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground opacity-50">Date</div>
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                            {childParentType.has(networkType) && (
+                                <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
+                                    <TableCell className="text-sm font-medium">Invoicing End Date</TableCell>
+                                    <TableCell className="text-sm text-muted-foreground tabular-nums">
+                                        <span className="italic text-muted-foreground/50">__</span>
+                                    </TableCell>
+                                    <TableCell className="pr-4">
+                                        <FormField label="" hint="">
+                                            <Input 
+                                                type="Date"
+                                                className="w-full h-8 rounded-md border px-3 text-sm focus-visible:ring-2 disabled:opacity-50 placeholder:text-muted-foreground"
+                                                name="invoicing_end_date" value={formatDateForInput(financeInputs.invoicing_end_date) ?? null}
+                                                onChange={(e)=>{
+                                                    onChangeHandler("invoicing_end_date", e.target.value)
+                                                }}
+                                                onWheel={(e) => {e.currentTarget.blur();}}
+                                                readOnly={isReadOnly}
+                                            />
+                                        </FormField>
+                                    </TableCell>
+                                    <TableCell className="text-xs text-muted-foreground">
+                                        <div className="flex w-36 h-8 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground opacity-50">Date</div>
+                                    </TableCell>
+                                </TableRow> 
+                            )}
+                            {childParentType.has(networkType) && (
+                                <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
+                                    <TableCell className="text-sm font-medium">RS Type</TableCell>
+                                    <TableCell className="text-sm text-muted-foreground tabular-nums">
+                                        <span className="italic text-muted-foreground/50">__</span>
+                                    </TableCell>
+                                    <TableCell className="pr-4">
+                                        <FormField label="" hint="">
+                                            <Input 
+                                                type="text"
+                                                className="w-full h-8 rounded-md border px-3 text-sm focus-visible:ring-2 disabled:opacity-50 placeholder:text-muted-foreground"
+                                                placeholder="Enter value"
+                                                name="rs_type" value={financeInputs.rs_type ?? ""}
+                                                onChange={(e)=> onChangeHandler("rs_type", e.target.value)}
+                                                onWheel={(e) => {e.currentTarget.blur();}}
+                                                readOnly={isReadOnly}
+                                            />
+                                        </FormField>
+                                    </TableCell>
+                                    <TableCell className="text-xs text-muted-foreground">
+                                        <div className="flex w-36 h-8 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground opacity-50">string</div>
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                            {childParentType.has(networkType) && (
+                                <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
+                                    <TableCell className="text-sm font-medium">Child Item Packed with Parent</TableCell>
+                                    <TableCell className="text-sm text-muted-foreground tabular-nums">
+                                        <span className="italic text-muted-foreground/50">__</span>
+                                    </TableCell>
+                                    <TableCell className="pr-4">
+                                        <FormField label="" hint="">
+                                            <Input 
+                                                type="text"
+                                                className="w-full h-8 rounded-md border px-3 text-sm focus-visible:ring-2 disabled:opacity-50 placeholder:text-muted-foreground"
+                                                placeholder="Enter value"
+                                                name="child_item_packed_with_parent" value={financeInputs.child_item_packed_with_parent ?? ""}
+                                                onChange={(e)=> onChangeHandler("child_item_packed_with_parent", e.target.value)}
+                                                onWheel={(e) => {e.currentTarget.blur();}}
+                                                readOnly={isReadOnly}
+                                            />
+                                        </FormField>
+                                    </TableCell>
+                                    <TableCell className="text-xs text-muted-foreground">
+                                        <div className="flex w-36 h-8 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground opacity-50">string</div>
+                                    </TableCell>
+                                </TableRow>
+                            )} 
+                            {childParentType.has(networkType) && (
+                                <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
+                                    <TableCell className="text-sm font-medium">Free Units per Case</TableCell>
+                                    <TableCell className="text-sm text-muted-foreground tabular-nums">
+                                        <span className="italic text-muted-foreground/50">__</span>
+                                    </TableCell>
+                                    <TableCell className="pr-4">
+                                        <FormField label="" hint="">
+                                            <Input 
+                                                type="text"
+                                                className="w-full h-8 rounded-md border px-3 text-sm focus-visible:ring-2 disabled:opacity-50 placeholder:text-muted-foreground"
+                                                placeholder="Enter value"
+                                                name="free_units_per_case" value={financeInputs.free_units_per_case ?? ""}
+                                                onChange={(e)=> onChangeHandler("free_units_per_case", e.target.value)}
+                                                onWheel={(e) => {e.currentTarget.blur();}}
+                                                readOnly={isReadOnly}
+                                            />
+                                        </FormField>
+                                    </TableCell>
+                                    <TableCell className="text-xs text-muted-foreground">
+                                        <div className="flex w-36 h-8 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground opacity-50">string</div>
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                            {childParentType.has(networkType) && (
+                                <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
+                                    <TableCell className="text-sm font-medium">Offer MRP</TableCell>
+                                    <TableCell className="text-sm text-muted-foreground tabular-nums">
+                                        <span className="italic text-muted-foreground/50">__</span>
+                                    </TableCell>
+                                    <TableCell className="pr-4">
+                                        <FormField label="" hint="">
+                                            <Input 
+                                                type="text"
+                                                className="w-full h-8 rounded-md border px-3 text-sm focus-visible:ring-2 disabled:opacity-50 placeholder:text-muted-foreground"
+                                                placeholder="Enter value"
+                                                name="offer_mrp" value={financeInputs.offer_mrp ?? ""}
+                                                onChange={(e)=> onChangeHandler("offer_mrp", e.target.value)}
+                                                onWheel={(e) => {e.currentTarget.blur();}}
+                                                readOnly={isReadOnly}
+                                            />
+                                        </FormField>
+                                    </TableCell>
+                                    <TableCell className="text-xs text-muted-foreground">
+                                        <div className="flex w-36 h-8 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground opacity-50">string</div>
+                                    </TableCell>
+                                </TableRow>
+                            )}
 
-                                <TableCell className="text-sm text-muted-foreground tabular-nums">
-                                    {currentValue?.retailerMargin ?? (
-                                        <span className="italic text-muted-foreground/50">
-                                            __
-                                        </span>
-                                    )}
-                                </TableCell>
+                            {childParentType.has(networkType) && (
+                                <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
+                                    <TableCell className="text-sm font-medium">Offer Quantity</TableCell>
+                                    <TableCell className="text-sm text-muted-foreground tabular-nums">
+                                        <span className="italic text-muted-foreground/50">__</span>
+                                    </TableCell>
+                                    <TableCell className="pr-4">
+                                        <FormField label="" hint="">
+                                            <Input 
+                                                type="text"
+                                                className="w-full h-8 rounded-md border px-3 text-sm focus-visible:ring-2 disabled:opacity-50 placeholder:text-muted-foreground"
+                                                placeholder="Enter value"
+                                                name="offer_qty" value={financeInputs.offer_qty ?? ""}
+                                                onChange={(e)=> onChangeHandler("offer_qty", e.target.value)}
+                                                onWheel={(e) => {e.currentTarget.blur();}}
+                                                readOnly={isReadOnly}
+                                            />
+                                        </FormField>
+                                    </TableCell>
+                                    <TableCell className="text-xs text-muted-foreground">
+                                        <div className="flex w-36 h-8 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground opacity-50">string</div>
+                                    </TableCell>
+                                </TableRow>
+                            )}                            
 
-                                <TableCell className="pr-4">
-                                    <Input
-                                        type="number"
-                                        className="flex w-full rounded-md border border-input bg-background px-3 py-2 ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm h-8 text-sm"
-                                        placeholder="0 - 100"
-                                        min={0}
-                                        max={100}
-                                        step={1}
-                                        name="retailerMargin"
-                                        value={financeInputs.retailerMargin ?? ""}
-                                        onChange={(e) => {
-                                            onChangeHandler(
-                                                "retailerMargin",
-                                                e.target.value === ""
-                                                    ? null
-                                                    : Number(e.target.value)
-                                            );
-                                        }}
-                                        onWheel={(e) => {
-                                            e.currentTarget.blur();
-                                        }}
-                                        readOnly={isReadOnly}
-                                    />
-                                </TableCell>
+                            {childParentType.has(networkType) && (
+                                <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
+                                    <TableCell className="text-sm font-medium">Child Lot Code Mrp</TableCell>
+                                    <TableCell className="text-sm text-muted-foreground tabular-nums">
+                                        <span className="italic text-muted-foreground/50">__</span>
+                                    </TableCell>
+                                    <TableCell className="pr-4">
+                                        <FormField label="" hint="">
+                                            <Input 
+                                                type="text"
+                                                className="w-full h-8 rounded-md border px-3 text-sm focus-visible:ring-2 disabled:opacity-50 placeholder:text-muted-foreground"
+                                                placeholder="Enter value"
+                                                name="child_lot_code_mrp" value={financeInputs.child_lot_code_mrp ?? ""}
+                                                onChange={(e)=> onChangeHandler("child_lot_code_mrp", e.target.value)}
+                                                onWheel={(e) => {e.currentTarget.blur();}}
+                                                readOnly={isReadOnly}
+                                            />
+                                        </FormField>
+                                    </TableCell>
+                                    <TableCell className="text-xs text-muted-foreground">
+                                        <div className="flex w-36 h-8 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground opacity-50">string</div>
+                                    </TableCell>
+                                </TableRow>
+                            )}                           
 
-                                <TableCell className="pr-4 border-b border-border/50 items-center hover:bg-muted/20">
-                                    <Select
-                                        value={financeInputs.retailerMarginType}
-                                        onValueChange={(value) =>
-                                            onChangeHandler(
-                                                "retailerMarginType",
-                                                value as TFieldType
-                                            )
-                                        }
-                                        disabled={isReadOnly}
-                                    >
-                                        <SelectTrigger className="flex rounded-md border border-input bg-background px-3 py-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm h-8 text-sm w-36">
-                                            <SelectValue />
-                                        </SelectTrigger>
-
-                                        <SelectContent>
-                                            <SelectItem value="Percentage">
-                                                % Percentage
-                                            </SelectItem>
-                                            <SelectItem value="Number">
-                                                Number
-                                            </SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </TableCell>
-                            </TableRow>
-
-                            <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
-                                <TableCell className="text-sm font-medium">
-                                    RS Margin
-                                </TableCell>
-
-                                <TableCell className="text-sm text-muted-foreground tabular-nums">
-                                    {currentValue?.rsMargin ?? (
-                                        <span className="italic text-muted-foreground/50">
-                                            __
-                                        </span>
-                                    )}
-                                </TableCell>
-
-                                <TableCell className="pr-4">
-                                    <Input
-                                        type="number"
-                                        className="flex w-full rounded-md border border-input bg-background px-3 py-2 ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm h-8 text-sm"
-                                        placeholder="0 - 100"
-                                        min={0}
-                                        max={100}
-                                        step={1}
-                                        name="rsMargin"
-                                        value={financeInputs.rsMargin ?? ""}
-                                        onChange={(e) => {
-                                            onChangeHandler(
-                                                "rsMargin",
-                                                e.target.value === ""
-                                                    ? null
-                                                    : Number(e.target.value)
-                                            );
-                                        }}
-                                        onWheel={(e) => {
-                                            e.currentTarget.blur();
-                                        }}
-                                        readOnly={isReadOnly}
-                                    />
-                                </TableCell>
-
-                                <TableCell className="pr-4 border-b border-border/50 items-center hover:bg-muted/20">
-                                    <Select
-                                        value={financeInputs.rsMarginType}
-                                        onValueChange={(value) =>
-                                            onChangeHandler(
-                                                "rsMarginType",
-                                                value as TFieldType
-                                            )
-                                        }
-                                        disabled={isReadOnly}
-                                    >
-                                        <SelectTrigger className="flex rounded-md border border-input bg-background px-3 py-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm h-8 text-sm w-36">
-                                            <SelectValue />
-                                        </SelectTrigger>
-
-                                        <SelectContent>
-                                            <SelectItem value="Percentage">
-                                                % Percentage
-                                            </SelectItem>
-                                            <SelectItem value="Number">
-                                                Number
-                                            </SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </TableCell>
-                            </TableRow>
-
-                            <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
-                                <TableCell className="text-sm font-medium">
-                                    Price Off
-                                </TableCell>
-
-                                <TableCell className="text-sm text-muted-foreground tabular-nums">
-                                    {currentValue?.priceOff ?? (
-                                        <span className="italic text-muted-foreground/50">
-                                            __
-                                        </span>
-                                    )}
-                                </TableCell>
-
-                                <TableCell className="pr-4">
-                                    <Input
-                                        type="number"
-                                        className="flex w-full rounded-md border border-input bg-background px-3 py-2 ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm h-8 text-sm"
-                                        placeholder="0 - 100"
-                                        min={0}
-                                        max={100}
-                                        step={1}
-                                        name="priceOff"
-                                        value={financeInputs.priceOff ?? ""}
-                                        onChange={(e) => {
-                                            onChangeHandler(
-                                                "priceOff",
-                                                e.target.value === ""
-                                                    ? null
-                                                    : Number(e.target.value)
-                                            );
-                                        }}
-                                        onWheel={(e) => {
-                                            e.currentTarget.blur();
-                                        }}
-                                        readOnly={isReadOnly}
-                                    />
-                                </TableCell>
-
-                                <TableCell className="pr-4 border-b border-border/50 items-center hover:bg-muted/20">
-                                    <Select
-                                        value={financeInputs.priceOffType}
-                                        onValueChange={(value) =>
-                                            onChangeHandler(
-                                                "priceOffType",
-                                                value as TFieldType
-                                            )
-                                        }
-                                        disabled={isReadOnly}
-                                    >
-                                        <SelectTrigger className="flex rounded-md border border-input bg-background px-3 py-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm h-8 text-sm w-36">
-                                            <SelectValue />
-                                        </SelectTrigger>
-
-                                        <SelectContent>
-                                            <SelectItem value="Percentage">
-                                                % Percentage
-                                            </SelectItem>
-                                            <SelectItem value="Number">
-                                                Number
-                                            </SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </TableCell>
-                            </TableRow>
-
-                            <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
-                                <TableCell className="text-sm font-medium leading-tight">
-                                    Price to be printed on
-                                    <br />
-                                    wrapper by Factory
-                                </TableCell>
-
-                                <TableCell className="text-sm text-muted-foreground tabular-nums">
-                                    {currentValue?.wrapperPrice ?? (
-                                        <span className="italic text-muted-foreground/50">
-                                            __
-                                        </span>
-                                    )}
-                                </TableCell>
-
-                                <TableCell className="pr-4">
-                                    <Input
-                                        type="number"
-                                        className="flex w-full rounded-md border border-input bg-background px-3 py-2 ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm h-8 text-sm"
-                                        placeholder="Enter value"
-                                        min={0}
-                                        step={0.01}
-                                        name="wrapperPrice"
-                                        value={financeInputs.wrapperPrice ?? ""}
-                                        onChange={(e) => {
-                                            onChangeHandler(
-                                                "wrapperPrice",
-                                                e.target.value === ""
-                                                    ? null
-                                                    : Number(e.target.value)
-                                            );
-                                        }}
-                                        onWheel={(e) => {
-                                            e.currentTarget.blur();
-                                        }}
-                                        readOnly={isReadOnly}
-                                    />
-                                </TableCell>
-
-                                <TableCell className="pr-4 border-b border-border/50 items-center hover:bg-muted/20">
-                                    <span className={clsx(
-                                        "flex justify-center items-center h-8 w-36 rounded-md border border-input bg-background px-3 py-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 text-sm",
-                                        isReadOnly && "cursor-not-allowed opacity-50"
-                                    )}>Number</span>
-                                </TableCell>
-                            </TableRow>
+                            
+                            {childParentType.has(networkType) && (
+                                <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
+                                    <TableCell className="text-sm font-medium">Child CBU Code</TableCell>
+                                    <TableCell className="text-sm text-muted-foreground tabular-nums">
+                                        <span className="italic text-muted-foreground/50">__</span>
+                                    </TableCell>
+                                    <TableCell className="pr-4">
+                                        <FormField label="" hint="">
+                                            <Input 
+                                                type="text"
+                                                className="w-full h-8 rounded-md border px-3 text-sm focus-visible:ring-2 disabled:opacity-50 placeholder:text-muted-foreground"
+                                                placeholder="Enter value"
+                                                name="child_cbu_code" value={financeInputs.child_cbu_code ?? ""}
+                                                onChange={(e)=> onChangeHandler("child_cbu_code", e.target.value)}
+                                                onWheel={(e) => {e.currentTarget.blur();}}
+                                                readOnly={isReadOnly}
+                                            />
+                                        </FormField>
+                                    </TableCell>
+                                    <TableCell className="text-xs text-muted-foreground">
+                                        <div className="flex w-36 h-8 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground opacity-50">string</div>
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                            {childParentType.has(networkType) && (
+                                <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
+                                    <TableCell className="text-sm font-medium">Child Description</TableCell>
+                                    <TableCell className="text-sm text-muted-foreground tabular-nums">
+                                        <span className="italic text-muted-foreground/50">__</span>
+                                    </TableCell>
+                                    <TableCell className="pr-4">
+                                        <FormField label="" hint="">
+                                            <Input 
+                                                type="text"
+                                                className="w-full h-8 rounded-md border px-3 text-sm focus-visible:ring-2 disabled:opacity-50 placeholder:text-muted-foreground"
+                                                placeholder="Enter value"
+                                                name="child_description" value={financeInputs.child_description ?? ""}
+                                                onChange={(e)=> onChangeHandler("child_description", e.target.value)}
+                                                onWheel={(e) => {e.currentTarget.blur();}}
+                                                readOnly={isReadOnly}
+                                            />
+                                        </FormField>
+                                    </TableCell>
+                                    <TableCell className="text-xs text-muted-foreground">
+                                        <div className="flex w-36 h-8 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground opacity-50">string</div>
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                            {childParentType.has(networkType) && (
+                                <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
+                                    <TableCell className="text-sm font-medium">Child Region</TableCell>
+                                    <TableCell className="text-sm text-muted-foreground tabular-nums">
+                                        <span className="italic text-muted-foreground/50">__</span>
+                                    </TableCell>
+                                    <TableCell className="pr-4">
+                                        <FormField label="" hint="">
+                                            <Input 
+                                                type="text"
+                                                className="w-full h-8 rounded-md border px-3 text-sm focus-visible:ring-2 disabled:opacity-50 placeholder:text-muted-foreground"
+                                                placeholder="Enter value"
+                                                name="child_region" value={financeInputs.child_region ?? ""}
+                                                onChange={(e)=> onChangeHandler("child_region", e.target.value)}
+                                                onWheel={(e) => {e.currentTarget.blur();}}
+                                                readOnly={isReadOnly}
+                                            />
+                                        </FormField>
+                                    </TableCell>
+                                    <TableCell className="text-xs text-muted-foreground">
+                                        <div className="flex w-36 h-8 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground opacity-50">string</div>
+                                    </TableCell>
+                                </TableRow> 
+                            )}
+                            {childParentType.has(networkType) && (
+                                <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
+                                    <TableCell className="text-sm font-medium">Child Channel</TableCell>
+                                    <TableCell className="text-sm text-muted-foreground tabular-nums">
+                                        <span className="italic text-muted-foreground/50">__</span>
+                                    </TableCell>
+                                    <TableCell className="pr-4">
+                                        <FormField label="" hint="">
+                                            <Input 
+                                                type="text"
+                                                className="w-full h-8 rounded-md border px-3 text-sm focus-visible:ring-2 disabled:opacity-50 placeholder:text-muted-foreground"
+                                                placeholder="Enter value"
+                                                name="child_channel" value={financeInputs.child_channel ?? ""}
+                                                onChange={(e)=> onChangeHandler("child_channel", e.target.value)}
+                                                onWheel={(e) => {e.currentTarget.blur();}}
+                                                readOnly={isReadOnly}
+                                            />
+                                        </FormField>
+                                    </TableCell>
+                                    <TableCell className="text-xs text-muted-foreground">
+                                        <div className="flex w-36 h-8 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground opacity-50">string</div>
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                            {childParentType.has(networkType) && (
+                                <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
+                                    <TableCell className="text-sm font-medium">Ratio</TableCell>
+                                    <TableCell className="text-sm text-muted-foreground tabular-nums">
+                                        <span className="italic text-muted-foreground/50">__</span>
+                                    </TableCell>
+                                    <TableCell className="pr-4">
+                                        <FormField label="" hint="">
+                                            <Input 
+                                                type="text"
+                                                className="w-full h-8 rounded-md border px-3 text-sm focus-visible:ring-2 disabled:opacity-50 placeholder:text-muted-foreground"
+                                                placeholder="1:1"
+                                                name="ratio" value={financeInputs.ratio ?? ""}
+                                                onChange={(e)=> onChangeHandler("ratio", e.target.value)}
+                                                onWheel={(e) => {e.currentTarget.blur();}}
+                                                readOnly={isReadOnly}
+                                            />
+                                        </FormField>
+                                    </TableCell>
+                                    <TableCell className="text-xs text-muted-foreground">
+                                        <div className="flex w-36 h-8 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground opacity-50">string</div>
+                                    </TableCell>
+                                </TableRow>
+                            )}              
+                            {childParentType.has(networkType) && (
+                                <TableRow className="px-6 py-3 border-b border-border/50 items-center hover:bg-muted/20">
+                                    <TableCell className="text-sm font-medium">Transfer Price</TableCell>
+                                    <TableCell className="text-sm text-muted-foreground tabular-nums">
+                                        <span className="italic text-muted-foreground/50">__</span>
+                                    </TableCell>
+                                    <TableCell className="pr-4">
+                                        <FormField label="" hint="">
+                                            <Input 
+                                                type="number"
+                                                className="w-full h-8 rounded-md border px-3 text-sm focus-visible:ring-2 disabled:opacity-50 placeholder:text-muted-foreground"
+                                                placeholder="Enter value"
+                                                name="transfer_price" value={financeInputs.transfer_price ?? ""}
+                                                onChange={(e)=> onChangeHandler("transfer_price", e.target.value)}
+                                                onWheel={(e) => {e.currentTarget.blur();}}
+                                                readOnly={isReadOnly}
+                                            />
+                                        </FormField>
+                                    </TableCell>
+                                    <TableCell className="text-xs text-muted-foreground">
+                                        <div className="flex w-36 h-8 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground opacity-50">Number</div>
+                                    </TableCell>
+                                </TableRow>
+                            )}
                         </TableBody>
                     </Table>
                 </div>

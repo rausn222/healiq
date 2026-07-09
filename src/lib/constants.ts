@@ -284,12 +284,35 @@ export const NO_LABEL = 'No';
 
 
 export const FINANCE_INPUTS: IFinanceInput = {
-  mrp: null,
-  retailerMargin: null,
-  retailerMarginType: "Percentage",
-  rsMargin: null,
-  rsMarginType: "Percentage",
-  priceOff: null,
-  priceOffType: "Percentage",
-  wrapperPrice: null
+    mrp: "",
+
+    retailer_margin: "",
+    retailer_margin_type: "percentage",
+
+    rs_margin: "",
+    rs_margin_type: "percentage",
+
+    price_off: "",
+    price_off_type: "percentage",
+
+    wrapper_price: "",
+
+    production_activation: null,
+    invoicing_activation: null,
+
+    production_end_date: null,
+    invoicing_end_date: null,
+
+    rs_type: "",
+    child_item_packed_with_parent: "",
+    free_units_per_case: "",
+    offer_mrp: "",
+    offer_qty: "",
+    child_lot_code_mrp: "",
+    child_cbu_code: "",
+    child_description: "",
+    child_region: "",
+    child_channel: "",
+    ratio: "",
+    transfer_price: "" 
 };

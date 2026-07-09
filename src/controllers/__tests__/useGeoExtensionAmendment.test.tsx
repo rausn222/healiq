@@ -339,7 +339,7 @@ describe("useGeoExtensionAmendment", () => {
                 isPreSelected: true,
                 isAdded: false,
                 isRemoved: false,
-                isExtende: true,
+                isExist: true,
                 addedDepotCount: 0,
                 removedDepotCount: 0,
             })
@@ -353,7 +353,7 @@ describe("useGeoExtensionAmendment", () => {
                 isPreSelected: true,
                 isAdded: false,
                 isRemoved: false,
-                isExtende: true,
+                isExist: true,
             })
         );
     });
@@ -387,7 +387,7 @@ describe("useGeoExtensionAmendment", () => {
                 isPreSelected: false,
                 isAdded: true,
                 isRemoved: false,
-                isExtende: false,
+                isExist: false,
                 addedDepotCount: 1,
                 removedDepotCount: 0,
             })
@@ -399,7 +399,7 @@ describe("useGeoExtensionAmendment", () => {
                 isPreSelected: false,
                 isAdded: true,
                 isRemoved: false,
-                isExtende: false,
+                isExist: false,
             }),
         ]);
     });
@@ -429,7 +429,7 @@ describe("useGeoExtensionAmendment", () => {
                 isPreSelected: true,
                 isAdded: false,
                 isRemoved: true,
-                isExtende: false,
+                isExist: false,
                 addedDepotCount: 0,
                 removedDepotCount: 1,
             })
@@ -441,7 +441,7 @@ describe("useGeoExtensionAmendment", () => {
                 isPreSelected: true,
                 isAdded: false,
                 isRemoved: true,
-                isExtende: false,
+                isExist: false,
             }),
         ]);
     });

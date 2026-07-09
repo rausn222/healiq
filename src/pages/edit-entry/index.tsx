@@ -1223,8 +1223,10 @@ export default function EditEntry() {
                             cbuCode: entry?.cbuCode ?? "",
                             materialDescription: entry?.materialDescription ?? "",
                             brand: entry?.brand ?? "",
+                            basepackId: entry?.basepack ?? "",
                         }}
                         clusters={amendCluster}
+                        channels={channels}
                         selectedGeo={selectedGeo}
                         selectedDepotKeys={selectedDepotKeys}
                         topChannels={TOP_CHANNELS}

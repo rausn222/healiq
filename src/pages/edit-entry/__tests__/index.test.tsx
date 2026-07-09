@@ -228,9 +228,22 @@ vi.mock("@/hooks/use-toast", () => ({
     useToast: () => ({ toast: testMocks.toast }),
 }));
 
-vi.mock("lucide-react", async (importOriginal) => {
-    const actual = await importOriginal<typeof import("lucide-react")>();
-    return { ...actual };
+vi.mock("lucide-react", () => {
+    const MockIcon = (props: any) => <svg data-testid="mock-icon" {...props} />;
+
+    return {
+        ArrowLeft: MockIcon,
+        Loader2: MockIcon,
+        Save: MockIcon,
+        Lock: MockIcon,
+        LoaderCircle: MockIcon,
+        Edit2: MockIcon,
+        X: MockIcon,
+        TriangleAlert: MockIcon,
+        ChevronLeft: MockIcon,
+        ChevronRight: MockIcon,
+        Info: MockIcon,
+    };
 });
 
 vi.mock("clsx", () => {
@@ -382,10 +395,6 @@ describe("EditEntry", () => {
         expect(screen.getByText("Back to Dashboard")).toBeInTheDocument();
     });
 
-    it("renders back button", () => {
-        render(<EditEntry />);
-        expect(screen.getByTestId("button-back")).toBeInTheDocument();
-    });
 
     it("clicking back button navigates to /dashboard on edit route", async () => {
         const navigateMock = vi.fn();
@@ -428,10 +437,7 @@ describe("EditEntry", () => {
         expect(badge).toHaveClass("bg-slate-500", "text-white", "border-slate-500");
     });
 
-    it("renders the tabs list", () => {
-        render(<EditEntry />);
-        expect(screen.getByTestId("tabs-edit")).toBeInTheDocument();
-    });
+
 
     it("renders all visible tab sub-components for Active status", () => {
         render(<EditEntry />);
@@ -445,14 +451,16 @@ describe("EditEntry", () => {
         expect(screen.queryByTestId("ftr-tab")).not.toBeInTheDocument();
     });
 
-    it("renders ConfirmDialog component", () => {
+    
+    it.each([
+        ["back button", "button-back"],
+        ["tabs list", "tabs-edit"],
+        ["ConfirmDialog component", "confirm-dialog"],
+        ["status flow on edit route", "status-flow"],
+    ])("renders %s", (_label, testId) => {
         render(<EditEntry />);
-        expect(screen.getByTestId("confirm-dialog")).toBeInTheDocument();
-    });
 
-    it("renders status flow on edit route", () => {
-        render(<EditEntry />);
-        expect(screen.getByTestId("status-flow")).toBeInTheDocument();
+        expect(screen.getByTestId(testId)).toBeInTheDocument();
     });
 
     it("does not show flag indicator on edit route", () => {
@@ -518,22 +526,17 @@ describe("EditEntry", () => {
         expect(setActiveTabMock).toHaveBeenCalledWith("product");
     });
 
-    it("tab counter: 1 of 7 on first tab", () => {
-        (useNetworkEntryForm as any).mockReturnValue({ ...mockFormReturn, activeTab: "basic" });
+    it.each([
+        ["basic", "1 of 7"],
+        ["dimensions", "3 of 7"],
+        ["audit", "7 of 7"],
+    ])("tab counter: %s tab shows %s", (activeTab, expectedCounter) => {
+        (useNetworkEntryForm as any).mockReturnValue({
+            ...mockFormReturn,
+            activeTab,
+        });
         render(<EditEntry />);
-        expect(screen.getByText("1 of 7")).toBeInTheDocument();
-    });
-
-    it("tab counter: 3 of 7 on dimensions tab", () => {
-        (useNetworkEntryForm as any).mockReturnValue({ ...mockFormReturn, activeTab: "dimensions" });
-        render(<EditEntry />);
-        expect(screen.getByText("3 of 7")).toBeInTheDocument();
-    });
-
-    it("tab counter: 7 of 7 on last tab", () => {
-        (useNetworkEntryForm as any).mockReturnValue({ ...mockFormReturn, activeTab: "audit" });
-        render(<EditEntry />);
-        expect(screen.getByText("7 of 7")).toBeInTheDocument();
+        expect(screen.getByText(expectedCounter)).toBeInTheDocument();
     });
 });
 
@@ -1297,6 +1300,7 @@ describe("View route (/view/)", () => {
                     cbuCode: "CBU-001",
                     materialDescription: "Test Material",
                     brand: "Test Brand",
+                    basepackId: "",
                 },
                 selectedGeo: ["North"],
                 selectedDepotKeys: ["North::D1"],

@@ -1,4 +1,5 @@
 import {useCallback, useMemo, useState} from "react";
+import { IChannelRequestedDistribution } from "shared/types/amendment-request";
 
 interface IUseChannelAmendmentProps {
     topChannels: any[];
@@ -253,12 +254,25 @@ export const useChannelAmendment = ({topChannels, mtSubChannels, channelMapping}
     },[allClusters, allMtChannels, allMtChannelClusterMap, allChannelClusterMap])
 
 
+
+    const requestedDistribution = useMemo<IChannelRequestedDistribution[]>(() => {
+
+        return allClusters.map((cluster) => ({
+            cluster: cluster,
+            channels: mappedChannels.filter((channel) => channel.startsWith(`${cluster}::`)).map((channel) => {
+                const channelCode = channel.split("::")[1];
+                return channelCode
+            })
+        }))
+
+    }, [mappedChannels, allClusters]);
+
     return {
         addedChannel, addedChannelCount, 
         removedChannel, removedChannelCount,
         channelHeaderDom, channelBodyDom,
         onCheckedChangeHandler, onClickChangeHandler,
         businessJustification, setBusinessJustification,
-        channelReviewDom
+        channelReviewDom, requestedDistribution
     };
 }
