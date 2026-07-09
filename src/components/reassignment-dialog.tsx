@@ -9,6 +9,13 @@ import { triggerBody, triggerLabel } from "@/helpers/reassignment-dialog/reassig
 import { BulkAssignments } from "@/helpers/reassignment-dialog/bulk-mode";
 import { IndividualAssignments } from "@/helpers/reassignment-dialog/individual-mode";
 
+function plannerMatchesBg(p: any, bg: string, parentBG: string | null): boolean {
+  if (!p.isActive) return false;
+  const isSuperUser = (p.roles as any)?.some((r: any) => r.role_name === "Super User");
+  if (isSuperUser) return true;
+  return p.departments?.includes(bg) || (parentBG !== null && p.departments?.includes(parentBG));
+}
+
 export function ReassignmentDialog({ open, onCancel, onConfirm, affectedEntries, availablePlanners, trigger, userName, isPending, keepBgs, }: Readonly<ReassignmentDialogProps>) {
   const [mode, setMode] = useState<"bulk" | "individual">("individual");
   // Per-BG bulk assignees: { [businessGroup]: plannerName }
@@ -91,12 +98,7 @@ export function ReassignmentDialog({ open, onCancel, onConfirm, affectedEntries,
         ? masterBgList.find((p: any) => String(p.bg_id) === String(bgItem.parent_group))
         : null;
       const parentBG: string | null = parentBgItem?.short_description || null;
-      return availablePlanners.filter((p) => {
-        if (!p.isActive) return false;
-        const isSuperUser = (p.roles as any)?.some((r: any) => r.role_name === "Super User");
-        if (isSuperUser) return true;
-        return p.departments?.includes(bg) || (parentBG !== null && p.departments?.includes(parentBG));
-      }).length === 0;
+      return availablePlanners.filter((p) => plannerMatchesBg(p, bg, parentBG)).length === 0;
     });
   }, [bgList, availablePlanners, bgData]);
   const noPlanners = totalEntries > 0 && availablePlanners.length === 0;
@@ -245,12 +247,11 @@ export function ReassignmentDialog({ open, onCancel, onConfirm, affectedEntries,
               data-testid="button-reassign-confirm"
               className="bg-gradient-to-r from-[#1f36c7] to-[#0d8ecf] text-white hover:opacity-90 min-w-[180px]"
             >
-              {isPending
-                ? "Reassigning…"
-                : totalEntries === 0
-                  ? "Confirm (No Reassignment Needed)"
-                  : `Confirm & Reassign (${totalEntries})`
-              }
+              {(() => {
+                if (isPending) return "Reassigning…";
+                if (totalEntries === 0) return "Confirm (No Reassignment Needed)";
+                return `Confirm & Reassign (${totalEntries})`;
+              })()}
             </Button>
           </div>
         </div>
