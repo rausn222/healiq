@@ -860,16 +860,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         options?.centralizedDepots,
         options?.depotSourceMap
       ),
-      finance_team_inputs: {
-        mrp: options?.financeInputs?.mrp ?? 0,
-        retailer_margin: String(options?.financeInputs?.retailerMargin ?? 0),
-        retailer_margin_type: options?.financeInputs?.retailerMarginType ?? "",
-        rs_margin: String(options?.financeInputs?.rsMargin ?? 0),
-        rs_margin_type: options?.financeInputs?.rsMarginType ?? "",
-        price_off: String(options?.financeInputs?.priceOff ?? 0),
-        price_off_type: options?.financeInputs?.priceOffType ?? "",
-        wrapper_price: options?.financeInputs?.wrapperPrice ?? 0
-      }
+      finance_team_inputs: {...options?.financeInputs}
     };
   };
 
@@ -970,15 +961,22 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
 
   const getDepotSelectionValidationErrors = (): string[] => {
     const errors: string[] = [];
-    const invalidDepotGeo = selectedGeo.find(geo => {
-      const cluster = clusters.find((c: any) => (c.cluster_name ?? c.name) === geo);
+    const invalidDepotGeo = selectedGeo.some((geo) => {
+      const cluster = clusters.find(
+        (c: any) => (c.cluster_name ?? c.name) === geo
+      );
+
       const clusterDepots = cluster?.depots?.map((d: any) => d.depot_code) || [];
-      const hasDepotSelected = clusterDepots.some((dep: any) => {
+
+      return !clusterDepots.some((dep: any) => {
         const geoDepotKey = `${geo}::${dep}`;
-        return selectedDepotKeys.includes(geoDepotKey) || selectedDepots.includes(dep);
+        return (
+          selectedDepotKeys.includes(geoDepotKey) ||
+          selectedDepots.includes(dep)
+        );
       });
-      return !hasDepotSelected;
     });
+
 
     if (invalidDepotGeo) {
       errors.push("One or more selected geographies have no selected depot");
