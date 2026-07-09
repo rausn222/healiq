@@ -1,7 +1,7 @@
 import {FC} from "react";
 import {ITypeStepProps} from "@/../shared/types/amendment-request";
 import {TYPE_OPTIONS} from "@/constants/amendment-request";
-import {CircleCheck, TriangleAlert} from "lucide-react"
+import {CircleCheck} from "lucide-react"
 import { Skeleton } from "@mui/material";
 import clsx from "clsx";
 
