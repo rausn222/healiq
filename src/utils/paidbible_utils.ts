@@ -73,6 +73,22 @@ export const formatPriceValid = (priceValid: string | null): string => {
 }
 
 
+export const formatDateTime = (dateString: string) => {
+    if (!dateString) return "-";
+
+    const date = new Date(dateString);
+
+    const formatted = date.toLocaleString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+    });
+
+    return formatted.replace(",", "").replace(/(\d{4})/, "$1,").toLowerCase();
+};
 
 
 export const formatDateForInput = (date: Date | string | null | undefined): string => {
