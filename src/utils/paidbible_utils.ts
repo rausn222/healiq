@@ -91,8 +91,9 @@ export const formatDateTime = (dateString: string) => {
 };
 
 
-export const formatDateForInput = (date: Date | null): string => {
-  if (!date) return "";
-
-  return date.toISOString().split("T")[0];
+export const formatDateForInput = (date: Date | string | null | undefined): string => {
+    if (!date) return "";
+    if (typeof date === "string") return date.split("T")[0];
+    if (date instanceof Date && !Number.isNaN(date.getTime())) return date.toISOString().split("T")[0];
+    return "";
 };
