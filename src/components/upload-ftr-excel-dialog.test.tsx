@@ -1,4 +1,5 @@
-import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
+import { render as rtlRender, screen, fireEvent, waitFor, act } from "@testing-library/react";
+import { useState } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import "@testing-library/jest-dom";
 import { UploadFtrExcelDialog } from "./upload-ftr-excel-dialog";
@@ -26,9 +27,39 @@ vi.mock("@/lib/queryClient", () => ({
     apiUploadRequest: (...args: any[]) => mockApiUploadRequest(...args),
 }));
 
+vi.mock("@/controllers/useUploadFtrExcel", () => ({
+    useUploadFtrExcel: () => {
+        const [isPending, setIsPending] = useState(false);
+
+        return {
+            isPending,
+            mutate: (variables: any, options?: any) => {
+                setIsPending(true);
+
+                const formData = new FormData();
+                formData.append("file", variables.file);
+                formData.append("full_name", variables.fullName);
+                formData.append("email", variables.email);
+
+                Promise.resolve(mockApiUploadRequest("/api/v1/ftr-approvals/import", formData, "POST"))
+                    .then((result: any) => {
+                        options?.onSuccess?.(result);
+                    })
+                    .catch((error: any) => {
+                        options?.onError?.(error);
+                    })
+                    .finally(() => {
+                        setIsPending(false);
+                    });
+            },
+        };
+    },
+}));
+
 vi.mock("lucide-react", () => ({
     Upload: () => <span data-testid="icon-upload" />,
     AlertTriangle: () => <span data-testid="icon-alert-triangle" />,
+    FileSpreadsheet: () => <span data-testid="icon-file-spreadsheet" />,
 }));
 
 vi.mock("@/components/ui/button", () => ({
@@ -54,17 +85,30 @@ vi.mock("@/components/ui/dialog", () => ({
 
 /* xlsx mock — controllable per test */
 let mockSheetRows: any[][] = [];
-vi.mock("xlsx", () => ({
-    read: vi.fn(() => ({
-        SheetNames: ["Sheet1"],
-        Sheets: {
-            Sheet1: {},
+vi.mock("xlsx", () => {
+    const mockWriteFile = vi.fn();
+    const mockBookNew = vi.fn(() => ({ SheetNames: [], Sheets: {} }));
+    const mockBookAppendSheet = vi.fn((workbook: any, sheet: any, name: string) => {
+        workbook.SheetNames = [...(workbook.SheetNames || []), name];
+        workbook.Sheets = { ...(workbook.Sheets || {}), [name]: sheet };
+    });
+
+    return {
+        read: vi.fn(() => ({
+            SheetNames: ["Sheet1"],
+            Sheets: {
+                Sheet1: {},
+            },
+        })),
+        utils: {
+            sheet_to_json: vi.fn(() => mockSheetRows),
+            book_new: mockBookNew,
+            aoa_to_sheet: vi.fn((rows: any[]) => ({ rows })),
+            book_append_sheet: mockBookAppendSheet,
         },
-    })),
-    utils: {
-        sheet_to_json: vi.fn(() => mockSheetRows),
-    },
-}));
+        writeFile: mockWriteFile,
+    };
+});
 
 /* ======================
    HELPERS
@@ -94,6 +138,10 @@ const defaultProps = {
     open: true,
     onOpenChange: vi.fn(),
 };
+
+function render(ui: any, options?: any) {
+    return rtlRender(ui, options);
+}
 
 /* ======================
    TESTS
@@ -246,6 +294,21 @@ describe("UploadFtrExcelDialog", () => {
         expect(
             screen.getByText("Unable to parse Excel file. Please upload a valid .xlsx or .xls file.")
         ).toBeInTheDocument();
+    });
+
+    it("shows header validation errors when headers are incorrect", async () => {
+        mockSheetRows = [
+            ["Code", "URL", "Notes"],
+            ["CBU001", "https://example.com/ftr1", "Link One"],
+        ];
+
+        render(<UploadFtrExcelDialog {...defaultProps} />);
+        await selectFile(makeXlsxFile());
+
+        expect(screen.getByText(/Expected column A header to be "CBU Code"/)).toBeInTheDocument();
+        expect(screen.getByText(/Expected column B header to be "FTR Link"/)).toBeInTheDocument();
+        expect(screen.getByText(/Expected column C header to be "Description"/)).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: /Upload/ })).toBeDisabled();
     });
 
     it("upload button is disabled when parse error occurs", async () => {
@@ -490,6 +553,66 @@ describe("UploadFtrExcelDialog", () => {
                 description: "Imported 2 records",
             })
         );
+    });
+
+    it("renders Download Excel button when result contains duplicate or failed records", async () => {
+        mockApiUploadRequest.mockResolvedValue({
+            message: "Imported 1 record",
+            data: {
+                duplicate_records: [{ cbu_code: "CBU001", ftr_link: "https://example.com", message: "Duplicate" }],
+                failed_records: [{ cbu_code: "CBU002", ftr_link: "https://example.com", message: "Failed" }],
+            },
+        });
+
+        render(<UploadFtrExcelDialog open={true} onOpenChange={vi.fn()} />);
+        await selectFile(makeXlsxFile());
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Upload 2 links" }));
+        });
+
+        expect(screen.getByRole("button", { name: "Download" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Download" })).not.toBeDisabled();
+    });
+
+    it("exports result workbook when Download Excel is clicked", async () => {
+        mockApiUploadRequest.mockResolvedValue({
+            message: "Imported 1 record",
+            data: {
+                duplicate_records: [{ cbu_code: "CBU001", ftr_link: "https://example.com", message: "Duplicate" }],
+                failed_records: [{ cbu_code: "CBU002", ftr_link: "https://example.com", message: "Failed" }],
+            },
+        });
+
+        render(<UploadFtrExcelDialog open={true} onOpenChange={vi.fn()} />);
+        await selectFile(makeXlsxFile());
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Upload 2 links" }));
+        });
+
+        fireEvent.click(screen.getByRole("button", { name: "Download" }));
+        const xlsxModule = await import("xlsx");
+        expect(xlsxModule.writeFile).toHaveBeenCalledWith(expect.any(Object), "ftr-upload-results.xlsx");
+    });
+
+    it("disables Download Excel button when no duplicate or failed records exist", async () => {
+        mockApiUploadRequest.mockResolvedValue({
+            message: "Imported 2 records",
+            data: {
+                duplicate_records: [],
+                failed_records: [],
+            },
+        });
+
+        render(<UploadFtrExcelDialog open={true} onOpenChange={vi.fn()} />);
+        await selectFile(makeXlsxFile());
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Upload 2 links" }));
+        });
+
+        expect(screen.getByRole("button", { name: "Download" })).toBeDisabled();
     });
 
     it("uses fallback description when API response has no message", async () => {
