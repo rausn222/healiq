@@ -87,7 +87,7 @@ export const formatDateTime = (dateString: string) => {
         hour12: true,
     });
 
-    return formatted.replace(",", "").replace(/(\d{4})/, "$1,").toLowerCase();
+    return formatted.replace(",", "").replace(/(\d{4})/, "$1,");
 };
 
 
