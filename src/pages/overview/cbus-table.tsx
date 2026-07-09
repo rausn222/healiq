@@ -12,6 +12,14 @@ import clsx from "clsx";
 
 
 
+function getMstnColorClass(pct: number): string {
+    return pct >= 80 ? "text-emerald-600" : "text-red-500";
+}
+
+function getPriceActiveColorClass(active: boolean): string {
+    return active ? "text-emerald-600" : "text-red-500";
+}
+
 interface ICbusTable {
     cbuData: ICBUData[];
     cbuExpandedId: number | null;
@@ -88,7 +96,7 @@ const CbusTable = ({
                                         {cbu.mstn_percentage == null ? (
                                             <span className="text-sm text-muted-foreground">—</span>
                                         ):(
-                                            <span className={clsx("text-sm font-semibold", cbu.mstn_percentage >= 80 ? "text-emerald-600" : "text-red-500")}>
+                                            <span className={clsx("text-sm font-semibold", getMstnColorClass(cbu.mstn_percentage))}>
                                                 {cbu.mstn_percentage}%
                                             </span>
                                         )}
@@ -120,7 +128,7 @@ const CbusTable = ({
                                         {cbu.price_active == null ? (
                                             <span className="text-sm text-muted-foreground">—</span>
                                         ) : (
-                                            <span className={clsx("text-sm font-semibold", cbu.price_active === true ? "text-emerald-600" : "text-red-500")}>
+                                            <span className={clsx("text-sm font-semibold", getPriceActiveColorClass(cbu.price_active === true))}>
                                                 {cbu.price_active === true ? "Yes" : "No"}
                                             </span>
                                         )}

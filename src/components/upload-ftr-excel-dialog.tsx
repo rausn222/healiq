@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { read, utils } from "xlsx";
+import { read, utils, writeFile } from "xlsx";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Upload, AlertTriangle } from "lucide-react";
+import { Upload, AlertTriangle, FileSpreadsheet } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { apiUploadRequest } from "@/lib/queryClient";
+import { useUploadFtrExcel } from "@/controllers/useUploadFtrExcel";
 
 interface UploadFtrExcelDialogProps {
     open: boolean;
@@ -28,8 +28,10 @@ export function UploadFtrExcelDialog({ open, onOpenChange }: Readonly<UploadFtrE
     const [parsedRows, setParsedRows] = useState<ParsedRow[]>([]);
     const [parseError, setParseError] = useState<string | null>(null);
     const [showDetailsDialog, setShowDetailsDialog] = useState(false);
-    const [isUploading, setIsUploading] = useState(false);
+    const [showResultDialog, setShowResultDialog] = useState(false);
+    const [uploadResult, setUploadResult] = useState<any>(null);
     const inputRef = useRef<HTMLInputElement | null>(null);
+    const { mutate: uploadFtrExcel, isPending: isUploading } = useUploadFtrExcel();
 
     useEffect(() => {
         if (!open) {
@@ -47,7 +49,33 @@ export function UploadFtrExcelDialog({ open, onOpenChange }: Readonly<UploadFtrE
             const firstSheetName = workbook.SheetNames[0];
             const worksheet = workbook.Sheets[firstSheetName];
             const rows: any[][] = utils.sheet_to_json(worksheet, { header: 1, blankrows: false });
-            const parsed = rows.slice(1).map((row, rowIndex) => {
+
+            const headerRow = rows[0] ?? [];
+            const headerErrors: string[] = [];
+            if (String(headerRow[0] ?? "").trim() !== "CBU Code") {
+                headerErrors.push('Expected column A header to be "CBU Code".');
+            }
+            if (String(headerRow[1] ?? "").trim() !== "FTR Link") {
+                headerErrors.push('Expected column B header to be "FTR Link".');
+            }
+            if (String(headerRow[2] ?? "").trim() !== "Description") {
+                headerErrors.push('Expected column C header to be "Description".');
+            }
+
+            const headerValidationRow: ParsedRow[] = [];
+            if (headerErrors.length > 0 || rows.length === 0) {
+                headerValidationRow.push({
+                    rowNumber: 1,
+                    code: String(headerRow[0] ?? "").trim(),
+                    link: String(headerRow[1] ?? "").trim(),
+                    description: String(headerRow[2] ?? "").trim(),
+                    errors: headerErrors.length > 0
+                        ? headerErrors
+                        : ["Expected header row: A — CBU Code, B — FTR Link, C — Description."],
+                });
+            }
+
+            const parsedDataRows = rows.slice(1).map((row, rowIndex) => {
                 const code = String(row[0] ?? "").trim();
                 const link = String(row[1] ?? "").trim();
                 const description = String(row[2] ?? "").trim();
@@ -68,13 +96,54 @@ export function UploadFtrExcelDialog({ open, onOpenChange }: Readonly<UploadFtrE
                     errors,
                 };
             }).filter((row) => row.code || row.link || row.description || row.errors.length > 0);
-            setParsedRows(parsed);
+
+            setParsedRows([...headerValidationRow, ...parsedDataRows]);
             setParseError(null);
         } catch (error) {
             console.error("Failed to parse Excel file", error);
             setParsedRows([]);
             setParseError("Unable to parse Excel file. Please upload a valid .xlsx or .xls file.");
         }
+    };
+
+    const downloadResultExcel = () => {
+        if (!uploadResult) {
+            return;
+        }
+
+        const workbook = utils.book_new();
+        const duplicateRecords = Array.isArray(uploadResult.data?.duplicate_records)
+            ? uploadResult.data.duplicate_records
+            : [];
+        const failedRecords = Array.isArray(uploadResult.data?.failed_records)
+            ? uploadResult.data.failed_records
+            : [];
+
+        if (duplicateRecords.length > 0) {
+            const duplicateSheet = utils.aoa_to_sheet([
+                ["CBU Code", "FTR Link", "Message"],
+                ...duplicateRecords.map((record: any) => [record.cbu_code ?? "", record.ftr_link ?? "", record.message ?? ""]),
+            ]);
+            utils.book_append_sheet(workbook, duplicateSheet, "Duplicate Records");
+        }
+
+        if (failedRecords.length > 0) {
+            const failedSheet = utils.aoa_to_sheet([
+                ["CBU Code", "FTR Link", "Message"],
+                ...failedRecords.map((record: any) => [record.cbu_code ?? "", record.ftr_link ?? "", record.message ?? ""]),
+            ]);
+            utils.book_append_sheet(workbook, failedSheet, "Failed Records");
+        }
+
+        if (workbook.SheetNames.length === 0) {
+            toast({
+                title: "Nothing to download",
+                description: "There are no duplicate or failed records to export.",
+            });
+            return;
+        }
+
+        writeFile(workbook, "ftr-upload-results.xlsx");
     };
 
     const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -97,49 +166,48 @@ export function UploadFtrExcelDialog({ open, onOpenChange }: Readonly<UploadFtrE
     const validationErrorMessage = validationErrors.length > 0
         ? `Please resolve the errors in the Excel sheet. Errors: ${validationErrors.join(" and ")}.`
         : null;
+    const dataRowsCount = parsedRows.filter((row) => row.rowNumber > 1).length;
     let uploadButtonLabel = "Upload Links";
     if (isUploading) {
         uploadButtonLabel = "Uploading...";
-    } else if (parsedRows.length > 0) {
-        uploadButtonLabel = `Upload ${parsedRows.length} links`;
+    } else if (dataRowsCount > 0) {
+        uploadButtonLabel = `Upload ${dataRowsCount} links`;
     }
 
-    const handleUpload = async () => {
+    const handleUpload = () => {
         if (!selectedFile || parsedRows.length === 0 || hasValidationErrors || isUploading) {
             return;
         }
 
-        setIsUploading(true);
-        try {
-            const formData = new FormData();
-            formData.append("file", selectedFile);
-            // include current user info from auth/me so backend can record who uploaded
-            formData.append("full_name", authData?.data?.full_name || "");
-            formData.append("email", authData?.data?.email || "");
+        uploadFtrExcel(
+            {
+                file: selectedFile,
+                fullName: authData?.data?.full_name || "",
+                email: authData?.data?.email || "",
+            },
+            {
+                onSuccess: (result: any) => {
+                    toast({
+                        title: "Upload successful",
+                        description: result?.message || "FTR Excel uploaded successfully.",
+                        className: "bg-emerald-400 text-white border-emerald-500",
+                    });
 
-            const result = await apiUploadRequest<any>(
-                "/api/v1/ftr-approvals/import",
-                formData,
-                "POST"
-            );
-
-            toast({
-                title: "Upload successful",
-                description: result?.message || "FTR Excel uploaded successfully.",
-                className: "bg-emerald-400 text-white border-emerald-500",
-            });
-            onOpenChange(false);
-        } catch (error: any) {
-            const message = error?.message || String(error) || "An unexpected error occurred while uploading the Excel file.";
-            toast({
-                title: "Upload failed",
-                description: message,
-                variant: "destructive",
-            });
-            console.error(error);
-        } finally {
-            setIsUploading(false);
-        }
+                    setUploadResult(result ?? null);
+                    setShowResultDialog(true);
+                    onOpenChange(false);
+                },
+                onError: (error: any) => {
+                    const message = error?.message || String(error) || "An unexpected error occurred while uploading the Excel file.";
+                    toast({
+                        title: "Upload failed",
+                        description: message,
+                        variant: "destructive",
+                    });
+                    console.error(error);
+                },
+            }
+        );
     };
 
     return (
@@ -287,6 +355,122 @@ export function UploadFtrExcelDialog({ open, onOpenChange }: Readonly<UploadFtrE
                     <DialogFooter className="gap-2">
                         <Button variant="outline" onClick={() => setShowDetailsDialog(false)}>
                             Close
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={showResultDialog} onOpenChange={setShowResultDialog}>
+                <DialogContent className="max-w-2xl">
+                    <div className="flex items-start justify-between">
+                        <DialogHeader className="p-0 m-0">
+                            <DialogTitle>Upload Result</DialogTitle>
+                            <DialogDescription>
+                                Summary of status for the uploaded Excel file.
+                            </DialogDescription>
+                        </DialogHeader>
+
+                        {/* Download button moved next to badges to avoid overlapping close X */}
+                    </div>
+
+                    <div className="space-y-4 p-2 max-h-[60vh] overflow-y-auto">
+                        {uploadResult ? (
+                            <>
+                                <div className="flex items-center justify-between gap-4 text-sm">
+                                    <div className="flex flex-wrap items-center gap-4">
+                                        <span className="inline-flex items-center rounded-full bg-blue-500 px-3 py-1 text-xs font-semibold text-white">
+                                            Imported: {uploadResult.data?.imported_count ?? "-"}
+                                        </span>
+                                        <span className="inline-flex items-center rounded-full bg-blue-500 px-3 py-1 text-xs font-semibold text-white">
+                                            Skipped: {uploadResult.data?.skipped_count ?? "-"}
+                                        </span>
+                                    </div>
+                                    <div className="flex-shrink-0">
+                                        <Button
+                                            variant="outline"
+                                            className="flex items-center gap-2 px-3 py-1"
+                                            onClick={downloadResultExcel}
+                                            aria-label="Download upload results"
+                                            disabled={
+                                                !uploadResult ||
+                                                (!Array.isArray(uploadResult.data?.duplicate_records) && !Array.isArray(uploadResult.data?.failed_records)) ||
+                                                (Array.isArray(uploadResult.data?.duplicate_records) && uploadResult.data.duplicate_records.length === 0 && Array.isArray(uploadResult.data?.failed_records) && uploadResult.data.failed_records.length === 0)
+                                            }
+                                        >
+                                            <FileSpreadsheet className="h-4 w-4 text-emerald-700" />
+                                            <span className="hidden sm:inline">Download</span>
+                                        </Button>
+                                    </div>
+                                </div>
+
+                                {Array.isArray(uploadResult.data?.duplicate_records) && uploadResult.data.duplicate_records.length > 0 && (
+                                    <div>
+                                        <p className="font-medium">Duplicate Records:</p>
+                                        <div className="overflow-x-auto">
+                                            <table className="min-w-full text-sm">
+                                                <thead>
+                                                    <tr className="text-left">
+                                                        <th className="px-2 py-1">CBU Code</th>
+                                                        <th className="px-2 py-1">FTR Link</th>
+                                                        <th className="px-2 py-1">Message</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {uploadResult.data.duplicate_records.map((d: any, idx: number) => (
+                                                        <tr key={`${d.cbu_code ?? "unknown"}-${d.ftr_link ?? "unknown"}-${idx}`} className="border-t">
+                                                            <td className="px-2 py-2">{d.cbu_code}</td>
+                                                            <td className="px-2 py-2">{d.ftr_link}</td>
+                                                            <td className="px-2 py-2">{d.message}</td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {Array.isArray(uploadResult.data?.failed_records) && uploadResult.data.failed_records.length > 0 && (
+                                    <div>
+                                        <p className="font-medium">Failed Records:</p>
+                                        <div className="overflow-x-auto">
+                                            <table className="min-w-full text-sm">
+                                                <thead>
+                                                    <tr className="text-left">
+                                                        <th className="px-2 py-1">CBU Code</th>
+                                                        <th className="px-2 py-1">FTR Link</th>
+                                                        <th className="px-2 py-1">Message</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {uploadResult.data.failed_records.map((f: any, idx: number) => (
+                                                        <tr key={`${f.cbu_code ?? "unknown"}-${f.ftr_link ?? "unknown"}-${idx}`} className="border-t">
+                                                            <td className="px-2 py-2">{f.cbu_code}</td>
+                                                            <td className="px-2 py-2">{f.ftr_link}</td>
+                                                            <td className="px-2 py-2">{f.message}</td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                )}
+                            </>
+                        ) : (
+                            <p className="text-sm">No response data available.</p>
+                        )}
+                    </div>
+
+                    <DialogFooter className="justify-end gap-2">
+                        <Button
+                            onClick={() => {
+                                setShowResultDialog(false);
+                                setUploadResult(null);
+                                setSelectedFile(null);
+                                setFileName("");
+                                setParsedRows([]);
+                            }}
+                        >
+                            Okay
                         </Button>
                     </DialogFooter>
                 </DialogContent>
