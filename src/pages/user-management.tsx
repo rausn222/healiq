@@ -533,7 +533,7 @@ export function UserManagementContent() {
     const wasSU = primaryRole === applicationRole.superUser;
     const roleChanged = wasNP && form.role !== applicationRole.networkPlanner;
     const suRoleChanged = wasSU && form.role !== applicationRole.superUser;
-    const oldDepts = editTarget.department ? [editTarget.department] : [];
+    const oldDepts: string[] = [editTarget.department].filter((d): d is string => Boolean(d));
     const bgRemoved = wasNP && oldDepts.some(dept => !form.departments.includes(dept));
     // NP → SU: no reassignment — Super User can manage all CBUs
     const needsReassignment =
