@@ -1,158 +1,218 @@
-import React from "react";
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
-import { describe, it, expect, vi } from "vitest";
-import TypeStep from "../type-step";
 
-vi.mock("lucide-react", async () => {
-    const actual = await vi.importActual<typeof import("lucide-react")>("lucide-react");
-
-    return {
-        ...actual,
-        CircleCheck: () => <svg data-testid="circle-check-icon" />,
-    };
-});
+import TypeStep from "../type-step"; // adjust if your actual path is different
 
 vi.mock("@/constants/amendment-request", () => {
-    const MockIconOne = () => <svg data-testid="mock-icon-one" />;
-    const MockIconTwo = () => <svg data-testid="mock-icon-two" />;
+  const GeoIcon = (props: any) => (
+    <svg data-testid="geo-icon" {...props} />
+  );
 
-    return {
-        TYPE_OPTIONS: [
-            {
-                id: 1,
-                key: "geoExtension",
-                label: "New Request",
-                description: "Create a new amendment request",
-                icon: MockIconOne,
-            },
-            {
-                id: 2,
-                key: "channelAmendment",
-                label: "Change Request",
-                description: "Modify an existing amendment request",
-                icon: MockIconTwo,
-            },
-        ],
-    };
+  const ChannelIcon = (props: any) => (
+    <svg data-testid="channel-icon" {...props} />
+  );
+
+  return {
+    TYPE_OPTIONS: [
+      {
+        id: 1,
+        label: "Geo Extension",
+        description: "Add or remove geo and depot distribution",
+        icon: GeoIcon,
+        key: "geoExtension",
+      },
+      {
+        id: 2,
+        label: "Channel Amendment",
+        description: "Add or remove channel distribution",
+        icon: ChannelIcon,
+        key: "channelAmendment",
+      },
+    ],
+  };
 });
 
+vi.mock("lucide-react", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("lucide-react")>();
+
+  return {
+    ...actual,
+    CircleCheck: (props: any) => (
+      <svg data-testid="circle-check" {...props} />
+    ),
+  };
+});
+
+vi.mock("@mui/material", () => ({
+  Skeleton: ({ className }: any) => (
+    <div data-testid="type-option-skeleton" className={className} />
+  ),
+}));
+
+const defaultProps: any = {
+  selectType: null,
+  selectTypeHandler: vi.fn(),
+  isLoading: false,
+  PendingRequest: null,
+};
+
 describe("TypeStep", () => {
-    it("renders all type options", () => {
-        render(
-            <TypeStep
-                selectType={null}
-                selectTypeHandler={vi.fn()}
-            />
-        );
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-        expect(screen.getByText("New Request")).toBeInTheDocument();
-        expect(screen.getByText("Create a new amendment request")).toBeInTheDocument();
+  it("renders skeleton loaders when isLoading is true", () => {
+    render(
+      <TypeStep
+        {...defaultProps}
+        isLoading={true}
+        PendingRequest={<div>Pending Request</div>}
+      />
+    );
 
-        expect(screen.getByText("Change Request")).toBeInTheDocument();
-        expect(screen.getByText("Modify an existing amendment request")).toBeInTheDocument();
+    expect(screen.getAllByTestId("type-option-skeleton")).toHaveLength(2);
+
+    expect(
+      screen.queryByRole("button", { name: /geo extension/i })
+    ).not.toBeInTheDocument();
+
+    expect(screen.queryByText("Pending Request")).not.toBeInTheDocument();
+  });
+
+  it("renders all type options when not loading", () => {
+    render(<TypeStep {...defaultProps} />);
+
+    expect(
+      screen.getByRole("button", { name: /geo extension/i })
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole("button", { name: /channel amendment/i })
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByText("Add or remove geo and depot distribution")
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByText("Add or remove channel distribution")
+    ).toBeInTheDocument();
+  });
+
+  it("calls selectTypeHandler with geoExtension when Geo Extension is clicked", () => {
+    const selectTypeHandler = vi.fn();
+
+    render(
+      <TypeStep
+        {...defaultProps}
+        selectTypeHandler={selectTypeHandler}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /geo extension/i }));
+
+    expect(selectTypeHandler).toHaveBeenCalledTimes(1);
+    expect(selectTypeHandler).toHaveBeenCalledWith("geoExtension");
+  });
+
+  it("calls selectTypeHandler with channelAmendment when Channel Amendment is clicked", () => {
+    const selectTypeHandler = vi.fn();
+
+    render(
+      <TypeStep
+        {...defaultProps}
+        selectTypeHandler={selectTypeHandler}
+      />
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /channel amendment/i })
+    );
+
+    expect(selectTypeHandler).toHaveBeenCalledTimes(1);
+    expect(selectTypeHandler).toHaveBeenCalledWith("channelAmendment");
+  });
+
+  it("applies selected styles when geoExtension is selected", () => {
+    render(
+      <TypeStep
+        {...defaultProps}
+        selectType="geoExtension"
+      />
+    );
+
+    const geoButton = screen.getByRole("button", {
+      name: /geo extension/i,
     });
 
-    it("renders option icons", () => {
-        render(
-            <TypeStep
-                selectType={null}
-                selectTypeHandler={vi.fn()}
-            />
-        );
-
-        expect(screen.getByTestId("mock-icon-one")).toBeInTheDocument();
-        expect(screen.getByTestId("mock-icon-two")).toBeInTheDocument();
+    const channelButton = screen.getByRole("button", {
+      name: /channel amendment/i,
     });
 
-    it("calls selectTypeHandler with selected option key when clicked", async () => {
-        const user = userEvent.setup();
-        const selectTypeHandler = vi.fn();
+    expect(geoButton).toHaveClass(
+      "border-blue-500",
+      "bg-blue-50",
+      "ring-1",
+      "ring-blue-500"
+    );
 
-        render(
-            <TypeStep
-                selectType={null}
-                selectTypeHandler={selectTypeHandler}
-            />
-        );
+    expect(channelButton).toHaveClass(
+      "border-border",
+      "hover:border-blue-200",
+      "hover:bg-muted/30"
+    );
+  });
 
-        await user.click(screen.getByRole("button", { name: "New Request" }));
+  it("shows selected check icon only for selected option", () => {
+    render(
+      <TypeStep
+        {...defaultProps}
+        selectType="channelAmendment"
+      />
+    );
 
-        expect(selectTypeHandler).toHaveBeenCalledTimes(1);
-        expect(selectTypeHandler).toHaveBeenCalledWith("geoExtension");
-    });
+    expect(screen.getByTestId("circle-check")).toBeInTheDocument();
+    expect(screen.getAllByTestId("circle-check")).toHaveLength(1);
+  });
 
-    it("calls selectTypeHandler with correct key for second option", async () => {
-        const user = userEvent.setup();
-        const selectTypeHandler = vi.fn();
+  it("does not show selected check icon when no option is selected", () => {
+    render(<TypeStep {...defaultProps} selectType={null} />);
 
-        render(
-            <TypeStep
-                selectType={null}
-                selectTypeHandler={selectTypeHandler}
-            />
-        );
+    expect(screen.queryByTestId("circle-check")).not.toBeInTheDocument();
+  });
 
-        await user.click(screen.getByRole("button", { name: "Change Request" }));
+  it("applies selected icon color for selected option", () => {
+    render(
+      <TypeStep
+        {...defaultProps}
+        selectType="geoExtension"
+      />
+    );
 
-        expect(selectTypeHandler).toHaveBeenCalledTimes(1);
-        expect(selectTypeHandler).toHaveBeenCalledWith("channelAmendment");
-    });
+    expect(screen.getByTestId("geo-icon")).toHaveClass("text-blue-600");
 
+    expect(screen.getByTestId("channel-icon")).toHaveClass(
+      "text-muted-foreground"
+    );
+  });
 
+  it("renders PendingRequest when not loading", () => {
+    render(
+      <TypeStep
+        {...defaultProps}
+        PendingRequest={
+          <div data-testid="pending-request">
+            Existing SR request is pending
+          </div>
+        }
+      />
+    );
 
-    it("renders selected state icon when option is selected", () => {
-        render(
-            <TypeStep
-                selectType="geoExtension"
-                selectTypeHandler={vi.fn()}
-            />
-        );
+    expect(screen.getByTestId("pending-request")).toBeInTheDocument();
 
-        expect(screen.getByTestId("circle-check-icon")).toBeInTheDocument();
-    });
-
-    it("does not render selected state icon when no option is selected", () => {
-        render(
-            <TypeStep
-                selectType={null}
-                selectTypeHandler={vi.fn()}
-            />
-        );
-
-        expect(screen.queryByTestId("circle-check-icon")).not.toBeInTheDocument();
-    });
-
-    it("sets accessible aria-label for each option", () => {
-        render(
-            <TypeStep
-                selectType={null}
-                selectTypeHandler={vi.fn()}
-            />
-        );
-
-        expect(screen.getByRole("button", { name: "New Request" })).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Change Request" })).toBeInTheDocument();
-    });
-
-    it("handles empty TYPE_OPTIONS safely", async () => {
-        vi.resetModules();
-
-        vi.doMock("@/constants/amendment-request", () => ({
-            TYPE_OPTIONS: [],
-        }));
-
-        const { default: TypeStepWithEmptyOptions } = await import("../type-step");
-
-        const { container } = render(
-            <TypeStepWithEmptyOptions
-                selectType={null}
-                selectTypeHandler={vi.fn()}
-            />
-        );
-
-        expect(container).toBeInTheDocument();
-        expect(screen.queryByRole("button")).not.toBeInTheDocument();
-    });
+    expect(
+      screen.getByText("Existing SR request is pending")
+    ).toBeInTheDocument();
+  });
 });
