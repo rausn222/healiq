@@ -11,7 +11,7 @@ import { IndividualAssignments } from "@/helpers/reassignment-dialog/individual-
 
 function plannerMatchesBg(p: any, bg: string, parentBG: string | null): boolean {
   if (!p.isActive) return false;
-  const isSuperUser = (p.roles as any)?.some((r: any) => r.role_name === "Super User");
+  const isSuperUser = (p.roles)?.some((r: any) => r.role_name === "Super User");
   if (isSuperUser) return true;
   return p.departments?.includes(bg) || (parentBG !== null && p.departments?.includes(parentBG));
 }
