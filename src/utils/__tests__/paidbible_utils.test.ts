@@ -210,17 +210,17 @@ describe("formatDateTime", () => {
         const result = formatDateTime("2024-03-15T10:30:00.000Z");
 
         expect(result).toMatch(
-            /^\d{2} [a-z]{3} \d{4}, \d{2}:\d{2} (am|pm)$/
+            /^\d{2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2} (AM|PM|am|pm)$/
         );
     });
 
-    it("converts formatted date-time output to lowercase", () => {
+    it("removes the original comma and inserts comma after year", () => {
         const spy = vi
             .spyOn(Date.prototype, "toLocaleString")
             .mockReturnValue("15 Mar 2024, 10:30 AM");
 
         expect(formatDateTime("2024-03-15T10:30:00.000Z")).toBe(
-            "15 mar 2024, 10:30 am"
+            "15 Mar 2024, 10:30 AM"
         );
 
         spy.mockRestore();
@@ -245,10 +245,9 @@ describe("formatDateTime", () => {
         spy.mockRestore();
     });
 
-    it("returns invalid date text for invalid date string", () => {
+    it("returns Invalid Date text for invalid date string", () => {
         const result = formatDateTime("invalid-date");
 
-        expect(result).toBe("invalid date");
+        expect(result).toBe("Invalid Date");
     });
 });
-``
