@@ -1,10 +1,23 @@
-import { ComponentType } from "react";
+import { ComponentType, ReactNode } from "react";
+import {ChannelMaster} from "@/../src/controllers/useReferenceData";
 
 export type TTypeOptionKey =
   | "geoExtension"
   | "channelAmendment"
   | "sourcingAmendment";
+  
 
+export interface IUseAmendmentExtendedProps {
+    cubCode: string;
+    onOpenChange?: (open: boolean) => void;
+}
+
+export interface IRaisedAmendment {
+    cbu_code: string;
+    channel_amendment: string[];
+    geo_amendment: string[];
+    status_change: string[];
+}
 
 export interface IAmendDepot {
     depotId: number | null;
@@ -41,14 +54,14 @@ export interface IGeoAmemdDepotReviewDom extends IAmendDepot {
     isPreSelected: boolean;
     isAdded: boolean;
     isRemoved: boolean;
-    isExtende: boolean;
+    isExist: boolean;
 }
 
 export interface IGeoAmemdClusterReviewDom extends IAmendCluster {
     isPreSelected: boolean;
     isAdded: boolean;
     isRemoved: boolean;
-    isExtende: boolean;
+    isExist: boolean;
     addedDepotCount: number;
     removedDepotCount: number;
     depots: IGeoAmemdDepotReviewDom [];
@@ -78,6 +91,8 @@ export interface ICbuInfoProps {
     cbuCode: string | null;
     materialDescription: string | null;
     brand: string | null;
+    basepackId?: string | null;
+    raisedBy?: string | null;
 }
 
 export interface IAmendmentRequestPopupProps {
@@ -85,6 +100,7 @@ export interface IAmendmentRequestPopupProps {
     onOpenChange: (open: boolean) => void;
     cbuInfo: ICbuInfoProps | null;
     clusters: IAmendCluster[] | null;
+    channels: ChannelMaster[] | null;
     selectedGeo: string[] | null;
     selectedDepotKeys:  string[] | null;
     topChannels: any[];
@@ -107,6 +123,8 @@ export interface IStepIndicatorProps {
 export interface ITypeStepProps {
     selectType: TTypeOptionKey | null;
     selectTypeHandler: (type: TTypeOptionKey) => void;
+    isLoading: boolean;
+    PendingRequest: ReactNode | null;
 }
 
 
@@ -119,7 +137,14 @@ export interface ITypeOption {
 }
 
 
+export interface IGeoRequestedDistributionDepot {
+    depot_id: number | null;
+}
 
+export interface IGeoRequestedDistribution{
+    cluster_id: number | null;
+    depots: IGeoRequestedDistributionDepot[];
+}
 
 
 export interface IGeoExtensionProps {
@@ -136,11 +161,20 @@ export interface IGeoExtensionProps {
     removedDepots:  string[] | null; 
     removedDepotCount: number;
     businessJustification: string;
+    geoRequestedDistribution: IGeoRequestedDistribution[];
     geoCheckHandler: (checked: boolean, geo: string) => void;
     depoCheckHandler: (checked: boolean, depot: string) => void;
     allDepotCheckHandler: (checked: boolean, geo: string) => void;
     setBusinessJustification: React.Dispatch<React.SetStateAction<string>>
 }
+
+
+
+export interface IChannelRequestedDistribution {
+    cluster: string;
+    channels: string[];
+}
+
 
 export interface IChannelAmendmentProps {
     addedChannel: string[] | null; 
@@ -151,6 +185,7 @@ export interface IChannelAmendmentProps {
     channelBodyDom: any[];
     channelReviewDom: any[];
     businessJustification: string;
+    requestedDistribution: IChannelRequestedDistribution[];
     onCheckedChangeHandler: (checked: boolean, value: string) => void;
     onClickChangeHandler: (checked: boolean, value: string) => void;
     setBusinessJustification: React.Dispatch<React.SetStateAction<string>>

@@ -120,13 +120,14 @@ export interface ICBUData {
 export interface IBasepackData {
     basepack_code: string;
     basepack_description: string;
-    cluster: string;
-    channel: string[];
+    cluster: string | string[];
+    channel: string | string[];
     mstn: string;
     basepack_status: string;
     bg: string;
     cbus: number;
     cbu_data: ICBUData[];
+    activation_date: string | null;
 }
 
 export interface IMetaData {

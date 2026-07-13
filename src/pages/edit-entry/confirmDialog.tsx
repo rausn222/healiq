@@ -3,7 +3,9 @@ import { MT_SUB_CHANNELS } from "@/lib/distribution-data";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { AlertTriangle, Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { IFinanceInput } from "@/../shared/types/finance-inputs";
+import { IFinanceInput, IFinanceFieldConfig, TFinanceValue } from "@/../shared/types/finance-inputs";
+import {getFinanceFieldConfigs} from "@/pages/edit-entry/FinanceInputsTab";
+import { formatDateForInput } from "@/utils/paidbible_utils";
 
 interface ConfirmDialogProps {
     showConfirmDialog: boolean;
@@ -23,25 +25,20 @@ interface ConfirmDialogProps {
 }
 
 
-
-type THasValueArg = string | number | null;
-
-const isPercentage = (arg?: string | null) => {
-    if (!arg || arg !== "Percentage") return null;
-    return "%";
-};
-
-const hasValue = (value?: THasValueArg) => {
+const hasValue = (value?: TFinanceValue): boolean => {
     return value !== null && value !== undefined && value !== "";
 };
 
+const isPercentage = (arg?: unknown): string => {
+    return arg === "percentage" ? "%" : "";
+};
 
 const getPercentageSymbol = (
-    primaryValue?: THasValueArg,
-    primaryType?: string | null,
-    fallbackValue?: THasValueArg,
-    fallbackType?: string | null
-) => {
+    primaryValue?: TFinanceValue,
+    primaryType?: unknown,
+    fallbackValue?: TFinanceValue,
+    fallbackType?: unknown
+): string => {
     if (hasValue(primaryValue)) {
         return isPercentage(primaryType);
     }
@@ -49,9 +46,39 @@ const getPercentageSymbol = (
     if (hasValue(fallbackValue)) {
         return isPercentage(fallbackType);
     }
-    return null;
+
+    return "";
 };
 
+const getFinanceDisplayValue = (
+    financeInputs: IFinanceInput,
+    form: any,
+    field: IFinanceFieldConfig
+): string => {
+    const manualValue = financeInputs?.[field.name] as TFinanceValue;
+    const apiValue = form?.finance_team_inputs?.[field.name] as TFinanceValue;
+
+    const value = hasValue(manualValue) ? manualValue : apiValue;
+
+    if (!hasValue(value)) {
+        return "-";
+    }
+
+    if (field.inputType === "date") {
+        return formatDateForInput(value as Date | string | null | undefined) || "-";
+    }
+
+    const percentageSymbol = field.typeSelectorName
+        ? getPercentageSymbol(
+            manualValue,
+            financeInputs?.[field.typeSelectorName],
+            apiValue,
+            form?.finance_team_inputs?.[field.typeSelectorName]
+        )
+        : "";
+
+    return `${String(value)}${percentageSymbol}`;
+};
 
 
 export function ConfirmDialog({
@@ -70,6 +97,10 @@ export function ConfirmDialog({
     financeInputs,
     depotSourceMap = {}
 }: Readonly<ConfirmDialogProps>) {
+
+    const networkType = form?.network_type ?? null;
+    const visibleFinanceFields = getFinanceFieldConfigs(networkType).filter((field) => field.show);
+
     return (
         <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
             <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto" data-testid="dialog-confirm-submit">
@@ -243,46 +274,18 @@ export function ConfirmDialog({
                     <div className="w-full border-t pt-3">
                         <p className="text-muted-foreground text-xs mb-3">Finance Inputs</p>
                         <div className="w-full text-xs">
-                            <div className="grid grid-cols-2 items-center mb-2">
-                                <div className="font-medium pr-2">MRP</div>
-                                <div className="text-muted-foreground">{financeInputs?.mrp ?? form?.finance_team_inputs?.mrp ?? null}</div>
-                            </div>
-                            <div className="grid grid-cols-2 items-center mb-2">
-                                <div className="font-medium pr-2">Retailer Margin</div>
-                                <div className="text-muted-foreground">
-                                    {financeInputs?.retailerMargin ?? form?.finance_team_inputs?.retailer_margin ?? null}
-                                    {getPercentageSymbol(
-                                        financeInputs?.retailerMargin, financeInputs?.retailerMarginType,
-                                        form?.finance_team_inputs?.retailer_margin, form?.finance_team_inputs?.retailer_margin_type
-                                    )}
+                            {visibleFinanceFields.map((field) => (
+                                <div
+                                    key={field.name}
+                                    className="grid grid-cols-2 items-center mb-2"
+                                >
+                                    <div className="font-medium pr-2">{field.label}</div>
+                                    <div className="text-muted-foreground">
+                                        {getFinanceDisplayValue(financeInputs, form, field)}
+                                    </div>
                                 </div>
-                            </div>
-                            <div className="grid grid-cols-2 items-center mb-2">
-                                <div className="font-medium pr-2">RS Margin</div>
-                                <div className="text-muted-foreground">
-                                    {financeInputs?.rsMargin ?? form?.finance_team_inputs?.rs_margin ?? null}
-                                    {getPercentageSymbol(
-                                        financeInputs?.rsMargin, financeInputs?.rsMarginType,
-                                        form?.finance_team_inputs?.rs_margin, form?.finance_team_inputs?.rs_margin_type
-                                    )}
-                                </div>
-                            </div>
-                            <div className="grid grid-cols-2 items-center mb-2">
-                                <div className="font-medium pr-2">Price Off</div>
-                                <div className="text-muted-foreground">
-                                    {financeInputs?.priceOff ?? form?.finance_team_inputs?.price_off ?? null}
-                                    {getPercentageSymbol(
-                                        financeInputs?.priceOff, financeInputs?.priceOffType,
-                                        form?.finance_team_inputs?.price_off, form?.finance_team_inputs?.price_off_type
-                                    )}
-                                </div>
-                            </div>
-                            <div className="grid grid-cols-2 items-center mb-2">
-                                <div className="font-medium pr-2">Price to be printed on wrapper by Factory</div>
-                                <div className="text-muted-foreground">{financeInputs?.wrapperPrice ?? form?.finance_team_inputs?.wrapper_price ?? null}</div>
-                            </div>
+                            ))}
                         </div>
-
                     </div>
                 </div>
                 <DialogFooter className="gap-2">

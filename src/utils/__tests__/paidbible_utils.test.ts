@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
     decodeHtml,
     toChangedField,
@@ -8,6 +8,7 @@ import {
     parseNumericVal,
     formatGrammage,
     formatDate,
+    formatDateTime
 } from "../paidbible_utils";
 
 describe("decodeHtml", () => {
@@ -118,8 +119,8 @@ describe("formatPriceValid", () => {
         expect(formatPriceValid("9999-12-31")).toBe("9999 ∞");
     });
 
-    it("returns the value unchanged for normal dates", () => {
-        expect(formatPriceValid("2024-06-30")).toBe("30 June 2024");
+    it("formats normal dates with short month", () => {
+        expect(formatPriceValid("2024-06-30")).toBe("30 Jun 2024");
     });
 });
 
@@ -197,5 +198,56 @@ describe("formatDate", () => {
     it("works for end-of-month dates", () => {
         const result = formatDate("2024-01-31");
         expect(result).toContain("31");
+    });
+});
+
+describe("formatDateTime", () => {
+    it("returns '-' when dateString is empty", () => {
+        expect(formatDateTime("")).toBe("-");
+    });
+
+    it("formats valid date-time string correctly", () => {
+        const result = formatDateTime("2024-03-15T10:30:00.000Z");
+
+        expect(result).toMatch(
+            /^\d{2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2} (AM|PM|am|pm)$/
+        );
+    });
+
+    it("removes the original comma and inserts comma after year", () => {
+        const spy = vi
+            .spyOn(Date.prototype, "toLocaleString")
+            .mockReturnValue("15 Mar 2024, 10:30 AM");
+
+        expect(formatDateTime("2024-03-15T10:30:00.000Z")).toBe(
+            "15 Mar 2024, 10:30 AM"
+        );
+
+        spy.mockRestore();
+    });
+
+    it("uses en-GB locale with expected formatting options", () => {
+        const spy = vi
+            .spyOn(Date.prototype, "toLocaleString")
+            .mockReturnValue("15 Mar 2024, 10:30 AM");
+
+        formatDateTime("2024-03-15T10:30:00.000Z");
+
+        expect(spy).toHaveBeenCalledWith("en-GB", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true,
+        });
+
+        spy.mockRestore();
+    });
+
+    it("returns Invalid Date text for invalid date string", () => {
+        const result = formatDateTime("invalid-date");
+
+        expect(result).toBe("Invalid Date");
     });
 });

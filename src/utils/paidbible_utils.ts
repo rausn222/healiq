@@ -59,7 +59,7 @@ export const formatDate = (dateStr: string): string => {
 
     return date.toLocaleDateString("en-GB", {
         day: "2-digit",
-        month: "long",
+        month: "short",
         year: "numeric",
     });
 }
@@ -71,3 +71,29 @@ export const formatPriceValid = (priceValid: string | null): string => {
     // optional: format to DD-MMM-YY if you want; keeping as is for now
     return formatDate(priceValid);
 }
+
+
+export const formatDateTime = (dateString: string) => {
+    if (!dateString) return "-";
+
+    const date = new Date(dateString);
+
+    const formatted = date.toLocaleString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+    });
+
+    return formatted.replace(",", "").replace(/(\d{4})/, "$1,");
+};
+
+
+export const formatDateForInput = (date: Date | string | null | undefined): string => {
+    if (!date) return "";
+    if (typeof date === "string") return date.split("T")[0];
+    if (date instanceof Date && !Number.isNaN(date.getTime())) return date.toISOString().split("T")[0];
+    return "";
+};

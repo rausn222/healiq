@@ -18,6 +18,21 @@ import SourcingAmendmentReview from "@/pages/amendment-request/sourcing-amendmen
 import { Map, Radio, PackageSearch, Check, Plus, X } from "lucide-react";
 
 
+export const AMENDMENT_KEY_MAP = {
+    geoExtension: "geo_amendment",
+    channelAmendment: "channel_amendment",
+    sourcingAmendment: "",
+    statusAmendment: "status_change"
+} as const;
+
+export const AMENDMENT_KEY_MESSAGE_MAP = {
+    geoExtension: "Geo Amendment",
+    channelAmendment: "Channel Amendment",
+    sourcingAmendment: "Sourcing Amendment",
+    statusAmendment: "Status Change Amendment"
+} as const;
+
+
 export const AMENDMENT_STEPS: IAmendmentStep[] = [
     { id: 1, label: "Type", component: TypeStep},
     { id: 2, label: "Edit", component: EditStep},

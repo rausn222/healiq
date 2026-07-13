@@ -35,7 +35,7 @@ export const FtrTab: React.FC<FtrTabProps> = ({ form, entry, isReadOnly, updateF
         const str = String(value).trim();
         const markdownMatch = /\((https?:\/\/[^)\s]+)\)/.exec(str);
         if (markdownMatch) return markdownMatch[1];
-        return str.replace(/^['"]|['"]$/g, "");
+        return str.replaceAll(/(?:^['"])|(?:['"]$)/g, "");
     };
 
     const existingFtrLinks = Array.isArray(form?.ftrLinks)

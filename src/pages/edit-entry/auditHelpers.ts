@@ -17,7 +17,10 @@ export function getAuditActionDescription(type: string): string {
         draft_saved: "Saved Draft",
         assigned_person_email: "changed the Assigned Person",
         assigned_person: "changed the Assigned Person",
-        finance_inputs: "updated the Finance Inputs",
+        finance_inputs: "changed the Finance Inputs",
+        ftr_approved: "added the images to FTR",
+        copy_from_resource_code: "changed the Copy From Resource Code",
+        predecessor_code: "changed the Predecessor Code",
     };
     return descriptions[type] || type;
 }
