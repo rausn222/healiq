@@ -1,6 +1,11 @@
 import {FC, useCallback, useMemo, useState, Fragment, ReactNode} from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import {IAmendmentRequestPopupProps, type TTypeOptionKey, IGeoExtensionProps, IChannelAmendmentProps} from "@/../shared/types/amendment-request";
+import {
+    IAmendmentRequestPopupProps, type TTypeOptionKey, 
+    IGeoExtensionProps, 
+    IChannelAmendmentProps,
+    ISourcingAmendmentProps
+} from "@/../shared/types/amendment-request";
 import CbuInfo from "@/pages/amendment-request/cbu-info";
 import StepIndicator from "@/pages/amendment-request/step-indication";
 import { ChevronLeft, ChevronRight, TriangleAlert, LoaderCircle } from "lucide-react";
@@ -8,6 +13,7 @@ import { AMENDMENT_STEPS, AMENDMENT_KEY_MAP, AMENDMENT_KEY_MESSAGE_MAP } from "@
 import {useNetworkEntries} from "@/controllers/useNetworkEntries";
 import {useGeoExtensionAmendment} from "@/controllers/useGeoExtensionAmendment";
 import {useChannelAmendment} from "@/controllers/useChannelAmendment";
+import {useSourcingAmendment} from "@/controllers/useSourcingAmendment";
 import useAmendment from "@/controllers/useAmendments";
 import clsx from "clsx";
 
@@ -15,7 +21,7 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
     open, onOpenChange, cbuInfo, 
     clusters, selectedGeo, selectedDepotKeys,
     topChannels, mtSubChannels, channelMapping,
-    channels
+    channels, sourcingMatrix
 }) => {
     const amendmentStepsLen = AMENDMENT_STEPS.length;
     const { userData } = useNetworkEntries();
@@ -28,6 +34,8 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
     const geoExtensionAmendment: IGeoExtensionProps = useGeoExtensionAmendment({clusters, selectedGeo, selectedDepotKeys});
     // Custom hook that manages all channel amendment state
     const channelAmendment: IChannelAmendmentProps = useChannelAmendment({topChannels, mtSubChannels, channelMapping});
+    // Custom hook that manages all sourcing amendment state
+    const sourcingAmendment: ISourcingAmendmentProps = useSourcingAmendment({sourcingMatrix});
 
 
 
@@ -158,6 +166,7 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
         if(currentStep === 2){
             if(selectType === "geoExtension") return "Geo Extension";
             if(selectType === "channelAmendment") return "Channel Extension";
+            if(selectType === "sourcingAmendment") return "Sourcing Amendment";
         }
         return "";
     },[currentStep, selectType])
@@ -409,13 +418,15 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
                         {...(currentStep === 2) && {
                             selectType, 
                             geoExtensionAmendment,
-                            channelAmendment
+                            channelAmendment,
+                            sourcingAmendment
 
                         }}
                         {...(currentStep === 3) && {
                             selectType, 
                             geoExtensionAmendment,
-                            channelAmendment
+                            channelAmendment,
+                            sourcingAmendment
                         }}
                     />
                 )}

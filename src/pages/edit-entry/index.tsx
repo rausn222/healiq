@@ -72,6 +72,8 @@ export default function EditEntry() {
     const { userDataFinal } = useUserManagementEntries();
     const { userData, setCbuId, lifecycleData, cbuIdData } = useNetworkEntries();
 
+    console.log({cbuIdData})
+
     // Set the cbuId in the lifecycle hook when component mounts or cbuId changes
     useEffect(() => {
         if (cbuId) {
@@ -810,6 +812,7 @@ export default function EditEntry() {
     }, [CLUSTERS]);
 
 
+
     if (isLoading) {
         return (
             <div className="min-h-screen bg-background">
@@ -1101,7 +1104,7 @@ export default function EditEntry() {
                                 />
                             </TabsContent>
                         )}
-
+                        
                         <TabsContent value="sourcing" className="mt-0">
                             <SourcingMatrixTab
                                 sourcingMode={sourcingMode}
@@ -1235,6 +1238,7 @@ export default function EditEntry() {
                         channels={channels}
                         selectedGeo={selectedGeo}
                         selectedDepotKeys={selectedDepotKeys}
+                        sourcingMatrix= {depotsForSourcingMatrix}
                         topChannels={TOP_CHANNELS}
                         mtSubChannels={MT_SUB_CHANNELS}
                         channelMapping={channelMapping}
