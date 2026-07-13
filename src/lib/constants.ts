@@ -1,6 +1,6 @@
 import { Category } from "@/../shared/types/notification";
 import { Bell, BookOpen, Boxes, Info, Layers, Mail, MapPin, Network, Package, Ruler, Settings, Tag, UserCheck, ReceiptText } from "lucide-react";
-import { IFinanceInput } from "@/../shared/types/finance-inputs";
+import { IFinanceInput, IFinanceFieldConfig } from "@/../shared/types/finance-inputs";
 
 export const API_BASE_ENV = import.meta.env.VITE_API_BASE_ENV;
 
@@ -74,7 +74,7 @@ export const TAB_CONFIG = [
   },
   {
     value: "sourcing",
-    label: ["Sourcing", "Matrix"],
+    label: ["Invoicing", "Matrix"],
     icon: Boxes,
   },
   {
@@ -86,6 +86,11 @@ export const TAB_CONFIG = [
     value: "price",
     label: ["Pricing"],
     icon: Tag,
+  },
+  {
+    value: "ftr",
+    label: ["FTR"],
+    icon: ReceiptText,
   },
   {
     value: "audit",
@@ -204,15 +209,15 @@ export const filtersLabel = "Filters";
 export const exportLabel = "Export";
 export const PREDECESSOR_TOOLTIP_MESSAGE: string = "Predecessor code is only editable for Relaunch CBU";
 export const PREV_TAB_LINK_LABEL = "Basic Info";
-export const GEOGRAPHY_AND_DEPOT = "Geography & Depot";
+export const GEOGRAPHY_AND_DEPOT = "Geography & DC";
 export const GEO = "Geo";
-export const DEPOT = "Depot";
+export const DEPOT = "DC";
 export const STOCK_DISPATCHED = "Stock Dispatched";
 export const CHANNEL_BY_GEOGRAPHY = "Channel by Geography";
-export const DEPOT_SELECTION_MESSAGE = `Select geographies in the "Geo → Depot" tab first to configure channels.`;
+export const DEPOT_SELECTION_MESSAGE = `Select geographies in the "Geo → DC" tab first to configure channels.`;
 export const DISTRIBUTION_MATRIX_PREVIEW = "Distribution Matrix Preview";
-export const COVERAGE_BY_GEO_DEPOT_AND_CHANNEL = "Shows coverage by geography, depot, and channel (per geography)"
-export const SELECT_GEO_DEPOT_CHANNEL_TO_SEE_DISTRIBUTION = "Select geography, depots, and channels to see the distribution matrix.";
+export const COVERAGE_BY_GEO_DEPOT_AND_CHANNEL = "Shows coverage by geography, DC, and channel (per geography)"
+export const SELECT_GEO_DEPOT_CHANNEL_TO_SEE_DISTRIBUTION = "Select geography, DC, and channels to see the distribution matrix.";
 export const BACK_TO_DASHBOARD = "Back to Dashboard";
 export const BACK_TO_OVERVIEW = "Back to Overview";
 export const EDIT = "Edit";
@@ -227,7 +232,22 @@ export const SWITCH_TO_DECENTRALIZED = "Yes, switch to Decentralized";
 
 export const NO_GEOGRAPHY_DATA_AVAILABLE = "No geography data available";
 export const GEOGRAPHY = "Geography";
-export const Available_Depots = "Available Depots";
+export const Available_Depots = "Available DC";
+
+export const NETWORK_CHANGE_DATE_HINT = "Must be on or after today";
+
+export const DISTRIBUTION_DEPOT = "Selected DC";
+export const DISTRIBUTION_DEPOT_TOOLTIP = "DC selected in the Distribution Matrix tab and included in the current network configuration.";
+export const SOURCING_DEPOT = "Invoicing DC";
+export const SOURCING_DEPOT_TOOLTIP = "DC responsible for invoicing, fulfilling, and servicing customer orders for the selected DC.";
+export const SOURCING_DEPOT_SELECTION_MESSAGE = "Configure which Invoicing DC is responsible for invoicing and fulfilling customer orders for each selected DC.";
+export const SOURCING_BY_DEPOT = "Invoicing by DC";
+export const DECENTRALIZED = "Decentralized";
+export const CENTRALIZED = "Centralized";
+export const DECENTRALIZED_TOOLTIP = "The selected DC acts as its own Invoicing DC and directly invoices and fulfils customer orders.";
+export const CENTRALIZED_TOOLTIP = "Customer orders are invoiced and fulfilled by a designated Invoicing DC that is different from the selected DC.";
+export const NO_GEO_SELECTED = "No geography selected in Distribution tab.";
+export const SELECT_CLUSTER = "Select clusters in the Distribution tab first.";
 
 // Network Status Flow - enum as key-value pairs
 export const NETWORK_STATUS = {
@@ -264,12 +284,207 @@ export const NO_LABEL = 'No';
 
 
 export const FINANCE_INPUTS: IFinanceInput = {
-  mrp: null,
-  retailerMargin: null,
-  retailerMarginType: "Percentage",
-  rsMargin: null,
-  rsMarginType: "Percentage",
-  priceOff: null,
-  priceOffType: "Percentage",
-  wrapperPrice: null 
+    mrp: "",
+
+    retailer_margin: "",
+    retailer_margin_type: "percentage",
+
+    rs_margin: "",
+    rs_margin_type: "percentage",
+
+    price_off: "",
+    price_off_type: "percentage",
+
+    wrapper_price: "",
+
+    production_activation: null,
+    invoicing_activation: null,
+
+    production_end_date: null,
+    invoicing_end_date: null,
+
+    rs_type: "",
+    child_item_packed_with_parent: "",
+    free_units_per_case: "",
+    offer_mrp: "",
+    offer_qty: "",
+    f_price_circular_type: "",
+    child_lot_code_mrp: "",
+    child_cbu_code: "",
+    child_description: "",
+    child_region: "",
+    child_channel: "",
+    ratio: "",
+    transfer_price: "" 
 };
+
+export const FINANCE_FIELD_CONFIGS: IFinanceFieldConfig[] = [
+  {
+    label: "MRP",
+    name: "mrp",
+    inputType: "number",
+    displayType: "Number",
+    visibleFor: "always",
+  },
+  {
+    label: "Retailer Margin",
+    name: "retailer_margin",
+    inputType: "number",
+    typeSelectorName: "retailer_margin_type",
+    visibleFor: "commonMargin",
+  },
+  {
+    label: "RS Margin",
+    name: "rs_margin",
+    inputType: "number",
+    typeSelectorName: "rs_margin_type",
+    visibleFor: "commonMargin",
+  },
+  {
+    label: "Price Off",
+    name: "price_off",
+    inputType: "number",
+    typeSelectorName: "price_off_type",
+    visibleFor: "launchOrRelaunch",
+  },
+  {
+    label: "Price to be printed on wrapper by Factory",
+    name: "wrapper_price",
+    inputType: "number",
+    displayType: "Number",
+    visibleFor: "launchOrRelaunch",
+  },
+  {
+    label: "Production Activation",
+    name: "production_activation",
+    inputType: "date",
+    displayType: "Date",
+    visibleFor: "activation",
+  },
+  {
+    label: "Invoicing Activation",
+    name: "invoicing_activation",
+    inputType: "date",
+    displayType: "Date",
+    visibleFor: "activation",
+  },
+  {
+    label: "Production End Date",
+    name: "production_end_date",
+    inputType: "date",
+    displayType: "Date",
+    visibleFor: "childParent",
+  },
+  {
+    label: "Invoicing End Date",
+    name: "invoicing_end_date",
+    inputType: "date",
+    displayType: "Date",
+    visibleFor: "childParent",
+  },
+  {
+    label: "RS Type",
+    name: "rs_type",
+    inputType: "text",
+    displayType: "String",
+    visibleFor: "childParent",
+  },
+  {
+    label: "Child Item Packed with Parent",
+    name: "child_item_packed_with_parent",
+    inputType: "text",
+    displayType: "String",
+    visibleFor: "childParent",
+  },
+  {
+    label: "Free Units per Case",
+    name: "free_units_per_case",
+    inputType: "number",
+    displayType: "Number",
+    visibleFor: "childParent",
+  },
+  {
+    label: "Offer MRP",
+    name: "offer_mrp",
+    inputType: "number",
+    displayType: "Number",
+    visibleFor: "childParent",
+  },
+  {
+    label: "Offer Quantity",
+    name: "offer_qty",
+    inputType: "number",
+    displayType: "Number",
+    visibleFor: "childParent",
+  },
+  {
+    label: "F.Price Circular Based On Orginal MRP / Reduced MRP",
+    name: "f_price_circular_type",
+    inputType: "number",
+    displayType: "Number",
+    visibleFor: "childParent",
+  },
+  {
+    label: "Child Lot Code MRP",
+    name: "child_lot_code_mrp",
+    inputType: "text",
+    displayType: "String",
+    visibleFor: "childParent",
+  },
+  {
+    label: "Child CBU Code",
+    name: "child_cbu_code",
+    inputType: "text",
+    displayType: "String",
+    visibleFor: "childParent",
+  },
+  {
+    label: "Child Description",
+    name: "child_description",
+    inputType: "text",
+    displayType: "String",
+    visibleFor: "childParent",
+  },
+  {
+    label: "Child Region",
+    name: "child_region",
+    inputType: "text",
+    displayType: "String",
+    visibleFor: "childParent",
+  },
+  {
+    label: "Child Channel",
+    name: "child_channel",
+    inputType: "text",
+    displayType: "String",
+    visibleFor: "childParent",
+  },
+  {
+    label: "Ratio",
+    name: "ratio",
+    inputType: "text",
+    displayType: "String",
+    visibleFor: "childParent",
+  },
+  {
+    label: "Transfer Price",
+    name: "transfer_price",
+    inputType: "number",
+    displayType: "Number",
+    visibleFor: "childParent",
+  },
+];
+
+export const LAUNCH_TYPES = new Set(["LAU-NL"]);
+export const RE_LAUNCH_TYPES = new Set([
+  "REL-BAPC",
+  "REL-BFPC",
+  "REL-CCC",
+  "REL-GC",
+  "REL-OAC",
+  "REL-OFC",
+  "REL-OPC",
+  "REL-PC",
+]);
+export const CHILD_PARENT_TYPES = new Set(["CPPCC-FCP"]);
+export const TRANSIT_TRIAL_TYPES = new Set(["TT-QPRCRP"]);

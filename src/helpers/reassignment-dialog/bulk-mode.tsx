@@ -1,3 +1,5 @@
+import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { AssignedChip, BgHeader, PlannerSelect } from "./reassignment-dialog-helper";
 
 export function BulkAssignments({ bgList, entriesByBg, availablePlanners, bulkAssignees, applyToBg, }: any) {
@@ -5,15 +7,11 @@ export function BulkAssignments({ bgList, entriesByBg, availablePlanners, bulkAs
     <>
       {bgList.map((bg) => {
         const bgEntries = entriesByBg[bg];
-        const bgPlanners = availablePlanners.filter((p: any) =>
-          p.departments?.includes(bg)
-        );
         return (
           <BulkBgSection
             key={bg}
             bg={bg}
             bgEntries={bgEntries}
-            bgPlanners={bgPlanners}
             bulkAssignees={bulkAssignees}
             applyToBg={applyToBg}
             availablePlanners={availablePlanners}
@@ -24,7 +22,25 @@ export function BulkAssignments({ bgList, entriesByBg, availablePlanners, bulkAs
   );
 }
 
-export function BulkBgSection({ bg, bgEntries, bgPlanners, bulkAssignees, applyToBg, availablePlanners, }: any) {
+export function BulkBgSection({ bg, bgEntries, bulkAssignees, applyToBg, availablePlanners, }: any) {
+  const { data: bgData } = useQuery<any>({ queryKey: ["api", "v1", "master-data", "business-groups", "all"] });
+
+  // Include planners from the parent BG when the CBU's BG is a child BG.
+  const bgPlanners = useMemo(() => {
+    const bgList: any[] = bgData?.data || [];
+    const bgItem = bgList.find((b: any) => b.short_description === bg || b.name === bg);
+    const parentBgItem = bgItem?.parent_group
+      ? bgList.find((p: any) => String(p.bg_id) === String(bgItem.parent_group))
+      : null;
+    const parentBG: string | null = parentBgItem?.short_description || null;
+    return availablePlanners.filter((p: any) => {
+      if (!p.isActive) return false;
+      const isSuperUser = p.roles?.some((r: any) => r.role_name === "Super User");
+      if (isSuperUser) return true;
+      return p.departments?.includes(bg) || (parentBG !== null && p.departments?.includes(parentBG));
+    });
+  }, [availablePlanners, bg, bgData]);
+
   return (
     <div className="rounded-xl border overflow-hidden">
       <BgHeader bg={bg} count={bgEntries.length} />
@@ -57,7 +73,7 @@ export function BulkBgSection({ bg, bgEntries, bgPlanners, bulkAssignees, applyT
 }
 export function BulkEntryRow({ entry, index, assigned }: any) {
   return (
-    <div className={index % 2 === 0 ? "bg-background" : "bg-muted/20"}>
+    <div className={`flex items-center justify-between px-4 py-2 text-sm ${index % 2 === 0 ? "bg-background" : "bg-muted/20"}`}>
       <span>{entry.cbu_code}</span>
       {assigned ? (
         <AssignedChip name={assigned} />

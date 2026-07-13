@@ -113,7 +113,7 @@ export function ReferenceDataContent() {
                                         <img src="/location.png" alt="location" className="h-6 w-6 mr-1" /> <span className="hidden sm:inline">Clusters</span>
                                     </TabsTrigger>
                                     <TabsTrigger value="depots" className="text-xs sm:text-sm">
-                                        <Warehouse className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">Depots</span>
+                                        <Warehouse className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">DC</span>
                                     </TabsTrigger>
                                     <TabsTrigger value="networkChangeTypes" className="text-xs sm:text-sm">
                                         <GitBranch className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">Change Types</span>

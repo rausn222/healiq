@@ -9,10 +9,9 @@ import { addDays, formatDateDisplay } from "@/lib/date-utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { ArrowLeft, Loader2, Save, Lock, AlertTriangle, LoaderCircle, Edit2, X, TriangleAlert, ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useState, useRef } from "react";
+import { ArrowLeft, Loader2, Save, Lock, LoaderCircle, Edit2, X, TriangleAlert, ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { getAvailableDepots, getStatusVariant, sortChannels } from "@/helpers/edit-entry/edit-entry-helper";
 import { ConfirmDialog } from "./confirmDialog";
@@ -21,15 +20,18 @@ import { SavePredecessorButton } from "./savePredecessorButton";
 import {
     collectGeosAndDepots,
     areAllDepotsSelected,
+    getDepotSourceMapFromApi,
     getEditRestrictionMessage,
     getTooltip,
     conditionString,
     chooseResponse,
 } from "./edit-entry.helpers";
+import AmendmentRequestPopup from "@/pages/amendment-request";
 import { BasicInfoTab } from "./BasicInfoTab";
 import { ProductDetailsTab } from "./ProductDetailsTab";
 import { DimensionsTab } from "./DimensionsTab";
 import { PricingTab } from "./PricingTab";
+import { FtrTab } from "./FtrTab";
 import { SourcingMatrixTab } from "./SourcingMatrixTab";
 import { DistributionTab } from "./DistributionTab";
 import { AuditTrailTab } from "./AuditTrailTab";
@@ -39,19 +41,17 @@ import {
     BACK_TO_DASHBOARD,
     BACK_TO_OVERVIEW,
     cancelButtonLabel,
-    CENTRALIZED_TO_DECENTRALIZED_SWITCH_MESSAGE,
     EDIT,
     ENTRY_NOT_FOUND,
     FIELD_SOURCED_FROM_DATA_NOT_EDITABLE,
-    KEEP_SELECTING,
     RAISE_AMENDMENT_REQUEST,
     STOCK_IN_MOTION,
-    SWITCH_TO_DECENTRALIZED,
     TAB_CONFIG,
     VIEWING_THIS_FROM_PAID_BIBLE,
     FINANCE_INPUTS
 } from "@/lib/constants";
 import { IFinanceInput } from "@/../shared/types/finance-inputs";
+import { IAmendCluster } from "@/../shared/types/amendment-request";
 import clsx from "clsx";
 
 export default function EditEntry() {
@@ -101,7 +101,9 @@ export default function EditEntry() {
         allClustersSelected,
         selectedLeafCount,
         computedYear, pricingData, setPrevTabBasic, prevTabBasic,
-        refetchEntry
+        refetchEntry,
+        validateRequiredDates,
+        getFormValidationErrors,
     } = useNetworkEntryForm({
         geographyDepotMap: GEOGRAPHY_DEPOT_MAP,
         topChannels: TOP_CHANNELS,
@@ -116,8 +118,6 @@ export default function EditEntry() {
     const [sourcingMode, setSourcingMode] = useState<"decentralized" | "centralized">("decentralized");
     const [centralizedGeo, setCentralizedGeo] = useState<string[]>([]);
     const [centralizedDepots, setCentralizedDepots] = useState<string[]>([]);
-    const [showSourcingAllDialog, setShowSourcingAllDialog] = useState(false);
-    const [lastSelectedGroup, setLastSelectedGroup] = useState<string[]>([]);
     const [distributionTab, setDistributionTab] = useState<"geo-depot" | "geo-channel" | "summary" | "customer-mapping">("geo-depot");
     const [initialAssignedPerson, setInitialAssignedPerson] = useState<string | null>(null);
     const [isSourcingMatrixInitialized, setIsSourcingMatrixInitialized] = useState(false);
@@ -125,6 +125,8 @@ export default function EditEntry() {
     const [originalFormData, setOriginalFormData] = useState<any>(null);
     const [isCopyPredecessorChecked, setIsCopyPredecessorChecked] = useState(false);
     const [financeInputs, setFinanceInputs] = useState<IFinanceInput>({ ...FINANCE_INPUTS });
+    const [showAmendmentPopup, setShowAmendmentPopup] = useState(false);
+    const [depotSourceMap, setDepotSourceMap] = useState<Record<string, string>>({});
     const [customerMappingSelections, setCustomerMappingSelections] = useState<Record<string, Record<string, string[]>>>({});
 
     // Track if user manually toggled the checkbox to prevent auto-check from overriding
@@ -132,6 +134,22 @@ export default function EditEntry() {
 
     // Check if distribution and sourcing tabs should be disabled based on network status
     const isDistributionSourcingDisabled = entry?.networkStatus === "Stock Movement Initiated";
+    const isEntryInactive = (entry as { is_deleted?: boolean } | null)?.is_deleted === true;
+    const badgeVariant = isEntryInactive ? "secondary" : getStatusVariant(entry?.networkStatus ?? null);
+    const badgeLabel = isEntryInactive ? "Inactive" : entry?.networkStatus || "Draft";
+    const badgeClassName = isEntryInactive ? "bg-slate-500 text-white border-slate-500" : undefined;
+
+    const ftrTabVisible = !["Draft", "Active", "Pricing Updated"].includes(entry?.networkStatus ?? "");
+    const visibleTabConfig = useMemo(
+        () => TAB_CONFIG.filter((tab) => tab.value !== "ftr" || ftrTabVisible),
+        [ftrTabVisible]
+    );
+
+    useEffect(() => {
+        if (activeTab === "ftr" && !ftrTabVisible) {
+            setActiveTab(visibleTabConfig[0]?.value ?? "basic");
+        }
+    }, [activeTab, ftrTabVisible, setActiveTab, visibleTabConfig]);
 
     const isAssignedPersonChanged = initialAssignedPerson !== form?.assignedPerson && form?.assignedPerson;
 
@@ -173,12 +191,18 @@ export default function EditEntry() {
             let errors = [];
 
             // Validate depots for all selected geographies
-            const invalidDepotGeo = selectedGeo.find(geo => {
-                const cluster = CLUSTERS.find((c: any) => (c.cluster_name ?? c.name) === geo);
+            const invalidDepotGeo = selectedGeo.some((geo) => {
+                const cluster = CLUSTERS.find(
+                    (c: any) => (c.cluster_name ?? c.name) === geo
+                );
                 const clusterDepots = cluster?.depots?.map((d: any) => d.depot_code) || [];
+
                 const hasDepotSelected = clusterDepots.some((dep: any) => {
                     const geoDepotKey = `${geo}::${dep}`;
-                    return selectedDepotKeys.includes(geoDepotKey) || selectedDepots.includes(dep);
+                    return (
+                        selectedDepotKeys.includes(geoDepotKey) ||
+                        selectedDepots.includes(dep)
+                    );
                 });
                 return !hasDepotSelected;
             });
@@ -233,8 +257,10 @@ export default function EditEntry() {
         setIsReadOnly(false);
     };
 
-    // Initialize sourcing matrix from entry data
+    const availableDepotsForSelectedGeo = getAvailableDepots(selectedGeo, CLUSTERS);
+    const filteredSelectedDepots = selectedDepotKeys.filter(depotKey => availableDepotsForSelectedGeo.includes(depotKey));
 
+    // Initialize sourcing matrix from entry data
     useEffect(() => {
         if (isSourcingMatrixInitialized || !entry || selectedGeo.length === 0) {
             return;
@@ -242,8 +268,10 @@ export default function EditEntry() {
 
         try {
             const sourcingMatrix = (entry as any)?.sourcingMatrix;
+            const initialMap = getDepotSourceMapFromApi(sourcingMatrix, CLUSTERS);
 
             if (!Array.isArray(sourcingMatrix) || sourcingMatrix.length === 0) {
+                setDepotSourceMap(initialMap);
                 setSourcingMode("decentralized");
                 setIsSourcingMatrixInitialized(true);
                 return;
@@ -256,12 +284,13 @@ export default function EditEntry() {
             );
 
             if (geos.size === 0 || depots.size === 0) {
+                setDepotSourceMap(initialMap);
                 setSourcingMode("decentralized");
                 setIsSourcingMatrixInitialized(true);
                 return;
             }
 
-            // Compare only against depots selected in the Distribution tab
+            setDepotSourceMap(initialMap);
             if (areAllDepotsSelected(depots, new Set(filteredSelectedDepots))) {
                 setSourcingMode("decentralized");
             } else {
@@ -275,7 +304,7 @@ export default function EditEntry() {
             console.error("Failed to initialize sourcing matrix:", error);
             setIsSourcingMatrixInitialized(true);
         }
-    }, [isSourcingMatrixInitialized, entry, selectedGeo, CLUSTERS]);
+    }, [isSourcingMatrixInitialized, entry, selectedGeo, CLUSTERS, filteredSelectedDepots]);
 
     // Helper: Process predecessor distribution items to build geo/depot/channel sets
     const processPredecessorDistribution = (dist: any, accumulators: { geoSet: Set<string>; depotSet: Set<string>; channelMap: Record<string, Set<string>> }) => {
@@ -394,32 +423,11 @@ export default function EditEntry() {
 
     const handleConfirmActivate = () => {
         // Pass sourcing configuration to handleConfirmSubmit
-        handleConfirmSubmit(apiClusters, sourcingMode, centralizedGeo, filteredCentralizedDepots, financeInputs);
+        handleConfirmSubmit(apiClusters, sourcingMode, centralizedGeo, filteredCentralizedDepots, financeInputs, depotSourceMap);
     };
-
-    const availableDepotsForSelectedGeo = getAvailableDepots(selectedGeo, CLUSTERS);
-    const filteredSelectedDepots = selectedDepotKeys.filter(depotKey => availableDepotsForSelectedGeo.includes(depotKey));
 
     // Show only the depots selected in the Distribution tab
     const depotsForSourcingMatrix = filteredSelectedDepots;
-
-    // Check if all clusters and depots are selected in centralized mode, and show dialog if so
-    useEffect(() => {
-        if (sourcingMode !== "centralized") {
-            return; // Only check in centralized mode
-        }
-
-        // Check if all geos are selected
-        const allGeosSelected = selectedGeo.length > 0 && selectedGeo.every(geo => centralizedGeo.includes(geo));
-
-        // Check if all depots are selected
-        const allDepotsSelected = filteredSelectedDepots.length > 0 && filteredSelectedDepots.every(depot => centralizedDepots.includes(depot));
-
-        // If all clusters and all depots are selected, show the dialog
-        if (allGeosSelected && allDepotsSelected && selectedGeo.length > 0 && filteredSelectedDepots.length > 0) {
-            setShowSourcingAllDialog(true);
-        }
-    }, [sourcingMode, selectedGeo, centralizedGeo, filteredSelectedDepots, centralizedDepots]);
 
     // Filter centralized depots to only those from selected geographies
     const DEPOT_KEY_SEPARATOR = "::";
@@ -492,7 +500,7 @@ export default function EditEntry() {
             if (invalidGeo) {
                 toast({
                     title: "Missing depots for selected geography",
-                    description: "One or more selected geographies have no selected depots. Please choose depots first on the Geo → Depot tab.",
+                    description: "One or more selected geographies have no selected DC. Please choose DC first on the Geo → DC tab.",
                     variant: "destructive",
                 });
                 return;
@@ -541,10 +549,6 @@ export default function EditEntry() {
 
         setCentralizedDepots(prev => {
             const isAdding = !prev.includes(depotKey);
-            if (isAdding) {
-                // Track this single depot as a group of 1
-                setLastSelectedGroup([depotKey]);
-            }
             return isAdding ? [...prev, depotKey] : prev.filter(d => d !== depotKey);
         });
     };
@@ -561,8 +565,6 @@ export default function EditEntry() {
 
         setCentralizedDepots(prev => {
             const allSelected = validDepotsToToggle.every(d => prev.includes(d));
-            // Track the entire group that was toggled
-            setLastSelectedGroup(validDepotsToToggle);
             if (allSelected) {
                 // Deselecting all - remove them
                 return prev.filter(d => !validDepotsToToggle.includes(d));
@@ -579,7 +581,6 @@ export default function EditEntry() {
 
     const handleSourcingModeChange = (mode: "decentralized" | "centralized") => {
         setSourcingMode(mode);
-        setLastSelectedGroup([]);
         if (mode === "centralized") {
             setCentralizedGeo([]);
             setCentralizedDepots([]);
@@ -659,6 +660,7 @@ export default function EditEntry() {
         });
     };
 
+
     const handleCopyPredecessorChange = (checked: boolean) => {
         // Mark that user manually toggled the checkbox
         manualToggleRef.current = true;
@@ -700,11 +702,21 @@ export default function EditEntry() {
             setIsCopyPredecessorChecked(!checked);
         }
     };
-    const handleSubmitWithValidation = (e: React.FormEvent | React.MouseEvent) => {
-        e.preventDefault();
-        let financeInputsrrors = []
+    const getFallbackFormValidationErrors = (): string[] => {
+        const fallbackErrors: string[] = [];
 
-        // Validate depots for all selected geographies
+        if (typeof validateRequiredDates === "function") {
+            validateRequiredDates(fallbackErrors);
+        } else {
+            if (!form?.networkChangeDate) fallbackErrors.push("Network change date is required");
+            if (!form?.startDate) fallbackErrors.push("Start date is required");
+            if (!form?.endDate) fallbackErrors.push("End date is required");
+        }
+
+        if (selectedGeo.length === 0) {
+            fallbackErrors.push("At least one geography must be selected");
+        }
+
         const invalidDepotGeo = selectedGeo.find(geo => {
             const cluster = CLUSTERS.find((c: any) => (c.cluster_name ?? c.name) === geo);
             const clusterDepots = cluster?.depots?.map((d: any) => d.depot_code) || [];
@@ -716,41 +728,45 @@ export default function EditEntry() {
         });
 
         if (invalidDepotGeo) {
-            toast({
-                title: "Missing depots for selected geography",
-                description: "One or more selected geographies have no selected depots. Please choose depots first on the Geo → Depot tab.",
-                variant: "destructive",
-            });
-            return;
+            fallbackErrors.push("One or more selected geographies have no selected DC");
         }
 
-        // Validate channels for all selected geographies
         const invalidChannelGeo = selectedGeo.find(geo => {
             const geoChannels = channelMapping[geo] || [];
             return geoChannels.length === 0;
         });
 
         if (invalidChannelGeo) {
+            fallbackErrors.push("One or more selected geographies have no selected channel");
+        }
+
+        return fallbackErrors;
+    };
+
+    const handleSubmitWithValidation = (e: React.FormEvent | React.MouseEvent) => {
+        e.preventDefault();
+        const errors = typeof getFormValidationErrors === "function"
+            ? getFormValidationErrors()
+            : getFallbackFormValidationErrors();
+
+        if (errors.length > 0) {
             toast({
-                title: "Missing channels for selected geography",
-                description: "One or more selected geographies have no selected channel. Please choose channel first on the Geo → Channel tab.",
+                title: "Validation Failed",
+                description: errors.join(", "),
                 variant: "destructive",
             });
             return;
         }
 
         // Validate finance inputs
+        const financeInputErrors: string[] = [];
         const financeTeamInputs = (form as any)?.finance_team_inputs ?? null;
-        if(!financeInputs.mrp && !financeTeamInputs?.mrp) financeInputsrrors.push("MRP is required");
-        if(!financeInputs.retailerMargin && !financeTeamInputs?.retailer_margin) financeInputsrrors.push("Retailer Margin is required");
-        if(!financeInputs.rsMargin && !financeTeamInputs?.rs_margin) financeInputsrrors.push("RS Margin is required");
-        if(!financeInputs.priceOff && !financeTeamInputs?.price_off) financeInputsrrors.push("Price Off is required");
-        if(!financeInputs.wrapperPrice && !financeTeamInputs?.wrapper_price) financeInputsrrors.push("Price to be printed on wrapper by Factory is required");
+        if (!financeInputs.mrp && !financeTeamInputs?.mrp) financeInputErrors.push("MRP is required");
 
-        if (financeInputsrrors.length > 0) {
+        if (financeInputErrors.length > 0) {
             toast({
                 title: "Validation Failed",
-                description: financeInputsrrors.join(", ").trim(),
+                description: financeInputErrors.join(", ").trim(),
                 variant: "destructive",
             });
             return;
@@ -759,16 +775,6 @@ export default function EditEntry() {
         // All validations passed, proceed with original handleSubmit
         handleSubmit(e);
     };
-
-    const closeCentralizeSelectionDialogue = () => {
-        setShowSourcingAllDialog(false);
-        // Deselect the last selected group of depots
-        if (lastSelectedGroup.length > 0) {
-            setCentralizedDepots(prev => prev.filter(d => !lastSelectedGroup.includes(d)));
-            setLastSelectedGroup([]);
-        }
-        setActiveTab("sourcing");
-    }
 
     // Extract depot codes for green highlighting from CBU data
     const depotCodesForGreenHighlight = cbuIdData?.data?.list_of_depots_stock_movement_inititated || [];
@@ -779,6 +785,32 @@ export default function EditEntry() {
             [name]: value
         }))
     }
+
+
+    const amendCluster = useMemo<IAmendCluster[]>(() => {
+        return (CLUSTERS ?? []).map((cluster: any) => {
+            const clusterObject: IAmendCluster = {
+                id: cluster?.cluster_id ?? null,
+                clusterId: cluster?.cluster_id ?? null,
+                geoId: cluster?.cluster_id ?? null,
+                geoName: cluster?.cluster_code ?? null,
+                geoKey: cluster?.cluster_name ?? null,
+                depotCount: cluster?.depots?.length ?? 0,
+                depots: [],
+            };
+
+            (cluster?.depots ?? []).forEach((depot: any) => {
+                clusterObject.depots.push({
+                    depotId: depot?.depot_id ?? null,
+                    depotName: depot?.depot_code ?? null,
+                    depotKey: `${cluster?.cluster_name ?? null}::${depot?.depot_code ?? null}`,
+                });
+            });
+
+            return clusterObject;
+        });
+    }, [CLUSTERS]);
+
 
     const handleCustomerMappingChange = (cluster: string, channel: string, selectedChains: string[]) => {
         setCustomerMappingSelections(prev => ({
@@ -842,8 +874,8 @@ export default function EditEntry() {
                                         <span className="text-xs text-muted-foreground">{STOCK_IN_MOTION}</span>
                                     </div>
                                 ) : !isViewRoute && (
-                                    <Badge variant={getStatusVariant(entry.networkStatus)} data-testid="badge-edit-status">
-                                        {entry.networkStatus || "Draft"}
+                                    <Badge variant={badgeVariant} className={badgeClassName} data-testid="badge-edit-status">
+                                        {badgeLabel}
                                     </Badge>
                                 )}
 
@@ -859,8 +891,8 @@ export default function EditEntry() {
                                         <span className="text-muted-foreground/40" />
                                         <span>
                                             <span className="mr-2">Network Status:</span>
-                                            <Badge variant={getStatusVariant(entry.networkStatus)} data-testid="badge-edit-status">
-                                                {entry.networkStatus || "Draft"}
+                                            <Badge variant={badgeVariant} className={badgeClassName} data-testid="badge-edit-status">
+                                                {badgeLabel}
                                             </Badge>
                                         </span>
                                     </>
@@ -870,8 +902,8 @@ export default function EditEntry() {
                                         <span className="text-muted-foreground/40" />
                                         <span>
                                             <span className="mr-2">Material Status:</span>
-                                            <Badge variant={getStatusVariant(entry.networkStatus)} data-testid="badge-edit-status">
-                                                {entry.networkStatus || "Draft"}
+                                            <Badge variant={badgeVariant} className={badgeClassName} data-testid="badge-edit-status">
+                                                {badgeLabel}
                                             </Badge>
                                         </span>
                                     </>
@@ -891,8 +923,8 @@ export default function EditEntry() {
                     <div className="flex items-center gap-2 flex-wrap">
                         {(() => {
                             const isRestrictedStatus = entry?.networkStatus === "Stock Movement Initiated" || entry?.networkStatus === "Network Transition Complete";
-                            const showEditButton = isReadOnly && !isRestrictedStatus;
-                            const showEditActions = !isReadOnly && !isRestrictedStatus;
+                            const showEditButton = !isEntryInactive && isReadOnly && !isRestrictedStatus;
+                            const showEditActions = !isEntryInactive && !isReadOnly && !isRestrictedStatus;
 
                             if (!isViewRoute && showEditButton) {
                                 return (
@@ -939,6 +971,7 @@ export default function EditEntry() {
                                                 sourcingMode={sourcingMode}
                                                 centralizedGeo={centralizedGeo}
                                                 centralizedDepots={centralizedDepots}
+                                                financeInputs={financeInputs}
                                             />
                                         )}
                                         <Button onClick={handleSubmitWithValidation} disabled={isPending} data-testid="button-save" className="gap-2">
@@ -957,6 +990,7 @@ export default function EditEntry() {
                         <Button
                             variant="outline"
                             className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 hover-elevate active-elevate-2 border [border-color:var(--button-outline)] shadow-xs active:shadow-none min-h-9 px-4 py-2 gap-2 border-amber-400 text-amber-700 hover:bg-amber-50" data-testid="button-raise-amendment"
+                            onClick={() => setShowAmendmentPopup(true)}
                         >
                             <TriangleAlert className="h-3.5 w-3.5 text-amber-600 shrink-0" />
                             {RAISE_AMENDMENT_REQUEST}
@@ -965,7 +999,7 @@ export default function EditEntry() {
                 )}
 
 
-                {!isViewRoute && <StatusFlow currentStatus={entry.networkStatus} lifecycleData={lifecycleData} />}
+                {!isViewRoute && <StatusFlow currentStatus={entry.networkStatus} lifecycleData={lifecycleData} isInactive={isEntryInactive} />}
                 {!isViewRoute && (
                     <div className="flex items-center gap-2 mb-5 px-1">
                         <Lock className="h-3.5 w-3.5 text-muted-foreground" />
@@ -998,7 +1032,7 @@ export default function EditEntry() {
                             className="w-full flex flex-nowrap items-center gap-1 overflow-x-auto overflow-y-hidden no-scrollbar mb-4 sm:mb-6 bg-muted/50 p-1 rounded-md"
                             data-testid="tabs-edit"
                         >
-                            {TAB_CONFIG.map(({ value, label, icon: Icon }) => (
+                            {visibleTabConfig.map(({ value, label, icon: Icon }) => (
                                 <TabsTrigger
                                     key={value}
                                     value={value}
@@ -1069,6 +1103,17 @@ export default function EditEntry() {
                             />
                         </TabsContent>
 
+                        {ftrTabVisible && (
+                            <TabsContent value="ftr" className="mt-0">
+                                <FtrTab
+                                    form={form}
+                                    entry={entry}
+                                    isReadOnly={isReadOnly}
+                                    updateField={updateField as (key: string, value: any) => void}
+                                />
+                            </TabsContent>
+                        )}
+
                         <TabsContent value="sourcing" className="mt-0">
                             <SourcingMatrixTab
                                 sourcingMode={sourcingMode}
@@ -1082,14 +1127,16 @@ export default function EditEntry() {
                                 toggleCentralizedGeo={toggleCentralizedGeo}
                                 clusters={CLUSTERS}
                                 isReadOnly={isReadOnly || isDistributionSourcingDisabled}
+                                initialDepotSourceMap={depotSourceMap}
+                                onDepotSourceMapChange={setDepotSourceMap}
                             />
                         </TabsContent>
                         <TabsContent value="finance" className="mt-0">
                             <FinanceInputsTab
                                 form={form}
                                 isReadOnly={isReadOnly}
-                                financeInputs = {financeInputs}
-                                financeInputsHandler={(name: keyof IFinanceInput, value: IFinanceInput[keyof IFinanceInput])=>financeInputsHandler(name, value)}
+                                financeInputs={financeInputs}
+                                financeInputsHandler={(name: keyof IFinanceInput, value: IFinanceInput[keyof IFinanceInput]) => financeInputsHandler(name, value)}
                             />
                         </TabsContent>
 
@@ -1151,19 +1198,19 @@ export default function EditEntry() {
                         </Button>
 
                         <div className="text-sm text-muted-foreground">
-                            {TAB_CONFIG.findIndex(tab => tab.value === activeTab) + 1} of {TAB_CONFIG.length}
+                            {visibleTabConfig.findIndex(tab => tab.value === activeTab) + 1} of {visibleTabConfig.length}
                         </div>
 
                         <Button
                             type="button"
                             variant="outline"
                             onClick={() => {
-                                const currentIndex = TAB_CONFIG.findIndex(tab => tab.value === activeTab);
-                                if (currentIndex < TAB_CONFIG.length - 1) {
-                                    setActiveTab(TAB_CONFIG[currentIndex + 1].value);
+                                const currentIndex = visibleTabConfig.findIndex(tab => tab.value === activeTab);
+                                if (currentIndex < visibleTabConfig.length - 1) {
+                                    setActiveTab(visibleTabConfig[currentIndex + 1].value);
                                 }
                             }}
-                            disabled={activeTab === TAB_CONFIG.at(-1)?.value}
+                            disabled={activeTab === visibleTabConfig.at(-1)?.value}
                             className="gap-2"
                         >
                             Next
@@ -1172,38 +1219,6 @@ export default function EditEntry() {
                     </div>
                 </form>
 
-                {/* Sourcing Matrix — "all selected" dialog */}
-                <Dialog open={showSourcingAllDialog} onOpenChange={() => closeCentralizeSelectionDialogue()}>
-                    <DialogContent className="max-w-md" data-testid="dialog-sourcing-all">
-                        <DialogHeader>
-                            <DialogTitle className="flex items-center gap-2">
-                                <AlertTriangle className="h-5 w-5 text-amber-500" />
-                                Switch to Decentralized?
-                            </DialogTitle>
-                            <DialogDescription>
-                                {CENTRALIZED_TO_DECENTRALIZED_SWITCH_MESSAGE}
-                            </DialogDescription>
-                        </DialogHeader>
-                        <DialogFooter className="gap-2 sm:gap-0">
-                            <Button
-                                variant="outline"
-                                data-testid="sourcing-all-keep-centralized"
-                                onClick={() => closeCentralizeSelectionDialogue()}
-                            >
-                                {KEEP_SELECTING}
-                            </Button>
-                            <Button
-                                data-testid="sourcing-all-switch-decentralized"
-                                onClick={() => {
-                                    handleSourcingModeChange("decentralized");
-                                    setShowSourcingAllDialog(false);
-                                }}
-                            >
-                                {SWITCH_TO_DECENTRALIZED}
-                            </Button>
-                        </DialogFooter>
-                    </DialogContent>
-                </Dialog>
                 <ConfirmDialog
                     showConfirmDialog={showConfirmDialog}
                     setShowConfirmDialog={setShowConfirmDialog}
@@ -1218,7 +1233,27 @@ export default function EditEntry() {
                     centralizedDepots={centralizedDepots}
                     status={entry.networkStatus!}
                     financeInputs={financeInputs}
+                    depotSourceMap={depotSourceMap}
                 />
+                {showAmendmentPopup && (
+                    <AmendmentRequestPopup
+                        open={showAmendmentPopup}
+                        onOpenChange={(isOpen) => setShowAmendmentPopup(isOpen)}
+                        cbuInfo={{
+                            cbuCode: entry?.cbuCode ?? "",
+                            materialDescription: entry?.materialDescription ?? "",
+                            brand: entry?.brand ?? "",
+                            basepackId: entry?.basepack ?? "",
+                        }}
+                        clusters={amendCluster}
+                        channels={channels}
+                        selectedGeo={selectedGeo}
+                        selectedDepotKeys={selectedDepotKeys}
+                        topChannels={TOP_CHANNELS}
+                        mtSubChannels={MT_SUB_CHANNELS}
+                        channelMapping={channelMapping}
+                    />
+                )}
             </main>
         </div>
     );

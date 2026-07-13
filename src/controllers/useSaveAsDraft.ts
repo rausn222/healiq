@@ -8,6 +8,7 @@ import {
     invalidateRelatedQueries,
 } from "@/controllers/cbu-save-utils";
 
+
 interface UseSaveAsDraftParams extends BuildPayloadParams {
     cbuId: string;
     onSuccess?: () => void;
@@ -26,7 +27,8 @@ export function useSaveAsDraft({
     sourcingMode,
     centralizedGeo,
     centralizedDepots,
-}: UseSaveAsDraftParams) {
+    financeInputs
+}: Readonly<UseSaveAsDraftParams>) {
     const { toast } = useToast();
     const [isPending, setIsPending] = useState(false);
 
@@ -47,6 +49,7 @@ export function useSaveAsDraft({
                 sourcingMode,
                 centralizedGeo,
                 centralizedDepots,
+                financeInputs
             });
 
             const res = await apiRequest<TransitionResponse>(

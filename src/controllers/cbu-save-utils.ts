@@ -3,6 +3,7 @@
  * Extracted to eliminate duplication between useSaveAsDraft and useSavePredecessor.
  */
 import { queryClient, API_BASE } from "@/lib/queryClient";
+import { IFinanceInput } from "@/../shared/types/finance-inputs";
 
 export type TransitionResponse = {
     success: boolean;
@@ -129,6 +130,7 @@ export interface BuildPayloadParams {
     sourcingMode?: string;
     centralizedGeo?: string[];
     centralizedDepots?: string[];
+    financeInputs?: IFinanceInput
 }
 
 export const buildCbuPayload = ({
@@ -142,6 +144,7 @@ export const buildCbuPayload = ({
     sourcingMode,
     centralizedGeo,
     centralizedDepots,
+    financeInputs
 }: BuildPayloadParams) => ({
     basepack_description: form.basepackDescription,
     business_group: form.bg,
@@ -161,6 +164,7 @@ export const buildCbuPayload = ({
     length_mm: Number(form.length),
     width_mm: Number(form.width),
     height_mm: Number(form.height),
+    shelf_life: form.shelfLife,
     predecessor_code: form.predecessorCode,
     header_code: form.headerCode,
     csd_index_no: form.csdIndexNo,
@@ -170,6 +174,7 @@ export const buildCbuPayload = ({
     start_date: form.startDate,
     end_date: form.endDate,
     status: entry.networkStatus,
+    finance_team_inputs: financeInputs,
     action: "save_as_draft",
     distribution: buildDistribution(selectedGeo, selectedDepots, channelMapping, apiClusters, channelsData),
     sourcing_matrix: buildSourcingMatrix(selectedGeo, selectedDepots, apiClusters, sourcingMode, centralizedGeo, centralizedDepots),

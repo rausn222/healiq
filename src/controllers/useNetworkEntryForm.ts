@@ -154,6 +154,15 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     queryFn: async () => {
       const res = await apiFetch(`${API_BASE}/api/v1/cbu-listings/${id}`);
       const cbuIdData = await res?.json();
+      const ftrApproval = cbuIdData.data.ftr_approval || {};
+      const apiFtrLinks = Array.isArray(ftrApproval.ftr_links)
+        ? ftrApproval.ftr_links.map((link: any) => ({
+          ftrLink: link.ftr_link,
+          description: link.description,
+        }))
+        : [];
+      const apiFtrImages = Array.isArray(ftrApproval.ftr_images) ? ftrApproval.ftr_images : [];
+
       return {
         ...cbuIdData.data,
         ...toCamelCaseObject(cbuIdData.data),
@@ -165,12 +174,15 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         successorCode: cbuIdData.data.cbu_code,
         pcAtChannelState: cbuIdData.data.pc_At_Channel,
         ftrImagesLink: cbuIdData.data.ftr_Image,
+        ftrLinks: apiFtrLinks,
+        ftrImages: apiFtrImages,
+        ftrImageCount: apiFtrImages.length,
         netWeight: cbuIdData.data.net_weight_g,
         grossWeight: cbuIdData.data.gross_weight_g,
         length: cbuIdData.data.length_mm,
         width: cbuIdData.data.width_mm,
         height: cbuIdData.data.height_mm,
-        networkStatus: normalizeStatus(cbuIdData.data.status)
+        networkStatus: normalizeStatus(cbuIdData.data.status),
       };
     },
   });
@@ -182,12 +194,9 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
 
   useEffect(() => {
     if (entry && !form) {
-      const autoChangeDate = (!entry.networkChangeDate && entry.cbuCreatedDate)
-        ? addDays(entry.cbuCreatedDate, 16)
-        : entry.networkChangeDate;
       setForm({
         ...entry,
-        networkChangeDate: autoChangeDate,
+        networkChangeDate: entry.networkChangeDate ?? null,
         geography: entry.geography || [],
         depot: mapDepotsToGeoKeys(entry.geography || [], entry.depot || []),
         channel: entry.channel || [],
@@ -413,7 +422,6 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       if (field === "depot") {
         return handleDepotChange(value, updated, prev);
       }
-
       return { ...prev, [field]: updated };
     });
   };
@@ -613,6 +621,12 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       queryClient.invalidateQueries({
         queryKey: [`${API_BASE}/api/v1/cbu-listings/${id}`, "edit"],
       });
+      queryClient.invalidateQueries({
+        queryKey: [`${API_BASE}/api/v1/cbu-listings/lifecycle/${id}`],
+      });
+      queryClient.invalidateQueries({
+        queryKey: [`${API_BASE}/api/v1/price-data/pricing-status/${id}`],
+      });
       toast({
         title: entry?.networkStatus === "Draft"
           ? `${entry?.cbuCode} Entry activated successfully`
@@ -695,6 +709,33 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   };
 
 
+  const mapDepotToSourcingInfo = (
+    depot: any,
+    depotToSourcingMap: Map<string, string>,
+    cluster: any,
+    clusterMap: any[]
+  ) => {
+    // Build the key for lookup using the cluster name and depot code
+    const depotKey = `${cluster.cluster_name}::${depot.depot_code}`;
+    const sourcingDepotCode = depotToSourcingMap.get(depotKey) || depot.depot_code;
+
+    // Search for sourcing depot across all clusters
+    let sourcingDepotObj: any = null;
+    for (const clstr of clusterMap) {
+      sourcingDepotObj = clstr.depots.find((sd: any) => sd.depot_code === sourcingDepotCode);
+      if (sourcingDepotObj) break;
+    }
+
+    const sourcingDepotId = sourcingDepotObj?.depot_id || depot.depot_id;
+    const isCentralized = depot.depot_id !== sourcingDepotId;
+
+    return {
+      depot_id: depot.depot_id,
+      sourcing_depot_id: sourcingDepotId,
+      is_centralized: isCentralized,
+    };
+  };
+
   const buildSourcingMatrix = (
     geography: string[],
     depots: string[],
@@ -706,6 +747,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     sourcingMode?: string,
     centralizedGeo?: string[],
     centralizedDepots?: string[],
+    depotSourceMap?: Record<string, string>,
   ) => {
     // Determine which geography and depots to use based on sourcing mode
     const geoToUse = sourcingMode === "centralized" && centralizedGeo?.length ? centralizedGeo : geography;
@@ -726,6 +768,15 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       }
     });
 
+    // Create a map of geo::depot_code to sourcing_depot_code for quick lookup
+    const depotToSourcingMap = new Map<string, string>();
+    if (depotSourceMap) {
+      Object.entries(depotSourceMap).forEach(([key, sourcingDepotCode]) => {
+        // Key format is already "geo::depotCode", store as-is for precise lookup
+        depotToSourcingMap.set(key, sourcingDepotCode);
+      });
+    }
+
     return clusterMap
       .map(cluster => {
         if (!selectedGeoSet.has(cluster.cluster_name)) return null;
@@ -733,21 +784,32 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         // Get only depots selected for this specific geography
         const selectedDepotsForGeo = depotsByGeo.get(cluster.cluster_name) || new Set<string>();
 
-        const matchedDepotIds = cluster.depots
+        const matchedDepots = cluster.depots
           .filter((d: any) => selectedDepotsForGeo.has(d.depot_code))
-          .map((d: any) => ({ depot_id: d.depot_id }));
+          .map((d: any) => mapDepotToSourcingInfo(d, depotToSourcingMap, cluster, clusterMap));
 
-        if (matchedDepotIds.length === 0) return null;
+        if (matchedDepots.length === 0) return null;
 
         return {
           cluster_id: cluster.cluster_id,
-          depots: matchedDepotIds,
+          depots: matchedDepots,
         };
       })
       .filter(Boolean);
   };
 
-  const buildPatchPayload = (form: any, entry: any, apiClusters: any, sourcingMode?: string, centralizedGeo?: string[], centralizedDepots?: string[], financeInputs?: IFinanceInput) => {
+  const buildPatchPayload = (
+    form: any,
+    entry: any,
+    apiClusters: any,
+    options?: {
+      sourcingMode?: string;
+      centralizedGeo?: string[];
+      centralizedDepots?: string[];
+      financeInputs?: IFinanceInput;
+      depotSourceMap?: Record<string, string>;
+    }
+  ) => {
     // Look up the latest email based on current assigned person
     const assignedPersonEmail = form.assignedPerson
       ? (userDataFinal.find((u: any) => u.full_name === form.assignedPerson)?.email || form.assignedPersonEmail)
@@ -781,6 +843,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       start_date: form.startDate,
       end_date: form.endDate,
       status: entry.networkStatus,
+      shelf_life: form.shelfLife,
       action: "save_changes",
       distribution: buildDistribution(
         form.geography,
@@ -792,20 +855,12 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         form.geography,
         form.depot,
         apiClusters,
-        sourcingMode,
-        centralizedGeo,
-        centralizedDepots
+        options?.sourcingMode,
+        options?.centralizedGeo,
+        options?.centralizedDepots,
+        options?.depotSourceMap
       ),
-      finance_team_inputs: {
-        mrp: financeInputs?.mrp ?? 0,
-        retailer_margin: String(financeInputs?.retailerMargin ?? 0),
-        retailer_margin_type: financeInputs?.retailerMarginType ?? "",
-        rs_margin: String(financeInputs?.rsMargin ?? 0),
-        rs_margin_type: financeInputs?.rsMarginType ?? "",
-        price_off: String(financeInputs?.priceOff ?? 0),
-        price_off_type: financeInputs?.priceOffType ?? "",
-        wrapper_price: financeInputs?.wrapperPrice ?? 0
-      }
+      finance_team_inputs: {...options?.financeInputs}
     };
   };
 
@@ -859,10 +914,19 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     assigneeMutation.mutate({ assignee: buildAssignee(assignedPerson, assignedPersonEmail, id) });
   };
 
-  const handleConfirmSubmit = (apiClusters: any, sourcingMode?: string, centralizedGeo?: string[], centralizedDepots?: string[], financeInputs?: IFinanceInput) => {
+  const handleConfirmSubmit = (apiClusters: any, sourcingMode?: string, centralizedGeo?: string[], centralizedDepots?: string[], financeInputs?: IFinanceInput, depotSourceMap?: Record<string, string>) => {
     if (!form || !id) return;
     setShowConfirmDialog(false);
-    transitionMutation.mutate({ form: buildPatchPayload(form, entry, apiClusters, sourcingMode, centralizedGeo, centralizedDepots, financeInputs), entryId: id });
+    transitionMutation.mutate({
+      form: buildPatchPayload(form, entry, apiClusters, {
+        sourcingMode,
+        centralizedGeo,
+        centralizedDepots,
+        financeInputs,
+        depotSourceMap
+      }),
+      entryId: id
+    });
   };
 
   const { data: distributionData, isLoading: distributionDataLoading } =
@@ -880,6 +944,68 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const allDepots = clusters.flatMap((c: any) => c.depots?.map((d: any) => d.depot_code) || []);
   const allDepotsSelected = allDepots.length > 0 && selectedDepots.length === allDepots.length && allDepots.every(d => selectedDepots.includes(d));
   const selectedLeafCount = leafChannels.filter(c => selectedChannels.includes(c.code)).length;
+
+  const getRequiredDateValidationErrors = (): string[] => {
+    const errors: string[] = [];
+    validateRequiredDates(errors);
+    return errors;
+  };
+
+  const getGeoSelectionValidationErrors = (): string[] => {
+    const errors: string[] = [];
+    if (selectedGeo.length === 0) {
+      errors.push("At least one geography must be selected");
+    }
+    return errors;
+  };
+
+  const getDepotSelectionValidationErrors = (): string[] => {
+    const errors: string[] = [];
+    const invalidDepotGeo = selectedGeo.some((geo) => {
+      const cluster = clusters.find(
+        (c: any) => (c.cluster_name ?? c.name) === geo
+      );
+
+      const clusterDepots = cluster?.depots?.map((d: any) => d.depot_code) || [];
+
+      return !clusterDepots.some((dep: any) => {
+        const geoDepotKey = `${geo}::${dep}`;
+        return (
+          selectedDepotKeys.includes(geoDepotKey) ||
+          selectedDepots.includes(dep)
+        );
+      });
+    });
+
+
+    if (invalidDepotGeo) {
+      errors.push("One or more selected geographies have no selected depot");
+    }
+
+    return errors;
+  };
+
+  const getChannelSelectionValidationErrors = (): string[] => {
+    const errors: string[] = [];
+    const invalidChannelGeo = selectedGeo.find(geo => {
+      const geoChannels = channelMapping[geo] || [];
+      return geoChannels.length === 0;
+    });
+
+    if (invalidChannelGeo) {
+      errors.push("One or more selected geographies have no selected channel");
+    }
+
+    return errors;
+  };
+
+  const getFormValidationErrors = (): string[] => [
+    ...getRequiredDateValidationErrors(),
+    ...getGeoSelectionValidationErrors(),
+    ...getDepotSelectionValidationErrors(),
+    ...getChannelSelectionValidationErrors(),
+  ];
+
   const computedYear = form ? computeYear(form.cbuCreatedDate) : null;
   const isDraft = entry?.networkStatus === "Draft";
   useEffect(() => {
@@ -977,6 +1103,12 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     handleAssigneeSubmit,
     isPending: updateMutation.isPending || transitionMutation.isPending || assigneeMutation.isPending,
     navigate,
+    validateRequiredDates,
+    getRequiredDateValidationErrors,
+    getGeoSelectionValidationErrors,
+    getDepotSelectionValidationErrors,
+    getChannelSelectionValidationErrors,
+    getFormValidationErrors,
     distributionData,
     selectedGeo,
     selectedDepotKeys,

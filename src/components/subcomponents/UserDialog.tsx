@@ -72,6 +72,9 @@ export default function UserDialog({
         // Pass allRemovedBgLeads and replacementBgLeads to onSave callback
         if (mode === "deactivate") {
             (onSave as any)(form, handleMutationComplete, allRemovedBgLeads, replacementBgLeads, true);
+        } else if (mode === "activate") {
+            // pass isActivate flag as the 6th argument
+            (onSave as any)(form, handleMutationComplete, allRemovedBgLeads, replacementBgLeads, false, true);
         } else {
             (onSave as any)(form, handleMutationComplete, allRemovedBgLeads, replacementBgLeads);
         }
@@ -272,7 +275,7 @@ export default function UserDialog({
                                                     <SelectValue placeholder={`Choose a BG Lead for ${bg}`} />
                                                 </SelectTrigger>
                                                 <SelectContent>
-                                                    {allUsers?.filter((u: PortalUser) => u.id !== editingUserId && u.business_groups?.some((bg_item: any) => bg_item.bg === bg)).map((user: PortalUser) => (
+                                                    {allUsers?.filter((u: PortalUser) => u.isActive && u.id !== editingUserId && u.roles?.some((r: any) => r.role_name === applicationRole.networkPlanner) && u.business_groups?.some((bg_item: any) => bg_item.bg === bg)).map((user: PortalUser) => (
                                                         <SelectItem key={user.id} value={user.name}>
                                                             {user.name}
                                                         </SelectItem>
@@ -302,7 +305,7 @@ export default function UserDialog({
                                                 <SelectValue placeholder={`Choose a BG Lead for ${bg}`} />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                {allUsers?.filter((u: PortalUser) => u.id !== editingUserId && u.business_groups?.some((bg_item: any) => bg_item.bg === bg)).map((user: PortalUser) => (
+                                                {allUsers?.filter((u: PortalUser) => u.isActive && u.id !== editingUserId && u.roles?.some((r: any) => r.role_name === applicationRole.networkPlanner) && u.business_groups?.some((bg_item: any) => bg_item.bg === bg)).map((user: PortalUser) => (
                                                     <SelectItem key={user.id} value={user.name}>{user.name}</SelectItem>
                                                 ))}
                                             </SelectContent>
@@ -353,7 +356,7 @@ export default function UserDialog({
                                                         <SelectValue placeholder={`Choose a BG Lead for ${bg}`} />
                                                     </SelectTrigger>
                                                     <SelectContent>
-                                                        {allUsers?.filter((u: PortalUser) => u.id !== editingUserId && u.business_groups?.some((bg_item: any) => bg_item.bg === bg)).map((user: PortalUser) => (
+                                                        {allUsers?.filter((u: PortalUser) => u.isActive && u.id !== editingUserId && u.roles?.some((r: any) => r.role_name === applicationRole.networkPlanner) && u.business_groups?.some((bg_item: any) => bg_item.bg === bg)).map((user: PortalUser) => (
                                                             <SelectItem key={user.id} value={user.name}>
                                                                 {user.name}
                                                             </SelectItem>
@@ -427,7 +430,7 @@ export default function UserDialog({
                                                             <SelectValue placeholder={`Choose a BG Lead for ${bg}`} />
                                                         </SelectTrigger>
                                                         <SelectContent>
-                                                            {allUsers?.filter((u: PortalUser) => u.id !== editingUserId && u.business_groups?.some((bg_item: any) => bg_item.bg === bg)).map((user: PortalUser) => (
+                                                            {allUsers?.filter((u: PortalUser) => u.isActive && u.id !== editingUserId && u.roles?.some((r: any) => r.role_name === applicationRole.networkPlanner) && u.business_groups?.some((bg_item: any) => bg_item.bg === bg)).map((user: PortalUser) => (
                                                                 <SelectItem key={user.id} value={user.name}>
                                                                     {user.name}
                                                                 </SelectItem>

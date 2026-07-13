@@ -24,6 +24,10 @@ describe("getAuditActionDescription", () => {
         expect(getAuditActionDescription("draft_saved")).toBe("Saved Draft");
         expect(getAuditActionDescription("assigned_person_email")).toBe("changed the Assigned Person");
         expect(getAuditActionDescription("assigned_person")).toBe("changed the Assigned Person");
+        expect(getAuditActionDescription("finance_inputs")).toBe("changed the Finance Inputs");
+        expect(getAuditActionDescription("ftr_approved")).toBe("added the images to FTR");
+        expect(getAuditActionDescription("copy_from_resource_code")).toBe("changed the Copy From Resource Code");
+        expect(getAuditActionDescription("predecessor_code")).toBe("changed the Predecessor Code");
     });
 
     it("returns the raw type for unknown keys", () => {
@@ -128,11 +132,11 @@ describe("renderPresentableValue", () => {
         expect(result).not.toBeNull();
     });
 
-    it("returns JSON.stringify for a plain JSON object", () => {
-        const obj = { key: "val" };
+    it("renders a plain JSON object as a readable key/value block", () => {
+        const obj = { mrp: "100", price_off: "1", price_off_type: "Percentage" };
         const result = renderPresentableValue(JSON.stringify(obj));
-        expect(result).toContain("key");
-        expect(result).toContain("val");
+        expect(typeof result).toBe("object");
+        expect(result).not.toBeNull();
     });
 
     it("returns the raw string when JSON.parse throws", () => {

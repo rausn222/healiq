@@ -3,7 +3,9 @@ import { MT_SUB_CHANNELS } from "@/lib/distribution-data";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { AlertTriangle, Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { IFinanceInput } from "@/../shared/types/finance-inputs";
+import { IFinanceInput, IFinanceFieldConfig, TFinanceValue } from "@/../shared/types/finance-inputs";
+import {getFinanceFieldConfigs} from "@/pages/edit-entry/FinanceInputsTab";
+import { formatDateForInput } from "@/utils/paidbible_utils";
 
 interface ConfirmDialogProps {
     showConfirmDialog: boolean;
@@ -18,29 +20,25 @@ interface ConfirmDialogProps {
     centralizedGeo: string[];
     centralizedDepots: string[];
     status: string;
-    financeInputs: IFinanceInput
+    financeInputs: IFinanceInput;
+    depotSourceMap?: Record<string, string>;
 }
 
 
-
-type THasValueArg = string | number | null;
-
-const isPercentage = (arg?: string | null) => {
-    if (!arg || arg !== "Percentage") return null;
-    return "%";
-};
-
-const hasValue = (value?: THasValueArg) => {
+const hasValue = (value?: TFinanceValue): boolean => {
     return value !== null && value !== undefined && value !== "";
 };
 
+const isPercentage = (arg?: unknown): string => {
+    return arg === "percentage" ? "%" : "";
+};
 
 const getPercentageSymbol = (
-    primaryValue?: THasValueArg,
-    primaryType?: string | null,
-    fallbackValue?: THasValueArg,
-    fallbackType?: string | null
-) => {
+    primaryValue?: TFinanceValue,
+    primaryType?: unknown,
+    fallbackValue?: TFinanceValue,
+    fallbackType?: unknown
+): string => {
     if (hasValue(primaryValue)) {
         return isPercentage(primaryType);
     }
@@ -48,9 +46,39 @@ const getPercentageSymbol = (
     if (hasValue(fallbackValue)) {
         return isPercentage(fallbackType);
     }
-  return null;
+
+    return "";
 };
 
+const getFinanceDisplayValue = (
+    financeInputs: IFinanceInput,
+    form: any,
+    field: IFinanceFieldConfig
+): string => {
+    const manualValue = financeInputs?.[field.name] as TFinanceValue;
+    const apiValue = form?.finance_team_inputs?.[field.name] as TFinanceValue;
+
+    const value = hasValue(manualValue) ? manualValue : apiValue;
+
+    if (!hasValue(value)) {
+        return "-";
+    }
+
+    if (field.inputType === "date") {
+        return formatDateForInput(value as Date | string | null | undefined) || "-";
+    }
+
+    const percentageSymbol = field.typeSelectorName
+        ? getPercentageSymbol(
+            manualValue,
+            financeInputs?.[field.typeSelectorName],
+            apiValue,
+            form?.finance_team_inputs?.[field.typeSelectorName]
+        )
+        : "";
+
+    return `${String(value)}${percentageSymbol}`;
+};
 
 
 export function ConfirmDialog({
@@ -66,11 +94,16 @@ export function ConfirmDialog({
     centralizedGeo,
     centralizedDepots,
     status,
-    financeInputs
+    financeInputs,
+    depotSourceMap = {}
 }: Readonly<ConfirmDialogProps>) {
+
+    const networkType = form?.network_type ?? null;
+    const visibleFinanceFields = getFinanceFieldConfigs(networkType).filter((field) => field.show);
+
     return (
         <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
-            <DialogContent className="max-w-xl max-h-[80vh] overflow-y-auto" data-testid="dialog-confirm-submit">
+            <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto" data-testid="dialog-confirm-submit">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <AlertTriangle className="h-5 w-5 text-amber-500" />
@@ -115,12 +148,12 @@ export function ConfirmDialog({
                             const allCh = sortChannels(Array.from(new Set(geo.flatMap(g => (mapping[g] || []).filter(c => c !== "MT")))));
                             const mtSubCodes = new Set(MT_SUB_CHANNELS.map(c => c.code));
                             return geo.length > 0 && dep.length > 0 && allCh.length > 0 ? (
-                                <div className="overflow-x-auto max-h-60">
+                                <div className="overflow-x-auto">
                                     <table className="w-full text-xs border-collapse">
                                         <thead>
                                             <tr className="border-b">
                                                 <th className="text-left py-1 pr-2 text-muted-foreground font-medium align-top">Cluster</th>
-                                                <th className="text-left py-1 pr-2 text-muted-foreground font-medium align-top">Depot</th>
+                                                <th className="text-left py-1 pr-2 text-muted-foreground font-medium align-top">DC</th>
                                                 {allCh.map((c: any) => (
                                                     <th key={c} className="text-center py-1 px-1 text-muted-foreground font-medium align-top">
                                                         {mtSubCodes.has(c) ? (
@@ -167,17 +200,16 @@ export function ConfirmDialog({
                     </div>
                     <div className="border-t pt-3">
                         <div className="flex items-center justify-between mb-2">
-                            <p className="text-muted-foreground text-xs">Sourcing Matrix Preview</p>
+                            <p className="text-muted-foreground text-xs">Invoicing Matrix Preview</p>
                             <span className="text-xs font-medium px-2 py-1 rounded-full bg-[#00b0d7]/10 text-[#00b0d7]">
                                 {sourcingMode === "centralized" ? "Centralized" : "Decentralized"}
                             </span>
                         </div>
                         {(() => {
                             const distributionGeo = (form?.geography as string[]) || [];
-                            let geo = sourcingMode === "centralized" ? centralizedGeo : distributionGeo;
-                            // Filter sourcing matrix to only show clusters that are in the distribution matrix
+                            let geo = centralizedGeo.length > 0 ? centralizedGeo : distributionGeo;
                             geo = geo.filter((g: string) => distributionGeo.includes(g));
-                            const depots = sourcingMode === "centralized" ? centralizedDepots : selectedDepots;
+                            const depots = centralizedDepots.length > 0 ? centralizedDepots : selectedDepots;
                             const DEPOT_KEY_SEPARATOR = "::";
 
                             const getGeoDepots = (geoName: string): string[] => {
@@ -185,34 +217,49 @@ export function ConfirmDialog({
                                 if (!geoDepotsMaster) return [];
 
                                 const prefix = geoName + DEPOT_KEY_SEPARATOR;
+                                const usePrefixedFormat = depots.some((d: string) => d.includes(DEPOT_KEY_SEPARATOR));
+
                                 return geoDepotsMaster.depots
                                     .filter((depot: any) =>
-                                        sourcingMode === "centralized"
+                                        usePrefixedFormat
                                             ? depots.includes(prefix + depot.depot_code)
                                             : depots.includes(depot.depot_code)
                                     )
                                     .map((depot: any) => depot.depot_code);
                             };
 
-                            const geoRows = geo
-                                .map((g: any) => ({ geo: g, depots: getGeoDepots(g) }))
-                                .filter(row => row.depots.length > 0);
+                            const geoRows = geo.flatMap((g: any) => {
+                                const depotList = getGeoDepots(g);
+                                return depotList.map(depot => {
+                                    const depotKey = `${g}::${depot}`;
+                                    const sourcingDepot = depotSourceMap[depotKey] || depot;
+                                    return {
+                                        geo: g,
+                                        depot: depot,
+                                        sourcingDepot: sourcingDepot
+                                    };
+                                });
+                            });
 
                             return geo.length > 0 && depots.length > 0 ? (
-                                <div className="overflow-x-auto max-h-60">
+                                <div className="overflow-x-auto">
                                     <table className="w-full text-xs border-collapse">
                                         <thead>
                                             <tr className="border-b">
                                                 <th className="text-left py-1 pr-2 text-muted-foreground font-medium align-top">Cluster</th>
-                                                <th className="text-left py-1 pr-2 text-muted-foreground font-medium align-top">Depots</th>
+                                                <th className="text-left py-1 pr-2 text-muted-foreground font-medium align-top">Selected DC</th>
+                                                <th className="text-left py-1 pr-2 text-muted-foreground font-medium align-top">Invoicing DC</th>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             {geoRows.map(row => (
-                                                <tr key={row.geo} className="border-b border-border/50 align-top">
+                                                <tr key={`${row.geo}-${row.depot}`} className="border-b border-border/50 align-top">
                                                     <td className="py-1 pr-2 font-medium text-left align-top">{row.geo.length > 16 ? row.geo.substring(0, 14) + "..." : row.geo}</td>
                                                     <td className="py-1 pr-2 font-mono text-muted-foreground text-left align-top">
-                                                        {row.depots.join(", ")}
+                                                        {row.depot}
+                                                    </td>
+                                                    <td className="py-1 pr-2 font-mono text-muted-foreground text-left align-top">
+                                                        {row.sourcingDepot}
                                                     </td>
                                                 </tr>
                                             ))}
@@ -227,46 +274,18 @@ export function ConfirmDialog({
                     <div className="w-full border-t pt-3">
                         <p className="text-muted-foreground text-xs mb-3">Finance Inputs</p>
                         <div className="w-full text-xs">
-                            <div className="grid grid-cols-2 items-center mb-2">
-                                <div className="font-medium pr-2">MRP</div>
-                                <div className="text-muted-foreground">{financeInputs?.mrp ?? form?.finance_team_inputs?.mrp ?? null}</div>
-                            </div>
-                            <div className="grid grid-cols-2 items-center mb-2">
-                                <div className="font-medium pr-2">Retailer Margin</div>
-                                <div className="text-muted-foreground">
-                                    {financeInputs?.retailerMargin ?? form?.finance_team_inputs?.retailer_margin ?? null}
-                                    {getPercentageSymbol(
-                                        financeInputs?.retailerMargin ,financeInputs?.retailerMarginType,
-                                        form?.finance_team_inputs?.retailer_margin, form?.finance_team_inputs?.retailer_margin_type
-                                    )}
+                            {visibleFinanceFields.map((field) => (
+                                <div
+                                    key={field.name}
+                                    className="grid grid-cols-2 items-center mb-2"
+                                >
+                                    <div className="font-medium pr-2">{field.label}</div>
+                                    <div className="text-muted-foreground">
+                                        {getFinanceDisplayValue(financeInputs, form, field)}
+                                    </div>
                                 </div>
-                            </div>
-                            <div className="grid grid-cols-2 items-center mb-2">
-                                <div className="font-medium pr-2">RS Margin</div>
-                                <div className="text-muted-foreground">
-                                    {financeInputs?.rsMargin ?? form?.finance_team_inputs?.rs_margin ?? null}
-                                    {getPercentageSymbol(
-                                        financeInputs?.rsMargin, financeInputs?.rsMarginType,
-                                        form?.finance_team_inputs?.rs_margin, form?.finance_team_inputs?.rs_margin_type
-                                    )}
-                                </div>
-                            </div>
-                            <div className="grid grid-cols-2 items-center mb-2">
-                                <div className="font-medium pr-2">Price Off</div>
-                                <div className="text-muted-foreground">
-                                    {financeInputs?.priceOff ?? form?.finance_team_inputs?.price_off ?? null}
-                                    {getPercentageSymbol(
-                                        financeInputs?.priceOff, financeInputs?.priceOffType,
-                                        form?.finance_team_inputs?.price_off, form?.finance_team_inputs?.price_off_type
-                                    )}
-                                </div>
-                            </div>
-                            <div className="grid grid-cols-2 items-center mb-2">
-                                <div className="font-medium pr-2">Price to be printed on wrapper by Factory</div>
-                                <div className="text-muted-foreground">{financeInputs?.wrapperPrice ?? form?.finance_team_inputs?.wrapper_price ?? null}</div>
-                            </div>
+                            ))}
                         </div>
-
                     </div>
                 </div>
                 <DialogFooter className="gap-2">

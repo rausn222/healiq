@@ -8,10 +8,11 @@ import {
     getStepClasses,
     getLabelClasses,
     getStepIcon,
+    getPricingStepTooltip,
 } from "../status-flow-helper";
 
 vi.mock("lucide-react", () => ({
-    Check:  ({ className }: any) => <span data-testid="icon-check" className={className} />,
+    Check: ({ className }: any) => <span data-testid="icon-check" className={className} />,
     Circle: ({ className }: any) => <span data-testid="icon-circle" className={className} />,
 }));
 
@@ -111,6 +112,16 @@ describe("getLabelClasses", () => {
 });
 
 // ─── getStepIcon ──────────────────────────────────────────────────────────────
+describe("getPricingStepTooltip", () => {
+    it("returns pricing status when present", () => {
+        expect(getPricingStepTooltip("Completely Updated")).toBe("Completely Updated");
+    });
+
+    it("returns undefined when pricing status is missing", () => {
+        expect(getPricingStepTooltip()).toBeUndefined();
+    });
+});
+
 describe("getStepIcon", () => {
     it("renders amber Circle when showAmber", () => {
         render(<>{getStepIcon({ isCompleted: false, isCurrent: false, showAmber: true })}</>);

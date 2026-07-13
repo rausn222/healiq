@@ -13,6 +13,8 @@ interface SourcingMatrixTabProps {
     toggleCentralizedGeo: (geoName: string) => void;
     clusters: any[];
     isReadOnly: boolean;
+    initialDepotSourceMap?: Record<string, string>;
+    onDepotSourceMapChange?: (map: Record<string, string>) => void;
 }
 
 export const SourcingMatrixTab: React.FC<SourcingMatrixTabProps> = ({
@@ -27,6 +29,8 @@ export const SourcingMatrixTab: React.FC<SourcingMatrixTabProps> = ({
     toggleCentralizedGeo,
     clusters,
     isReadOnly,
+    initialDepotSourceMap,
+    onDepotSourceMapChange,
 }) => {
     return (
         <SourcingMatrix
@@ -41,6 +45,8 @@ export const SourcingMatrixTab: React.FC<SourcingMatrixTabProps> = ({
             toggleCentralizedGeo={toggleCentralizedGeo}
             clusters={clusters}
             isReadOnly={isReadOnly}
+            initialDepotSourceMap={initialDepotSourceMap}
+            onDepotSourceMapChange={onDepotSourceMapChange}
         />
     );
 };

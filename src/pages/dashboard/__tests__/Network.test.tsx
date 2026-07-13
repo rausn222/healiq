@@ -42,6 +42,19 @@ vi.mock("@/components/ui/tooltip", () => ({
     TooltipContent: ({ children }: any) => <div>{children}</div>,
 }));
 
+const { mockMultiSelect } = vi.hoisted(() => ({
+    mockMultiSelect: vi.fn((props: any) => (
+        <div
+            data-testid={`multiselect-${props.name}`}
+            data-searchable={props.isSearchable ? "true" : "false"}
+        />
+    )),
+}));
+
+vi.mock("@/components/ui/multi-select", () => ({
+    MultiSelect: (props: any) => mockMultiSelect(props),
+}));
+
 // ─── Hook mock (mutable) ──────────────────────────────────────────────────────
 
 const mockHook = {
@@ -100,7 +113,7 @@ const baseProps = {
 
 function renderNetwork(propsOverride = {}, hookOverride = {}) {
     Object.assign(mockHook, hookOverride);
-    return render(<Network {...baseProps} {...propsOverride} />);
+    return render(<Network {...baseProps} {...mockHook} {...propsOverride} />);
 }
 
 // ─── Tests ────────────────────────────────────────────────────────────────────
@@ -175,6 +188,13 @@ describe("Network Component", () => {
         expect(screen.getByTestId("filters-panel")).toBeInTheDocument();
     });
 
+    it("renders the assignee multiselect as searchable when filters are shown", () => {
+        mockHook.showFilters = true;
+        renderNetwork();
+
+        expect(screen.getByTestId("multiselect-assignee")).toHaveAttribute("data-searchable", "true");
+    });
+
     it("does not show clear-filters button when no filters are active", () => {
         mockHook.showFilters = true;
         renderNetwork();
@@ -205,13 +225,7 @@ describe("Network Component", () => {
         expect(baseProps.setAssigneeFilterDisabledByBulk).toHaveBeenCalledWith(false);
     });
 
-    // ── Export dialog ────────────────────────────────────────────────────────
-
-    it("opens export dialog", () => {
-        renderNetwork();
-        fireEvent.click(screen.getByTestId("button-export"));
-        expect(baseProps.setShowExportDialog).toHaveBeenCalledWith(true);
-    });
+    // The export button is rendered by the dashboard wrapper, not the Network sub-component.
 
     // ── Bulk action bar ──────────────────────────────────────────────────────
 

@@ -6,21 +6,21 @@ import { Input } from "@/components/ui/input";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { allAssigneesLabel, allBgsLabel, allMonthsLabel, allYearsLabel, assigneeLabel, assignToAssigneesLabel, bgLabel, BulkActionAssigneeLabel, currentYear, monthLabel, SeachPlaceholderNetwork, startYear, statusLabel, tooltipForBulkAction, yearLabel } from "@/constants/dashboard";
-import { useNetworkEntries } from "@/controllers/useNetworkEntries";
-import { allStatusLabel, clearFilterButtonLabel, exportLabel, filtersLabel, STATUS_FLOW } from "@/lib/constants";
+import { allStatusLabel, clearFilterButtonLabel, filtersLabel, STATUS_FLOW } from "@/lib/constants";
 import type { NetworkEntry } from "@shared/schema";
 import { NeworkProps } from "@shared/types/network";
-import { Download, Filter, Search, Users, X } from "lucide-react";
+import { Filter, Search, Users, X } from "lucide-react";
 import { useLocation } from "wouter";
 
 export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPlanner, bulkActionMode, setBulkActionMode,
   selectedEntries, setSelectedEntries, setShowBulkAssignDialog, setShowExportDialog, bgFilterDisabledByBulk,
-  assigneeFilterDisabledByBulk, setAssigneeFilterDisabledByBulk, assigneeOptions, setBgFilterDisabledByBulk, isBGLead, bgFilterValue, currentUserName }: Readonly<NeworkProps>) {
+  assigneeFilterDisabledByBulk, setAssigneeFilterDisabledByBulk, assigneeOptions, setBgFilterDisabledByBulk, isBGLead, bgFilterValue, currentUserName,
+  entries, stats, searchQuery, setSearchQuery, page, setPage, bgFilter, setBgFilter, showFilters, setShowFilters,
+  statusFilter, setStatusFilter, bgData, assigneeFilter, setAssigneeFilter, monthFilter, setMonthFilter, yearFilter,
+  setYearFilter, dashboardMeta, userData,
+}: Readonly<NeworkProps>) {
 
   const [, navigate] = useLocation();
-  const { entries, stats, searchQuery, setSearchQuery, page, setPage, bgFilter, setBgFilter, showFilters, setShowFilters,
-    statusFilter, setStatusFilter, bgData, assigneeFilter, setAssigneeFilter, monthFilter, setMonthFilter, yearFilter,
-    setYearFilter, dashboardMeta, userData } = useNetworkEntries();
 
   const toggleEntrySelection = (entryId: string) => {
     setSelectedEntries(prev => {
@@ -131,7 +131,7 @@ export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPl
                         variant={bulkActionMode ? "default" : "outline"}
                         size="sm"
                         onClick={toggleBulkMode}
-                        disabled={isCurrentUserSuperUser && bgFilter.length === 0}
+                        disabled={isCurrentUserSuperUser && bgFilter.length !== 1}
                         data-testid="button-bulk-action"
                         className="flex-1 sm:flex-none disabled:cursor-not-allowed"
                       >
@@ -157,16 +157,6 @@ export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPl
                 <Filter className="h-4 w-4 mr-1.5" />
                 {filtersLabel}
               </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setShowExportDialog(true)}
-                data-testid="button-export"
-                className="flex-1 sm:flex-none"
-              >
-                <Download className="h-4 w-4 mr-1.5" />
-                {exportLabel}
-              </Button>
             </div>
           </div>
 
@@ -179,9 +169,10 @@ export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPl
                     label={statusLabel}
                     options={[
                       { label: allStatusLabel, value: "all" },
-                      ...STATUS_FLOW.map(s => ({ label: s, value: s }))
+                      ...STATUS_FLOW.map(s => ({ label: s, value: s })),
+                      { label: "Inactive", value: "Inactive" }
                     ]}
-                    value={statusFilter.length === 0 ? [] : statusFilter}
+                    value={statusFilter}
                     onValueChange={(value) => {
                       setStatusFilter(value.filter(v => v !== "all"));
                       setPage(0);
@@ -203,7 +194,7 @@ export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPl
                         disabled: bgFilterDisabledByBulk
                       })) || [])
                     ]}
-                    value={bgFilter.length === 0 ? [] : bgFilter}
+                    value={bgFilter}
                     onValueChange={(value) => {
                       const filtered = value.filter(v => v !== "all");
                       setBgFilter(filtered);
@@ -228,7 +219,7 @@ export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPl
                       { label: allAssigneesLabel, value: "all" },
                       ...assigneeOptions.map((s: string) => ({ label: s, value: s }))
                     ]}
-                    value={assigneeFilter.length === 0 ? [] : assigneeFilter}
+                    value={assigneeFilter}
                     onValueChange={(value) => {
                       setAssigneeFilter(value.filter(v => v !== "all"));
                       setPage(0);
@@ -237,6 +228,7 @@ export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPl
                     width="w-[160px]"
                     disabled={assigneeFilterDisabledByBulk}
                     maxDisplayCount={1}
+                    isSearchable={true}
                   />
                 </div>
                 <div className="space-y-1">
@@ -250,7 +242,7 @@ export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPl
                         value: month.toString()
                       }))
                     ]}
-                    value={monthFilter.length === 0 ? [] : monthFilter}
+                    value={monthFilter}
                     onValueChange={(value) => {
                       setMonthFilter(value.filter(v => v !== "all"));
                       setPage(0);
@@ -271,7 +263,7 @@ export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPl
                         value: year.toString()
                       }))
                     ]}
-                    value={yearFilter.length === 0 ? [] : yearFilter}
+                    value={yearFilter}
                     onValueChange={(value) => {
                       setYearFilter(value.filter(v => v !== "all"));
                       setPage(0);

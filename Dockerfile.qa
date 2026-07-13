@@ -1,5 +1,5 @@
 # ── Build stage ─────────────────────────────────────────────
-FROM node:20-alpine3.20 AS builder
+FROM node:20-alpine3.22 AS builder
 
 # ✅ IMPORTANT: update all packages first
 RUN apk update && apk upgrade
@@ -15,16 +15,23 @@ COPY . .
 ARG VITE_API_BASE_URL=""
 ENV VITE_API_BASE_URL="https://healiq-non-prod.unilever.com/qa/be"
 ENV VITE_API_BASE_ENV="qa"
-RUN npx vite build
 
-# ── Production stage (Nginx) ────────────────────────────────
-FROM nginx:alpine3.20
-RUN apk update && apk upgrade
+# Build React (Vite)
+RUN npm run build
 
+
+# ── Production stage ────────────────────────────────────────
+FROM alpine:3.22
+
+# ✅ Fix vulnerabilities + install nginx via apk (so future apk upgrades actually patch it)
+RUN apk update && apk upgrade && apk add --no-cache nginx
+
+# Copy build output
 COPY --from=builder /app/dist /usr/share/nginx/html
 
-# SPA fallback + static-asset caching + API proxy
-RUN cat > /etc/nginx/conf.d/default.conf <<'EOF'
+# ✅ Nginx config for SPA + API proxy
+RUN mkdir -p /etc/nginx/http.d && cat > /etc/nginx/http.d/default.conf <<'EOF'
+
 server {
     listen 80;
     server_name _;
