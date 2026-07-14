@@ -386,7 +386,8 @@ function CbuTable({ entries, emptyMessage, testId, isLoading, selectedCbu, onCbu
                   </Button>
                 </TableCell>
               </TableRow>
-            ))}
+            );
+          })}
         </TableBody>
       </Table>
     </div>
