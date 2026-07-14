@@ -1,62 +1,13 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { MultiSelect, MultiSelectOption } from "@/components/ui/multi-select";
-import { Users, Copy, Clipboard } from "lucide-react";
+import { Users } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 
-// Mock data for customer chains
-const CUSTOMER_CHAIN_DATA = [
-    { chain: "ASDS", channel: "ECOM" },
-    { chain: "ASML", channel: "RETAIL" },
-    { chain: "BIGB", channel: "QCOM" },
-    { chain: "BIPL", channel: "CNC" },
-    { chain: "BLIT", channel: "QCOM" },
-    { chain: "BTML", channel: "ECOM" },
-    { chain: "BTMS", channel: "ECOM" },
-    { chain: "CITI", channel: "ECOM" },
-    { chain: "CLOT", channel: "ECOM" },
-    { chain: "CPWI", channel: "CNC" },
-    { chain: "CRWL", channel: "ECOM" },
-    { chain: "DNCP", channel: "RETAIL" },
-    { chain: "FKMT", channel: "ECOM" },
-    { chain: "FKPT", channel: "ECOM" },
-    { chain: "FLPT", channel: "ECOM" },
-    { chain: "FRCY", channel: "ECOM" },
-    { chain: "FSNB", channel: "RETAIL" },
-    { chain: "FTHP", channel: "ECOM" },
-    { chain: "HNGL", channel: "RETAIL" },
-    { chain: "JBTL", channel: "CNC" },
-    { chain: "JRPL", channel: "ECOM" },
-    { chain: "LSIP", channel: "RETAIL" },
-    { chain: "MAX", channel: "RETAIL" },
-    { chain: "METRO", channel: "CNC" },
-    { chain: "MOON", channel: "QCOM" },
-    { chain: "MORE", channel: "RETAIL" },
-    { chain: "MRPL", channel: "ECOM" },
-    { chain: "MYAN", channel: "ECOM" },
-    { chain: "NSPL", channel: "ECOM" },
-    { chain: "NYKA", channel: "ECOM" },
-    { chain: "NYKB", channel: "CNC" },
-    { chain: "PRPE", channel: "ECOM" },
-    { chain: "RELI", channel: "RETAIL" },
-    { chain: "SLIK", channel: "ECOM" },
-    { chain: "SMGS", channel: "CNC" },
-    { chain: "SMYT", channel: "ECOM" },
-    { chain: "SPEN", channel: "RETAIL" },
-    { chain: "STAR", channel: "RETAIL" },
-    { chain: "SWIN", channel: "QCOM" },
-    { chain: "TCLQ", channel: "ECOM" },
-    { chain: "TIRV", channel: "RETAIL" },
-    { chain: "UDAN", channel: "CNC" },
-    { chain: "WBWM", channel: "CNC" },
-    { chain: "WFLP", channel: "ECOM" },
-    { chain: "WIRL", channel: "RETAIL" },
-    { chain: "WMCC", channel: "CNC" },
-    { chain: "WRMC", channel: "CNC" },
-    { chain: "WRRL", channel: "RETAIL" },
-    { chain: "ZIPE", channel: "ECOM" },
-    { chain: "ZPTO", channel: "QCOM" },
-];
+// Fetch customer chain master data from API
+const useCustomerChainData = () =>
+    useQuery<any>({ queryKey: ["api", "v1", "master-data", "customer_chain"] });
 
 // MT channels to filter for
 const MT_CHANNELS = ["QCOM", "ECOM", "CNC", "MT RETAIL"];
@@ -99,12 +50,19 @@ function normalizeChannel(channel: string): string {
 }
 
 // Helper function to filter chains for a specific channel
-function getFilteredChainsForChannel(channel: string): string[] {
+// Helper to get options for a given cluster + channel from remote data
+function getOptionsFromRemoteData(remoteData: any[], clusterName: string, channel: string): MultiSelectOption[] {
     const normalizedChannel = normalizeChannel(channel);
-    const filteredChains = CUSTOMER_CHAIN_DATA.filter(item => {
-        return normalizeChannel(item.channel) === normalizedChannel;
-    });
-    return Array.from(new Set(filteredChains.map(item => item.chain)));
+    const clusterObj = (remoteData || []).find((c: any) => String(c.cluster).toUpperCase() === String(clusterName).toUpperCase());
+    if (!clusterObj || !Array.isArray(clusterObj.subchannels)) return [];
+
+    const sub = clusterObj.subchannels.find((s: any) => normalizeChannel(s.subchannel || "") === normalizedChannel || normalizeChannel(s.subchannel || "") === normalizeChannel(channel));
+    if (!sub || !Array.isArray(sub.customer_chains)) return [];
+
+    return sub.customer_chains.map((cc: any) => ({
+        label: cc.customer_chain_description || cc.customer_chain_code || String(cc.id),
+        value: cc.customer_chain_code ? String(cc.customer_chain_code) : String(cc.id),
+    }));
 }
 
 // Helper function to get all MT channels from a list of channels
@@ -121,13 +79,7 @@ function getActiveMTChannels(channels: string[]): string[] {
     return Array.from(mtChannels);
 }
 
-// Helper function to create options from chains
-function chainsToOptions(chains: string[]): MultiSelectOption[] {
-    return chains.map(chain => ({
-        label: chain,
-        value: chain,
-    }));
-}
+// (options are derived from remote data via `getOptionsFromRemoteData`)
 
 export const CustomerMappingTab: React.FC<CustomerMappingTabProps> = ({
     selectedGeo,
@@ -137,8 +89,9 @@ export const CustomerMappingTab: React.FC<CustomerMappingTabProps> = ({
     customerMappingSelections = {},
     onCustomerMappingChange,
 }) => {
-    // State to track copied selection
-    const [copiedSelection, setCopiedSelection] = useState<{ values: string[]; cluster: string; channel: string } | null>(null);
+    const { data: customerChainResp } = useCustomerChainData();
+    const customerChainData = customerChainResp?.data ?? [];
+    // (no copy/apply selection feature)
 
     // Get clusters with MT channels selected
     const clustersWithMTChannels = useMemo(() => {
@@ -154,14 +107,13 @@ export const CustomerMappingTab: React.FC<CustomerMappingTabProps> = ({
         return getActiveMTChannels(channels);
     };
 
-    // Generate dropdown options for a specific channel
-    const getOptionsForChannel = (channel: string): MultiSelectOption[] => {
-        const chains = getFilteredChainsForChannel(channel);
-        return chainsToOptions(chains);
+    // Generate dropdown options for a specific cluster + channel
+    const getOptionsForChannel = (clusterName: string, channel: string): MultiSelectOption[] => {
+        return getOptionsFromRemoteData(customerChainData, clusterName, channel);
     };
 
     const handleSelectAll = (clusterName: string, channel: string) => {
-        const options = getOptionsForChannel(channel);
+        const options = getOptionsForChannel(clusterName, channel);
         const allValues = options.map(opt => opt.value);
         onCustomerMappingChange?.(clusterName, channel, allValues);
     };
@@ -170,15 +122,7 @@ export const CustomerMappingTab: React.FC<CustomerMappingTabProps> = ({
         onCustomerMappingChange?.(clusterName, channel, []);
     };
 
-    const handleCopySelection = (clusterName: string, channel: string, values: string[]) => {
-        setCopiedSelection({ values, cluster: clusterName, channel });
-    };
-
-    const handleApplySelection = (clusterName: string, channel: string) => {
-        if (copiedSelection) {
-            onCustomerMappingChange?.(clusterName, channel, copiedSelection.values);
-        }
-    };
+    // copy/apply removed
 
     // Select all chains across all clusters and channels
     const handleSelectAllGlobal = () => {
@@ -284,9 +228,7 @@ export const CustomerMappingTab: React.FC<CustomerMappingTabProps> = ({
                                     onCustomerMappingChange?.(clusterName, channel, newValues)
                                 }
                                 getOptionsForChannel={getOptionsForChannel}
-                                onCopySelection={(channel, values) => handleCopySelection(clusterName, channel, values)}
-                                onApplySelection={(channel) => handleApplySelection(clusterName, channel)}
-                                copiedSelection={copiedSelection}
+
                             />
                         ))}
                     </div>
@@ -305,10 +247,8 @@ interface ClusterMappingSectionProps {
     onSelectAll: (channel: string) => void;
     onClearAll: (channel: string) => void;
     onChange: (channel: string, newValues: string[]) => void;
-    getOptionsForChannel: (channel: string) => MultiSelectOption[];
-    onCopySelection: (channel: string, values: string[]) => void;
-    onApplySelection: (channel: string) => void;
-    copiedSelection: { values: string[]; cluster: string; channel: string } | null;
+    getOptionsForChannel: (clusterName: string, channel: string) => MultiSelectOption[];
+
 }
 
 const ClusterMappingSection: React.FC<ClusterMappingSectionProps> = ({
@@ -320,9 +260,6 @@ const ClusterMappingSection: React.FC<ClusterMappingSectionProps> = ({
     onClearAll,
     onChange,
     getOptionsForChannel,
-    onCopySelection,
-    onApplySelection,
-    copiedSelection,
 }) => {
     if (activeMTChannels.length === 0) {
         return (
@@ -350,15 +287,12 @@ const ClusterMappingSection: React.FC<ClusterMappingSectionProps> = ({
                     <ChannelMappingDropdown
                         key={`${clusterName}-${channel}`}
                         channel={channel}
-                        options={getOptionsForChannel(channel)}
+                        options={getOptionsForChannel(clusterName, channel)}
                         selectedValues={selectedValues[channel] || []}
                         isReadOnly={isReadOnly}
                         onSelectAll={() => onSelectAll(channel)}
                         onClearAll={() => onClearAll(channel)}
                         onChange={(newValues) => onChange(channel, newValues)}
-                        onCopySelection={(values) => onCopySelection(channel, values)}
-                        onApplySelection={() => onApplySelection(channel)}
-                        copiedSelection={copiedSelection}
                     />
                 ))}
             </div>
@@ -375,9 +309,7 @@ interface ChannelMappingDropdownProps {
     onSelectAll: () => void;
     onClearAll: () => void;
     onChange: (newValues: string[]) => void;
-    onCopySelection: (values: string[]) => void;
-    onApplySelection: () => void;
-    copiedSelection: { values: string[]; cluster: string; channel: string } | null;
+
 }
 
 const ChannelMappingDropdown: React.FC<ChannelMappingDropdownProps> = ({
@@ -388,9 +320,7 @@ const ChannelMappingDropdown: React.FC<ChannelMappingDropdownProps> = ({
     onSelectAll,
     onClearAll,
     onChange,
-    onCopySelection,
-    onApplySelection,
-    copiedSelection,
+
 }) => {
     const allSelected = selectedValues.length === options.length && options.length > 0;
 
@@ -421,28 +351,7 @@ const ChannelMappingDropdown: React.FC<ChannelMappingDropdownProps> = ({
                                 </button>
                             </>
                         )}
-                        <span className="text-xs text-gray-300">•</span>
-                        <button
-                            type="button"
-                            onClick={() => onCopySelection(selectedValues)}
-                            disabled={selectedValues.length === 0}
-                            className="text-xs text-green-600 hover:text-green-700 disabled:text-gray-400 disabled:cursor-not-allowed font-medium flex items-center gap-1"
-                            title="Copy current selection"
-                        >
-                            <Copy className="w-3 h-3" />
-                            Copy
-                        </button>
-                        {copiedSelection && (
-                            <button
-                                type="button"
-                                onClick={onApplySelection}
-                                className="text-xs text-purple-600 hover:text-purple-700 font-medium flex items-center gap-1"
-                                title={`Apply ${copiedSelection.values.length} item(s) from ${copiedSelection.cluster} - ${copiedSelection.channel}`}
-                            >
-                                <Clipboard className="w-3 h-3" />
-                                Apply
-                            </button>
-                        )}
+
                     </div>
                 )}
             </div>

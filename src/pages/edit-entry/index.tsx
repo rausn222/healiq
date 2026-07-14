@@ -208,7 +208,7 @@ export default function EditEntry() {
             });
 
             // Validate channels for all selected geographies
-            const invalidChannelGeo = selectedGeo.find(geo => {
+            const invalidChannelGeo = selectedGeo.some(geo => {
                 const geoChannels = channelMapping[geo] || [];
                 return geoChannels.length === 0;
             });
@@ -422,8 +422,8 @@ export default function EditEntry() {
     };
 
     const handleConfirmActivate = () => {
-        // Pass sourcing configuration to handleConfirmSubmit
-        handleConfirmSubmit(apiClusters, sourcingMode, centralizedGeo, filteredCentralizedDepots, financeInputs, depotSourceMap);
+        // Pass sourcing configuration and customer mapping selections to handleConfirmSubmit
+        handleConfirmSubmit(apiClusters, sourcingMode, centralizedGeo, filteredCentralizedDepots, financeInputs, depotSourceMap, customerMappingSelections);
     };
 
     // Show only the depots selected in the Distribution tab
@@ -488,7 +488,7 @@ export default function EditEntry() {
         }
 
         if (nextTab === "geo-channel") {
-            const invalidGeo = selectedGeo.find(geo => {
+            const invalidGeo = selectedGeo.some(geo => {
                 const cluster = CLUSTERS.find((c: any) => (c.cluster_name ?? c.name) === geo);
                 const clusterDepots = cluster?.depots?.map((d: any) => d.depot_code) || [];
                 const hasDepotSelected = clusterDepots.some((dep: any) => {
@@ -508,7 +508,7 @@ export default function EditEntry() {
         }
 
         if (nextTab === "summary") {
-            const invalidGeo = selectedGeo.find(geo => {
+            const invalidGeo = selectedGeo.some(geo => {
                 const geoChannels = channelMapping[geo] || [];
                 return geoChannels.length === 0;
             });
@@ -627,7 +627,7 @@ export default function EditEntry() {
     const removePredecessorSelections = (geoSet: Set<string>, depotKeySet: Set<string>, channelMap: Record<string, Set<string>>) => {
         // Deselect geos only if ALL their depots are from predecessor
         geoSet.forEach(geo => {
-            const cluster = CLUSTERS.find((c: any) => c.cluster_name === geo);
+            const cluster = CLUSTERS.some((c: any) => c.cluster_name === geo);
             if (!cluster) return;
 
             // Check if all selected depots for this geo are in predecessor
@@ -717,7 +717,7 @@ export default function EditEntry() {
             fallbackErrors.push("At least one geography must be selected");
         }
 
-        const invalidDepotGeo = selectedGeo.find(geo => {
+        const invalidDepotGeo = selectedGeo.some(geo => {
             const cluster = CLUSTERS.find((c: any) => (c.cluster_name ?? c.name) === geo);
             const clusterDepots = cluster?.depots?.map((d: any) => d.depot_code) || [];
             const hasDepotSelected = clusterDepots.some((dep: any) => {
@@ -731,7 +731,7 @@ export default function EditEntry() {
             fallbackErrors.push("One or more selected geographies have no selected DC");
         }
 
-        const invalidChannelGeo = selectedGeo.find(geo => {
+        const invalidChannelGeo = selectedGeo.some(geo => {
             const geoChannels = channelMapping[geo] || [];
             return geoChannels.length === 0;
         });

@@ -798,6 +798,22 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       .filter(Boolean);
   };
 
+  const buildClusterCustomerChainMappings = (
+    customerMappingSelections?: Record<string, Record<string, string[]>>
+  ) => {
+    if (!customerMappingSelections) return [];
+
+    return Object.entries(customerMappingSelections)
+      .flatMap(([cluster, channelMap]) =>
+        Object.entries(channelMap || {}).map(([subchannel, selectedChains]) => ({
+          cluster,
+          subchannel,
+          customer_chains: Array.isArray(selectedChains) ? selectedChains : [],
+        }))
+      )
+      .filter(mapping => Array.isArray(mapping.customer_chains) && mapping.customer_chains.length > 0);
+  };
+
   const buildPatchPayload = (
     form: any,
     entry: any,
@@ -808,6 +824,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       centralizedDepots?: string[];
       financeInputs?: IFinanceInput;
       depotSourceMap?: Record<string, string>;
+      customerMappingSelections?: Record<string, Record<string, string[]>>;
     }
   ) => {
     // Look up the latest email based on current assigned person
@@ -860,7 +877,8 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         options?.centralizedDepots,
         options?.depotSourceMap
       ),
-      finance_team_inputs: {...options?.financeInputs}
+      finance_team_inputs: { ...options?.financeInputs },
+      cluster_customer_chain_mappings: buildClusterCustomerChainMappings(options?.customerMappingSelections)
     };
   };
 
@@ -914,7 +932,15 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     assigneeMutation.mutate({ assignee: buildAssignee(assignedPerson, assignedPersonEmail, id) });
   };
 
-  const handleConfirmSubmit = (apiClusters: any, sourcingMode?: string, centralizedGeo?: string[], centralizedDepots?: string[], financeInputs?: IFinanceInput, depotSourceMap?: Record<string, string>) => {
+  const handleConfirmSubmit = (
+    apiClusters: any,
+    sourcingMode?: string,
+    centralizedGeo?: string[],
+    centralizedDepots?: string[],
+    financeInputs?: IFinanceInput,
+    depotSourceMap?: Record<string, string>,
+    customerMappingSelections?: Record<string, Record<string, string[]>>
+  ) => {
     if (!form || !id) return;
     setShowConfirmDialog(false);
     transitionMutation.mutate({
@@ -923,7 +949,8 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         centralizedGeo,
         centralizedDepots,
         financeInputs,
-        depotSourceMap
+        depotSourceMap,
+        customerMappingSelections,
       }),
       entryId: id
     });
@@ -987,7 +1014,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
 
   const getChannelSelectionValidationErrors = (): string[] => {
     const errors: string[] = [];
-    const invalidChannelGeo = selectedGeo.find(geo => {
+    const invalidChannelGeo = selectedGeo.some(geo => {
       const geoChannels = channelMapping[geo] || [];
       return geoChannels.length === 0;
     });
