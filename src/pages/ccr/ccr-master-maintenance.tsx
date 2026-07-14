@@ -3,22 +3,17 @@ import { useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import * as XLSX from "xlsx";
 import { useToast } from "@/hooks/use-toast";
-import { UnileverHeader } from "@/components/unilever-header";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
-  Download, Save, AlertTriangle, CheckCircle2, XCircle,
-  Warehouse, Hash, MapPin, Tag, RefreshCw,
+  CheckCircle2, XCircle, Tag, RefreshCw,
 } from "lucide-react";
 import type { NetworkEntry } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
@@ -61,7 +56,7 @@ type CicMapping = {
 type PricingStatus = "Available" | "Not Available" | "Partial";
 
 // Depot status can be Mapped, Non-Mapped, or the actual Paid Bible status string
-type DepotStatus = "Mapped" | "Non-Mapped" | string;
+type DepotStatus = "Mapped" | "Non-Mapped";
 
 type DepotRow = {
   id: string;
@@ -155,7 +150,7 @@ function isBpBlocked(status: string | undefined): boolean {
 
 // ─── Badge helpers ────────────────────────────────────────────────────────────
 
-function StatusBadge({ status, pbStatus }: { status: DepotStatus; pbStatus?: string }) {
+function StatusBadge({ status, pbStatus }: Readonly<{ status: DepotStatus; pbStatus?: string }>) {
   // Show the exact Paid Bible status string when overriding
   if (pbStatus) {
     return (
@@ -180,7 +175,7 @@ function StatusBadge({ status, pbStatus }: { status: DepotStatus; pbStatus?: str
   );
 }
 
-function PricingBadge({ status }: { status: PricingStatus }) {
+function PricingBadge({ status }: Readonly<{ status: PricingStatus }>) {
   if (status === "Available") return (
     <Badge className="bg-blue-100 text-blue-700 border-blue-200 hover:bg-blue-100 text-xs" data-testid="badge-pricing-available">
       Available
@@ -227,7 +222,7 @@ function avatarColor(name: string | null | undefined): string {
   return AVATAR_COLORS[Math.abs(h) % AVATAR_COLORS.length];
 }
 
-function AssignedPersonCell({ name }: { name: string | null | undefined }) {
+function AssignedPersonCell({ name }: Readonly<{ name: string | null | undefined }>) {
   if (!name) return <span className="text-xs text-muted-foreground">—</span>;
   return (
     <div className="flex items-center gap-2 whitespace-nowrap">
@@ -239,7 +234,7 @@ function AssignedPersonCell({ name }: { name: string | null | undefined }) {
   );
 }
 
-function LifecycleStatusCell({ status }: { status: string | null | undefined }) {
+function LifecycleStatusCell({ status }: Readonly<{ status: string | null | undefined }>) {
   const idx = STATUS_IDX[status ?? ""] ?? -1;
   if (idx >= 4) {
     return (
@@ -255,14 +250,14 @@ function LifecycleStatusCell({ status }: { status: string | null | undefined }) 
   );
 }
 
-function TriggerDot({ status }: { status: string | null | undefined }) {
+function TriggerDot({ status }: Readonly<{ status: string | null | undefined }>) {
   const idx = STATUS_IDX[status ?? ""] ?? -1;
   if (idx < 3) return <span className="text-xs text-muted-foreground">—</span>;
   if (idx >= 5) return <span className="inline-block h-2.5 w-2.5 rounded-full bg-red-500" title="Red" />;
   return <span className="inline-block h-2.5 w-2.5 rounded-full bg-amber-400" title="Amber" />;
 }
 
-function PostingStatusBadge({ status }: { status: string }) {
+function PostingStatusBadge({ status }: Readonly<{ status: string }>) {
   if (status === "Posted") return (
     <Badge className="bg-emerald-100 text-emerald-700 border-emerald-200 hover:bg-emerald-100 text-xs" data-testid="badge-posting-posted">
       Posted
@@ -297,7 +292,7 @@ type CbuTableProps = {
   chainSummary?: Record<string, ChainProgress>;
 };
 
-function CbuTable({ entries, emptyMessage, testId, isLoading, selectedCbu, onCbuChange, postingStatusMap, onNavigate, highlightRows, chainSummary }: CbuTableProps) {
+function CbuTable({ entries, emptyMessage, testId, isLoading, selectedCbu, onCbuChange, postingStatusMap, onNavigate, highlightRows, chainSummary }: Readonly<CbuTableProps>) {
   if (isLoading) {
     return (
       <div className="p-4 space-y-2">
@@ -330,67 +325,68 @@ function CbuTable({ entries, emptyMessage, testId, isLoading, selectedCbu, onCbu
           </TableRow>
         </TableHeader>
         <TableBody>
-          {entries.map(entry => (
-            <TableRow
-              key={entry.id}
-              onClick={() => onCbuChange(entry.cbuCode ?? "")}
-              className={
-                selectedCbu === entry.cbuCode
-                  ? "bg-amber-100 border-l-2 border-l-amber-500 cursor-pointer"
-                  : highlightRows
-                    ? "bg-amber-50 border-l-2 border-l-amber-300 cursor-pointer hover:bg-amber-100"
-                    : "cursor-pointer hover:bg-muted/40"
-              }
-              data-testid={`row-cbu-${entry.cbuCode}`}
-            >
-              <TableCell className="font-mono text-xs font-medium pl-4 truncate">
-                {entry.cbuCode}
-              </TableCell>
-              <TableCell className="text-sm">
-                <span className="truncate block">{entry.materialDescription || entry.basepackDescription || "—"}</span>
-                {chainSummary && chainSummary[entry.cbuCode ?? ""] && (
-                  <span className="text-[10px] text-amber-600 font-medium mt-0.5 block" data-testid={`text-chain-progress-${entry.cbuCode}`}>
-                    {chainSummary[entry.cbuCode ?? ""].saved.length} of {chainSummary[entry.cbuCode ?? ""].applicable.length} chains configured
-                  </span>
-                )}
-              </TableCell>
-              <TableCell className="text-sm font-semibold truncate">
-                {entry.brand || "—"}
-              </TableCell>
-              <TableCell className="text-sm text-muted-foreground truncate">
-                {entry.bg || "—"}
-              </TableCell>
-              <TableCell className="text-xs font-mono truncate">
-                {getNetworkChangeTypeName(entry.typeOfNetwork)}
-              </TableCell>
-              <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                {formatCbuDate((entry as any).startDate)}
-              </TableCell>
-              <TableCell>
-                <LifecycleStatusCell status={entry.networkStatus} />
-              </TableCell>
-              <TableCell className="text-center">
-                <TriggerDot status={entry.networkStatus} />
-              </TableCell>
-              <TableCell>
-                <PostingStatusBadge status={postingStatusMap[entry.cbuCode ?? ""] ?? "Pending"} />
-              </TableCell>
-              <TableCell className="pr-4 text-right">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-7 text-xs px-2.5"
-                  data-testid={`btn-configure-${entry.cbuCode}`}
-                  onClick={e => {
-                    e.stopPropagation();
-                    onNavigate(`/ccr/configure/${encodeURIComponent(entry.cbuCode ?? "")}`);
-                  }}
-                >
-                  Configure
-                </Button>
-              </TableCell>
-            </TableRow>
-          ))}
+          {entries.map(entry => {
+            const rowClassName = selectedCbu === entry.cbuCode
+              ? "bg-amber-100 border-l-2 border-l-amber-500 cursor-pointer"
+              : highlightRows
+                ? "bg-amber-50 border-l-2 border-l-amber-300 cursor-pointer hover:bg-amber-100"
+                : "cursor-pointer hover:bg-muted/40";
+
+            return (
+              <TableRow
+                key={entry.id}
+                onClick={() => onCbuChange(entry.cbuCode ?? "")}
+                className={rowClassName}
+                data-testid={`row-cbu-${entry.cbuCode}`}
+              >
+                <TableCell className="font-mono text-xs font-medium pl-4 truncate">
+                  {entry.cbuCode}
+                </TableCell>
+                <TableCell className="text-sm">
+                  <span className="truncate block">{entry.materialDescription || entry.basepackDescription || "—"}</span>
+                  {chainSummary && chainSummary[entry.cbuCode ?? ""] && (
+                    <span className="text-[10px] text-amber-600 font-medium mt-0.5 block" data-testid={`text-chain-progress-${entry.cbuCode}`}>
+                      {chainSummary[entry.cbuCode ?? ""].saved.length} of {chainSummary[entry.cbuCode ?? ""].applicable.length} chains configured
+                    </span>
+                  )}
+                </TableCell>
+                <TableCell className="text-sm font-semibold truncate">
+                  {entry.brand || "—"}
+                </TableCell>
+                <TableCell className="text-sm text-muted-foreground truncate">
+                  {entry.bg || "—"}
+                </TableCell>
+                <TableCell className="text-xs font-mono truncate">
+                  {getNetworkChangeTypeName(entry.typeOfNetwork)}
+                </TableCell>
+                <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
+                  {formatCbuDate((entry as any).startDate)}
+                </TableCell>
+                <TableCell>
+                  <LifecycleStatusCell status={entry.networkStatus} />
+                </TableCell>
+                <TableCell className="text-center">
+                  <TriggerDot status={entry.networkStatus} />
+                </TableCell>
+                <TableCell>
+                  <PostingStatusBadge status={postingStatusMap[entry.cbuCode ?? ""] ?? "Pending"} />
+                </TableCell>
+                <TableCell className="pr-4 text-right">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-xs px-2.5"
+                    data-testid={`btn-configure-${entry.cbuCode}`}
+                    onClick={e => {
+                      e.stopPropagation();
+                      onNavigate(`/ccr/configure/${encodeURIComponent(entry.cbuCode ?? "")}`);
+                    }}
+                  >
+                    Configure
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
         </TableBody>
       </Table>
     </div>
@@ -669,7 +665,7 @@ export default function CcrMasterMaintenancePage() {
 
   function handleExport() {
     if (!rows.length) return;
-    const today = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+    const today = new Date().toISOString().slice(0, 10).replaceAll("-", "");
     const data = rows.map(r => ({
       "CBU Code": selectedCbu,
       "Basepack": networkEntry?.basepack ?? "",
@@ -737,7 +733,6 @@ export default function CcrMasterMaintenancePage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <UnileverHeader module="ccr" />
 
       <div className="max-w-[1400px] mx-auto px-6 py-6 space-y-5">
 

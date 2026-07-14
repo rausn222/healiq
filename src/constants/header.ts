@@ -3,6 +3,7 @@ import { INavItem } from "@shared/types/header";
 export const networkPlanning = "Network Planning";
 export const paidBible = "Paid Bible";
 export const adminCenter = "Admin Center";
+export const CCR = "CCR";
 
 
 export const NetworkPlanningNavItems: INavItem[] = [
@@ -12,7 +13,8 @@ export const NetworkPlanningNavItems: INavItem[] = [
 
 
 export const CcrNavItems: INavItem[] = [
-    { label: "CCR Workspace", path: "/ccr" },
+    { label: "Workspace", path: "/ccr" },
+    { label: "Master Maintenance", path: "/ccr/master-maintenance" },
 ];
 
 export const PaidBibleNavItems: INavItem[] = [

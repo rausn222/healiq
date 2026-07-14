@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState, isValidElement, cloneElement } from "react";
 import { useCcrEntries } from "@/controllers/useCcrEntries";
 import { CCR_ALL, CCR_CHANGE_TYPES, CCR_GROUPS, CCR_PAGE_DESCRIPTION, CCR_PAGE_TITLE, DOH_THRESHOLDS } from "@/constants/ccr";
 import { CcrGroup, CcrLineItem } from "@shared/types/ccr";
@@ -6,57 +6,59 @@ import { WorkspaceTable } from "./WorkspaceTable";
 import { CcrDetailView } from "./CcrDetailView";
 import { MasterMaintenance } from "./MasterMaintenance";
 import { cn } from "@/lib/utils";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Activity, AlertTriangle, CheckCircle2, Clock, Download, PlusCircle, Search, ShieldAlert } from "lucide-react";
+import { Activity, AlertTriangle, CheckCircle2, Clock, Download, PlusCircle, Search } from "lucide-react";
 
 /* ── KPI card ─────────────────────────────────────────────────────── */
 function KpiCard({
   label, value, icon, variant = "default",
-}: {
+}: Readonly<{
   label: string;
   value: number;
   icon: React.ReactNode;
   variant?: "default" | "danger" | "warning" | "success";
-}) {
-  const variantCls = {
-    default: "border-border",
-    danger: "border-red-200 bg-red-50",
-    warning: "border-amber-200 bg-amber-50",
-    success: "border-emerald-200 bg-emerald-50",
-  }[variant];
+}>) {
+  const variantMap: Record<string, { gradient: string; textColor: string }> = {
+    default: { gradient: "from-[#1f36c7] to-[#0d8ecf]", textColor: "text-white" },
+    danger: { gradient: "from-rose-400 to-rose-600", textColor: "text-white" },
+    warning: { gradient: "from-amber-400 to-orange-500", textColor: "text-white" },
+    success: { gradient: "from-emerald-500 to-teal-500", textColor: "text-white" },
+  };
 
-  const valueCls = {
-    default: "text-foreground",
-    danger: "text-red-700",
-    warning: "text-amber-700",
-    success: "text-emerald-700",
-  }[variant];
+  const cfg = variantMap[variant] || variantMap.default;
 
   return (
-    <div className={cn("rounded-xl border px-4 py-3 flex items-center gap-3", variantCls)}>
-      <div className="h-9 w-9 rounded-lg bg-white border flex items-center justify-center shrink-0 shadow-sm">
-        {icon}
-      </div>
-      <div>
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <p className={cn("text-2xl font-bold", valueCls)}>{value}</p>
-      </div>
-    </div>
+    <Card className={`bg-gradient-to-br ${cfg.gradient} border-0 hover-elevate`}>
+      <CardContent className="p-4">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <p className={`text-sm ${cfg.textColor} opacity-85`}>{label}</p>
+            <p className={`text-2xl font-bold mt-1 ${cfg.textColor}`}>{value}</p>
+          </div>
+          <div className="bg-white/10 p-3 rounded-md flex items-center justify-center">
+            {isValidElement(icon)
+              ? cloneElement(icon as React.ReactElement, { className: `h-6 w-6 ${cfg.textColor} opacity-95` })
+              : icon}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
 /* ── Group tab ────────────────────────────────────────────────────── */
 function GroupTab({
   group, label, count, active, onClick,
-}: {
+}: Readonly<{
   group: CcrGroup;
   label: string;
   count: number;
   active: boolean;
   onClick: () => void;
-}) {
+}>) {
   const dotCls: Record<CcrGroup, string> = {
     "action-required": "bg-red-500",
     upcoming: "bg-amber-400",
@@ -140,43 +142,40 @@ export function CcrWorkspace() {
             <Download className="h-3.5 w-3.5" />
             Export
           </Button>
-          <Button
-            size="sm"
-            onClick={() => setView("master-maintenance")}
-            className="bg-gradient-to-r from-[#1f36c7] to-[#0d8ecf] text-white hover:opacity-90 gap-1.5 text-xs"
-            data-testid="button-master-maintenance"
-          >
-            <PlusCircle className="h-3.5 w-3.5" />
-            Master Maintenance
-          </Button>
         </div>
       </div>
 
       {/* ── KPI row ─────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-        <KpiCard label="Total CCRs" value={stats.total} icon={<Activity className="h-4 w-4 text-muted-foreground" />} />
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <KpiCard label="Total Items" value={stats.total} icon={<Activity className="h-4 w-4 text-muted-foreground" />} />
         <KpiCard label="Action Required" value={stats.actionRequired} icon={<AlertTriangle className="h-4 w-4 text-red-500" />} variant="danger" />
         <KpiCard label="Upcoming" value={stats.upcoming} icon={<Clock className="h-4 w-4 text-amber-500" />} variant="warning" />
         <KpiCard label="Completed" value={stats.completed} icon={<CheckCircle2 className="h-4 w-4 text-emerald-500" />} variant="success" />
-        <KpiCard label="SLA Breached" value={stats.slaBreached} icon={<ShieldAlert className="h-4 w-4 text-red-600" />} variant="danger" />
+        {/* <KpiCard label="SLA Breached" value={stats.slaBreached} icon={<ShieldAlert className="h-4 w-4 text-red-600" />} variant="danger" /> */}
       </div>
 
       {/* ── Group tabs ───────────────────────────────────────────────── */}
       <div className="flex items-center gap-1 bg-muted rounded-lg p-1 w-fit border">
-        {CCR_GROUPS.map(({ value, label }) => (
-          <GroupTab
-            key={value}
-            group={value}
-            label={label}
-            count={
-              value === "action-required" ? stats.actionRequired
-              : value === "upcoming" ? stats.upcoming
-              : stats.completed
-            }
-            active={activeGroup === value}
-            onClick={() => setActiveGroup(value)}
-          />
-        ))}
+        {CCR_GROUPS.map(({ value, label }) => {
+          let count = stats.completed;
+
+          if (value === "action-required") {
+            count = stats.actionRequired;
+          } else if (value === "upcoming") {
+            count = stats.upcoming;
+          }
+
+          return (
+            <GroupTab
+              key={value}
+              group={value}
+              label={label}
+              count={count}
+              active={activeGroup === value}
+              onClick={() => setActiveGroup(value)}
+            />
+          );
+        })}
       </div>
 
       {/* ── Filters ──────────────────────────────────────────────────── */}

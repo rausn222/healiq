@@ -48,6 +48,7 @@ function Router() {
       <Route path="/paid-bible" component={PaidBibleComingSoonRoute} />
       {/* CCR Route */}
       <Route path="/ccr" component={CcrLayoutRoute} />
+      <Route path="/ccr/master-maintenance" component={CcrLayoutRoute} />
       <Route path="/notifications" component={NotificationRoute} />
       <Route component={NotFound} />
     </Switch>

@@ -3,7 +3,7 @@ import { type TModule, INavItem } from "@shared/types/header";
 import { BREADCRUMB_LABELS } from "@/constants/header";
 
 
-export function AppBreadcrumb({ module }: { readonly module?: TModule }) {
+export function AppBreadcrumb({ module }: { readonly module: TModule }) {
   const [location] = useLocation();
 
   const segments = location

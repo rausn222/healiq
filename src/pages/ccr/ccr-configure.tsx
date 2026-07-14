@@ -18,7 +18,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   ArrowLeft, CheckCircle2, XCircle,
   Save, Download, AlertTriangle, MapPin, Warehouse,
-  Hash, Tag, Link2, Package, TrendingUp,
+  Hash, Tag,
 } from "lucide-react";
 import type { NetworkEntry } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
@@ -114,7 +114,7 @@ function computeRowPricingStatus(entry: NetworkEntry): PricingStatus {
 
 // ─── Badge helpers ────────────────────────────────────────────────────────────
 
-function NetworkStatusBadge({ status }: { status: string | null | undefined }) {
+function NetworkStatusBadge({ status }: Readonly<{ status: string | null | undefined }>) {
   const s = status ?? "Draft";
   const high = ["FTR Approved", "Stock Movement Initiated", "Network transition complete"];
   const mid = ["Pricing Updated", "Production Started"];
@@ -124,7 +124,7 @@ function NetworkStatusBadge({ status }: { status: string | null | undefined }) {
   return <Badge variant="outline" className="text-slate-500 text-xs">{s}</Badge>;
 }
 
-function StatusBadge({ status, pbStatus }: { status: DepotStatus; pbStatus?: string }) {
+function StatusBadge({ status, pbStatus }: Readonly<{ status: DepotStatus; pbStatus?: string }>) {
   if (pbStatus) return (
     <Badge variant="outline" className="text-amber-700 border-amber-300 bg-amber-50 text-xs whitespace-nowrap" data-testid="badge-status-pb-override">
       {pbStatus}
@@ -142,7 +142,7 @@ function StatusBadge({ status, pbStatus }: { status: DepotStatus; pbStatus?: str
   );
 }
 
-function PricingBadge({ status }: { status: PricingStatus }) {
+function PricingBadge({ status }: Readonly<{ status: PricingStatus }>) {
   if (status === "Available") return <Badge className="bg-blue-100 text-blue-700 border-blue-200 hover:bg-blue-100 text-xs">Available</Badge>;
   if (status === "Not Available") return <Badge variant="outline" className="text-red-600 border-red-300 bg-red-50 text-xs">Not Available</Badge>;
   return <Badge variant="outline" className="text-amber-600 border-amber-300 bg-amber-50 text-xs">Partial</Badge>;
@@ -209,7 +209,7 @@ export default function CcrConfigurePage() {
   const assignedDepots: string[] = entry?.depot ?? [];
 
   const allDepotCodes = useMemo(
-    () => Array.from(new Set([...Object.keys(mstnByDepot ?? {}), ...assignedDepots])).sort(),
+    () => Array.from(new Set([...Object.keys(mstnByDepot ?? {}), ...assignedDepots])).sort((a, b) => a.localeCompare(b)),
     [mstnByDepot, assignedDepots],
   );
 
@@ -218,8 +218,6 @@ export default function CcrConfigurePage() {
     for (const cm of allCicMappings) { if (cm.depot) m.set(cm.depot, cm); }
     return m;
   }, [allCicMappings]);
-
-  const mappedDepotCount = allDepotCodes.filter(d => cicByDepot.has(d)).length;
 
   // ── Derived: applicable CCR chains from NV customer_mapping ─────────────────
   // Only chains whose NV code appears in the CBU's customer_mapping are shown.
@@ -453,7 +451,7 @@ export default function CcrConfigurePage() {
         <Card>
           <CardContent className="py-4">
             {isLoading ? (
-              <div className="flex gap-6">{[1,2,3,4].map(i => <Skeleton key={i} className="h-10 w-36" />)}</div>
+              <div className="flex gap-6">{[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-10 w-36" />)}</div>
             ) : entry ? (
               <div className="flex flex-wrap items-start gap-x-8 gap-y-3">
                 <div>
@@ -766,10 +764,10 @@ export default function CcrConfigurePage() {
                           row.pbOverridden
                             ? "bg-amber-50/50"
                             : staleRowIds.has(row.id)
-                            ? "bg-yellow-50 border-l-2 border-l-amber-400"
-                            : row.status === "Non-Mapped"
-                            ? "bg-muted/20"
-                            : ""
+                              ? "bg-yellow-50 border-l-2 border-l-amber-400"
+                              : row.status === "Non-Mapped"
+                                ? "bg-muted/20"
+                                : ""
                         }
                         data-testid={`row-grid-${row.customerCode}`}
                         data-stale={staleRowIds.has(row.id) ? "true" : undefined}
