@@ -9,7 +9,7 @@ import {
 
 
 
-const useAmendment = ({ cubCode, onOpenChange }: IUseAmendmentExtendedProps) => {
+const useAmendment = ({ cubCode }: IUseAmendmentExtendedProps) => {
     const { toast } = useToast();
     const queryClient = useQueryClient();
 

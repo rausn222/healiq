@@ -7,6 +7,7 @@ import {
 
 interface IUseSourcingAmendmentProps {
     sourcingMatrix: string[] | null;
+    initialDepotSourceMap: Record<string, string>;
 }
 
 const getDepotFromKey = (key: string) => key.split("::")[1] ?? "";
@@ -20,13 +21,15 @@ const createDepotSourceMap = (
 };
 
 export const useSourcingAmendment = ({
-    sourcingMatrix
+    sourcingMatrix, initialDepotSourceMap
 }: IUseSourcingAmendmentProps): ISourcingAmendmentProps => {
     const [sourcingType, setSourcingType] = useState<TSourcingType>("decentralized");
 
-    const [depotSourceMap, setDepotSourceMap] = useState<Record<string, string>>(() =>
-        createDepotSourceMap(sourcingMatrix)
-    );
+    const [depotSourceMap, setDepotSourceMap] = useState<Record<string, string>>(() =>({
+        ...createDepotSourceMap(sourcingMatrix), ...initialDepotSourceMap
+    }));
+
+    console.log({sourcingMatrix})
 
     useEffect(() => {
         setDepotSourceMap(createDepotSourceMap(sourcingMatrix));

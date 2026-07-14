@@ -6,7 +6,8 @@ const EditStep: FC<IEditStepProps> = ({
     selectType, 
     geoExtensionAmendment, 
     channelAmendment,
-    sourcingAmendment
+    sourcingAmendment,
+    networkChangeDateAmendment
 }) => {
 
     if(selectType === "geoExtension"){
@@ -32,6 +33,15 @@ const EditStep: FC<IEditStepProps> = ({
         return Component && (
             <Component 
                 {...sourcingAmendment}
+            />
+        )
+    }
+
+    if(selectType === "networkChangeDateAmendment"){
+        const Component = EDIT_VIEW_COMPONENT[selectType] ?? null;
+        return Component && (
+            <Component 
+                {...networkChangeDateAmendment}
             />
         )
     }

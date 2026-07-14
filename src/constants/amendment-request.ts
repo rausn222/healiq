@@ -29,7 +29,7 @@ export const AMENDMENT_KEY_MAP: Record<TTypeOptionKey, RaisedAmendmentKey | null
     channelAmendment: "channel_amendment",
     sourcingAmendment: null,
     customerChainAmendment: null,
-    networkChangeDateAmendment: null,
+    networkChangeDateAmendment: "ncd_amendment",
 } as const
 
 
@@ -38,7 +38,7 @@ export const AMENDMENT_KEY_MESSAGE_MAP: Record<TTypeOptionKey, string> = {
     channelAmendment: "Channel Amendment",
     sourcingAmendment: "Sourcing Amendment",
     customerChainAmendment: "",
-    networkChangeDateAmendment: ""
+    networkChangeDateAmendment: "Network Change Date Amendment"
 } as const;
 
 
@@ -132,3 +132,5 @@ export const REVIEW_VIEW_COMPONENT: TReviewView = {
 
 
 export const SOURCING_EDIT_VIEW_BTN = ["decentralized", "centralized"]
+
+export const APPROVAL_CHAIN = ["Supply Planner", "Demand Planner", "Network Planner", "NCSM"]

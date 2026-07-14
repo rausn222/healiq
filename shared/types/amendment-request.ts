@@ -1,5 +1,6 @@
 import { ComponentType, ReactNode } from "react";
 import {ChannelMaster} from "@/../src/controllers/useReferenceData";
+import type { Dispatch, SetStateAction } from "react";
 
 export type TTypeOptionKey =
   | "geoExtension"
@@ -7,6 +8,7 @@ export type TTypeOptionKey =
   | "sourcingAmendment"
   | "customerChainAmendment"
   | "networkChangeDateAmendment";
+
   
 
 export interface IUseAmendmentExtendedProps {
@@ -18,6 +20,7 @@ export interface IRaisedAmendment {
     cbu_code: string;
     channel_amendment?: string[];
     geo_amendment?: string[];
+    ncd_amendment?: string[];
 }
 
 export type RaisedAmendmentKey = Exclude<keyof IRaisedAmendment, "cbu_code">;
@@ -96,6 +99,7 @@ export interface ICbuInfoProps {
     brand: string | null;
     basepackId?: string | null;
     raisedBy?: string | null;
+    networkChangeDate?: string | null;
 }
 
 export interface IAmendmentRequestPopupProps {
@@ -110,6 +114,7 @@ export interface IAmendmentRequestPopupProps {
     mtSubChannels: any[];
     channelMapping: Record<string, string[]>;
     sourcingMatrix: string[] | null;
+    initialDepotSourceMap: Record<string, string>;
 }
 
 export interface IAmendmentStep {
@@ -217,7 +222,23 @@ export interface ISourcingAmendmentProps {
 }
 
 export interface ICustomerChainAmendmentProps {}
-export interface INetworkChangeDateAmendmentProps {}
+
+
+
+export type TNCDDataField = Date | string | null;
+
+export interface INetworkChangeDateAmendmentProps {
+    currentNetworkChangeDate: string | null;
+    requestedNetworkChangeDate: string | null;
+    requestedNCDate: TNCDDataField;
+    effectiveDate: TNCDDataField;
+    clearanceNote: string;
+    businessJustification: string;
+    setRequestedNCDate: Dispatch<SetStateAction<TNCDDataField>>;
+    setEffectiveDate: Dispatch<SetStateAction<TNCDDataField>>;
+    setClearanceNote: Dispatch<SetStateAction<string>>;
+    setBusinessJustification: Dispatch<SetStateAction<string>>;
+}
 
 
 
