@@ -17,6 +17,10 @@ export interface IOverviewParams{
     page_size: number;
 }
 
+export interface IUseOverViewProps {
+    params: IOverviewParams;
+}
+
 
 export type TMatStatus = "OK" | "Issue" | "In Progress";
 export type TCardKey = typeof activeBasepacks | typeof mstnCleared | typeof draft;

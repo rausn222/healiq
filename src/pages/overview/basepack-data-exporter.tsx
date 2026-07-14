@@ -17,6 +17,7 @@ interface DataExporterDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     basepacks: IBasepackGridRow[];
+    allBasepack: IBasepackGridRow[];
 }
 
 
@@ -32,6 +33,7 @@ const BasepackDataExporter = ({
     open,
     onOpenChange,
     basepacks,
+    allBasepack
 }: Readonly<DataExporterDialogProps>) => {
     const { toast } = useToast();
     const [, navigate] = useLocation();
@@ -47,18 +49,19 @@ const BasepackDataExporter = ({
     );
 
     const allRowIds = useMemo(
-        () => (basepacks ?? []).map((bp) => bp.basepack_code),
-        [basepacks]
+        () => (allBasepack ?? []).map((bp) => bp.basepack_code),
+        [allBasepack]
     );
 
-    const totalRows = useMemo(()=> basepacks.length, [basepacks]);
-    const allSelected = totalRows > 0 && selectedRows.length === totalRows;
+    const visibleRowCount = useMemo(()=> basepacks.length, [basepacks]);
+    const allBasepackCount = useMemo(()=> allBasepack.length, [allBasepack]);
+    const allSelected = allBasepackCount > 0 && selectedRows.length === allBasepackCount;
 
     const isDisabledDownload = useMemo(()=>{
         if(exportOption === "chooseSpecific" && selectedRows.length && selectedBasepackColumns.length && !isExporting) return false;
-        if (exportOption !== "chooseSpecific" && totalRows && selectedBasepackColumns.length && !isExporting) return false;
+        if (exportOption !== "chooseSpecific" && allBasepackCount && selectedBasepackColumns.length && !isExporting) return false;
         return true;
-    },[exportOption, selectedRows, selectedBasepackColumns, totalRows, isExporting])
+    },[exportOption, selectedRows, selectedBasepackColumns, allBasepackCount, isExporting])
 
 
 
@@ -105,15 +108,39 @@ const BasepackDataExporter = ({
         }
     };
 
-    const requestBody = useMemo(
-        () => ({
-            basepack_codes: [...selectedRows],
+    const requestBody = useMemo(() => {
+        let basepackCode: string[] = [];
+        
+        if(exportOption === "all"){
+            (basepacks ?? []).forEach((basepack)=>{
+                basepackCode.push(basepack.basepack_code)
+            })
+        }
+
+        if(exportOption === "allBasepacks"){
+            (allBasepack ?? []).forEach((basepack)=>{
+                basepackCode.push(basepack.basepack_code)
+            })
+        }
+
+        if(exportOption === "chooseSpecific"){
+            (selectedRows ?? []).forEach((bpCode)=>{
+                basepackCode.push(bpCode);
+            })
+        }
+
+        return {
+            basepack_codes: [...basepackCode],
             basepack_columns: [...selectedBasepackColumns],
             include_cbu_data: isIncludeCbu,
             cbu_columns: [...selectedCbuColumns],
-        }),
-        [selectedRows, selectedBasepackColumns, isIncludeCbu, selectedCbuColumns]
-    );
+        }
+    },[
+        exportOption, 
+        basepacks, allBasepack, selectedRows, 
+        selectedBasepackColumns, 
+        isIncludeCbu, selectedCbuColumns
+    ]);
 
     
     useEffect(() => {
@@ -206,7 +233,6 @@ const BasepackDataExporter = ({
         }
     }
 
-    
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -248,9 +274,14 @@ const BasepackDataExporter = ({
                                         className="peer-disabled:cursor-not-allowed peer-disabled:opacity-70 text-sm cursor-pointer font-normal"
                                     >
                                         {basepackExportOption.title}
-                                        {basepackExportOption.key !== "chooseSpecific" && (
+                                        {basepackExportOption.key === "all" && (
                                             <span className="text-muted-foreground ml-1">
-                                                ({totalRows})
+                                                ({visibleRowCount})
+                                            </span>
+                                        )}
+                                        {basepackExportOption.key === "allBasepacks" && (
+                                            <span className="text-muted-foreground ml-1">
+                                                ({allBasepackCount})
                                             </span>
                                         )}
                                     </Label>
@@ -278,7 +309,7 @@ const BasepackDataExporter = ({
                                 </Label>
                             </div>
 
-                            {(basepacks ?? []).map((bp) => (
+                            {(allBasepack ?? []).map((bp) => (
                                 <div
                                     key={bp.id}
                                     className="flex items-center gap-2.5 px-3 py-2 hover:bg-muted/40 cursor-pointer border-b last:border-0 select-none"
@@ -433,7 +464,7 @@ const BasepackDataExporter = ({
                     <div className="flex items-center gap-2 mr-auto text-xs text-muted-foreground">
                         <FileText className="h-3.5 w-3.5" />
                         <span>
-                            {exportOption === "chooseSpecific" ? selectedRows.length : totalRows} rows .{" "}
+                            {exportOption === "chooseSpecific" ? selectedRows.length : allBasepackCount} rows .{" "}
                             {selectedBasepackColumns.length + selectedCbuColumns.length} columns
                         </span>
                     </div>
