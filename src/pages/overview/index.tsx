@@ -169,8 +169,9 @@ const Overview = () => {
     const {
         combineFilters,
         basepackStatus, basepacks, meta, isLoading,
-        triggerImprovements,
-    } = useOverview(params);
+        triggerImprovements, allBasepack,
+    } = useOverview({params});
+
 
     const filterOptions = useMemo<Partial<Record<keyof IFiltersState, MultiSelectOption[]>>>(()=>({
         statuses: multiSelectptionsMapper(combineFilters?.statuses ?? [], "status_name", "status_name"),
@@ -196,12 +197,20 @@ const Overview = () => {
 
 
     const basepackGridData = useMemo<IBasepackGridRow[]>(() => {
-        return basepacks?.map((basepack: any) => ({
+        return (basepacks ?? [])?.map((basepack: any) => ({
             ...basepack, id: basepack.basepack_code,
             small_c: basepack.cbus ? basepack.cbu_data[0]?.small_c ?? null : null,
             brand: basepack.cbus ? basepack.cbu_data[0]?.brand ?? null : null,
         }))
     }, [basepacks])
+
+    const allBasepackData  = useMemo<IBasepackGridRow[]>(() => {
+        return (allBasepack ?? [])?.map((basepack: any) => ({
+            ...basepack, id: basepack.basepack_code,
+            small_c: basepack.cbus ? basepack.cbu_data[0]?.small_c ?? null : null,
+            brand: basepack.cbus ? basepack.cbu_data[0]?.brand ?? null : null,
+        }))
+    }, [allBasepack])
 
     
     const resetFilters = () => {
@@ -408,6 +417,7 @@ const Overview = () => {
                     open={isOpenExporter}
                     onOpenChange={(isOpen)=>setIsOpenExporter(isOpen)}
                     basepacks={basepackGridData}
+                    allBasepack={allBasepackData}
                 />
             )}
             {activationTarget && (
