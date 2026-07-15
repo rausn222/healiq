@@ -842,6 +842,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       network_change_date: form.networkChangeDate,
       start_date: form.startDate,
       end_date: form.endDate,
+      production_start: form.productionStart,
       status: entry.networkStatus,
       shelf_life: form.shelfLife,
       action: "save_changes",
@@ -860,7 +861,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         options?.centralizedDepots,
         options?.depotSourceMap
       ),
-      finance_team_inputs: {...options?.financeInputs}
+      finance_team_inputs: { ...options?.financeInputs }
     };
   };
 
