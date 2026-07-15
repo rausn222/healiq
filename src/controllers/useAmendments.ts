@@ -43,7 +43,7 @@ const useAmendment = ({ cubCode }: IUseAmendmentExtendedProps) => {
             const json = await res?.json();
 
             if (!json?.success) {
-                throw new Error(json?.error || "Failed to raise service request");
+                throw new Error(json?.error?.message || "Failed to raise service request");
             }
 
             return json.data;

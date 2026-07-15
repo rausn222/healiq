@@ -1,7 +1,7 @@
 import {FC} from "react";
 import {Textarea} from "@/components/ui/textarea";
 import {Label} from "@/components/ui/label";
-import {DateInput} from "@/components/ui/DateInput";
+import {DateInput} from "@/components/ui/date-input";
 import { INetworkChangeDateAmendmentProps } from "@/../shared/types/amendment-request";
 import { formatDateForInput } from "@/utils/paidbible_utils";
 import { APPROVAL_CHAIN } from "@/constants/amendment-request";

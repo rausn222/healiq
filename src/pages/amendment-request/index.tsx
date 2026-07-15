@@ -37,9 +37,11 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
     // Custom hook that manages all channel amendment state
     const channelAmendment: IChannelAmendmentProps = useChannelAmendment({topChannels, mtSubChannels, channelMapping});
     // Custom hook that manages all sourcing amendment state
-    const sourcingAmendment: ISourcingAmendmentProps = useSourcingAmendment({sourcingMatrix, initialDepotSourceMap});
+    const sourcingAmendment: ISourcingAmendmentProps = useSourcingAmendment({sourcingMatrix, clusters});
     // Custom hook that manages all network change date amendment state
-    const networkChangeDateAmendment: INetworkChangeDateAmendmentProps = useNetworkChangeDateAmendment({networkChangeDate: cbuInfo?.networkChangeDate ?? ""});
+    const networkChangeDateAmendment: INetworkChangeDateAmendmentProps = useNetworkChangeDateAmendment({
+        networkChangeDate: cbuInfo?.networkChangeDate ?? ""
+    });
 
     /**
      * Displays a pending amendment warning message based on the selected amendment type.
@@ -257,6 +259,11 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
         return effectiveDate !== null 
     }
 
+    const hasValidSourcingAmendment = ({
+        isChangedDepotSourceMap
+    }: typeof sourcingAmendment) => {
+        return !isChangedDepotSourceMap;
+    }
 
 
     /**
@@ -280,7 +287,7 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
             hasBusinessJustification(
                 geoExtensionAmendment.businessJustification
             );
-
+        
 
         const isChannelAmendmentStepTwoValid =
             currentStep === 2 &&
@@ -307,6 +314,17 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
             );
 
         
+        const isSourcingAmendmentStepTwoValidation =
+            currentStep === 2 &&
+            selectType === "sourcingAmendment" &&
+            hasValidSourcingAmendment(sourcingAmendment);
+        const isSourcingAmendmentStepThreeValidation =
+            currentStep === 3 &&
+            selectType === "sourcingAmendment" &&
+            hasBusinessJustification(
+                sourcingAmendment.businessJustification
+            );
+        
 
         const canEnableButton =
             isStepOneValid ||
@@ -315,7 +333,9 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
             isChannelAmendmentStepTwoValid ||
             isChannelAmendmentStepThreeValid ||
             isNetworkChangeDataStepTwoValid ||
-            isNetworkChangeDataStepThreeValid;
+            isNetworkChangeDataStepThreeValid ||
+            isSourcingAmendmentStepTwoValidation ||
+            isSourcingAmendmentStepThreeValidation;
 
         return !canEnableButton;
     }, [
@@ -446,6 +466,33 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
     ])
 
 
+    const raiseSourcingAmendmentRequest = useCallback(()=>{
+        const {sourcingMap, sourcingType, businessJustification} = sourcingAmendment;
+        const payload = {
+            "type_id": 4,
+            "raised_by":  userData?.data?.email ?? "",
+            "cbu_code": cbuInfo?.cbuCode ?? "",
+            "change_data": {
+                "change_type": "sourcing_amendment",
+                "business_justification": businessJustification,
+                "sourcing_mode": sourcingType, 
+                "requested_distribution": sourcingMap ? [...sourcingMap] : []
+            }
+        }
+
+        raiseServiceRequestHandler.mutate(payload, {
+            onSettled: () => {
+                onOpenChange?.(false);
+            }
+        });
+    },[
+        sourcingAmendment,
+        userData,
+        cbuInfo,
+        raiseServiceRequestHandler,
+        onOpenChange,
+    ])
+
     
     /**
      * Handles click on the primary action button.
@@ -466,6 +513,9 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
             }
             if(selectType === "networkChangeDateAmendment"){
                 raiseNetworkChangeDateAmendmentRequest();
+            }
+            if(selectType === "sourcingAmendment"){
+                raiseSourcingAmendmentRequest();
             }
         }else{
             handleForward();

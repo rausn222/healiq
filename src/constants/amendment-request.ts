@@ -27,7 +27,7 @@ import { Map, Radio, PackageSearch, Users, CalendarClock, Check, Plus, X } from 
 export const AMENDMENT_KEY_MAP: Record<TTypeOptionKey, RaisedAmendmentKey | null> = {
     geoExtension: "geo_amendment",
     channelAmendment: "channel_amendment",
-    sourcingAmendment: null,
+    sourcingAmendment: "sourcing_amendment",
     customerChainAmendment: null,
     networkChangeDateAmendment: "ncd_amendment",
 } as const

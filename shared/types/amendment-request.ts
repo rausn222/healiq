@@ -21,22 +21,23 @@ export interface IRaisedAmendment {
     channel_amendment?: string[];
     geo_amendment?: string[];
     ncd_amendment?: string[];
+    sourcing_amendment?: string[];
 }
 
 export type RaisedAmendmentKey = Exclude<keyof IRaisedAmendment, "cbu_code">;
 
 export interface IAmendDepot {
-    depotId: number | null;
-    depotName: string | null;
+    depotId: number;
+    depotName: string;
     depotKey: string;
 }
 
 export interface IAmendCluster {
-    id: number | null;
-    clusterId: number | null;
-    geoId: number | null;
-    geoName: string | null;
-    geoKey: string | null;
+    id: number;
+    clusterId: number;
+    geoId: number;
+    geoName: string;
+    geoKey: string;
     depotCount: number;
     depots: IAmendDepot[];
 }
@@ -102,6 +103,20 @@ export interface ICbuInfoProps {
     networkChangeDate?: string | null;
 }
 
+
+export interface ISourcingDepot {
+    depot_id: number;
+    sourcing_depot_id: number;
+    is_centralized: boolean;
+};
+
+export interface ISourcingMatrixItem {
+    cluster_id: number;
+    depots: ISourcingDepot[] | null;
+};
+
+
+
 export interface IAmendmentRequestPopupProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -113,7 +128,9 @@ export interface IAmendmentRequestPopupProps {
     topChannels: any[];
     mtSubChannels: any[];
     channelMapping: Record<string, string[]>;
-    sourcingMatrix: string[] | null;
+
+    sourcingMatrix: ISourcingMatrixItem[] | null;
+
     initialDepotSourceMap: Record<string, string>;
 }
 
@@ -209,16 +226,28 @@ export interface ISourcingDom {
     depotKey: string;
 }
 
+export interface ISourcingReviewDom {
+    geoName: string; 
+    depotId: string,
+    sourcingDepotId: string,
+    isCentralized: boolean;
+}
+
 
 export interface ISourcingAmendmentProps {
     sourcingType: TSourcingType;
-    changeSourcingTypeHandler:(type: TSourcingType)=>void;
     sourcingDom: ISourcingDom[] | null;
     depotSourceMap: Record<string, string>;
     sourcingDepots: string[] | null;
     disabledDepotSet: Set<string>;
+    sourcingReviewDom: ISourcingReviewDom[] | null;
+    businessJustification: string;
+    sourcingMap: ISourcingMatrixItem[] | null | undefined;
+    isChangedDepotSourceMap: boolean;
+    changeSourcingTypeHandler:(type: TSourcingType)=>void;
     changeDepotSourceMapHandler: (key: string, value: string) => void;
-    resetDepotSourceMapHandler: (key: string) => void
+    resetDepotSourceMapHandler: (key: string) => void;
+    setBusinessJustification: Dispatch<SetStateAction<string>>;
 }
 
 export interface ICustomerChainAmendmentProps {}

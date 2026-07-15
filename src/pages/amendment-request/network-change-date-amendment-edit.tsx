@@ -1,6 +1,6 @@
 import {FC} from "react";
 import {Label} from "@/components/ui/label";
-import {DateInput} from "@/components/ui/DateInput";
+import {DateInput} from "@/components/ui/date-input";
 import {Textarea} from "@/components/ui/textarea";
 import {TriangleAlert} from "lucide-react";
 import { INetworkChangeDateAmendmentProps } from "@/../shared/types/amendment-request";
