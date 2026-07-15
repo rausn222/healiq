@@ -87,32 +87,7 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({
                         value={form.copyCbu}
                         testId="input-copy-cbu"
                     />
-                    <button
-                        type="button"
-                        className="flex items-center gap-2 mb-5 px-1 cursor-pointer text-xs text-blue-700 underline bg-transparent p-0"
-                        onClick={() => { setPrevTabBasic(true); setActiveTab("price") }}
-                    >
-                        See Pricing Matrix
-                    </button>
-                </CardContent>
-            </Card>
-            <Card>
-                <CardHeader className="pb-4">
-                    <h3 className="text-sm font-semibold text-[#0d8ecf] dark:text-[#4db8e8]">
-                        Dates & Timeline
-                    </h3>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <ReadOnlyField
-                        label="CBU Created Date"
-                        value={formatDateDisplay(form.cbuCreatedDate)}
-                        testId="input-cbu-created-date"
-                    />
-                    <ReadOnlyField
-                        label="Year (auto-calculated)"
-                        value={toNullableString(computedYear)}
-                        testId="input-year"
-                    />
+
                     <ReadOnlyField
                         label="Network Status (calculated)"
                         value={form.networkStatus}
@@ -142,6 +117,32 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({
                             </Button>
                         )}
                     </FormField>
+                    <button
+                        type="button"
+                        className="flex items-center gap-2 mb-5 px-1 cursor-pointer text-xs text-blue-700 underline bg-transparent p-0"
+                        onClick={() => { setPrevTabBasic(true); setActiveTab("price") }}
+                    >
+                        See Pricing Matrix
+                    </button>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader className="pb-4">
+                    <h3 className="text-sm font-semibold text-[#0d8ecf] dark:text-[#4db8e8]">
+                        Dates & Timeline
+                    </h3>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <ReadOnlyField
+                        label="CBU Created Date"
+                        value={formatDateDisplay(form.cbuCreatedDate)}
+                        testId="input-cbu-created-date"
+                    />
+                    <ReadOnlyField
+                        label="Year (auto-calculated)"
+                        value={toNullableString(computedYear)}
+                        testId="input-year"
+                    />
                     <FormField label="Network Change Date" hint={NETWORK_CHANGE_DATE_HINT}>
                         <Input
                             type="date"
