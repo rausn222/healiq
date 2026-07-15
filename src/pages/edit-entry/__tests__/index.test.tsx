@@ -1248,7 +1248,6 @@ describe("View route (/view/)", () => {
 
     it("passes expected props to AmendmentRequestPopup", async () => {
         const user = userEvent.setup();
-
         const topChannels = [{ code: "GT", name: "General Trade" }];
         const mtSubChannels = [{ code: "MT1", name: "Modern Trade 1" }];
 
@@ -1281,6 +1280,7 @@ describe("View route (/view/)", () => {
                 cbuCode: "CBU-001",
                 materialDescription: "Test Material",
                 brand: "Test Brand",
+                networkChangeDate: "2024-01-01",
             },
             selectedGeo: ["North"],
             selectedDepotKeys: ["North::D1"],
@@ -1296,12 +1296,13 @@ describe("View route (/view/)", () => {
         expect(capturedAmendmentPopup.props).toEqual(
             expect.objectContaining({
                 open: true,
-                cbuInfo: {
+                cbuInfo: expect.objectContaining({
                     cbuCode: "CBU-001",
                     materialDescription: "Test Material",
                     brand: "Test Brand",
                     basepackId: "",
-                },
+                    networkChangeDate: "2024-01-01",
+                }),
                 selectedGeo: ["North"],
                 selectedDepotKeys: ["North::D1"],
                 topChannels,

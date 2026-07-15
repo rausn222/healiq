@@ -212,7 +212,6 @@ export default function SourcingMatrix({
             setSelectVersionMap(prev => ({ ...prev, [depotKey]: (prev[depotKey] ?? 0) + 1 }));
         }
     };
-    console.log({selectedDepotRows, initialDepotSourceMap})
     return (
         <div className="space-y-4" data-testid="sourcing-matrix" data-mode={sourcingMode}>
             <div className="flex items-center justify-between">
