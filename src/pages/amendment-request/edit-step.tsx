@@ -5,7 +5,9 @@ import {EDIT_VIEW_COMPONENT} from "@/constants/amendment-request";
 const EditStep: FC<IEditStepProps> = ({
     selectType, 
     geoExtensionAmendment, 
-    channelAmendment
+    channelAmendment,
+    sourcingAmendment,
+    networkChangeDateAmendment
 }) => {
 
     if(selectType === "geoExtension"){
@@ -22,6 +24,24 @@ const EditStep: FC<IEditStepProps> = ({
         return Component && (
             <Component 
                 {...channelAmendment}
+            />
+        )
+    }
+
+    if(selectType === "sourcingAmendment"){
+        const Component = EDIT_VIEW_COMPONENT[selectType] ?? null;
+        return Component && (
+            <Component 
+                {...sourcingAmendment}
+            />
+        )
+    }
+
+    if(selectType === "networkChangeDateAmendment"){
+        const Component = EDIT_VIEW_COMPONENT[selectType] ?? null;
+        return Component && (
+            <Component 
+                {...networkChangeDateAmendment}
             />
         )
     }
