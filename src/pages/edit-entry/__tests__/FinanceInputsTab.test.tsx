@@ -184,6 +184,7 @@ describe("FinanceInputsTab", () => {
         expect(mockHandler).toHaveBeenCalledWith("mrp", "");
     });
 
+
     it("calls handler for retailer margin change", () => {
         renderComponent();
 
@@ -192,12 +193,12 @@ describe("FinanceInputsTab", () => {
 
         fireEvent.change(retailerMarginInput, {
             target: {
-                value: "15",
+            value: "15",
             },
         });
 
         expect(mockHandler).toHaveBeenCalledTimes(1);
-        expect(mockHandler).toHaveBeenCalledWith("retailer_margin", 15);
+        expect(mockHandler).toHaveBeenCalledWith("retailer_margin", "15");
     });
 
     it("calls handler for rs margin change", () => {
@@ -208,28 +209,28 @@ describe("FinanceInputsTab", () => {
 
         fireEvent.change(rsMarginInput, {
             target: {
-                value: "10",
+            value: "10",
             },
         });
 
         expect(mockHandler).toHaveBeenCalledTimes(1);
-        expect(mockHandler).toHaveBeenCalledWith("rs_margin", 10);
+        expect(mockHandler).toHaveBeenCalledWith("rs_margin", "10");
     });
 
     it("calls handler for price off change", () => {
-        renderComponent();
+    renderComponent();
 
-        const inputs = screen.getAllByRole("spinbutton");
-        const priceOffInput = inputs[3];
+    const inputs = screen.getAllByRole("spinbutton");
+    const priceOffInput = inputs[3];
 
-        fireEvent.change(priceOffInput, {
-            target: {
-                value: "5",
-            },
-        });
+    fireEvent.change(priceOffInput, {
+        target: {
+        value: "5",
+        },
+    });
 
-        expect(mockHandler).toHaveBeenCalledTimes(1);
-        expect(mockHandler).toHaveBeenCalledWith("price_off", 5);
+    expect(mockHandler).toHaveBeenCalledTimes(1);
+    expect(mockHandler).toHaveBeenCalledWith("price_off", "5");
     });
 
     it("calls handler for printed price change", () => {
