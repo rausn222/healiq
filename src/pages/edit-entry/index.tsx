@@ -1236,7 +1236,7 @@ export default function EditEntry() {
                         channels={channels}
                         selectedGeo={selectedGeo}
                         selectedDepotKeys={selectedDepotKeys}
-                        sourcingMatrix= {depotsForSourcingMatrix}
+                        sourcingMatrix= {(entry as any)?.sourcingMatrix ?? []}
                         initialDepotSourceMap={depotSourceMap}
                         topChannels={TOP_CHANNELS}
                         mtSubChannels={MT_SUB_CHANNELS}
