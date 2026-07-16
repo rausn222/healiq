@@ -1,4 +1,4 @@
-import { apiRequest } from "@/lib/queryClient";
+import { API_BASE, apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 import {
@@ -62,6 +62,8 @@ export function useSavePredecessor({
                 `/api/v1/cbu-listings/${cbuId}`,
                 payload
             );
+
+            queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/cbu-listings/${cbuId}`] });
 
             if (!res.success) {
                 throw new Error(res.message ?? "Failed to save predecessor");
