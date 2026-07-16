@@ -285,6 +285,20 @@ describe("DistributionTab", () => {
 
             expect(screen.getByTestId("distribution-matrix")).toBeInTheDocument();
         });
+
+        it("disables the Channel by Geography column pills in read-only mode", () => {
+            render(
+                <DistributionTab
+                    {...baseProps}
+                    distributionTab="geo-channel"
+                    isReadOnly={true}
+                />
+            );
+
+            const firstPill = screen.getByTestId("toggle-col-t3").querySelector("[data-disabled='true']");
+            expect(firstPill).toBeInTheDocument();
+            expect(firstPill).toHaveClass("cursor-not-allowed");
+        });
     });
 
     describe("Stock Movement Initiated Status", () => {
