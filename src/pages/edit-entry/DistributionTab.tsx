@@ -129,9 +129,10 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
     interface ColPillProps {
         label: string;
         state: boolean | "indeterminate";
+        disabled?: boolean;
     }
     const ColPill = useCallback((props: ColPillProps) => {
-        const { label, state } = props;
+        const { label, state, disabled = false } = props;
         let stateClasses: string;
         if (state === true) {
             stateClasses = "bg-[#00b0d7] border-[#00b0d7] text-white";
@@ -141,9 +142,16 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
             stateClasses =
                 "bg-white border-border text-muted-foreground hover:border-[#00b0d7]/40";
         }
+
+        const disabledClasses = disabled
+            ? "opacity-50 cursor-not-allowed select-none"
+            : "cursor-pointer";
+
         return (
             <div
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium whitespace-nowrap transition-all ${stateClasses}`}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium whitespace-nowrap transition-all ${stateClasses} ${disabledClasses}`}
+                aria-disabled={disabled}
+                data-disabled={disabled ? "true" : "false"}
             >
                 {label}
             </div>
@@ -303,16 +311,19 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                                                         <th className="text-left py-3 pl-6 pr-4 text-muted-foreground font-medium w-40 bg-white border-b border-border/60">
                                                             Cluster
                                                         </th>
-                                                        {topChannels.map((ch) => (
-                                                            <th
-                                                                key={ch.code}
-                                                                onClick={() => toggleColumnChannel(ch.code)}
-                                                                data-testid={`toggle-col-${ch.code.toLowerCase()}`}
-                                                                className="text-center py-3 px-3 bg-white border-b border-border/60 cursor-pointer select-none"
-                                                            >
-                                                                <ColPill label={ch.code} state={colState(ch.code)} />
-                                                            </th>
-                                                        ))}
+                                                        {topChannels.map((ch) => {
+                                                            const isDisabled = isReadOnly || isDistributionSourcingDisabled;
+                                                            return (
+                                                                <th
+                                                                    key={ch.code}
+                                                                    onClick={isDisabled ? undefined : () => toggleColumnChannel(ch.code)}
+                                                                    data-testid={`toggle-col-${ch.code.toLowerCase()}`}
+                                                                    className={`text-center py-3 px-3 bg-white border-b border-border/60 select-none ${isDisabled ? "cursor-not-allowed" : "cursor-pointer"}`}
+                                                                >
+                                                                    <ColPill label={ch.code} state={colState(ch.code)} disabled={isDisabled} />
+                                                                </th>
+                                                            );
+                                                        })}
                                                         {/* MT group header — label only, not a toggle */}
                                                         <th
                                                             colSpan={mtSubChannels.length + 1}
@@ -322,11 +333,11 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                                                         </th>
                                                         {/* All — toggles every channel for every geo */}
                                                         <th
-                                                            onClick={() => toggleAllColumnsAllGeos()}
+                                                            onClick={isReadOnly || isDistributionSourcingDisabled ? undefined : () => toggleAllColumnsAllGeos()}
                                                             data-testid="toggle-col-all"
-                                                            className="text-center py-3 px-3 bg-white border-b border-border/60 cursor-pointer select-none"
+                                                            className={`text-center py-3 px-3 bg-white border-b border-border/60 select-none ${isReadOnly || isDistributionSourcingDisabled ? "cursor-not-allowed" : "cursor-pointer"}`}
                                                         >
-                                                            <ColPill label="All" state={allColState} />
+                                                            <ColPill label="All" state={allColState} disabled={isReadOnly || isDistributionSourcingDisabled} />
                                                         </th>
                                                     </tr>
                                                     {/* Row 2: MT sub-channel pills */}
@@ -340,25 +351,28 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                                                         ))}
                                                         {/* MT All pill */}
                                                         <th
-                                                            onClick={() => toggleColumnChannel("MT")}
+                                                            onClick={isReadOnly || isDistributionSourcingDisabled ? undefined : () => toggleColumnChannel("MT")}
                                                             data-testid="toggle-col-mt"
-                                                            className="text-center py-2 px-3 bg-[#e6f7fb] border-b border-border/50 cursor-pointer select-none"
+                                                            className={`text-center py-2 px-3 bg-[#e6f7fb] border-b border-border/50 select-none ${isReadOnly || isDistributionSourcingDisabled ? "cursor-not-allowed" : "cursor-pointer"}`}
                                                         >
-                                                            <ColPill label="All" state={colState("MT")} />
+                                                            <ColPill label="All" state={colState("MT")} disabled={isReadOnly || isDistributionSourcingDisabled} />
                                                         </th>
                                                         {/* MT sub-channel pills */}
-                                                        {mtSubChannels.map((ch) => (
-                                                            <th
-                                                                key={ch.code}
-                                                                onClick={() => toggleColumnChannel(ch.code)}
-                                                                data-testid={`toggle-col-${ch.code
-                                                                    .toLowerCase()
-                                                                    .replaceAll(/\s/g, "-")}`}
-                                                                className="text-center py-2 px-3 bg-[#e6f7fb] border-b border-border/50 cursor-pointer select-none"
-                                                            >
-                                                                <ColPill label={ch.code} state={colState(ch.code)} />
-                                                            </th>
-                                                        ))}
+                                                        {mtSubChannels.map((ch) => {
+                                                            const isDisabled = isReadOnly || isDistributionSourcingDisabled;
+                                                            return (
+                                                                <th
+                                                                    key={ch.code}
+                                                                    onClick={isDisabled ? undefined : () => toggleColumnChannel(ch.code)}
+                                                                    data-testid={`toggle-col-${ch.code
+                                                                        .toLowerCase()
+                                                                        .replaceAll(/\s/g, "-")}`}
+                                                                    className={`text-center py-2 px-3 bg-[#e6f7fb] border-b border-border/50 select-none ${isDisabled ? "cursor-not-allowed" : "cursor-pointer"}`}
+                                                                >
+                                                                    <ColPill label={ch.code} state={colState(ch.code)} disabled={isDisabled} />
+                                                                </th>
+                                                            );
+                                                        })}
                                                         <th className="py-2 px-3 bg-white border-b border-border/50" />
                                                     </tr>
                                                 </>

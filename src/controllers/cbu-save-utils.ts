@@ -173,6 +173,7 @@ export const buildCbuPayload = ({
     network_change_date: form.networkChangeDate,
     start_date: form.startDate,
     end_date: form.endDate,
+    production_start: form.productionStart ?? form.production_start ?? entry?.productionStart ?? entry?.production_start ?? null,
     status: entry.networkStatus,
     finance_team_inputs: financeInputs,
     action: "save_as_draft",
