@@ -42,7 +42,9 @@ function Router() {
       <Route path="/overview" component={PaidBibleLayoutRoute} />
       <Route path="/network-updates" component={PaidBibleLayoutRoute} />
       <Route path="/service-requests" component={PaidBibleLayoutRoute} />
+      <Route path="/service-requests/:srNumber" component={PaidBibleLayoutRoute} />
       <Route path="/basepack-details/:bpCode" component={PaidBibleLayoutRoute} />
+      <Route path="/paid-bible-summary" component={PaidBibleLayoutRoute} />
       <Route path="/paid-bible" component={PaidBibleComingSoonRoute} />
       <Route path="/notifications" component={NotificationRoute} />
       <Route component={NotFound} />

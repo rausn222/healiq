@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@mui/material";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Card, CardContent } from "@/components/ui/card";
@@ -11,6 +11,7 @@ import {typeBadgeClasses, statusBadgeClasses} from "@/constants/service-requests
 import {formatDateTime} from "@/utils/paidbible_utils";
 import Pagination from "@/components/ui/pagination";
 import clsx from "clsx";
+import { useLocation } from "wouter";
 
 
 const ServiceRequestsTableBody = ({
@@ -19,17 +20,20 @@ const ServiceRequestsTableBody = ({
     serviceRequests: IServiceRequestData[];
     isLoading: boolean
 }) => {
+    const [, navigate] = useLocation();
 
     if(isLoading){
         return(
             <TableBody>
-                <TableRow className="border-b transition-colors hover:bg-muted/50">
-                    {Array.from({length: 8}).map((_, colId)=>colId).map((el)=>(
-                        <TableCell key={`ltCell${el}`}>
-                            <Skeleton variant="text" animation="wave"/>
-                        </TableCell>
-                    ))}
-                </TableRow>
+                {Array.from({length: 5}).map((_, rowId) => (
+                    <TableRow key={`lRow${rowId}`} className="border-b">
+                        {Array.from({length: 8}).map((_, colId) => (
+                            <TableCell key={`ltCell${colId}`} className="py-4">
+                                <Skeleton className="h-4 w-full" />
+                            </TableCell>
+                        ))}
+                    </TableRow>
+                ))}
             </TableBody>
         )
     }
@@ -145,7 +149,9 @@ const ServiceRequestsTableBody = ({
                         <TableCell className="w-20 px-2 sm:px-4 py-3 align-middle">
                             <Button
                                 variant="outline"
-                                className="h-7 px-3 text-xs gap-1 opacity-0 group-hover:opacity-100 transition-opacity shadow-xs whitespace-nowrap"
+                                className="h-7 px-3 text-xs gap-1 shadow-xs whitespace-nowrap"
+                                data-testid={`btn-view-sr-${serviceRequest.sr_number}`}
+                                onClick={() => navigate(`/service-requests/${serviceRequest.sr_number}`)}
                             >
                                 <Eye className="h-3 w-3" />
                                 View
