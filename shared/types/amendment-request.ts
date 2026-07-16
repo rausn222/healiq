@@ -1,10 +1,14 @@
 import { ComponentType, ReactNode } from "react";
 import {ChannelMaster} from "@/../src/controllers/useReferenceData";
+import type { Dispatch, SetStateAction } from "react";
 
 export type TTypeOptionKey =
   | "geoExtension"
   | "channelAmendment"
-  | "sourcingAmendment";
+  | "sourcingAmendment"
+  | "customerChainAmendment"
+  | "networkChangeDateAmendment";
+
   
 
 export interface IUseAmendmentExtendedProps {
@@ -14,23 +18,26 @@ export interface IUseAmendmentExtendedProps {
 
 export interface IRaisedAmendment {
     cbu_code: string;
-    channel_amendment: string[];
-    geo_amendment: string[];
-    status_change: string[];
+    channel_amendment?: string[];
+    geo_amendment?: string[];
+    ncd_amendment?: string[];
+    sourcing_amendment?: string[];
 }
 
+export type RaisedAmendmentKey = Exclude<keyof IRaisedAmendment, "cbu_code">;
+
 export interface IAmendDepot {
-    depotId: number | null;
-    depotName: string | null;
+    depotId: number;
+    depotName: string;
     depotKey: string;
 }
 
 export interface IAmendCluster {
-    id: number | null;
-    clusterId: number | null;
-    geoId: number | null;
-    geoName: string | null;
-    geoKey: string | null;
+    id: number;
+    clusterId: number;
+    geoId: number;
+    geoName: string;
+    geoKey: string;
     depotCount: number;
     depots: IAmendDepot[];
 }
@@ -93,7 +100,22 @@ export interface ICbuInfoProps {
     brand: string | null;
     basepackId?: string | null;
     raisedBy?: string | null;
+    networkChangeDate?: string | null;
 }
+
+
+export interface ISourcingDepot {
+    depot_id: number;
+    sourcing_depot_id: number;
+    is_centralized: boolean;
+};
+
+export interface ISourcingMatrixItem {
+    cluster_id: number;
+    depots: ISourcingDepot[] | null;
+};
+
+
 
 export interface IAmendmentRequestPopupProps {
     open: boolean;
@@ -106,6 +128,10 @@ export interface IAmendmentRequestPopupProps {
     topChannels: any[];
     mtSubChannels: any[];
     channelMapping: Record<string, string[]>;
+
+    sourcingMatrix: ISourcingMatrixItem[] | null;
+
+    initialDepotSourceMap: Record<string, string>;
 }
 
 export interface IAmendmentStep {
@@ -191,9 +217,57 @@ export interface IChannelAmendmentProps {
     setBusinessJustification: React.Dispatch<React.SetStateAction<string>>
 }
 
-export interface ISourcingAmendmentProps {}
+export type TSourcingType = "decentralized" | "centralized";
 
 
+export interface ISourcingDom {
+    geography: string;
+    selectedDepot: string;
+    depotKey: string;
+}
+
+export interface ISourcingReviewDom {
+    geoName: string; 
+    depotId: string,
+    sourcingDepotId: string,
+    isCentralized: boolean;
+}
+
+
+export interface ISourcingAmendmentProps {
+    sourcingType: TSourcingType;
+    sourcingDom: ISourcingDom[] | null;
+    depotSourceMap: Record<string, string>;
+    sourcingDepots: string[] | null;
+    disabledDepotSet: Set<string>;
+    sourcingReviewDom: ISourcingReviewDom[] | null;
+    businessJustification: string;
+    sourcingMap: ISourcingMatrixItem[] | null | undefined;
+    isChangedDepotSourceMap: boolean;
+    changeSourcingTypeHandler:(type: TSourcingType)=>void;
+    changeDepotSourceMapHandler: (key: string, value: string) => void;
+    resetDepotSourceMapHandler: (key: string) => void;
+    setBusinessJustification: Dispatch<SetStateAction<string>>;
+}
+
+export interface ICustomerChainAmendmentProps {}
+
+
+
+export type TNCDDataField = Date | string | null;
+
+export interface INetworkChangeDateAmendmentProps {
+    currentNetworkChangeDate: string | null;
+    requestedNetworkChangeDate: string | null;
+    requestedNCDate: TNCDDataField;
+    effectiveDate: TNCDDataField;
+    clearanceNote: string;
+    businessJustification: string;
+    setRequestedNCDate: Dispatch<SetStateAction<TNCDDataField>>;
+    setEffectiveDate: Dispatch<SetStateAction<TNCDDataField>>;
+    setClearanceNote: Dispatch<SetStateAction<string>>;
+    setBusinessJustification: Dispatch<SetStateAction<string>>;
+}
 
 
 
@@ -204,12 +278,17 @@ export interface IEditStepProps {
     selectType: TTypeOptionKey;
     geoExtensionAmendment: IGeoExtensionProps;
     channelAmendment: IChannelAmendmentProps;
+    sourcingAmendment: ISourcingAmendmentProps;
+    customerChainAmendment: ICustomerChainAmendmentProps;
+    networkChangeDateAmendment: INetworkChangeDateAmendmentProps;
 }
 
 export interface IEditStepComponentMap {
     geoExtension: IGeoExtensionProps;
     channelAmendment: IChannelAmendmentProps;
     sourcingAmendment: ISourcingAmendmentProps;
+    customerChainAmendment: ICustomerChainAmendmentProps;
+    networkChangeDateAmendment: INetworkChangeDateAmendmentProps;
 }
 
 export type TEditView = {
@@ -224,12 +303,17 @@ export interface IReviewStepProps {
     selectType: TTypeOptionKey;
     geoExtensionAmendment: IGeoExtensionProps;
     channelAmendment: IChannelAmendmentProps;
+    sourcingAmendment: ISourcingAmendmentProps;
+    customerChainAmendment: ICustomerChainAmendmentProps;
+    networkChangeDateAmendment: INetworkChangeDateAmendmentProps;
 }
 
 export interface IReviewStepComponentMap {
     geoExtension: IGeoExtensionProps;
     channelAmendment: IChannelAmendmentProps;
     sourcingAmendment: ISourcingAmendmentProps;
+    customerChainAmendment: ICustomerChainAmendmentProps;
+    networkChangeDateAmendment: INetworkChangeDateAmendmentProps;
 }
 
 export type TReviewView = {

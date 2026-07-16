@@ -1,6 +1,7 @@
 import { 
     IAmendmentStep, ITypeOption, type TEditView, type TReviewView, 
-    IGeoExtensionIndecator, IChannelAmendmentIndecator
+    IGeoExtensionIndecator, IChannelAmendmentIndecator,
+    TTypeOptionKey, RaisedAmendmentKey
 } from "@/../shared/types/amendment-request";
 import TypeStep from "@/pages/amendment-request/type-step";
 import EditStep from "@/pages/amendment-request/edit-step";
@@ -9,27 +10,35 @@ import ReviewStep from "@/pages/amendment-request/review-step";
 import GeoExtensionEdit from "@/pages/amendment-request/geo-extension-edit";
 import ChannelAmendmentEdit from "@/pages/amendment-request/channel-amendment-edit";
 import SourcingAmendmentEdit from "@/pages/amendment-request/sourcing-amendment-edit";
+import CustomerChainAmendmentEdit from "@/pages/amendment-request/customer-chain-amendment-edit";
+import NetworkChangeDateAmendmentEdit from "@/pages/amendment-request/network-change-date-amendment-edit";
 
 import GeoExtensionReview from "@/pages/amendment-request/geo-extension-review";
 import ChannelAmendmentReview from "@/pages/amendment-request/channel-amendment-review";
 import SourcingAmendmentReview from "@/pages/amendment-request/sourcing-amendment-review";
+import CustomerChainAmendmentReview from "@/pages/amendment-request/customer-chain-amendment-review";
+import NetworkChangeDateAmendmentReview from "@/pages/amendment-request/network-change-date-amendment-review";
 
 
-import { Map, Radio, PackageSearch, Check, Plus, X } from "lucide-react";
+import { Map, Radio, PackageSearch, Users, CalendarClock, Check, Plus, X } from "lucide-react";
 
 
-export const AMENDMENT_KEY_MAP = {
+
+export const AMENDMENT_KEY_MAP: Record<TTypeOptionKey, RaisedAmendmentKey | null> = {
     geoExtension: "geo_amendment",
     channelAmendment: "channel_amendment",
-    sourcingAmendment: "",
-    statusAmendment: "status_change"
-} as const;
+    sourcingAmendment: "sourcing_amendment",
+    customerChainAmendment: null,
+    networkChangeDateAmendment: "ncd_amendment",
+} as const
 
-export const AMENDMENT_KEY_MESSAGE_MAP = {
+
+export const AMENDMENT_KEY_MESSAGE_MAP: Record<TTypeOptionKey, string> = {
     geoExtension: "Geo Amendment",
     channelAmendment: "Channel Amendment",
     sourcingAmendment: "Sourcing Amendment",
-    statusAmendment: "Status Change Amendment"
+    customerChainAmendment: "",
+    networkChangeDateAmendment: "Network Change Date Amendment"
 } as const;
 
 
@@ -83,6 +92,20 @@ export const TYPE_OPTIONS: ITypeOption[] = [
         icon: PackageSearch,
         key: "sourcingAmendment"
     },
+    {
+        id: 4,
+        label: "Customer Chain Amendment",
+        description: "Amend MT sub-channel customer chains mapped against a cluster",
+        icon: Users,
+        key: "customerChainAmendment"
+    },
+    {
+        id: 5,
+        label: "Network Change Date Amendment",
+        description: "Request a revised network change date due to MSTN clearance not met",
+        icon: CalendarClock,
+        key: "networkChangeDateAmendment"
+    },
 ]
 
 export const GEO_REVIEW_SECTION = [
@@ -94,11 +117,20 @@ export const GEO_REVIEW_SECTION = [
 export const EDIT_VIEW_COMPONENT: TEditView = {
     geoExtension: GeoExtensionEdit,
     channelAmendment: ChannelAmendmentEdit,
-    sourcingAmendment: SourcingAmendmentEdit
+    sourcingAmendment: SourcingAmendmentEdit,
+    customerChainAmendment: CustomerChainAmendmentEdit,
+    networkChangeDateAmendment: NetworkChangeDateAmendmentEdit
 }
 
 export const REVIEW_VIEW_COMPONENT: TReviewView = {
     geoExtension: GeoExtensionReview,
     channelAmendment: ChannelAmendmentReview,
-    sourcingAmendment: SourcingAmendmentReview
+    sourcingAmendment: SourcingAmendmentReview,
+    customerChainAmendment: CustomerChainAmendmentReview,
+    networkChangeDateAmendment: NetworkChangeDateAmendmentReview
 }
+
+
+export const SOURCING_EDIT_VIEW_BTN = ["decentralized", "centralized"]
+
+export const APPROVAL_CHAIN = ["Supply Planner", "Demand Planner", "Network Planner", "NCSM"]

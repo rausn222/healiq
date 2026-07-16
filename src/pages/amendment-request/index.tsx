@@ -1,6 +1,12 @@
 import {FC, useCallback, useMemo, useState, Fragment, ReactNode} from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import {IAmendmentRequestPopupProps, type TTypeOptionKey, IGeoExtensionProps, IChannelAmendmentProps} from "@/../shared/types/amendment-request";
+import {
+    IAmendmentRequestPopupProps, type TTypeOptionKey, 
+    IGeoExtensionProps, 
+    IChannelAmendmentProps,
+    ISourcingAmendmentProps,
+    INetworkChangeDateAmendmentProps
+} from "@/../shared/types/amendment-request";
 import CbuInfo from "@/pages/amendment-request/cbu-info";
 import StepIndicator from "@/pages/amendment-request/step-indication";
 import { ChevronLeft, ChevronRight, TriangleAlert, LoaderCircle } from "lucide-react";
@@ -8,6 +14,8 @@ import { AMENDMENT_STEPS, AMENDMENT_KEY_MAP, AMENDMENT_KEY_MESSAGE_MAP } from "@
 import {useNetworkEntries} from "@/controllers/useNetworkEntries";
 import {useGeoExtensionAmendment} from "@/controllers/useGeoExtensionAmendment";
 import {useChannelAmendment} from "@/controllers/useChannelAmendment";
+import {useSourcingAmendment} from "@/controllers/useSourcingAmendment";
+import {useNetworkChangeDateAmendment} from "@/controllers/useNetworkChangeDateAmendment";
 import useAmendment from "@/controllers/useAmendments";
 import clsx from "clsx";
 
@@ -15,7 +23,7 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
     open, onOpenChange, cbuInfo, 
     clusters, selectedGeo, selectedDepotKeys,
     topChannels, mtSubChannels, channelMapping,
-    channels
+    channels, sourcingMatrix, initialDepotSourceMap
 }) => {
     const amendmentStepsLen = AMENDMENT_STEPS.length;
     const { userData } = useNetworkEntries();
@@ -28,9 +36,16 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
     const geoExtensionAmendment: IGeoExtensionProps = useGeoExtensionAmendment({clusters, selectedGeo, selectedDepotKeys});
     // Custom hook that manages all channel amendment state
     const channelAmendment: IChannelAmendmentProps = useChannelAmendment({topChannels, mtSubChannels, channelMapping});
+    // Custom hook that manages all sourcing amendment state
+    const sourcingAmendment: ISourcingAmendmentProps = useSourcingAmendment({sourcingMatrix, clusters});
+    // Custom hook that manages all network change date amendment state
+    const networkChangeDateAmendment: INetworkChangeDateAmendmentProps = useNetworkChangeDateAmendment({
+        networkChangeDate: cbuInfo?.networkChangeDate ?? ""
+    });
 
-
-
+    /**
+     * Displays a pending amendment warning message based on the selected amendment type.
+     */
     const PendingRequest = useMemo<ReactNode | null>(()=>{
         if (!selectType) return null;
         const title = AMENDMENT_KEY_MESSAGE_MAP[selectType];
@@ -158,6 +173,8 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
         if(currentStep === 2){
             if(selectType === "geoExtension") return "Geo Extension";
             if(selectType === "channelAmendment") return "Channel Extension";
+            if(selectType === "sourcingAmendment") return "Sourcing Amendment";
+            if(selectType === "networkChangeDateAmendment") return "Network Change Date Amendment";
         }
         return "";
     },[currentStep, selectType])
@@ -216,6 +233,15 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
         return addedChannelCount > 0 || removedChannelCount > 0;
     };
 
+    /**
+     * Validates whether the Required Network Change Date and MSTN Clearance Note fields are filled before moving from the amendment form step.
+     */
+    const hasValidNetworkChangeDateChanges = ({
+        requestedNCDate, clearanceNote
+    } : typeof networkChangeDateAmendment) => {
+        return requestedNCDate !== null && clearanceNote !== ""
+    };
+
     
     /**
      * Checks whether business justification is entered.
@@ -225,6 +251,19 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
         return businessJustification !== "";
     };
 
+
+    
+    const hasValidNetworkChangeDateReview = ({
+        effectiveDate
+    } : typeof networkChangeDateAmendment) => {
+        return effectiveDate !== null 
+    }
+
+    const hasValidSourcingAmendment = ({
+        isChangedDepotSourceMap
+    }: typeof sourcingAmendment) => {
+        return !isChangedDepotSourceMap;
+    }
 
 
     /**
@@ -242,19 +281,18 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
             currentStep === 2 &&
             selectType === "geoExtension" &&
             hasValidGeoChanges(geoExtensionAmendment) && hasValidGeoAdd(geoExtensionAmendment);
-
-        const isChannelAmendmentStepTwoValid =
-            currentStep === 2 &&
-            selectType === "channelAmendment" &&
-            hasValidChannelChanges(channelAmendment);
-
         const isGeoExtensionStepThreeValid =
             currentStep === 3 &&
             selectType === "geoExtension" &&
             hasBusinessJustification(
                 geoExtensionAmendment.businessJustification
             );
+        
 
+        const isChannelAmendmentStepTwoValid =
+            currentStep === 2 &&
+            selectType === "channelAmendment" &&
+            hasValidChannelChanges(channelAmendment);
         const isChannelAmendmentStepThreeValid =
             currentStep === 3 &&
             selectType === "channelAmendment" &&
@@ -262,15 +300,49 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
                 channelAmendment.businessJustification
             );
 
+
+        const isNetworkChangeDataStepTwoValid = 
+            currentStep === 2 &&
+            selectType === "networkChangeDateAmendment" &&
+            hasValidNetworkChangeDateChanges(networkChangeDateAmendment);
+        const isNetworkChangeDataStepThreeValid =
+            currentStep === 3 &&
+            selectType === "networkChangeDateAmendment" &&
+            hasValidNetworkChangeDateReview(networkChangeDateAmendment) &&
+            hasBusinessJustification(
+                networkChangeDateAmendment.businessJustification
+            );
+
+        
+        const isSourcingAmendmentStepTwoValidation =
+            currentStep === 2 &&
+            selectType === "sourcingAmendment" &&
+            hasValidSourcingAmendment(sourcingAmendment);
+        const isSourcingAmendmentStepThreeValidation =
+            currentStep === 3 &&
+            selectType === "sourcingAmendment" &&
+            hasBusinessJustification(
+                sourcingAmendment.businessJustification
+            );
+        
+
         const canEnableButton =
             isStepOneValid ||
             isGeoExtensionStepTwoValid ||
-            isChannelAmendmentStepTwoValid ||
             isGeoExtensionStepThreeValid ||
-            isChannelAmendmentStepThreeValid;
+            isChannelAmendmentStepTwoValid ||
+            isChannelAmendmentStepThreeValid ||
+            isNetworkChangeDataStepTwoValid ||
+            isNetworkChangeDataStepThreeValid ||
+            isSourcingAmendmentStepTwoValidation ||
+            isSourcingAmendmentStepThreeValidation;
 
         return !canEnableButton;
-    }, [currentStep, selectType, geoExtensionAmendment, channelAmendment]);
+    }, [
+        currentStep, selectType, 
+        geoExtensionAmendment, channelAmendment,
+        networkChangeDateAmendment
+    ]);
 
 
 
@@ -302,8 +374,13 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
                 onOpenChange?.(false);
             }
         });
-
-    }, [geoExtensionAmendment, cbuInfo, userData]);
+    }, [
+        geoExtensionAmendment,
+        userData,
+        cbuInfo,
+        raiseServiceRequestHandler,
+        onOpenChange,
+    ]);
 
 
     
@@ -350,8 +427,71 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
             }
         });
 
-    }, [channelAmendment, channels, clusters, cbuInfo, userData])
+    }, [
+        channelAmendment,
+        clusters,
+        channels,
+        userData,
+        cbuInfo,
+        raiseServiceRequestHandler,
+        onOpenChange,
+    ])
 
+
+    const raiseNetworkChangeDateAmendmentRequest = useCallback(()=>{
+        const {requestedNCDate, effectiveDate, businessJustification} = networkChangeDateAmendment;
+
+        const payload = {
+            "type_id": 6,
+            "cbu_code": cbuInfo?.cbuCode ?? "",
+            "basepack_code": cbuInfo?.basepackId ?? "",
+            "change_data": {
+                "change_type": "ncd_amendment",
+                "business_justification": businessJustification,
+                "requested_ncd": requestedNCDate,
+                "effective_date": effectiveDate
+            }
+        }
+
+        raiseServiceRequestHandler.mutate(payload, {
+            onSettled: () => {
+                onOpenChange?.(false);
+            }
+        });
+    }, [
+        networkChangeDateAmendment,
+        cbuInfo,
+        raiseServiceRequestHandler,
+        onOpenChange,
+    ])
+
+
+    const raiseSourcingAmendmentRequest = useCallback(()=>{
+        const {sourcingMap, sourcingType, businessJustification} = sourcingAmendment;
+        const payload = {
+            "type_id": 4,
+            "raised_by":  userData?.data?.email ?? "",
+            "cbu_code": cbuInfo?.cbuCode ?? "",
+            "change_data": {
+                "change_type": "sourcing_amendment",
+                "business_justification": businessJustification,
+                "sourcing_mode": sourcingType, 
+                "requested_distribution": sourcingMap ? [...sourcingMap] : []
+            }
+        }
+
+        raiseServiceRequestHandler.mutate(payload, {
+            onSettled: () => {
+                onOpenChange?.(false);
+            }
+        });
+    },[
+        sourcingAmendment,
+        userData,
+        cbuInfo,
+        raiseServiceRequestHandler,
+        onOpenChange,
+    ])
 
     
     /**
@@ -371,10 +511,23 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
             if(selectType === "channelAmendment"){
                 raiseChannelExtensionAmendmentRequest();
             }
+            if(selectType === "networkChangeDateAmendment"){
+                raiseNetworkChangeDateAmendmentRequest();
+            }
+            if(selectType === "sourcingAmendment"){
+                raiseSourcingAmendmentRequest();
+            }
         }else{
             handleForward();
         }
-    },[currentStep,selectType])
+    },[
+        currentStep,
+        selectType,
+        handleForward,
+        raiseGeoExtensionAmendmentRequest,
+        raiseChannelExtensionAmendmentRequest,
+        raiseNetworkChangeDateAmendmentRequest,
+    ])
 
 
 
@@ -409,13 +562,17 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
                         {...(currentStep === 2) && {
                             selectType, 
                             geoExtensionAmendment,
-                            channelAmendment
+                            channelAmendment,
+                            sourcingAmendment,
+                            networkChangeDateAmendment
 
                         }}
                         {...(currentStep === 3) && {
                             selectType, 
                             geoExtensionAmendment,
-                            channelAmendment
+                            channelAmendment,
+                            sourcingAmendment,
+                            networkChangeDateAmendment
                         }}
                     />
                 )}

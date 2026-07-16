@@ -128,6 +128,13 @@ describe("ConfirmDialog", () => {
     );
   });
 
+  it("renders production start date", () => {
+    render(<ConfirmDialog {...baseProps} />);
+    expect(screen.getByTestId("summary-production-start-date")).toHaveTextContent(
+      "-"
+    );
+  });
+
   it("renders predecessor and successor codes", () => {
     render(<ConfirmDialog {...baseProps} />);
     expect(screen.getByTestId("summary-predecessor")).toHaveTextContent(

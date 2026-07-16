@@ -24,6 +24,7 @@ export const networkEntries = pgTable("network_entries", {
   networkStatus: text("network_status").default("Draft"),
   startDate: date("start_date"),
   endDate: date("end_date"),
+  productionStart: date("production_start"),
   caseConfig: text("case_config"),
   ean: text("ean"),
   netWeight: real("net_weight"),

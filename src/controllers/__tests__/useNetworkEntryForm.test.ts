@@ -37,6 +37,7 @@ const mockEntry = {
     networkChangeDate: "2024-01-20",
     startDate: "2024-02-01",
     endDate: "2024-12-31",
+    productionStart: "2024-03-01",
     materialDescription: "Test",
     brand: "BrandA",
     brandName: "Brand A",
@@ -1249,6 +1250,17 @@ describe("Form initialization from entry", () => {
         } finally {
             (mockEntry as any).networkChangeDate = originalNetworkChangeDate;
         }
+    });
+
+    it("initializes production start date from entry data", () => {
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+            })
+        );
+
+        expect(result.current.form?.productionStart).toBe("2024-03-01");
     });
 });
 

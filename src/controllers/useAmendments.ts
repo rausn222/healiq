@@ -9,7 +9,7 @@ import {
 
 
 
-const useAmendment = ({ cubCode, onOpenChange }: IUseAmendmentExtendedProps) => {
+const useAmendment = ({ cubCode }: IUseAmendmentExtendedProps) => {
     const { toast } = useToast();
     const queryClient = useQueryClient();
 
@@ -43,7 +43,7 @@ const useAmendment = ({ cubCode, onOpenChange }: IUseAmendmentExtendedProps) => 
             const json = await res?.json();
 
             if (!json?.success) {
-                throw new Error(json?.error || "Failed to raise service request");
+                throw new Error(json?.error?.message || "Failed to raise service request");
             }
 
             return json.data;

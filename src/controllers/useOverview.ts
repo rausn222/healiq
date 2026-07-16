@@ -4,14 +4,14 @@ import { useToast } from "@/hooks/use-toast";
 import { apiFetch } from "@/services/api";
 import {
     IOverviewParams, IBasepacksQueryData, IBasepackStatus,
-    ITriggerImprovementsQueryData
+    ITriggerImprovementsQueryData, IUseOverViewProps,
+    IBasepackData
 } from "@/../shared/types/overview";
 
 
 
-const useOverview = (params: IOverviewParams) => {
+const useOverview = ({params}: IUseOverViewProps) => {
     const { toast } = useToast();
-
 
     const buildQueryParams = (obj: IOverviewParams) => {
         const queryParams = new URLSearchParams();
@@ -97,6 +97,33 @@ const useOverview = (params: IOverviewParams) => {
         placeholderData: keepPreviousData,
     });
 
+    const totalBasepacks = data?.meta?.total ?? 0;
+
+    const { data: allBasepack = [] } = useQuery<IBasepackData[], Error>({
+        queryKey: ["allBasepacks", totalBasepacks],
+        queryFn: async (): Promise<IBasepackData[]> => {
+            const res = await apiFetch(
+                `${API_BASE}/api/v1/paid-bible/basepacks?sort_by=basepack_code&sort_order=asc&page=1&page_size=${totalBasepacks}`
+            );
+
+            const json = await res?.json();
+
+            if (!json.success) {
+                toast({
+                    title: "Failed",
+                    description: json.error || "Failed to fetch all basepacks",
+                    variant: "destructive",
+                });
+
+                throw new Error(json.error || "Failed to fetch all basepacks");
+            }
+
+            return json?.data ?? [];
+        },
+        enabled: totalBasepacks > 0,
+        placeholderData: keepPreviousData,
+    });
+
     const { data: triggerImprovements, isLoading: triggerImprovementsLoading } = useQuery<ITriggerImprovementsQueryData, Error>({
         queryKey: ["triggerImprovements"],
         queryFn: async () => {
@@ -129,12 +156,11 @@ const useOverview = (params: IOverviewParams) => {
     })
 
 
-
-
     return {
         combineFilters, basepackStatus,
         basepacks: data?.basepacks ?? [], 
         meta: data?.meta,
+        allBasepack, 
         triggerImprovements,
         triggerImprovementsLoading,
         isLoading,
