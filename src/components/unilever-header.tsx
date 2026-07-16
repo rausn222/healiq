@@ -1,32 +1,44 @@
 import { Bell, User, BarChart3 } from "lucide-react";
+import { type TModule, INavItem } from "@shared/types/header";
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { useNotifications } from "@/controllers/useNotifications";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuItem } from "@radix-ui/react-dropdown-menu";
 import { AppBreadcrumb } from "./AppBreadcrumb";
-import { header, notification } from "@/lib/constants";
+import { applicationRole, header, notification } from "@/lib/constants";
 import NotificationsList from "./subcomponents/NotificationList";
+export interface IUnileverHeaderProps {
+  module?: TModule;
+  navItems?: INavItem[]
+}
 
-export function UnileverHeader() {
+export function UnileverHeader({ module, navItems }: Readonly<IUnileverHeaderProps>) {
   const [location, navigate] = useLocation();
   const { userData } = useNetworkEntries();
   const { notifications, unreadCount, isLoading: isLoadingNotifications } = useNotifications();
-
-  const navItems: { label: string; path: string }[] = [
-    { label: "Dashboard", path: "/dashboard" },
-    { label: "My Queue", path: "/my-queue" },
-    // { label: "Reports", path: "/reports" },
-  ];
 
   const handleLogout = () => {
     localStorage.clear();
     sessionStorage.clear();
     localStorage.removeItem("id_token");
+    sessionStorage.removeItem("moduleName");
     navigate("/", { replace: true });
   };
-
-  const roleNames = userData?.data.roles.map((role: any) => role.role_name).join(", ");
+  const businessGroup = userData?.data?.business_groups?.[0];
+  const bgName = businessGroup?.bg || "";
+  const roleNames = userData?.data.roles
+    .map((role: any) => {
+      if (role.role_name === applicationRole?.networkPlanner) {
+        if (businessGroup?.bg_lead) {
+          return `${applicationRole?.bgLead} for ${bgName}`;
+        } else if (businessGroup) {
+          return `${applicationRole?.networkPlanner} for ${bgName}`;
+        }
+      }
+      return role.role_name;
+    })
+    .join(", ");
   const isMinimal = location === "/" || location === "/home";
 
   return (
@@ -36,7 +48,7 @@ export function UnileverHeader() {
           {isMinimal ? (<h1
             className="text-xl sm:text-2xl lg:text-3xl font-bold italic text-white tracking-wide"
             style={{ fontFamily: "'Playfair Display', serif" }} data-testid="text-logo">
-            {header?.homeLogoLabel}
+            <img src="/unilever_white.png" alt="Unilever" className="w-28 opacity-80" />
           </h1>) : (<div className="flex items-center gap-8 min-w-0 flex-1">
             <button
               onClick={() => navigate("/home")}
@@ -45,17 +57,15 @@ export function UnileverHeader() {
             >
               <img src="/top_logo.png" alt="Unilever" className="w-28 opacity-80" />
             </button>
-            <nav className="hidden lg:flex items-center">
-              {location !== "/admin" && (
-                <nav className="hidden lg:flex items-center">
-                  <div className="bg-white/20 backdrop-blur-sm rounded-full px-2 py-1.5 flex items-center gap-0.5 shadow-inner shadow-black/10">
-                    {navItems.map((item) => (
-                      <NavItem key={item.path} label={item.label} active={location === item.path} onClick={() => navigate(item.path)} />
-                    ))}
-                  </div>
-                </nav>
-              )}
-            </nav>
+            {navItems && navItems?.length > 0 && (
+              <nav className="flex items-center w-full">
+                <div className="flex flex-wrap justify-center bg-white/20 backdrop-blur-sm rounded-lg md:rounded-full px-2 py-1.5 gap-0.5 shadow-inner shadow-black/10">
+                  {navItems.map((item) => (
+                    <NavItem key={item.path} label={item.label} active={location === item.path} onClick={() => navigate(item.path!)} />
+                  ))}
+                </div>
+              </nav>
+            )}
           </div>)}
           <div className="flex items-center gap-3 min-w-0">
             {isMinimal ? (<div className="flex items-center gap-2 text-white/70 text-xs sm:text-sm">
@@ -95,7 +105,6 @@ export function UnileverHeader() {
                         </span>
                       )}
                     </div>
-
                     {/* Notifications List */}
                     <div className="overflow-y-auto flex-1">
                       <NotificationsList
@@ -103,7 +112,6 @@ export function UnileverHeader() {
                         notifications={notifications}
                       />
                     </div>
-
                     {/* Footer - View All */}
                     <div className="border-t bg-muted/30 px-4 py-3">
                       <Button
@@ -136,7 +144,6 @@ export function UnileverHeader() {
                   <User className="h-4 w-4 shrink-0" />
                 </Button>
               </DropdownMenuTrigger>
-
               <DropdownMenuContent
                 align="end"
                 sideOffset={8}
@@ -156,9 +163,7 @@ export function UnileverHeader() {
                     </span>
                   </div>
                 </DropdownMenuLabel>
-
                 <DropdownMenuSeparator className="my-2" />
-
                 {/* Logout */}
                 <DropdownMenuItem
                   onClick={handleLogout}
@@ -173,7 +178,7 @@ export function UnileverHeader() {
           </div>
         </div>
       </div>
-      {!isMinimal && <AppBreadcrumb />}
+      {!isMinimal && <AppBreadcrumb module={module} />}
     </header>
   );
 }

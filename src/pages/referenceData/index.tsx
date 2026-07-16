@@ -16,8 +16,11 @@ import { ClustersTab } from "./ClustersTab";
 import { DepotsTab } from "./DepotsTab";
 import { ChangeTypesTab } from "./ChangeTypesTab";
 import { MOCTab } from "./MOCTab";
+import { RegionsTab } from "./RegionsTab";
 import { AuditLogTab } from "./AuditLogTab";
 import { SummaryCard } from "./SummaryCard";
+import { regionData } from "@/constants/region-tab";
+
 
 export default function ReferenceDataPage() {
     return <ReferenceDataContent />;
@@ -63,7 +66,7 @@ export function ReferenceDataContent() {
             </div>
 
             {/* Summary cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-5 gap-4">
                 <SummaryCard
                     icon={<Radio className="h-5 w-5 text-[#1f36c7]" />}
                     title="Channels"
@@ -71,7 +74,7 @@ export function ReferenceDataContent() {
                     loading={isLoading}
                 />
                 <SummaryCard
-                    icon={<MapPin className="h-5 w-5 text-[#0d8ecf]" />}
+                    icon={<img src="/location.png" alt="location" className="h-7 w-7 text-[#6366f1]" />}
                     title="Clusters"
                     count={clusters.length}
                     loading={isLoading}
@@ -88,6 +91,12 @@ export function ReferenceDataContent() {
                     count={networkChangeTypes.length}
                     loading={isLoading}
                 />
+                <SummaryCard
+                    icon={<MapPin className="h-5 w-5 text-[#0d8ecf]" />}
+                    title="Regions"
+                    count={regionData.length}
+                    loading={isLoading}
+                />
             </div>
 
             {/* Tabs */}
@@ -101,13 +110,16 @@ export function ReferenceDataContent() {
                                         <Radio className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">Channels</span>
                                     </TabsTrigger>
                                     <TabsTrigger value="clusters" className="text-xs sm:text-sm">
-                                        <MapPin className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">Clusters</span>
+                                        <img src="/location.png" alt="location" className="h-6 w-6 mr-1" /> <span className="hidden sm:inline">Clusters</span>
                                     </TabsTrigger>
                                     <TabsTrigger value="depots" className="text-xs sm:text-sm">
-                                        <Warehouse className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">Depots</span>
+                                        <Warehouse className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">DC</span>
                                     </TabsTrigger>
                                     <TabsTrigger value="networkChangeTypes" className="text-xs sm:text-sm">
                                         <GitBranch className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">Change Types</span>
+                                    </TabsTrigger>
+                                    <TabsTrigger value="regions" className="text-xs sm:text-sm">
+                                        <MapPin className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">Regions</span>
                                     </TabsTrigger>
                                     <TabsTrigger value="mocData" className="text-xs sm:text-sm">
                                         <Cog className="h-4 w-4 mr-1" /> <span className="hidden lg:inline">Monthly Operating Cycle</span><span className="lg:hidden">MOC</span>
@@ -133,6 +145,9 @@ export function ReferenceDataContent() {
                         </TabsContent>
                         <TabsContent value="mocData" className="p-5 mt-0">
                             <MOCTab />
+                        </TabsContent>
+                        <TabsContent value="regions" className="p-5 mt-0">
+                            <RegionsTab />
                         </TabsContent>
                         <TabsContent value="auditLog" className="p-5 mt-0">
                             {isLoading ? <TableSkeleton /> : <AuditLogTab auditLogs={auditLogs} />}

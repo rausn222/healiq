@@ -1,4 +1,5 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
+import { handleUnauthorized } from "./authHandler";
 
 export const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -22,8 +23,23 @@ async function parseResponse(res: Response) {
 async function throwIfNotOk(res: Response) {
   if (res.ok) return;
 
-  const body = await res.text();
-  const message = body || res.statusText;
+  const bodyText = await res.text();
+  let message = res.statusText;
+
+  if (bodyText) {
+    try {
+      const parsedBody = JSON.parse(bodyText);
+      if (parsedBody?.error?.message) {
+        message = parsedBody.error.message;
+      } else if (parsedBody?.message) {
+        message = parsedBody.message;
+      } else if (typeof parsedBody === "string") {
+        message = parsedBody;
+      }
+    } catch {
+      message = bodyText;
+    }
+  }
 
   throw new ApiError(res.status, message);
 }
@@ -51,6 +67,52 @@ export async function apiRequest<T>(
   return await parseResponse(res);
 }
 
+/**
+ * Upload helper for multipart/form-data requests (FormData body).
+ * Preserves Authorization header but does not set Content-Type so the
+ * browser can set the multipart boundary automatically.
+ */
+export async function apiUploadRequest<T>(
+  url: string,
+  formData: FormData,
+  method: "POST" | "PUT" | "PATCH" = "POST"
+): Promise<T> {
+  const token = localStorage.getItem("id_token");
+
+  const res = await fetch(`${API_BASE}${url}`, {
+    method,
+    headers: {
+      ...(token && { Authorization: `Bearer ${token}` }),
+    },
+    body: formData,
+  });
+
+  await throwIfNotOk(res);
+
+  if (typeof (res as any).json === "function") {
+    try {
+      return await (res as any).json();
+    } catch {
+      // Fall through to text fallback if JSON parsing fails.
+    }
+  }
+
+  if (typeof (res as any).text === "function") {
+    const text = await (res as any).text();
+    if (!text) {
+      return null as any;
+    }
+
+    try {
+      return JSON.parse(text) as T;
+    } catch {
+      return text;
+    }
+  }
+
+  return null as any;
+}
+
 type UnauthorizedBehavior = "throw" | "returnNull";
 
 export const createQueryFn =
@@ -74,13 +136,15 @@ export const createQueryFn =
       return await parseResponse(res);
     };
 
+
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       queryFn: createQueryFn({ on401: "throw" }),
-      staleTime: 5 * 60 * 1000, // 5 minutes
+      staleTime: 5 * 60 * 1000,
       refetchOnWindowFocus: false,
-      retry: (failureCount, error) => {
+
+      retry: (failureCount, error: any) => {
         if (error instanceof ApiError) {
           if (error.status === 401 || error.status === 403) {
             return false;
@@ -88,9 +152,21 @@ export const queryClient = new QueryClient({
         }
         return failureCount < 2;
       },
+      onError: (error: any) => {
+        if (error instanceof ApiError && error.status === 401) {
+          handleUnauthorized();
+        }
+      },
     },
+
     mutations: {
       retry: false,
+      onError: (error: any) => {
+        if (error instanceof ApiError && error.status === 401) {
+          handleUnauthorized();
+        }
+      },
     },
   },
 });
+

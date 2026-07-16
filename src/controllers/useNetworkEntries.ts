@@ -3,7 +3,15 @@ import { queryClient, apiRequest, API_BASE } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 import type { NetworkEntry, InsertNetworkEntry } from "@shared/schema";
-import { useLocation } from "wouter";
+import { apiFetch } from "@/services/api";
+
+// Normalize status values from API to match schema
+export const normalizeStatus = (status: string): string => {
+  if (status === "Network transition complete") {
+    return "Network Transition Complete";
+  }
+  return status;
+};
 
 export interface CbuListingResponse {
   success: boolean;
@@ -32,15 +40,14 @@ export interface StatsResponse {
 }
 
 export function useNetworkEntries() {
-  const [, navigate] = useLocation();
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [cbuId, setCbuId] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [bgFilter, setBgFilter] = useState<string>("all");
-  const [assigneeFilter, setAssigneeFilter] = useState<string>("all");
-  const [monthFilter, setMonthFilter] = useState<string>("all");
-  const [yearFilter, setYearFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<string[]>([]);
+  const [bgFilter, setBgFilter] = useState<string[]>([]);
+  const [assigneeFilter, setAssigneeFilter] = useState<string[]>([]);
+  const [monthFilter, setMonthFilter] = useState<string[]>([]);
+  const [yearFilter, setYearFilter] = useState<string[]>([]);
   const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(0);
   const pageSize = 10;
@@ -51,24 +58,24 @@ export function useNetworkEntries() {
     params.append("page", String(page + 1));
     params.append("page_size", String(pageSize));
 
-    if (statusFilter !== "all") {
-      params.append("status", statusFilter);
+    if (statusFilter.length > 0) {
+      params.append("status", statusFilter.join(", "));
     }
 
-    if (bgFilter !== "all") {
-      params.append("business_group", bgFilter);
+    if (bgFilter.length > 0) {
+      params.append("business_group", bgFilter.join(", "));
     }
 
-    if (assigneeFilter !== "all") {
-      params.append("assigned_person", assigneeFilter);
+    if (assigneeFilter.length > 0) {
+      params.append("assigned_person", assigneeFilter.join("& "));
     }
 
-    if (monthFilter !== "all") {
-      params.append("month", monthFilter);
+    if (monthFilter.length > 0) {
+      params.append("month", monthFilter.join(", "));
     }
 
-    if (yearFilter !== "all") {
-      params.append("year", yearFilter);
+    if (yearFilter.length > 0) {
+      params.append("year", yearFilter.join(", "));
     }
 
     if (searchQuery !== "") {
@@ -83,32 +90,19 @@ export function useNetworkEntries() {
       "cbu-listings",
       page,
       pageSize,
-      statusFilter,
-      bgFilter,
-      assigneeFilter,
-      monthFilter,
-      yearFilter,
+      JSON.stringify(statusFilter),
+      JSON.stringify(bgFilter),
+      JSON.stringify(assigneeFilter),
+      JSON.stringify(monthFilter),
+      JSON.stringify(yearFilter),
       searchQuery,
     ],
     queryFn: async () => {
       const queryParams = buildQueryParams();
 
-      const res = await fetch(
-        `${API_BASE}/api/v1/cbu-listings?${queryParams}`,
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("id_token")}`,
-          },
-        }
-      );
+      const res = await apiFetch(`${API_BASE}/api/v1/cbu-listings?${queryParams}`);
 
-      if (res.status === 401) {
-        localStorage.removeItem("id_token");
-        navigate("/", { replace: true });
-        throw new Error("Unauthorized");
-      }
-
-      const json = await res.json();
+      const json = await res?.json();
       return {
         ...json,
         data: json.data.map((item: any) => ({
@@ -120,8 +114,7 @@ export function useNetworkEntries() {
           cbuCreatedDate: item.cbu_created_date,
           materialDescription: item.material_description,
           typeOfNetwork: item.network_type_code,
-          typeOfNetworkName: item.network_type_name,
-          networkStatus: item.status,
+          networkStatus: normalizeStatus(item.status),
         })),
       };
     },
@@ -156,16 +149,9 @@ export function useNetworkEntries() {
       const email = userData?.data?.email;
       if (!email) return null;
 
-      const res = await fetch(
-        `${API_BASE}/api/v1/dashboard/stats/user/${encodeURIComponent(email)}`,
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("id_token")}`,
-          },
-        }
-      );
+      const res = await apiFetch(`${API_BASE}/api/v1/dashboard/stats/user/${encodeURIComponent(email)}`);
 
-      if (!res.ok) {
+      if (!res?.ok) {
         throw new Error("Failed to fetch user stats");
       }
 
@@ -177,15 +163,21 @@ export function useNetworkEntries() {
   const { data: cbuIdData, isLoading: isCbuIdDataLoading } = useQuery<any>({
     queryKey: [`${API_BASE}/api/v1/cbu-listings/${cbuId}`],
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/api/v1/cbu-listings/${cbuId}`, {
-        headers: {
-          "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
-        },
-      });
-      const json = await res.json();
+      const res = await apiFetch(`${API_BASE}/api/v1/cbu-listings/${cbuId}`);
+      const json = await res?.json();
       return {
         ...json,
       }
+    },
+    enabled: !!cbuId,
+  });
+
+  const { data: lifecycleData, isLoading: isLifecycleDataLoading } = useQuery<any>({
+    queryKey: [`${API_BASE}/api/v1/cbu-listings/lifecycle/${cbuId}`],
+    queryFn: async () => {
+      const res = await apiFetch(`${API_BASE}/api/v1/cbu-listings/lifecycle/${cbuId}`);
+      const json = await res?.json();
+      return { ...json };
     },
     enabled: !!cbuId,
   });
@@ -243,6 +235,8 @@ export function useNetworkEntries() {
     setCbuId,
     cbuIdData,
     isCbuIdDataLoading,
+    lifecycleData,
+    isLifecycleDataLoading,
     dashboardMeta: data?.meta,
     userData,
     bgData,

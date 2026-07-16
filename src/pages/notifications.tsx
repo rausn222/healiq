@@ -1,5 +1,4 @@
 import { useState, useMemo } from "react";
-import { UnileverHeader } from "@/components/unilever-header";
 import { Button } from "@/components/ui/button";
 import { Bell, Search, X, CheckCheck, LoaderCircle, } from "lucide-react";
 import { useNotifications } from "@/controllers/useNotifications";
@@ -72,8 +71,6 @@ export default function NotificationsPage() {
     const HeaderIcon = getHeaderIcon();
 
     return (
-        <div className="min-h-screen bg-background">
-            <UnileverHeader />
             <main className="max-w-[1200px] mx-auto px-6 py-8 space-y-5">
                 {isLoading ? (<div className="flex items-center justify-center py-16">
                     <LoaderCircle className="h-8 w-8 animate-spin text-blue-500" />
@@ -167,6 +164,7 @@ export default function NotificationsPage() {
                                     <button onClick={() => setSearch("")}
                                         className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                                         data-testid="button-clear-search"
+                                        aria-label="clean search"
                                     >
                                         <X className="h-3.5 w-3.5" />
                                     </button>
@@ -189,6 +187,5 @@ export default function NotificationsPage() {
                         </div>
                     </>}
             </main>
-        </div>
     );
 }

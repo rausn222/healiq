@@ -25,7 +25,7 @@ export const STATUS_META: Record<string, StatusMeta> = {
   "Production Started": { bar: "bg-amber-500", dot: "bg-amber-500", card: "border-l-amber-500   bg-amber-50/60", label: "Prod. Started", text: "text-amber-700" },
   "FTR Approved": { bar: "bg-cyan-500", dot: "bg-cyan-500", card: "border-l-cyan-500    bg-cyan-50/60", label: "FTR Approved", text: "text-cyan-700" },
   "Stock Movement Initiated": { bar: "bg-violet-500", dot: "bg-violet-500", card: "border-l-violet-500  bg-violet-50/60", label: "Stock Mvmt.", text: "text-violet-700" },
-  "Network transition complete": { bar: "bg-emerald-500", dot: "bg-emerald-500", card: "border-l-emerald-500 bg-emerald-50/60", label: "NW Complete", text: "text-emerald-700" },
+  "Network Transition Complete": { bar: "bg-emerald-500", dot: "bg-emerald-500", card: "border-l-emerald-500 bg-emerald-50/60", label: "NW Complete", text: "text-emerald-700" },
 };
 
 export const DEFAULT_META: StatusMeta = { bar: "bg-muted", dot: "bg-muted", card: "border-l-border bg-muted/20", label: "—", text: "text-muted-foreground" };

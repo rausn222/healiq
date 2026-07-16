@@ -3,26 +3,6 @@ import { pgTable, text, varchar, date, integer, real, timestamp, boolean, jsonb 
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-export const STATUS_FLOW = [
-  "Draft",
-  "Active",
-  "Pricing Updated",
-  "Production Started",
-  "FTR Approved",
-  "Stock Movement Initiated",
-  "Network transition complete",
-] as const;
-
-export const pipelineKeyMap: Record<string, string> = {
-  "Draft": "draft",
-  "Active": "active",
-  "Pricing Updated": "price_circular_updated",
-  "Production Started": "production_started",
-  "FTR Approved": "ftr_approved",
-  "Stock Movement Initiated": "stock_movement_initiated",
-  "Network transition complete": "nw_complete",
-};
-
 export const networkEntries = pgTable("network_entries", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   cbuCreatedDate: date("cbu_created_date"),
@@ -44,6 +24,7 @@ export const networkEntries = pgTable("network_entries", {
   networkStatus: text("network_status").default("Draft"),
   startDate: date("start_date"),
   endDate: date("end_date"),
+  productionStart: date("production_start"),
   caseConfig: text("case_config"),
   ean: text("ean"),
   netWeight: real("net_weight"),
@@ -97,6 +78,8 @@ export type NetworkEntry = typeof networkEntries.$inferSelect & {
       updated_at: string;
     }>;
   }>;
+  list_predecessors?: string[];
+  network_type_code?: string;
 };
 
 export const users = pgTable("users", {

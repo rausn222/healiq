@@ -34,7 +34,7 @@ export function getStatusVariant(status: string | null): "default" | "secondary"
         case "Pricing Updated": return "outline";
         case "FTR Approved": return "default";
         case "Stock Movement Initiated": return "default";
-        case "Network transition complete": return "default";
+        case "Network Transition Complete": return "default";
         default: return "secondary";
     }
 }
@@ -48,14 +48,62 @@ export function FormField({ label, hint, children }: Readonly<{ label: string; h
     );
 }
 
-export function ReadOnlyField({ label, value, testId }: Readonly<{ label: string; value: string | null | undefined; testId: string }>) {
+function formatReadOnlyValue(value: unknown): string {
+    if (value === null || value === undefined || value === "") {
+        return "-";
+    }
+
+    if (typeof value === "string") {
+        return value;
+    }
+
+    if (typeof value === "number" || typeof value === "boolean") {
+        return String(value);
+    }
+
+    if (typeof value === "object") {
+        const candidate = value as Record<string, unknown>;
+        let code = "";
+        let description = "";
+
+        if (typeof candidate.code === "string") {
+            code = candidate.code;
+        }
+
+        if (typeof candidate.material_description === "string") {
+            description = candidate.material_description;
+        } else if (typeof candidate.description === "string") {
+            description = candidate.description;
+        }
+
+        if (code || description) {
+            return [code, description].filter(Boolean).join(": ");
+        }
+
+        return JSON.stringify(value);
+    }
+
+    if (typeof value === "symbol") {
+        return value.toString();
+    }
+
+    if (typeof value === "bigint") {
+        return value.toString();
+    }
+
+    return "";
+}
+
+export function ReadOnlyField({ label, value, testId }: Readonly<{ label: string; value: unknown; testId: string }>) {
+    const normalizedValue = formatReadOnlyValue(value);
+
     return (
         <div className="space-y-1.5">
             <Label className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
                 <Lock className="h-3 w-3" />
                 {label}
             </Label>
-            <Input value={value || "-"} disabled className="bg-muted/40 cursor-not-allowed" data-testid={testId} />
+            <Input value={normalizedValue} disabled className="bg-muted/40 cursor-not-allowed" data-testid={testId} />
         </div>
     );
 }

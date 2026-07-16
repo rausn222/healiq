@@ -49,9 +49,20 @@ function getStatusVariant(status: string | null): "default" | "secondary" | "des
     case "Pricing Updated": return "outline";
     case "FTR Approved": return "default";
     case "Stock Movement Initiated": return "default";
-    case "Network transition complete": return "default";
+    case "Network Transition Complete": return "default";
     default: return "secondary";
   }
+}
+
+function getStatusBadgeProps(status: string | null) {
+  const normalizedStatus = status?.trim() ?? "";
+  const isInactive = ["Inactive", "Inactive Pack"].includes(normalizedStatus);
+
+  return {
+    label: isInactive ? "Inactive" : normalizedStatus || "Draft",
+    variant: isInactive ? "secondary" as const : getStatusVariant(normalizedStatus),
+    className: isInactive ? "bg-slate-500 text-white border-slate-500" : undefined,
+  };
 }
 
 function formatDate(dateStr: string | null | undefined): string {
@@ -61,10 +72,10 @@ function formatDate(dateStr: string | null | undefined): string {
   return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-function NetworkChangeTypeCell({ code, name }: Readonly<{ code?: string | null; name?: string | null }>) {
+function NetworkChangeTypeCell({ code }: Readonly<{ code?: string | null; }>) {
   if (!code) return <span className="text-muted-foreground">-</span>;
 
-  const displayName = name || getNetworkChangeTypeName(code);
+  const displayName = getNetworkChangeTypeName(code);
 
   return (
     <Tooltip>
@@ -90,7 +101,7 @@ export function NetworkTable({
   onToggleEntrySelection,
   onToggleSelectAll
 }: Readonly<NetworkTableProps>) {
-  const totalPages = Math.max(1, Math.ceil(dashboardMeta.total / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(dashboardMeta?.total / PAGE_SIZE));
   const getVisiblePages = () => {
     const start = Math.max(0, page - 1);
     const end = Math.min(totalPages - 1, start + 2);
@@ -105,8 +116,6 @@ export function NetworkTable({
   };
 
   const visiblePages = getVisiblePages();
-
-
 
   return (
     <TooltipProvider>
@@ -124,7 +133,7 @@ export function NetworkTable({
                     >
                       <input
                         type="checkbox"
-                        checked={paged.length > 0 && selectedEntries.size === paged.length}
+                        checked={paged.length > 0 && paged.every(entry => selectedEntries.has(entry.id))}
                         onChange={() => { }}
                         className="w-4 h-4 cursor-pointer"
                       />
@@ -188,7 +197,7 @@ export function NetworkTable({
                       <TableCell className="text-sm font-medium">{entry.brand_name || "-"}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">{entry.business_group_description || "-"}</TableCell>
                       <TableCell data-testid={`text-network-type-${entry.id}`}>
-                        <NetworkChangeTypeCell code={entry.typeOfNetwork} name={entry.typeOfNetworkName} />
+                        <NetworkChangeTypeCell code={entry.typeOfNetwork} />
                       </TableCell>
                       <TableCell className="text-sm" data-testid={`text-assigned-${entry.id}`}>
                         {entry.assignedPerson ? (
@@ -204,9 +213,18 @@ export function NetworkTable({
                         {formatDate(entry.cbuCreatedDate)}
                       </TableCell>
                       <TableCell>
-                        <Badge variant={getStatusVariant(entry.networkStatus)} data-testid={`badge-status-${entry.id}`}>
-                          {entry.networkStatus || "Draft"}
-                        </Badge>
+                        {(() => {
+                          const badgeProps = getStatusBadgeProps(entry.networkStatus);
+                          return (
+                            <Badge
+                              variant={badgeProps.variant}
+                              className={badgeProps.className}
+                              data-testid={`badge-status-${entry.id}`}
+                            >
+                              {badgeProps.label}
+                            </Badge>
+                          );
+                        })()}
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground" data-testid={`text-date-${entry.id}`}>
                         {entry.networkStatus === "Draft" ? (
@@ -226,8 +244,8 @@ export function NetworkTable({
           <div className="flex items-center justify-between gap-2 mt-4 px-1">
             <p className="text-sm text-muted-foreground" data-testid="text-pagination-info">
               Showing {page * PAGE_SIZE + 1}-
-              {Math.min((page + 1) * PAGE_SIZE, dashboardMeta.total)} of{" "}
-              {dashboardMeta.total}
+              {Math.min((page + 1) * PAGE_SIZE, dashboardMeta?.total)} of{" "}
+              {dashboardMeta?.total}
             </p>
 
             <div className="flex items-center gap-1">

@@ -4,7 +4,7 @@ import { API_BASE } from "@/lib/queryClient";
 import { createMasterQuery } from "@/lib/constants";
 
 // Custom error class for API errors
-class APIError extends Error {
+export class APIError extends Error {
   constructor(message: string, public statusCode: number = 500) {
     super(message);
     this.name = "APIError";
@@ -205,10 +205,10 @@ export function useReferenceData() {
 
 // HELPER FUNCTIONS FOR API MUTATIONS
 
-// Adds a depot
-async function addDepot(data: { depot_code: string; depot_name: string; cluster_id?: string | null; attachment: string }) {
-  const res = await fetch(`${API_BASE}/api/v1/master-data/depots`, {
-    method: "POST",
+/** Shared fetch helper for master-data mutation endpoints. */
+async function masterDataMutate(url: string, method: string, data: unknown, defaultErrorMsg: string): Promise<any> {
+  const res = await fetch(`${API_BASE}${url}`, {
+    method,
     headers: {
       "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
       "Content-Type": "application/json",
@@ -218,91 +218,34 @@ async function addDepot(data: { depot_code: string; depot_name: string; cluster_
   if (!res.ok) {
     try {
       const errorResponse = await res.json();
-      const errorMessage = errorResponse?.error?.message || "Failed to add depot";
+      const errorMessage = errorResponse?.error?.message || defaultErrorMsg;
       throw new APIError(errorMessage, res.status);
     } catch (e) {
-      if (e instanceof APIError) {
-        throw e;
-      }
-      throw new APIError("Failed to add depot", res.status);
+      if (e instanceof APIError) throw e;
+      throw new APIError(defaultErrorMsg, res.status);
     }
   }
   return res.json();
+}
+
+// Adds a depot
+export async function addDepot(data: { depot_code: string; depot_name: string; cluster_id?: string | null; attachment: string }) {
+  return masterDataMutate("/api/v1/master-data/depots", "POST", data, "Failed to add depot");
 }
 
 // Adds a channel
-async function addChannel(data: { channel_code: string; channel_name: string; parent_id?: string | null; attachment: string }) {
-  const res = await fetch(`${API_BASE}/api/v1/master-data/channels`, {
-    method: "POST",
-    headers: {
-      "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(data),
-  });
-  if (!res.ok) {
-    try {
-      const errorResponse = await res.json();
-      const errorMessage = errorResponse?.error?.message || "Failed to add channel";
-      throw new APIError(errorMessage, res.status);
-    } catch (e) {
-      if (e instanceof APIError) {
-        throw e;
-      }
-      throw new APIError("Failed to add channel", res.status);
-    }
-  }
-  return res.json();
+export async function addChannel(data: { channel_code: string; channel_name: string; parent_id?: string | null; attachment: string }) {
+  return masterDataMutate("/api/v1/master-data/channels", "POST", data, "Failed to add channel");
 }
 
 // Adds a change type
-async function addChangeType(data: { network_type_code: string; network_type_name: string; category?: string; attachment: string }) {
-  const res = await fetch(`${API_BASE}/api/v1/master-data/network-types`, {
-    method: "POST",
-    headers: {
-      "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(data),
-  });
-  if (!res.ok) {
-    try {
-      const errorResponse = await res.json();
-      const errorMessage = errorResponse?.error?.message || "Failed to add change type";
-      throw new APIError(errorMessage, res.status);
-    } catch (e) {
-      if (e instanceof APIError) {
-        throw e;
-      }
-      throw new APIError("Failed to add change type", res.status);
-    }
-  }
-  return res.json();
+export async function addChangeType(data: { network_type_code: string; network_type_name: string; category?: string; attachment: string }) {
+  return masterDataMutate("/api/v1/master-data/network-types", "POST", data, "Failed to add change type");
 }
 
 // Adds a cluster
-async function addCluster(data: { cluster_code: string; cluster_name: string; state_codes: string[]; depot_codes: string[]; attachment: string }) {
-  const res = await fetch(`${API_BASE}/api/v1/master-data/clusters`, {
-    method: "POST",
-    headers: {
-      "Authorization": `Bearer ${localStorage.getItem("id_token")}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(data),
-  });
-  if (!res.ok) {
-    try {
-      const errorResponse = await res.json();
-      const errorMessage = errorResponse?.error?.message || "Failed to add cluster";
-      throw new APIError(errorMessage, res.status);
-    } catch (e) {
-      if (e instanceof APIError) {
-        throw e;
-      }
-      throw new APIError("Failed to add cluster", res.status);
-    }
-  }
-  return res.json();
+export async function addCluster(data: { cluster_code: string; cluster_name: string; state_codes: string[]; depot_codes: string[]; attachment: string }) {
+  return masterDataMutate("/api/v1/master-data/clusters", "POST", data, "Failed to add cluster");
 }
 
 // Creates query config for fetching states data
@@ -316,7 +259,6 @@ export function createStatesQuery() {
 }
 
 // MUTATION HOOKS
-
 export function useAddChannelMutation() {
   const queryClient = useQueryClient();
 
@@ -333,6 +275,17 @@ export function useAddDepotMutation() {
 
   return useMutation({
     mutationFn: addDepot,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/master-data/depots`] });
+    },
+  });
+}
+
+export function useMapDepotMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: mapDepot,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`${API_BASE}/api/v1/master-data/depots`] });
     },
@@ -402,6 +355,11 @@ export function useAddEntityHandler(config: AddEntityHandlerConfig) {
   };
 
   return { handleSuccess, handleError };
+}
+
+// Maps depots to clusters
+export async function mapDepot(data: { depot_id: string; cluster_ids: string[]; attachment: string }) {
+  return masterDataMutate("/api/v1/master-data/depots/map-clusters", "PATCH", data, "Failed to map depot to clusters");
 }
 
 // Kept for backwards compatibility if needed

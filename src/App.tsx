@@ -4,32 +4,47 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
-import Dashboard from "@/pages/dashboard";
-import EditEntry from "@/pages/edit-entry";
 import AdminCenterPage from "@/pages/admin-center";
-import MyQueuePage from "@/pages/my-queue";
 import LoginPage from "./pages/login";
 import ReportsPage from "./pages/reports";
-import NotificationsPage from "@/pages/notifications";
 import HomePage from "@/pages/home";
-import { IntegrationMonitoringContent } from "./pages/integration-monitoring";
-import PaidBible from "@/pages/paidBible";
+import { IntegrationMonitoringContent } from "./pages/integrationMonitoring";
+import NetworkPlanningLayout from "@/pages/layout/NetworkPlanningLayout";
+import PaidBibleLayout from "@/pages/layout/PaidBibleLayout";
+import NotificationRoute from "@/pages/layout/NotificationRoute";
+import ProtectedRoute from "./components/ProtectedRoute";
+import PublicRoute from "./components/PublicRoute";
+import PaidBiblePage from "./pages/paid-bible";
+
+const LoginRoute = () => <PublicRoute component={LoginPage} />;
+const HomeRoute = () => <ProtectedRoute component={HomePage} />;
+const ReportsRoute = () => <ProtectedRoute component={ReportsPage} />;
+const AdminRoute = () => <ProtectedRoute component={AdminCenterPage} />;
+const PaidBibleComingSoonRoute = () => <ProtectedRoute component={PaidBiblePage} />;
+const NetworkPlanningLayoutRoute = () => <ProtectedRoute component={NetworkPlanningLayout} />;
+const PaidBibleLayoutRoute = () => <ProtectedRoute component={PaidBibleLayout} />;
 
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={LoginPage} />
-      <Route path="/home" component={HomePage} />
-      <Route path="/edit/:id" component={EditEntry} />
-      <Route path="/my-queue" component={MyQueuePage} />
-      <Route path="/reports" component={ReportsPage} />
-      <Route path="/notifications" component={NotificationsPage} />
-      <Route path="/admin" component={AdminCenterPage} />
-      <Route path="/dashboard" component={Dashboard} />
+      <Route path="/" component={LoginRoute} />
+      <Route path="/login" component={LoginRoute} />
+      <Route path="/home" component={HomeRoute} />
+      <Route path="/reports" component={ReportsRoute} />
+      <Route path="/admin" component={AdminRoute} />
       <Route path="/integration" component={IntegrationMonitoringContent} />
-      <Route path="/overview" component={PaidBible} />
-      <Route path="/network-updates" component={PaidBible} />
-      <Route path="/service-requests" component={PaidBible} />
+      {/* Network Planning Route*/}
+      <Route path="/dashboard" component={NetworkPlanningLayoutRoute} />
+      <Route path="/my-queue" component={NetworkPlanningLayoutRoute} />
+      <Route path="/edit/:id" component={NetworkPlanningLayoutRoute} />
+      <Route path="/view/:id" component={NetworkPlanningLayoutRoute} />
+      {/* Paid Bible Route*/}
+      <Route path="/overview" component={PaidBibleLayoutRoute} />
+      <Route path="/network-updates" component={PaidBibleLayoutRoute} />
+      <Route path="/service-requests" component={PaidBibleLayoutRoute} />
+      <Route path="/basepack-details/:bpCode" component={PaidBibleLayoutRoute} />
+      <Route path="/paid-bible" component={PaidBibleComingSoonRoute} />
+      <Route path="/notifications" component={NotificationRoute} />
       <Route component={NotFound} />
     </Switch>
   );

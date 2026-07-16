@@ -2,16 +2,11 @@ import { useLocation } from "wouter";
 import { useMemo } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { API_BASE } from "@/lib/queryClient";
+import {INetworkUpdatesParams} from "@/../shared/types/network-updates";
 
-export interface INetworkUpdatesParams {
-    relaunchPage?: number;
-    newLaunchPage?: number;
-    pageSize?: number;
-    enableRelaunch?: boolean;
-    enableNewLaunch?: boolean;
-}
 
-const buildQS = (page: number, pageSize: number) => {
+
+export const buildQS = (page: number, pageSize: number) => {
     const qs = new URLSearchParams();
     // Always set them (instead of conditionally appending) to keep keys stable
     qs.set("page", String(page));
@@ -50,9 +45,6 @@ const useNetworkUpdates = (params: INetworkUpdatesParams) => {
     const relaunchPage = params.relaunchPage ?? 1;
     const newLaunchPage = params.newLaunchPage ?? 1;
 
-    const enableRelaunch = params.enableRelaunch ?? true;
-    const enableNewLaunch = params.enableNewLaunch ?? true;
-
     const relaunchQS = useMemo(
         () => buildQS(relaunchPage, pageSize),
         [relaunchPage, pageSize]
@@ -66,16 +58,16 @@ const useNetworkUpdates = (params: INetworkUpdatesParams) => {
     // ✅ Relaunch query
     const {
         data: relaunchData,
-        isLoading: relaunchLoading,
+        isLoading: relaunchLoading
     } = useQuery({
-        enabled: enableRelaunch,
+        enabled: true,
         // ✅ primitive key ensures it changes whenever page/pageSize changes
         queryKey: ["relaunches", relaunchPage, pageSize],
         queryFn: () =>
-            authedFetch(
-                `${API_BASE}/api/v1/paid-bible/relaunches?sort_by=updated_at&sort_order=desc&${relaunchQS}`,
-                navigate
-            ),
+        authedFetch(
+            `${API_BASE}/api/v1/paid-bible/relaunches?sort_by=updated_at&sort_order=desc&${relaunchQS}`,
+            navigate
+        ),
         staleTime: 5 * 60 * 1000,
         placeholderData: keepPreviousData,
     });
@@ -83,15 +75,15 @@ const useNetworkUpdates = (params: INetworkUpdatesParams) => {
     // ✅ New Launch query
     const {
         data: newLaunchData,
-        isLoading: newLaunchLoading,
+        isLoading: newLaunchLoading
     } = useQuery({
-        enabled: enableNewLaunch,
+        enabled: true,
         queryKey: ["new-launches", newLaunchPage, pageSize],
         queryFn: () =>
-            authedFetch(
-                `${API_BASE}/api/v1/paid-bible/new-launches?sort_by=updated_at&sort_order=desc&${newLaunchQS}`,
-                navigate
-            ),
+        authedFetch(
+            `${API_BASE}/api/v1/paid-bible/new-launches?sort_by=updated_at&sort_order=desc&${newLaunchQS}`,
+            navigate
+        ),
         staleTime: 5 * 60 * 1000,
         placeholderData: keepPreviousData,
     });
