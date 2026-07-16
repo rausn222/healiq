@@ -622,7 +622,9 @@ export default function EditEntry() {
         // Select predecessor channels (channelMapping[geo] is [] at this point, so toggle = add)
         Object.entries(channelMap).forEach(([geo, targetChannels]) => {
             targetChannels.forEach(ch => {
-                toggleGeoChannel(geo, ch);
+                if(ch !== "MT") {
+                    toggleGeoChannel(geo, ch);
+                }
             });
         });
     };
