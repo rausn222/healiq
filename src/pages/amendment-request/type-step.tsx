@@ -12,7 +12,7 @@ const TypeStep: FC<ITypeStepProps> = ({
 
     if(isLoading){
         return (
-            <div className="max-h-[60vh] overflow-y-auto pr-1 -mr-1">
+            <div className="max-h-[70vh] overflow-y-auto pr-1 -mr-1">
                 <div className="grid gap-2.5 py-1">
                     {(TYPE_OPTIONS ?? []).map(({id})=>(
                         <Skeleton 
@@ -25,7 +25,7 @@ const TypeStep: FC<ITypeStepProps> = ({
         )
     }
     return (
-        <div className="max-h-[60vh] overflow-y-auto pr-1 -mr-1">
+        <div className="max-h-[70vh] overflow-y-auto pr-1 -mr-1">
             <div className="grid gap-2.5 py-1">
                 {(TYPE_OPTIONS ?? []).map(({id, label, description, icon: Icon, key})=>(
                     <button

@@ -125,12 +125,16 @@ export function ConfirmDialog({
                             <p className="font-medium" data-testid="summary-change-date">{formatDateDisplay(form?.networkChangeDate)}</p>
                         </div>
                         <div>
-                            <p className="text-muted-foreground text-xs mb-0.5">Start Date</p>
+                            <p className="text-muted-foreground text-xs mb-0.5">Pricing Start Date</p>
                             <p className="font-medium" data-testid="summary-start-date">{formatDateDisplay(form?.startDate)}</p>
                         </div>
                         <div>
-                            <p className="text-muted-foreground text-xs mb-0.5">End Date</p>
+                            <p className="text-muted-foreground text-xs mb-0.5">Pricing End Date</p>
                             <p className="font-medium" data-testid="summary-end-date">{formatDateDisplay(form?.endDate)}</p>
+                        </div>
+                        <div>
+                            <p className="text-muted-foreground text-xs mb-0.5">Production Start Date</p>
+                            <p className="font-medium" data-testid="summary-production-start-date">{formatDateDisplay(form?.productionStart)}</p>
                         </div>
                     </div>
                     <div className="grid grid-cols-2 gap-3 text-sm border-t pt-3">

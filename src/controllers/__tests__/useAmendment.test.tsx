@@ -1,10 +1,7 @@
 import { ReactNode } from "react";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { renderHook, waitFor, act } from "@testing-library/react";
-import {
-  QueryClient,
-  QueryClientProvider,
-} from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import useAmendment from "../useAmendments";
 import { apiFetch } from "@/services/api";
@@ -163,86 +160,96 @@ describe("useAmendment", () => {
     });
   });
 
-it("raises service request successfully", async () => {
-  apiFetchMock
-    // initial raised amendments query
-    .mockResolvedValueOnce({
-      json: async () => ({
-        success: true,
-        data: {},
-      }),
-    } as Response)
-    // raise service request mutation
-    .mockResolvedValueOnce({
-      json: async () => ({
-        success: true,
-        data: {
-          id: "SR001",
-        },
-      }),
-    } as Response)
-    // optional refetch after invalidateQueries
-    .mockResolvedValueOnce({
-      json: async () => ({
-        success: true,
-        data: {},
-      }),
-    } as Response);
-
-  const { Wrapper } = createWrapper();
-
-  const { result } = renderHook(
-    () => useAmendment({ cubCode: "CBU001" }),
-    {
-      wrapper: Wrapper,
-    }
-  );
-
-  await waitFor(() => {
-    expect(result.current.isLoading).toBe(false);
-  });
-
-  const payload = {
-    type_id: 2,
-    raised_by: "test.user@example.com",
-    basepack_code: "BP001",
-    cbu_code: "CBU001",
-    change_data: {
-      change_type: "geo_amendment",
-    },
-  };
-
-  await act(async () => {
-    await result.current.raiseServiceRequestHandler.mutateAsync(payload);
-  });
-
-  expect(apiFetchMock).toHaveBeenCalledWith(
-    "http://test-api.com/api/v1/service-requests/raise",
-    {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }
-  );
-
-  expect(toastMock).toHaveBeenCalledWith({
-    title: "Success",
-    description: "Data created successfully",
-  });
-});
-  it("invalidates raisedAmendments and serviceRequestsResponse queries on successful mutation", async () => {
+  it("raises service request successfully", async () => {
     apiFetchMock
+      // initial raised amendments query
       .mockResolvedValueOnce({
         json: async () => ({
           success: true,
           data: {},
         }),
       } as Response)
+      // raise service request mutation
       .mockResolvedValueOnce({
         json: async () => ({
           success: true,
           data: {
             id: "SR001",
           },
+        }),
+      } as Response)
+      // optional refetch after invalidateQueries
+      .mockResolvedValueOnce({
+        json: async () => ({
+          success: true,
+          data: {},
+        }),
+      } as Response);
+
+    const { Wrapper } = createWrapper();
+
+    const { result } = renderHook(
+      () => useAmendment({ cubCode: "CBU001" }),
+      {
+        wrapper: Wrapper,
+      }
+    );
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    const payload = {
+      type_id: 2,
+      raised_by: "test.user@example.com",
+      basepack_code: "BP001",
+      cbu_code: "CBU001",
+      change_data: {
+        change_type: "geo_amendment",
+      },
+    };
+
+    await act(async () => {
+      await result.current.raiseServiceRequestHandler.mutateAsync(payload);
+    });
+
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      "http://test-api.com/api/v1/service-requests/raise",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    );
+
+    expect(toastMock).toHaveBeenCalledWith({
+      title: "Success",
+      description: "Data created successfully",
+    });
+  });
+
+  it("invalidates raisedAmendments and serviceRequestsResponse queries on successful mutation", async () => {
+    apiFetchMock
+      // initial raised amendments query
+      .mockResolvedValueOnce({
+        json: async () => ({
+          success: true,
+          data: {},
+        }),
+      } as Response)
+      // mutation response
+      .mockResolvedValueOnce({
+        json: async () => ({
+          success: true,
+          data: {
+            id: "SR001",
+          },
+        }),
+      } as Response)
+      // optional refetch after invalidateQueries
+      .mockResolvedValueOnce({
+        json: async () => ({
+          success: true,
+          data: {},
         }),
       } as Response);
 
@@ -256,6 +263,10 @@ it("raises service request successfully", async () => {
         wrapper: Wrapper,
       }
     );
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
 
     await act(async () => {
       await result.current.raiseServiceRequestHandler.mutateAsync({
@@ -274,16 +285,20 @@ it("raises service request successfully", async () => {
 
   it("shows error toast when raise service request fails", async () => {
     apiFetchMock
+      // initial raised amendments query
       .mockResolvedValueOnce({
         json: async () => ({
           success: true,
           data: {},
         }),
       } as Response)
+      // mutation failure response
       .mockResolvedValueOnce({
         json: async () => ({
           success: false,
-          error: "Failed to create SR",
+          error: {
+            message: "Failed to create SR",
+          },
         }),
       } as Response);
 
@@ -296,7 +311,11 @@ it("raises service request successfully", async () => {
       }
     );
 
-    await act(async () => {
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    act(() => {
       result.current.raiseServiceRequestHandler.mutate({
         type_id: 2,
       });
@@ -313,12 +332,14 @@ it("raises service request successfully", async () => {
 
   it("shows default mutation error toast when API error message is missing", async () => {
     apiFetchMock
+      // initial raised amendments query
       .mockResolvedValueOnce({
         json: async () => ({
           success: true,
           data: {},
         }),
       } as Response)
+      // mutation failure response without error message
       .mockResolvedValueOnce({
         json: async () => ({
           success: false,
@@ -334,7 +355,11 @@ it("raises service request successfully", async () => {
       }
     );
 
-    await act(async () => {
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    act(() => {
       result.current.raiseServiceRequestHandler.mutate({
         type_id: 2,
       });
@@ -351,12 +376,14 @@ it("raises service request successfully", async () => {
 
   it("sets mutation pending state while service request is being raised", async () => {
     apiFetchMock
+      // initial raised amendments query
       .mockResolvedValueOnce({
         json: async () => ({
           success: true,
           data: {},
         }),
       } as Response)
+      // delayed mutation response
       .mockImplementationOnce(
         () =>
           new Promise((resolve) => {
@@ -371,7 +398,14 @@ it("raises service request successfully", async () => {
               } as Response);
             }, 100);
           })
-      );
+      )
+      // optional refetch after invalidateQueries
+      .mockResolvedValueOnce({
+        json: async () => ({
+          success: true,
+          data: {},
+        }),
+      } as Response);
 
     const { Wrapper } = createWrapper();
 
@@ -381,6 +415,10 @@ it("raises service request successfully", async () => {
         wrapper: Wrapper,
       }
     );
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
 
     act(() => {
       result.current.raiseServiceRequestHandler.mutate({
