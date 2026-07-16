@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ArrowLeft, Loader2, Save, Lock, LoaderCircle, Edit2, X, TriangleAlert, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState, useRef, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { getAvailableDepots, getStatusVariant, sortChannels } from "@/helpers/edit-entry/edit-entry-helper";
 import { ConfirmDialog } from "./confirmDialog";
@@ -36,6 +37,7 @@ import { SourcingMatrixTab } from "./SourcingMatrixTab";
 import { DistributionTab } from "./DistributionTab";
 import { AuditTrailTab } from "./AuditTrailTab";
 import { FinanceInputsTab } from "./FinanceInputsTab";
+import { buildCustomerMappingSelectionsFromApi } from "./customerMapping.utils";
 import { useLocation, useParams } from "wouter";
 import {
     BACK_TO_DASHBOARD,
@@ -71,6 +73,10 @@ export default function EditEntry() {
 
     const { userDataFinal } = useUserManagementEntries();
     const { userData, setCbuId, lifecycleData, cbuIdData } = useNetworkEntries();
+    const { data: customerChainResponse } = useQuery({
+        queryKey: ["api", "v1", "master-data", "customer_chain"],
+    });
+    const customerChainData = customerChainResponse?.data ?? [];
 
     // Set the cbuId in the lifecycle hook when component mounts or cbuId changes
     useEffect(() => {
@@ -111,6 +117,7 @@ export default function EditEntry() {
         clusters: CLUSTERS,
         channelsData: channels,
         userDataFinal,
+        customerChainData,
     });
 
     const { auditLogs, isLoading: auditLoading } = useAuditLogs(cbuId || undefined);
@@ -128,6 +135,17 @@ export default function EditEntry() {
     const [showAmendmentPopup, setShowAmendmentPopup] = useState(false);
     const [depotSourceMap, setDepotSourceMap] = useState<Record<string, string>>({});
     const [customerMappingSelections, setCustomerMappingSelections] = useState<Record<string, Record<string, string[]>>>({});
+
+    useEffect(() => {
+        if (!entry) return;
+
+        const apiMappings = (entry as any).cluster_customer_chain_mappings || (entry as any).clusterCustomerChainMappings || [];
+        const initialSelections = buildCustomerMappingSelectionsFromApi(apiMappings);
+
+        if (Object.keys(initialSelections).length > 0) {
+            setCustomerMappingSelections(initialSelections);
+        }
+    }, [entry]);
 
     // Track if user manually toggled the checkbox to prevent auto-check from overriding
     const manualToggleRef = useRef(false);
@@ -1234,6 +1252,7 @@ export default function EditEntry() {
                     status={entry.networkStatus!}
                     financeInputs={financeInputs}
                     depotSourceMap={depotSourceMap}
+                    customerMappingSelections={customerMappingSelections}
                 />
                 {showAmendmentPopup && (
                     <AmendmentRequestPopup

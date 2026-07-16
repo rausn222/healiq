@@ -26,6 +26,7 @@ interface UseNetworkEntryFormOptions {
   clusters?: any[];
   channelsData?: any;
   userDataFinal?: any[];
+  customerChainData?: any[];
 }
 
 type TransitionResponse = {
@@ -33,6 +34,59 @@ type TransitionResponse = {
   message?: string;
 };
 
+const normalizeCustomerChainSubchannel = (subchannel: string) => {
+  const normalized = String(subchannel || "").trim().toUpperCase();
+  if (normalized === "MT RETAIL" || normalized === "RETAIL") {
+    return "MT Retail";
+  }
+  return subchannel;
+};
+
+export const buildClusterCustomerChainMappings = (
+  customerMappingSelections?: Record<string, Record<string, string[]>>,
+  customerChainData?: any[]
+) => {
+  if (!customerMappingSelections) return [];
+
+  const remoteData = Array.isArray(customerChainData) ? customerChainData : [];
+
+  return Object.entries(customerMappingSelections)
+    .flatMap(([cluster, channelMap]) =>
+      Object.entries(channelMap || {}).flatMap(([subchannel, selectedChains]) => {
+        const chains = Array.isArray(selectedChains) ? selectedChains.filter(Boolean) : [];
+        if (chains.length === 0) return [];
+
+        const normalizedSubchannel = normalizeCustomerChainSubchannel(subchannel);
+        const clusterEntry = remoteData.find((entry: any) => String(entry.cluster || "").trim().toUpperCase() === String(cluster || "").trim().toUpperCase());
+        const subchannelEntry = clusterEntry?.subchannels?.find((entry: any) => normalizeCustomerChainSubchannel(entry.subchannel || "") === normalizedSubchannel);
+        const remoteChains = Array.isArray(subchannelEntry?.customer_chains) ? subchannelEntry.customer_chains : [];
+        const remoteChainMap = new Map<string, any>();
+        remoteChains.forEach((chain: any) => {
+          const keys = [chain.id, chain.customer_chain_code].filter((value: any) => value != null && String(value).trim() !== "");
+          keys.forEach((key: any) => {
+            remoteChainMap.set(String(key), chain);
+          });
+        });
+
+        return [{
+          cluster,
+          subchannel: normalizedSubchannel,
+          customer_chains: chains.map((chain) => {
+            const value = String(chain).trim();
+            const remoteChain = remoteChainMap.get(value);
+            const numericId = remoteChain?.id != null ? Number(remoteChain.id) : (/^\d+$/.test(value) ? Number(value) : null);
+
+            return {
+              ...(numericId !== null ? { id: numericId } : {}),
+              customer_chain_code: remoteChain?.customer_chain_code ?? value,
+              customer_chain_description: remoteChain?.customer_chain_description ?? value,
+            };
+          }),
+        }];
+      })
+    )
+    .filter(mapping => Array.isArray(mapping.customer_chains) && mapping.customer_chains.length > 0);
+};
 
 export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const {
@@ -42,6 +96,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     clusters = [],
     channelsData = [],
     userDataFinal = [],
+    customerChainData = [],
   } = options;
 
   // Derive leafChannels from the provided channel arrays
@@ -798,22 +853,6 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       .filter(Boolean);
   };
 
-  const buildClusterCustomerChainMappings = (
-    customerMappingSelections?: Record<string, Record<string, string[]>>
-  ) => {
-    if (!customerMappingSelections) return [];
-
-    return Object.entries(customerMappingSelections)
-      .flatMap(([cluster, channelMap]) =>
-        Object.entries(channelMap || {}).map(([subchannel, selectedChains]) => ({
-          cluster,
-          subchannel,
-          customer_chains: Array.isArray(selectedChains) ? selectedChains : [],
-        }))
-      )
-      .filter(mapping => Array.isArray(mapping.customer_chains) && mapping.customer_chains.length > 0);
-  };
-
   const buildPatchPayload = (
     form: any,
     entry: any,
@@ -825,6 +864,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       financeInputs?: IFinanceInput;
       depotSourceMap?: Record<string, string>;
       customerMappingSelections?: Record<string, Record<string, string[]>>;
+      customerChainData?: any[];
     }
   ) => {
     // Look up the latest email based on current assigned person
@@ -878,7 +918,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         options?.depotSourceMap
       ),
       finance_team_inputs: { ...options?.financeInputs },
-      cluster_customer_chain_mappings: buildClusterCustomerChainMappings(options?.customerMappingSelections)
+      cluster_customer_chain_mappings: buildClusterCustomerChainMappings(options?.customerMappingSelections, options?.customerChainData)
     };
   };
 
@@ -951,6 +991,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         financeInputs,
         depotSourceMap,
         customerMappingSelections,
+        customerChainData,
       }),
       entryId: id
     });

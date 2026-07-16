@@ -145,6 +145,21 @@ describe("ConfirmDialog", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows inline customer mapping labels for selected channels", () => {
+    render(
+      <ConfirmDialog
+        {...baseProps}
+        customerMappingSelections={{
+          APAC: {
+            RETAIL: ["Alpha Customer"],
+          },
+        }}
+      />
+    );
+
+    expect(screen.getByText("Alpha Customer")).toBeInTheDocument();
+  });
+
   it("shows empty distribution message when no data", () => {
     render(
       <ConfirmDialog

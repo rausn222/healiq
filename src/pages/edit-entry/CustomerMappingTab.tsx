@@ -51,7 +51,7 @@ function normalizeChannel(channel: string): string {
 
 // Helper function to filter chains for a specific channel
 // Helper to get options for a given cluster + channel from remote data
-function getOptionsFromRemoteData(remoteData: any[], clusterName: string, channel: string): MultiSelectOption[] {
+export function getOptionsFromRemoteData(remoteData: any[], clusterName: string, channel: string): MultiSelectOption[] {
     const normalizedChannel = normalizeChannel(channel);
     const clusterObj = (remoteData || []).find((c: any) => String(c.cluster).toUpperCase() === String(clusterName).toUpperCase());
     if (!clusterObj || !Array.isArray(clusterObj.subchannels)) return [];
@@ -60,8 +60,12 @@ function getOptionsFromRemoteData(remoteData: any[], clusterName: string, channe
     if (!sub || !Array.isArray(sub.customer_chains)) return [];
 
     return sub.customer_chains.map((cc: any) => ({
-        label: cc.customer_chain_description || cc.customer_chain_code || String(cc.id),
-        value: cc.customer_chain_code ? String(cc.customer_chain_code) : String(cc.id),
+        label: cc.customer_chain_code || cc.customer_chain_description || String(cc.id),
+        value: cc.customer_chain_code != null && String(cc.customer_chain_code).trim() !== ""
+            ? String(cc.customer_chain_code)
+            : cc.id != null
+                ? String(cc.id)
+                : String(cc.customer_chain_description ?? ""),
     }));
 }
 

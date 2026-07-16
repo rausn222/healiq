@@ -1,10 +1,11 @@
 import { formatDateDisplay } from "@/lib/date-utils";
 import { MT_SUB_CHANNELS } from "@/lib/distribution-data";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { AlertTriangle, Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IFinanceInput, IFinanceFieldConfig, TFinanceValue } from "@/../shared/types/finance-inputs";
-import {getFinanceFieldConfigs} from "@/pages/edit-entry/FinanceInputsTab";
+import { getFinanceFieldConfigs } from "@/pages/edit-entry/FinanceInputsTab";
 import { formatDateForInput } from "@/utils/paidbible_utils";
 
 interface ConfirmDialogProps {
@@ -22,6 +23,7 @@ interface ConfirmDialogProps {
     status: string;
     financeInputs: IFinanceInput;
     depotSourceMap?: Record<string, string>;
+    customerMappingSelections?: Record<string, Record<string, string[]>>;
 }
 
 
@@ -95,10 +97,12 @@ export function ConfirmDialog({
     centralizedDepots,
     status,
     financeInputs,
-    depotSourceMap = {}
+    depotSourceMap = {},
+    customerMappingSelections: customerMappingSelectionsProp
 }: Readonly<ConfirmDialogProps>) {
 
     const networkType = form?.network_type ?? null;
+    const customerMappingSelections = customerMappingSelectionsProp ?? (form?.customerMappingSelections as Record<string, Record<string, string[]>>) ?? {};
     const visibleFinanceFields = getFinanceFieldConfigs(networkType).filter((field) => field.show);
 
     return (
@@ -147,6 +151,26 @@ export function ConfirmDialog({
                             const mapping = (form?.channelMapping as Record<string, string[]>) || {};
                             const allCh = sortChannels(Array.from(new Set(geo.flatMap(g => (mapping[g] || []).filter(c => c !== "MT")))));
                             const mtSubCodes = new Set(MT_SUB_CHANNELS.map(c => c.code));
+
+                            const normalizeCustomerMappingChannel = (channel: string) => {
+                                let normalized = channel.toUpperCase().trim();
+                                if (normalized === "MT RETAIL") {
+                                    return "MT RETAIL";
+                                }
+                                normalized = normalized.replace(/^MT\s+/, "").trim();
+                                if (normalized === "RETAIL") {
+                                    return "MT RETAIL";
+                                }
+                                return normalized;
+                            };
+
+                            const getCustomerMappingValues = (cluster: string, channel: string) => {
+                                const normalizedChannel = normalizeCustomerMappingChannel(channel);
+                                const clusterSelections = customerMappingSelections[cluster] || {};
+                                const values = clusterSelections[normalizedChannel] || clusterSelections[channel] || [];
+                                return Array.isArray(values) ? values.filter(Boolean) : [];
+                            };
+
                             return geo.length > 0 && dep.length > 0 && allCh.length > 0 ? (
                                 <div className="overflow-x-auto">
                                     <table className="w-full text-xs border-collapse">
@@ -166,7 +190,7 @@ export function ConfirmDialog({
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {geo.map((g, i) => {
+                                            {geo.map((g) => {
                                                 const geoCh = new Set((mapping[g] || []).filter(c => c !== "MT"));
                                                 const geoDepotsMaster = apiClusters.find((d: any) => d.cluster_name === g);
                                                 const geoDepots = geoDepotsMaster?.depots
@@ -178,15 +202,40 @@ export function ConfirmDialog({
                                                         <td className="py-1 pr-2 font-mono text-muted-foreground text-left align-top max-w-[160px] whitespace-normal break-words leading-snug">
                                                             {geoDepots.map((gd: any) => gd).join(",")}
                                                         </td>
-                                                        {allCh.map((c: any) => (
-                                                            <td key={c} className="text-center py-1 px-1 align-top">
-                                                                {geoCh.has(c) ? (
-                                                                    <Check className="h-3 w-3 text-primary mx-auto" />
-                                                                ) : (
-                                                                    <span className="text-muted-foreground">-</span>
-                                                                )}
-                                                            </td>
-                                                        ))}
+                                                        {allCh.map((c: any) => {
+                                                            const values = getCustomerMappingValues(g, c);
+                                                            const tooltipText = values.join(", ");
+                                                            const customerLabel = values.length === 0
+                                                                ? null
+                                                                : values.length === 1
+                                                                    ? values[0]
+                                                                    : `${values[0]} +${values.length - 1}`;
+                                                            return (
+                                                                <td key={c} className="text-center py-1 px-1 align-top">
+                                                                    {geoCh.has(c) ? (
+                                                                        <TooltipProvider delayDuration={0}>
+                                                                            <Tooltip>
+                                                                                <TooltipTrigger asChild>
+                                                                                    <div className="inline-flex max-w-full min-w-[72px] items-center justify-center gap-1.5 overflow-x-auto whitespace-nowrap rounded-full bg-primary/10 px-2 py-1 text-[10px] text-primary">
+                                                                                        <Check className="h-3 w-3" />
+                                                                                        <span className="truncate font-medium">
+                                                                                            {customerLabel ?? null}
+                                                                                        </span>
+                                                                                    </div>
+                                                                                </TooltipTrigger>
+                                                                                {tooltipText && (
+                                                                                    <TooltipContent side="top" className="max-w-[320px] whitespace-normal">
+                                                                                        <p className="text-xs">{tooltipText}</p>
+                                                                                    </TooltipContent>
+                                                                                )}
+                                                                            </Tooltip>
+                                                                        </TooltipProvider>
+                                                                    ) : (
+                                                                        <span className="text-muted-foreground">-</span>
+                                                                    )}
+                                                                </td>
+                                                            );
+                                                        })}
                                                     </tr>
                                                 );
                                             })}

@@ -1,7 +1,8 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render as rtlRender, screen, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { DistributionTab } from "../DistributionTab";
 
 vi.mock("@/components/ui/tabs", () => ({
@@ -39,6 +40,13 @@ vi.mock("@/components/ui/checkbox", () => ({
 
 vi.mock("@/components/GeographyDepot", () => ({
     GeographyDepot: () => <div data-testid="geography-depot" />,
+}));
+
+vi.mock("@/components/ui/tooltip", () => ({
+    TooltipProvider: ({ children }: any) => <div>{children}</div>,
+    Tooltip: ({ children }: any) => <div>{children}</div>,
+    TooltipTrigger: ({ children }: any) => <div>{children}</div>,
+    TooltipContent: ({ children }: any) => <div>{children}</div>,
 }));
 
 /* ================= PROPS ================= */
@@ -101,6 +109,15 @@ const baseProps = {
     onCopyPredecessorChange: vi.fn(),
 };
 
+function render(ui: React.ReactElement, options?: any) {
+    const queryClient = new QueryClient();
+
+    return rtlRender(
+        <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>,
+        options
+    );
+}
+
 describe("DistributionTab", () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -146,6 +163,30 @@ describe("DistributionTab", () => {
             expect(within(matrix).getByText("Bihar")).toBeInTheDocument();
             expect(within(matrix).getByText("VJDH")).toBeInTheDocument();
             expect(within(matrix).getByText("PATH")).toBeInTheDocument();
+        });
+
+        it("renders customer mapping summary with selection counts", () => {
+            render(
+                <DistributionTab
+                    {...baseProps}
+                    channelMapping={{
+                        "Andhra Pradesh": ["QCOM"],
+                        "Bihar": ["ECOM"],
+                    }}
+                    customerMappingSelections={{
+                        "Andhra Pradesh": {
+                            QCOM: ["Customer A", "Customer B"],
+                        },
+                        "Bihar": {
+                            ECOM: ["Customer C"],
+                        },
+                    }}
+                />
+            );
+
+            expect(screen.getByText("Customer Mapping")).toBeInTheDocument();
+            expect(screen.getByTestId("customer-mapping-inline-label-andhra-pradesh-qcom")).toHaveTextContent("Customer A +1");
+            expect(screen.getByTestId("customer-mapping-inline-label-bihar-ecom")).toHaveTextContent("Customer C");
         });
 
         it("shows message when no geos selected", () => {
