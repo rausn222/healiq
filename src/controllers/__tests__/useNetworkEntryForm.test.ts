@@ -233,6 +233,31 @@ describe("useNetworkEntryForm", () => {
                 },
             ]);
         });
+
+        it("includes the matching API id for each selected customer chain code", () => {
+            const result = buildClusterCustomerChainMappings(
+                {
+                    Gujarat: {
+                        CNC: ["CC-002"],
+                    },
+                },
+                [
+                    {
+                        cluster: "Gujarat",
+                        subchannels: [{
+                            subchannel: "CNC",
+                            customer_chains: [{ id: 15, customer_chain_code: "CC-002", customer_chain_description: "D-Mart Avenue" }],
+                        }],
+                    },
+                ]
+            );
+
+            expect(result[0].customer_chains[0]).toEqual({
+                id: 15,
+                customer_chain_code: "CC-002",
+                customer_chain_description: "D-Mart Avenue",
+            });
+        });
     });
 
     it("uses API customer chain values in the submit payload when customer chain data is provided", async () => {

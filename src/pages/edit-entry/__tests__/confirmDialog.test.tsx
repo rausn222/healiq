@@ -152,6 +152,16 @@ describe("ConfirmDialog", () => {
     ).toBeInTheDocument();
   });
 
+  it("collapses the distribution preview when toggled", () => {
+    render(<ConfirmDialog {...baseProps} />);
+
+    expect(screen.getByTestId("distribution-preview-content")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("toggle-distribution-preview"));
+
+    expect(screen.queryByTestId("distribution-preview-content")).not.toBeInTheDocument();
+  });
+
   it("shows inline customer mapping labels for selected channels", () => {
     render(
       <ConfirmDialog

@@ -42,6 +42,78 @@ const normalizeCustomerChainSubchannel = (subchannel: string) => {
   return subchannel;
 };
 
+const normalizeClusterName = (clusterName?: string) => String(clusterName || "").trim().toUpperCase();
+
+const getClusterEntry = (cluster: string, remoteData: any[]) => {
+  return remoteData.find((entry: any) => normalizeClusterName(entry.cluster) === normalizeClusterName(cluster));
+};
+
+const normalizeLookupValue = (value?: unknown): string => {
+  if (typeof value === "string") {
+    return value.trim().toLowerCase();
+  }
+
+  if (typeof value === "number" || typeof value === "boolean") {
+    return String(value).trim().toLowerCase();
+  }
+
+  return "";
+};
+
+const buildRemoteChainMap = (clusterEntry: any) => {
+  const remoteChainMap = new Map<string, any>();
+  const subchannels = Array.isArray(clusterEntry?.subchannels) ? clusterEntry.subchannels : [];
+
+  subchannels.forEach((subchannelEntry: any) => {
+    const remoteChains = Array.isArray(subchannelEntry?.customer_chains) ? subchannelEntry.customer_chains : [];
+
+    remoteChains.forEach((chain: any) => {
+      const keys = [chain.id, chain.customer_chain_code, chain.customer_chain_description].filter((value: any) => value != null && String(value).trim() !== "");
+      keys.forEach((key: any) => {
+        const normalizedKey = normalizeLookupValue(key);
+        if (normalizedKey) {
+          remoteChainMap.set(normalizedKey, chain);
+        }
+      });
+    });
+  });
+
+  return remoteChainMap;
+};
+
+const buildCustomerChainPayload = (chain: string, remoteChainMap: Map<string, any>) => {
+  const value = String(chain).trim();
+  const remoteChain = remoteChainMap.get(normalizeLookupValue(value));
+  const parsedValue = (/^\d+$/.test(value) ? Number(value) : null)
+  const numericId = remoteChain?.id != null ? Number(remoteChain.id) : parsedValue;
+
+  return {
+    id: numericId,
+    customer_chain_code: remoteChain?.customer_chain_code ?? value,
+    customer_chain_description: remoteChain?.customer_chain_description ?? value,
+  };
+};
+
+const buildSubchannelMappings = (
+  cluster: string,
+  subchannel: string,
+  selectedChains: unknown,
+  remoteData: any[]
+) => {
+  const chains = Array.isArray(selectedChains) ? selectedChains.filter(Boolean) : [];
+  if (chains.length === 0) return [];
+
+  const normalizedSubchannel = normalizeCustomerChainSubchannel(subchannel);
+  const clusterEntry = getClusterEntry(cluster, remoteData);
+  const remoteChainMap = buildRemoteChainMap(clusterEntry);
+
+  return [{
+    cluster,
+    subchannel: normalizedSubchannel,
+    customer_chains: chains.map((chain) => buildCustomerChainPayload(String(chain), remoteChainMap)),
+  }];
+};
+
 export const buildClusterCustomerChainMappings = (
   customerMappingSelections?: Record<string, Record<string, string[]>>,
   customerChainData?: any[]
@@ -52,38 +124,9 @@ export const buildClusterCustomerChainMappings = (
 
   return Object.entries(customerMappingSelections)
     .flatMap(([cluster, channelMap]) =>
-      Object.entries(channelMap || {}).flatMap(([subchannel, selectedChains]) => {
-        const chains = Array.isArray(selectedChains) ? selectedChains.filter(Boolean) : [];
-        if (chains.length === 0) return [];
-
-        const normalizedSubchannel = normalizeCustomerChainSubchannel(subchannel);
-        const clusterEntry = remoteData.find((entry: any) => String(entry.cluster || "").trim().toUpperCase() === String(cluster || "").trim().toUpperCase());
-        const subchannelEntry = clusterEntry?.subchannels?.find((entry: any) => normalizeCustomerChainSubchannel(entry.subchannel || "") === normalizedSubchannel);
-        const remoteChains = Array.isArray(subchannelEntry?.customer_chains) ? subchannelEntry.customer_chains : [];
-        const remoteChainMap = new Map<string, any>();
-        remoteChains.forEach((chain: any) => {
-          const keys = [chain.id, chain.customer_chain_code].filter((value: any) => value != null && String(value).trim() !== "");
-          keys.forEach((key: any) => {
-            remoteChainMap.set(String(key), chain);
-          });
-        });
-
-        return [{
-          cluster,
-          subchannel: normalizedSubchannel,
-          customer_chains: chains.map((chain) => {
-            const value = String(chain).trim();
-            const remoteChain = remoteChainMap.get(value);
-            const numericId = remoteChain?.id != null ? Number(remoteChain.id) : (/^\d+$/.test(value) ? Number(value) : null);
-
-            return {
-              ...(numericId !== null ? { id: numericId } : {}),
-              customer_chain_code: remoteChain?.customer_chain_code ?? value,
-              customer_chain_description: remoteChain?.customer_chain_description ?? value,
-            };
-          }),
-        }];
-      })
+      Object.entries(channelMap || {}).flatMap(([subchannel, selectedChains]) =>
+        buildSubchannelMappings(cluster, subchannel, selectedChains, remoteData)
+      )
     )
     .filter(mapping => Array.isArray(mapping.customer_chains) && mapping.customer_chains.length > 0);
 };
