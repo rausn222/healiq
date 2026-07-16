@@ -72,6 +72,15 @@ const getFieldValue = (financeInputs: IFinanceInput, field: IFinanceFieldConfig)
 
 
 
+const parseFinanceInputValue = (value: string,field: IFinanceFieldConfig): string | number => {
+    if (field.inputType === "number") {
+        return value === "" ? "" : Number(value);
+    }
+    return value;
+};
+
+
+
 export const getFinanceFieldConfigs = (
   networkType: string | null
 ): IFinanceFieldConfig[] => {
@@ -254,7 +263,10 @@ export const FinanceInputsTab = ({
                                         <Input
                                             type={field.inputType ?? "text"}
                                             value={getFieldValue(financeInputs, field)}
-                                            onChange={(e) =>onChangeHandler(field.name, e.target.value)}
+                                            onChange={(e) => onChangeHandler(
+                                                field.name,
+                                                parseFinanceInputValue(e.target.value, field)
+                                            )}
                                             onWheel={(e) => {e.currentTarget.blur();}}
                                             readOnly={isReadOnly} placeholder={getFieldPlaceholder(field)}
                                         />
