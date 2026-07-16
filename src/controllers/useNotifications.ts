@@ -64,6 +64,9 @@ export function useNotifications() {
             );
             return response.data;
         },
+        refetchOnMount: "always",
+        staleTime: 0,
+        gcTime: 0,
     });
 
     // Fetch unread count
@@ -79,6 +82,9 @@ export function useNotifications() {
             );
             return response.data;
         },
+        refetchOnMount: "always",
+        staleTime: 0,
+        gcTime: 0,
     });
 
     const unreadCount = unreadCountData?.count ?? 0;

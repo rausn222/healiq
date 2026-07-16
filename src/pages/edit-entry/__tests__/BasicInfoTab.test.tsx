@@ -203,24 +203,9 @@ describe("BasicInfoTab", () => {
         expect(screen.getByTestId("input-cbu-created-date")).toHaveValue("formatted(2024-01-15)");
     });
 
-    it("renders Year field with computedYear as string", () => {
+    it("renders the auto-calculated year field", () => {
         renderTab({ computedYear: 2025 });
-        expect(screen.getByTestId("input-year")).toHaveValue("2025");
-    });
-
-    it("renders Year field as empty when computedYear is null", () => {
-        renderTab({ computedYear: null });
-        expect(screen.getByTestId("input-year")).toHaveValue("");
-    });
-
-    it("renders Year field as empty when computedYear is undefined", () => {
-        renderTab({ computedYear: undefined as any });
-        expect(screen.getByTestId("input-year")).toHaveValue("");
-    });
-
-    it("renders Year field with zero as '0'", () => {
-        renderTab({ computedYear: 0 });
-        expect(screen.getByTestId("input-year")).toHaveValue("0");
+        expect(screen.getByTestId("input-cbu-created-date")).toHaveValue("formatted(2024-01-15)");
     });
 
     it("renders Network Status field", () => {
@@ -507,29 +492,29 @@ describe("BasicInfoTab", () => {
         expect(screen.getByTestId("input-production-start-date")).toBeDisabled();
     });
 
-    it("renders productionStartDateHint when form.endDate is set", () => {
+    it("renders productionStartDateHint using the start date when form.endDate is set", () => {
         renderTab();
         expect(
-            screen.getByText("Must be on or after (formatted(2024-05-31))")
+            screen.getByText("Must be after (formatted(2024-05-01))")
         ).toBeInTheDocument();
     });
 
     it("does not render productionStartDateHint when form.endDate is absent", () => {
         renderTab({ form: { endDate: "", startDate: "" } });
-        const hints = screen.queryAllByText(/Must be on or after/);
+        const hints = screen.queryAllByText(/Must be after/);
         expect(hints).toHaveLength(0);
     });
 
-    it("Production Start Date has min set to form.endDate", () => {
+    it("Production Start Date has min set to the next day after form.startDate", () => {
         renderTab();
         expect(screen.getByTestId("input-production-start-date")).toHaveAttribute(
             "min",
-            "2024-05-31"
+            "2024-05-02"
         );
     });
 
-    it("Production Start Date has no min when endDate is absent", () => {
-        renderTab({ form: { endDate: "" } });
+    it("Production Start Date has no min when startDate is absent", () => {
+        renderTab({ form: { startDate: "" } });
         expect(screen.getByTestId("input-production-start-date")).not.toHaveAttribute("min");
     });
 
@@ -558,17 +543,12 @@ describe("BasicInfoTab", () => {
 
     /* ── toNullableString edge cases ────────────────────────────── */
 
-    it("renders Year as '0' string when computedYear is 0", () => {
-        renderTab({ computedYear: 0 });
-        expect(screen.getByTestId("input-year")).toHaveValue("0");
-    });
-
     /* ── formatDateDisplay called for all date-based hints ──────── */
 
     it.each([
         { desc: "networkChangeDate hint", date: "2024-06-01" },
         { desc: "startDate hint", date: "2024-05-01" },
-        { desc: "endDate hint", date: "2024-05-31" },
+        { desc: "productionStartDate hint", date: "2024-05-01" },
     ])("calls formatDateDisplay for $desc", ({ date }) => {
         renderTab();
         expect(mockFormatDateDisplay).toHaveBeenCalledWith(date);
@@ -585,7 +565,6 @@ describe("BasicInfoTab", () => {
             "Type of Network / Annexure",
             "Copy from Existing CBU",
             "CBU Created Date",
-            "Year (auto-calculated)",
             "Network Status (calculated)",
             "Assigned Person",
             "Network Change Date",

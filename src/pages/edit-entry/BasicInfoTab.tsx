@@ -47,11 +47,17 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({
         : undefined;
 
     const productionStartDateHint = form.endDate
-        ? `Must be on or after (${formatDateDisplay(form.endDate)})`
+        ? `Must be after (${formatDateDisplay(form.startDate)})`
         : undefined;
 
-    const toNullableString = (value?: number | null) =>
-        value == null ? null : String(value);
+    const getNextDate = (dateStr?: string) => {
+        if (!dateStr) return undefined;
+
+        const date = new Date(dateStr);
+        date.setDate(date.getDate() + 1);
+
+        return date.toISOString().split("T")[0];
+    };
 
     return (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -93,6 +99,27 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({
                         value={form.networkStatus}
                         testId="input-network-status"
                     />
+                    <button
+                        type="button"
+                        className="flex items-center gap-2 mb-5 px-1 cursor-pointer text-xs text-blue-700 underline bg-transparent p-0"
+                        onClick={() => { setPrevTabBasic(true); setActiveTab("price") }}
+                    >
+                        See Pricing Matrix
+                    </button>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader className="pb-4">
+                    <h3 className="text-sm font-semibold text-[#0d8ecf] dark:text-[#4db8e8]">
+                        Dates & Timeline
+                    </h3>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <ReadOnlyField
+                        label="CBU Created Date"
+                        value={formatDateDisplay(form.cbuCreatedDate)}
+                        testId="input-cbu-created-date"
+                    />
                     <FormField label="Assigned Person">
                         <PeoplePicker
                             value={form.assignedPerson}
@@ -117,32 +144,6 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({
                             </Button>
                         )}
                     </FormField>
-                    <button
-                        type="button"
-                        className="flex items-center gap-2 mb-5 px-1 cursor-pointer text-xs text-blue-700 underline bg-transparent p-0"
-                        onClick={() => { setPrevTabBasic(true); setActiveTab("price") }}
-                    >
-                        See Pricing Matrix
-                    </button>
-                </CardContent>
-            </Card>
-            <Card>
-                <CardHeader className="pb-4">
-                    <h3 className="text-sm font-semibold text-[#0d8ecf] dark:text-[#4db8e8]">
-                        Dates & Timeline
-                    </h3>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <ReadOnlyField
-                        label="CBU Created Date"
-                        value={formatDateDisplay(form.cbuCreatedDate)}
-                        testId="input-cbu-created-date"
-                    />
-                    <ReadOnlyField
-                        label="Year (auto-calculated)"
-                        value={toNullableString(computedYear)}
-                        testId="input-year"
-                    />
                     <FormField label="Network Change Date" hint={NETWORK_CHANGE_DATE_HINT}>
                         <Input
                             type="date"
@@ -185,7 +186,7 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({
                         <Input
                             type="date"
                             value={form.productionStart || ""}
-                            min={form.endDate || undefined}
+                            min={getNextDate(form.startDate) || undefined}
                             onChange={(e) => updateField("productionStart", e.target.value)}
                             data-testid="input-production-start-date"
                             disabled={

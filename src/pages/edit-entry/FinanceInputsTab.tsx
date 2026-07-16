@@ -72,6 +72,10 @@ const getFieldValue = (financeInputs: IFinanceInput, field: IFinanceFieldConfig)
 
 
 
+
+
+
+
 export const getFinanceFieldConfigs = (
   networkType: string | null
 ): IFinanceFieldConfig[] => {
@@ -160,6 +164,21 @@ export const FinanceInputsTab = ({
         if(field.name === "price_off") return financeInputs.price_off_type === "percentage" ? "0-100" : "Enter value";
         return "Enter value";
     },[financeInputs]);
+
+    const parseFinanceInputValue = useCallback((value: string, field: IFinanceFieldConfig): string | number => {
+
+        if (field.inputType === "number") {
+            if(field.name === "retailer_margin" || field.name === "rs_margin" || field.name === "price_off"){
+                return value;
+            }
+            return value === "" ? "" : Number(value);
+        }
+        return value;
+    },[
+        financeInputs.retailer_margin_type,
+        financeInputs.rs_margin_type,
+        financeInputs.price_off_type,
+    ]);
 
 
     const onChangeHandler = useCallback((name: keyof IFinanceInput, value: IFinanceInput[keyof IFinanceInput]) => {
@@ -254,7 +273,10 @@ export const FinanceInputsTab = ({
                                         <Input
                                             type={field.inputType ?? "text"}
                                             value={getFieldValue(financeInputs, field)}
-                                            onChange={(e) =>onChangeHandler(field.name, e.target.value)}
+                                            onChange={(e) => onChangeHandler(
+                                                field.name,
+                                                parseFinanceInputValue(e.target.value, field)
+                                            )}
                                             onWheel={(e) => {e.currentTarget.blur();}}
                                             readOnly={isReadOnly} placeholder={getFieldPlaceholder(field)}
                                         />
