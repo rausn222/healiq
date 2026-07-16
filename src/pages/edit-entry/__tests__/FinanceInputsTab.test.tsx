@@ -92,6 +92,7 @@ describe("FinanceInputsTab", () => {
 
         price_off: "",
         price_off_type: "percentage",
+        f_price_circular_type: "percentage",
 
         wrapper_price: "",
 
@@ -152,35 +153,35 @@ describe("FinanceInputsTab", () => {
         });
 
         expect(mockHandler).toHaveBeenCalledTimes(1);
-        expect(mockHandler).toHaveBeenCalledWith("mrp", "100");
+        expect(mockHandler).toHaveBeenCalledWith("mrp", 100);
     });
 
     it("passes empty string when input is cleared", () => {
         renderComponent({
-          financeInputs: {
-            ...financeInputs,
-            mrp: "100",
-          },
-          form: {
-            ...form,
-            finance_team_inputs: {
-              ...form.finance_team_inputs,
-              mrp: "100",
+            financeInputs: {
+                ...financeInputs,
+                mrp: "100",
             },
-          },
+            form: {
+                ...form,
+                finance_team_inputs: {
+                    ...form.finance_team_inputs,
+                    mrp: "100",
+                },
+            },
         });
 
         const inputs = screen.getAllByRole("spinbutton");
         const mrpInput = inputs[0];
 
         fireEvent.change(mrpInput, {
-          target: {
-            value: "",
-          },
+            target: {
+                value: "",
+            },
         });
 
-      expect(mockHandler).toHaveBeenCalledTimes(1);
-      expect(mockHandler).toHaveBeenCalledWith("mrp", "");
+        expect(mockHandler).toHaveBeenCalledTimes(1);
+        expect(mockHandler).toHaveBeenCalledWith("mrp", "");
     });
 
     it("calls handler for retailer margin change", () => {
@@ -196,7 +197,7 @@ describe("FinanceInputsTab", () => {
         });
 
         expect(mockHandler).toHaveBeenCalledTimes(1);
-        expect(mockHandler).toHaveBeenCalledWith("retailer_margin", "15");
+        expect(mockHandler).toHaveBeenCalledWith("retailer_margin", 15);
     });
 
     it("calls handler for rs margin change", () => {
@@ -212,7 +213,7 @@ describe("FinanceInputsTab", () => {
         });
 
         expect(mockHandler).toHaveBeenCalledTimes(1);
-        expect(mockHandler).toHaveBeenCalledWith("rs_margin", "10");
+        expect(mockHandler).toHaveBeenCalledWith("rs_margin", 10);
     });
 
     it("calls handler for price off change", () => {
@@ -228,7 +229,7 @@ describe("FinanceInputsTab", () => {
         });
 
         expect(mockHandler).toHaveBeenCalledTimes(1);
-        expect(mockHandler).toHaveBeenCalledWith("price_off", "5");
+        expect(mockHandler).toHaveBeenCalledWith("price_off", 5);
     });
 
     it("calls handler for printed price change", () => {
@@ -244,7 +245,7 @@ describe("FinanceInputsTab", () => {
         });
 
         expect(mockHandler).toHaveBeenCalledTimes(1);
-        expect(mockHandler).toHaveBeenCalledWith("wrapper_price", "120");
+        expect(mockHandler).toHaveBeenCalledWith("wrapper_price", 120);
     });
 
     it.each([
