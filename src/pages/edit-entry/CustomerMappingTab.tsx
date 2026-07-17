@@ -4,20 +4,37 @@ import { Badge } from "@/components/ui/badge";
 import { MultiSelect, MultiSelectOption } from "@/components/ui/multi-select";
 import { Users } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import {
+    CLEAR,
+    CLUSTER,
+    CNC,
+    CUSTOMER_CHAIN_MAPPING,
+    CUSTOMER_CHAIN_SELECTIONS_MESSAGE,
+    CUSTOMER_CHAINS, CUSTOMER_CHAINS_SUBMESSAGE,
+    CUSTOMER_MAPPING,
+    DESELECT_ALL,
+    ECOM,
+    MT_CLUSTERS,
+    MT_RETAIL,
+    NO_CHANNEL_MESSAGE,
+    QCOM,
+    RETAIL,
+    SELECT_ALL
+} from "@/lib/constants";
 
 // Fetch customer chain master data from API
 const useCustomerChainData = () =>
     useQuery<any>({ queryKey: ["api", "v1", "master-data", "customer_chain"] });
 
 // MT channels to filter for
-const MT_CHANNELS = ["QCOM", "ECOM", "CNC", "MT RETAIL"];
+const MT_CHANNELS = [QCOM, ECOM, CNC, MT_RETAIL];
 
 // Mapping from normalized channel name to display name
 const CHANNEL_NORMALIZE_MAP: Record<string, string> = {
-    "QCOM": "QCOM",
-    "ECOM": "ECOM",
-    "CNC": "CNC",
-    "RETAIL": "MT RETAIL"  // normalized RETAIL maps back to MT RETAIL for display
+    [QCOM]: "QCOM",
+    [ECOM]: "ECOM",
+    [CNC]: "CNC",
+    [RETAIL]: "MT RETAIL"  // normalized RETAIL maps back to MT RETAIL for display
 };
 
 interface CustomerMappingTabProps {
@@ -154,12 +171,12 @@ export const CustomerMappingTab: React.FC<CustomerMappingTabProps> = ({
                 <CardHeader className="pb-3">
                     <div className="flex items-center gap-2">
                         <Users className="h-4 w-4 text-primary" />
-                        <h3 className="text-sm font-semibold">Customer Mapping</h3>
+                        <h3 className="text-sm font-semibold">{CUSTOMER_MAPPING}</h3>
                     </div>
                 </CardHeader>
                 <CardContent>
                     <p className="text-xs text-muted-foreground">
-                        Please select MT channels (QCOM, ECOM, CNC, MT RETAIL) in the Geo → Channel tab to configure customer mapping.
+                        {CUSTOMER_CHAIN_SELECTIONS_MESSAGE}
                     </p>
                 </CardContent>
             </Card>
@@ -174,13 +191,13 @@ export const CustomerMappingTab: React.FC<CustomerMappingTabProps> = ({
                         <Users className="h-4 w-4 text-primary" />
                         <div className="flex flex-col gap-1">
                             <div className="flex items-center gap-2">
-                                <h3 className="text-sm font-semibold">Customer Chain Mapping</h3>
+                                <h3 className="text-sm font-semibold">{CUSTOMER_CHAIN_MAPPING}</h3>
                                 <Badge variant="secondary" className="text-[10px]">
-                                    {clustersWithMTChannels.length} MT clusters
+                                    {clustersWithMTChannels.length} {MT_CLUSTERS}
                                 </Badge>
                             </div>
                             <p className="text-xs text-muted-foreground">
-                                Select the customer chains that apply to each MT cluster.
+                                {CUSTOMER_CHAINS_SUBMESSAGE}
                             </p>
                         </div>
                     </div>
@@ -191,7 +208,7 @@ export const CustomerMappingTab: React.FC<CustomerMappingTabProps> = ({
                                 onClick={handleSelectAllGlobal}
                                 className="text-sm text-blue-600 hover:text-blue-700 font-medium"
                             >
-                                Select all
+                                {SELECT_ALL}
                             </button>
                             <span className="text-xs text-gray-400">•</span>
                             <button
@@ -199,7 +216,7 @@ export const CustomerMappingTab: React.FC<CustomerMappingTabProps> = ({
                                 onClick={handleDeselectAllGlobal}
                                 className="text-sm text-gray-600 hover:text-gray-700 font-medium"
                             >
-                                Deselect all
+                                {DESELECT_ALL}
                             </button>
                         </div>
                     )}
@@ -210,10 +227,10 @@ export const CustomerMappingTab: React.FC<CustomerMappingTabProps> = ({
                     {/* Header Row */}
                     <div className="flex bg-gray-50 border-b">
                         <div className="px-4 py-3 border-r w-[25%]">
-                            <p className="text-xs font-semibold text-gray-700 uppercase tracking-wide">Cluster</p>
+                            <p className="text-xs font-semibold text-gray-700 uppercase tracking-wide">{CLUSTER}</p>
                         </div>
                         <div className="px-4 py-3 flex-1">
-                            <p className="text-xs font-semibold text-gray-700 uppercase tracking-wide">Customer Chains</p>
+                            <p className="text-xs font-semibold text-gray-700 uppercase tracking-wide">{CUSTOMER_CHAINS}</p>
                         </div>
                     </div>
 
@@ -272,7 +289,7 @@ const ClusterMappingSection: React.FC<ClusterMappingSectionProps> = ({
                     <p className="text-sm font-medium text-gray-900">{clusterName}</p>
                 </div>
                 <div className="px-4 py-4 text-xs text-muted-foreground flex-1">
-                    No channels selected for this cluster
+                    {NO_CHANNEL_MESSAGE}
                 </div>
             </div>
         );
@@ -340,7 +357,7 @@ const ChannelMappingDropdown: React.FC<ChannelMappingDropdownProps> = ({
                             disabled={allSelected}
                             className="text-xs text-blue-600 hover:text-blue-700 disabled:text-gray-400 disabled:cursor-not-allowed font-medium"
                         >
-                            Select All
+                            {SELECT_ALL}
                         </button>
                         {selectedValues.length > 0 && (
                             <>
@@ -351,7 +368,7 @@ const ChannelMappingDropdown: React.FC<ChannelMappingDropdownProps> = ({
                                     disabled={isReadOnly}
                                     className="text-xs text-gray-600 hover:text-gray-700 disabled:text-gray-400 disabled:cursor-not-allowed font-medium"
                                 >
-                                    Clear
+                                    {CLEAR}
                                 </button>
                             </>
                         )}

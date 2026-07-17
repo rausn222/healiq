@@ -8,6 +8,28 @@ import { Button } from "@/components/ui/button";
 import { IFinanceInput, IFinanceFieldConfig, TFinanceValue } from "@/../shared/types/finance-inputs";
 import { getFinanceFieldConfigs } from "@/pages/edit-entry/FinanceInputsTab";
 import { formatDateForInput } from "@/utils/paidbible_utils";
+import {
+    cancelButtonLabel,
+    CLUSTER,
+    CONFIRM_ACTIVATION,
+    CONFIRM_AND_SAVE,
+    DISTRIBUTION_DEPOT,
+    DISTRIBUTION_PREVIEW,
+    FINANCE_INPUT,
+    INVOICING_PREVIEW,
+    NETWORK_CHANGE_DATE,
+    NETWORK_STATUS,
+    NO_DISTRIBUTION_DATA,
+    NO_SOURCING_DATA,
+    PREDECESSOR_CBU,
+    PRICING_END_DATE,
+    PRICING_START_DATE,
+    PRODUCTION_START_DATE,
+    REVIEW_SUMMARY_DRAFT,
+    REVIEW_SUMMARY_POST_DRAFT,
+    SOURCING_DEPOT,
+    SUCCESSOR_CBU
+} from "@/lib/constants";
 
 interface ConfirmDialogProps {
     showConfirmDialog: boolean;
@@ -114,40 +136,39 @@ export function ConfirmDialog({
                 <DialogHeader className="px-6 pt-6 pb-4 border-b">
                     <DialogTitle className="flex items-center gap-2 text-base">
                         <AlertTriangle className="h-4 w-4 text-amber-500" />
-                        {status === "Draft" ? "Confirm Activation" : "Confirm and Save"}
+                        {status === NETWORK_STATUS.DRAFT ? CONFIRM_ACTIVATION : CONFIRM_AND_SAVE}
                     </DialogTitle>
                     <DialogDescription className="text-xs">
-                        {status === "Draft" ? "Review the summary below before moving this entry from Draft to Active." :
-                            "Review the summary before submitting this entry."}
+                        {status === NETWORK_STATUS.DRAFT ? REVIEW_SUMMARY_DRAFT : REVIEW_SUMMARY_POST_DRAFT}
                     </DialogDescription>
                 </DialogHeader>
                 <div className="flex-1 overflow-y-auto px-6 pb-4 pt-4 space-y-3">
                     <div className="bg-secondary/30 rounded-md p-3 space-y-2">
                         <div className="grid grid-cols-2 gap-2 text-xs">
                             <div>
-                                <p className="text-muted-foreground text-[11px] font-medium mb-0.5">Network Change Date</p>
+                                <p className="text-muted-foreground text-[11px] font-medium mb-0.5">{NETWORK_CHANGE_DATE}</p>
                                 <p className="font-semibold text-sm" data-testid="summary-change-date">{formatDateDisplay(form?.networkChangeDate)}</p>
                             </div>
                             <div>
-                                <p className="text-muted-foreground text-[11px] font-medium mb-0.5">Pricing Start Date</p>
+                                <p className="text-muted-foreground text-[11px] font-medium mb-0.5">{PRICING_START_DATE}</p>
                                 <p className="font-semibold text-sm" data-testid="summary-start-date">{formatDateDisplay(form?.startDate)}</p>
                             </div>
                             <div>
-                                <p className="text-muted-foreground text-[11px] font-medium mb-0.5">Pricing End Date</p>
+                                <p className="text-muted-foreground text-[11px] font-medium mb-0.5">{PRICING_END_DATE}</p>
                                 <p className="font-semibold text-sm" data-testid="summary-end-date">{formatDateDisplay(form?.endDate)}</p>
                             </div>
                             <div>
-                                <p className="text-muted-foreground text-[11px] font-medium mb-0.5">Production Start Date</p>
+                                <p className="text-muted-foreground text-[11px] font-medium mb-0.5">{PRODUCTION_START_DATE}</p>
                                 <p className="font-semibold text-sm" data-testid="summary-production-start-date">{formatDateDisplay(form?.productionStart)}</p>
                             </div>
                         </div>
                         <div className="flex gap-4 pt-1">
                             <div className="flex-1">
-                                <p className="text-muted-foreground text-[11px] font-medium mb-0.5">Predecessor CBU</p>
+                                <p className="text-muted-foreground text-[11px] font-medium mb-0.5">{PREDECESSOR_CBU}</p>
                                 <p className="font-mono text-xs text-primary" data-testid="summary-predecessor">{form?.predecessorCode || "-"}</p>
                             </div>
                             <div className="flex-1">
-                                <p className="text-muted-foreground text-[11px] font-medium mb-0.5">Successor CBU</p>
+                                <p className="text-muted-foreground text-[11px] font-medium mb-0.5">{SUCCESSOR_CBU}</p>
                                 <p className="font-mono text-xs text-primary" data-testid="summary-successor">{form?.successorCode || "-"}</p>
                             </div>
                         </div>
@@ -159,7 +180,7 @@ export function ConfirmDialog({
                             onClick={() => setIsDistributionPreviewOpen((prev) => !prev)}
                             data-testid="toggle-distribution-preview"
                         >
-                            <p className="text-muted-foreground text-[11px] font-semibold uppercase tracking-wide">Distribution Matrix Preview</p>
+                            <p className="text-muted-foreground text-[11px] font-semibold uppercase tracking-wide">{DISTRIBUTION_PREVIEW}</p>
                             {isDistributionPreviewOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                         </button>
                         {isDistributionPreviewOpen ? (() => {
@@ -263,7 +284,7 @@ export function ConfirmDialog({
                                     </table>
                                 </div>
                             ) : (
-                                <p className="mt-2 text-xs text-muted-foreground">No distribution data selected.</p>
+                                <p className="mt-2 text-xs text-muted-foreground">{NO_DISTRIBUTION_DATA}</p>
                             );
                         })() : null}
                     </div>
@@ -275,7 +296,7 @@ export function ConfirmDialog({
                             data-testid="toggle-invoicing-preview"
                         >
                             <div className="flex items-center gap-2">
-                                <p className="text-muted-foreground text-[11px] font-semibold uppercase tracking-wide">Invoicing Matrix Preview</p>
+                                <p className="text-muted-foreground text-[11px] font-semibold uppercase tracking-wide">{INVOICING_PREVIEW}</p>
                                 <span className="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-[#00b0d7]/15 text-[#00b0d7]">
                                     {sourcingMode === "centralized" ? "Centralized" : "Decentralized"}
                                 </span>
@@ -323,9 +344,9 @@ export function ConfirmDialog({
                                     <table className="w-full text-[11px] border-collapse">
                                         <thead className="bg-muted/50">
                                             <tr className="border-b">
-                                                <th className="text-left py-1.5 px-2 text-muted-foreground font-semibold text-[10px] align-top">Cluster</th>
-                                                <th className="text-left py-1.5 px-2 text-muted-foreground font-semibold text-[10px] align-top">Selected DC</th>
-                                                <th className="text-left py-1.5 px-2 text-muted-foreground font-semibold text-[10px] align-top">Invoicing DC</th>
+                                                <th className="text-left py-1.5 px-2 text-muted-foreground font-semibold text-[10px] align-top">{CLUSTER}</th>
+                                                <th className="text-left py-1.5 px-2 text-muted-foreground font-semibold text-[10px] align-top">{DISTRIBUTION_DEPOT}</th>
+                                                <th className="text-left py-1.5 px-2 text-muted-foreground font-semibold text-[10px] align-top">{SOURCING_DEPOT}</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -344,12 +365,12 @@ export function ConfirmDialog({
                                     </table>
                                 </div>
                             ) : (
-                                <p className="mt-2 text-xs text-muted-foreground">No sourcing data selected.</p>
+                                <p className="mt-2 text-xs text-muted-foreground">{NO_SOURCING_DATA}</p>
                             );
                         })() : null}
                     </div>
                     <div className="bg-secondary/20 rounded-md p-3">
-                        <p className="text-muted-foreground text-[11px] font-semibold mb-2 uppercase tracking-wide">Finance Inputs</p>
+                        <p className="text-muted-foreground text-[11px] font-semibold mb-2 uppercase tracking-wide">{FINANCE_INPUT}</p>
                         <div className="space-y-1.5 text-xs">
                             {visibleFinanceFields.map((field) => (
                                 <div
@@ -367,11 +388,11 @@ export function ConfirmDialog({
                 </div>
                 <DialogFooter className="gap-2 border-t px-6 py-4 bg-muted/10">
                     <Button variant="outline" onClick={() => setShowConfirmDialog(false)} data-testid="button-cancel-confirm">
-                        Cancel
+                        {cancelButtonLabel}
                     </Button>
                     <Button onClick={() => handleConfirmActivate()} disabled={isPending} data-testid="button-confirm-activate">
                         {isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Check className="h-4 w-4 mr-2" />}
-                        {status === "Draft" ? "Confirm & Activate" : "Confirm & Save"}
+                        {status === NETWORK_STATUS.DRAFT ? "Confirm & Activate" : "Confirm & Save"}
                     </Button>
                 </DialogFooter>
             </DialogContent>
