@@ -622,20 +622,33 @@ export default function EditEntry() {
         // Select predecessor channels (channelMapping[geo] is [] at this point, so toggle = add)
         Object.entries(channelMap).forEach(([geo, targetChannels]) => {
             targetChannels.forEach(ch => {
-                toggleGeoChannel(geo, ch);
+                if(ch !== "MT") {
+                    toggleGeoChannel(geo, ch);
+                }
             });
         });
     };
 
     // Helper: Remove predecessor selections when Copy Predecessor is unchecked
     const removePredecessorSelections = (geoSet: Set<string>, depotKeySet: Set<string>, channelMap: Record<string, Set<string>>) => {
-        // Deselect geos only if ALL their depots are from predecessor
+        // Deselect geos only if ALL their depots are from predecessor.
+        // Track which geos are actually being deselected so we can skip their
+        // channels below — toggleArrayItem("geography", geo) already queues
+        // handleGeographyChange which does `delete channelMapping[geo]`.  If we
+        // also call toggleGeoChannel for those same geos afterwards, the channel
+        // updater runs after the geo-removal updater, sees an empty mapping, and
+        // *adds* the channel back (toggle semantics), corrupting state and causing
+        // every odd re-check to apply channels in the wrong direction.
+        const geosBeingDeselected = new Set<string>();
         geoSet.forEach(geo => {
             const hasCluster = CLUSTERS.some((c: any) => c.cluster_name === geo);
             if (!hasCluster) return;
             const geoDepotKeys = selectedDepotKeys.filter(dk => dk.startsWith(`${geo}::`));
             const shouldDeselectGeo = geoDepotKeys.length > 0 && geoDepotKeys.every(dk => depotKeySet.has(dk)) && selectedGeo.includes(geo);
-            if (shouldDeselectGeo) toggleArrayItem("geography", geo);
+            if (shouldDeselectGeo) {
+                geosBeingDeselected.add(geo);
+                toggleArrayItem("geography", geo);
+            }
         });
         // Deselect depots
         depotKeySet.forEach(depotKey => {
@@ -644,8 +657,11 @@ export default function EditEntry() {
             }
         });
 
-        // Deselect channels
+        // Deselect channels — skip geos that are being deselected above.
+        // Their channelMapping entry is already deleted by handleGeographyChange;
+        // calling toggleGeoChannel on them would re-create it with the channel added.
         Object.entries(channelMap).forEach(([geo, targetChannels]) => {
+            if (geosBeingDeselected.has(geo)) return;
             const currentGeoChannels = new Set(channelMapping[geo] || []);
             targetChannels.forEach(ch => {
                 if (currentGeoChannels.has(ch)) {
