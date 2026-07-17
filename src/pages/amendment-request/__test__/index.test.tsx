@@ -71,6 +71,8 @@ const defaultProps = {
   mtSubChannels: [],
   channelMapping: {},
   channels: [],
+  customerChains: [],
+  sourcingMatrix: []
 };
 
 const renderWithProviders = (ui: React.ReactElement) => {

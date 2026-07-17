@@ -5,7 +5,8 @@ import {
     IGeoExtensionProps, 
     IChannelAmendmentProps,
     ISourcingAmendmentProps,
-    INetworkChangeDateAmendmentProps
+    INetworkChangeDateAmendmentProps,
+    ICustomerChainAmendmentProps
 } from "@/../shared/types/amendment-request";
 import CbuInfo from "@/pages/amendment-request/cbu-info";
 import StepIndicator from "@/pages/amendment-request/step-indication";
@@ -16,6 +17,7 @@ import {useGeoExtensionAmendment} from "@/controllers/useGeoExtensionAmendment";
 import {useChannelAmendment} from "@/controllers/useChannelAmendment";
 import {useSourcingAmendment} from "@/controllers/useSourcingAmendment";
 import {useNetworkChangeDateAmendment} from "@/controllers/useNetworkChangeDateAmendment";
+import {useCustomerChainAmmendments} from "@/controllers/useCustomerChainAmmendments";
 import useAmendment from "@/controllers/useAmendments";
 import clsx from "clsx";
 
@@ -23,7 +25,7 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
     open, onOpenChange, cbuInfo, 
     clusters, selectedGeo, selectedDepotKeys,
     topChannels, mtSubChannels, channelMapping,
-    channels, sourcingMatrix, initialDepotSourceMap
+    channels, sourcingMatrix, customerChains
 }) => {
     const amendmentStepsLen = AMENDMENT_STEPS.length;
     const { userData } = useNetworkEntries();
@@ -39,9 +41,10 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
     // Custom hook that manages all sourcing amendment state
     const sourcingAmendment: ISourcingAmendmentProps = useSourcingAmendment({sourcingMatrix, clusters});
     // Custom hook that manages all network change date amendment state
-    const networkChangeDateAmendment: INetworkChangeDateAmendmentProps = useNetworkChangeDateAmendment({
-        networkChangeDate: cbuInfo?.networkChangeDate ?? ""
-    });
+    const networkChangeDateAmendment: INetworkChangeDateAmendmentProps = useNetworkChangeDateAmendment({networkChangeDate: cbuInfo?.networkChangeDate ?? ""});
+    // Custom hook that manages all coustomer chain amendment state
+    const customerChainAmendment:ICustomerChainAmendmentProps = useCustomerChainAmmendments({selectedGeo, customerChains});
+
 
     /**
      * Displays a pending amendment warning message based on the selected amendment type.
@@ -175,6 +178,7 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
             if(selectType === "channelAmendment") return "Channel Extension";
             if(selectType === "sourcingAmendment") return "Sourcing Amendment";
             if(selectType === "networkChangeDateAmendment") return "Network Change Date Amendment";
+            if(selectType === "customerChainAmendment") return "Customer Chain Amendment";
         }
         return "";
     },[currentStep, selectType])
@@ -265,6 +269,12 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
         return !isChangedDepotSourceMap;
     }
 
+    const hasValidCustomerChainAmendment = ({
+        hasCustomerChainChanges
+    }: typeof customerChainAmendment) => {
+        return hasCustomerChainChanges;
+    }
+
 
     /**
      * Controls whether the primary action button should be disabled.
@@ -325,6 +335,17 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
                 sourcingAmendment.businessJustification
             );
         
+        const isCustomerChainAmendmentStepTwoValidation =
+            currentStep === 2 &&
+            selectType === "customerChainAmendment" &&
+            hasValidCustomerChainAmendment(customerChainAmendment);
+        const isCustomerChainAmendmentStepThreeValidation =
+            currentStep === 3 &&
+            selectType === "customerChainAmendment" &&
+            hasBusinessJustification(
+                customerChainAmendment.businessJustification
+            );
+            
 
         const canEnableButton =
             isStepOneValid ||
@@ -335,7 +356,9 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
             isNetworkChangeDataStepTwoValid ||
             isNetworkChangeDataStepThreeValid ||
             isSourcingAmendmentStepTwoValidation ||
-            isSourcingAmendmentStepThreeValidation;
+            isSourcingAmendmentStepThreeValidation ||
+            isCustomerChainAmendmentStepTwoValidation ||
+            isCustomerChainAmendmentStepThreeValidation;
 
         return !canEnableButton;
     }, [
@@ -493,6 +516,31 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
         onOpenChange,
     ])
 
+    const raiseCoustomerChainAmendmentRequest = useCallback(()=>{
+        const {createCustomerChainPayload, businessJustification} = customerChainAmendment;
+
+        const payload = {
+            "type_id": 5,
+            "cbu_code": cbuInfo?.cbuCode ?? "",
+            "change_data": {
+                "change_type": "customer_chain_amendment",
+                "business_justification": businessJustification,
+                "requested_distribution": createCustomerChainPayload ? [...createCustomerChainPayload] : []
+            }
+        }
+
+        raiseServiceRequestHandler.mutate(payload, {
+            onSettled: () => {
+                onOpenChange?.(false);
+            }
+        });
+    },[
+        customerChainAmendment,
+        cbuInfo,
+        raiseServiceRequestHandler,
+        onOpenChange,
+    ])
+
     
     /**
      * Handles click on the primary action button.
@@ -516,6 +564,9 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
             }
             if(selectType === "sourcingAmendment"){
                 raiseSourcingAmendmentRequest();
+            }
+            if(selectType === "customerChainAmendment"){
+                raiseCoustomerChainAmendmentRequest();
             }
         }else{
             handleForward();
@@ -564,7 +615,8 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
                             geoExtensionAmendment,
                             channelAmendment,
                             sourcingAmendment,
-                            networkChangeDateAmendment
+                            networkChangeDateAmendment,
+                            customerChainAmendment
 
                         }}
                         {...(currentStep === 3) && {
@@ -572,7 +624,8 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
                             geoExtensionAmendment,
                             channelAmendment,
                             sourcingAmendment,
-                            networkChangeDateAmendment
+                            networkChangeDateAmendment,
+                            customerChainAmendment
                         }}
                     />
                 )}
