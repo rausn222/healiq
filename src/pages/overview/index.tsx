@@ -63,6 +63,7 @@ const FiltersField = ({
 }: IFiltersFieldProps) => {
     
     const onChangeHandler = (key: TInputFilterKey | TMultiSelectFilterKey | TSelectFilterKey, value: string | string[]) => {
+        console.log(key)
         setFilterHandler(key, value);
     };
 
@@ -148,7 +149,9 @@ const Overview = () => {
     const [filters, setFilters] = useState<IFiltersState>(overviewState?.savedFilters ?? {
         statuses: [], channels: [],
         material: "", clusters: [],
-        mstn: "", business_groups: []
+        mstn: "", business_groups: [],
+        format:[], small_c: [],
+        sales_categories: []
     });
 
     const basepackSearch = useDebounce(searchBP, 500);
@@ -160,6 +163,9 @@ const Overview = () => {
         cluster_name: filters.clusters?.length? filters.clusters : "",
         channel_codes: filters.channels?.length? filters.channels : "",
         business_group: filters.business_groups?.length? filters.business_groups : "",
+        format: filters.format?.length? filters.format : "",
+        small_c: filters.small_c?.length? filters.small_c : "",
+        sales_category: filters.sales_categories?.length? filters.sales_categories : "",
         mstn: filters?.mstn ?? "",
         cbu_code: materialSearch,
         search: basepackSearch
@@ -178,6 +184,9 @@ const Overview = () => {
         channels: multiSelectptionsMapper(combineFilters?.channels ?? [], "channel_code", "channel_code"),
         clusters: multiSelectptionsMapper(combineFilters?.clusters ?? [], "cluster_name", "cluster_name"),
         business_groups: multiSelectptionsMapper(combineFilters?.business_groups ?? [], "name", "short_description"),
+        sales_categories: multiSelectptionsMapper(combineFilters?.sales_categories ?? [], "sales_category", "sales_category"),
+        format: multiSelectptionsMapper(combineFilters?.format ?? [], "format_name", "format_name"),
+        small_c: multiSelectptionsMapper(combineFilters?.small_c ?? [], "small_c", "small_c"),
         mstn: [
             {label: "Cleared (CBU)", value: "Yes"},
             {label: "Not Cleared (CBU)", value: "No"}
@@ -218,6 +227,8 @@ const Overview = () => {
             statuses: [], channels: [],
             material: "", clusters: [],
             mstn: "", business_groups: [],
+            format:[], small_c: [],
+            sales_categories: []
         });
         setPage(1);
     };
