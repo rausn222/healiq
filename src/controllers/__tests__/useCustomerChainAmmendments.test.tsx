@@ -59,6 +59,23 @@ const mockCustomerChains: IClusterCustomerChain[] = [
     },
 ];
 
+const selectedGeoRajasthan = ["Rajasthan"];
+
+const renderUseCustomerChainAmmendments = ({
+    customerChains = mockCustomerChains,
+    selectedGeo = selectedGeoRajasthan,
+}: {
+    customerChains?: IClusterCustomerChain[] | null;
+    selectedGeo?: string[] | null;
+} = {}) => {
+    return renderHook(() =>
+        useCustomerChainAmmendments({
+            customerChains,
+            selectedGeo,
+        })
+    );
+};
+
 describe("getCustomerChainSelectionKey", () => {
     it("returns cluster and subchannel combined with separator", () => {
         expect(getCustomerChainSelectionKey("Rajasthan", "GT")).toBe(
@@ -123,12 +140,7 @@ describe("hasSelectedCustomerChainChanges", () => {
 
 describe("useCustomerChainAmmendments", () => {
     it("creates customerChainDom only for selected geo", async () => {
-        const { result } = renderHook(() =>
-            useCustomerChainAmmendments({
-                customerChains: mockCustomerChains,
-                selectedGeo: ["Rajasthan"],
-            })
-        );
+        const { result } = renderUseCustomerChainAmmendments();
 
         await waitFor(() => {
             expect(result.current.customerChainDom).toHaveLength(1);
@@ -150,12 +162,7 @@ describe("useCustomerChainAmmendments", () => {
     });
 
     it("initializes selectedCustomerChains with empty arrays for selected cluster subchannels", async () => {
-        const { result } = renderHook(() =>
-            useCustomerChainAmmendments({
-                customerChains: mockCustomerChains,
-                selectedGeo: ["Rajasthan"],
-            })
-        );
+        const { result } = renderUseCustomerChainAmmendments();
 
         await waitFor(() => {
             expect(result.current.selectedCustomerChains).toEqual({
@@ -166,12 +173,7 @@ describe("useCustomerChainAmmendments", () => {
     });
 
     it("updates selectedCustomerChains using handleCustomerChainChange", async () => {
-        const { result } = renderHook(() =>
-            useCustomerChainAmmendments({
-                customerChains: mockCustomerChains,
-                selectedGeo: ["Rajasthan"],
-            })
-        );
+        const { result } = renderUseCustomerChainAmmendments();
 
         await waitFor(() => {
             expect(result.current.selectedCustomerChains).toEqual({
@@ -194,12 +196,7 @@ describe("useCustomerChainAmmendments", () => {
     });
 
     it("sets hasCustomerChainChanges as true when user changes customer chain selection", async () => {
-        const { result } = renderHook(() =>
-            useCustomerChainAmmendments({
-                customerChains: mockCustomerChains,
-                selectedGeo: ["Rajasthan"],
-            })
-        );
+        const { result } = renderUseCustomerChainAmmendments();
 
         await waitFor(() => {
             expect(result.current.hasCustomerChainChanges).toBe(false);
@@ -215,12 +212,7 @@ describe("useCustomerChainAmmendments", () => {
     });
 
     it("creates customerChainReviewDom only for selected customer chains", async () => {
-        const { result } = renderHook(() =>
-            useCustomerChainAmmendments({
-                customerChains: mockCustomerChains,
-                selectedGeo: ["Rajasthan"],
-            })
-        );
+        const { result } = renderUseCustomerChainAmmendments();
 
         await waitFor(() => {
             expect(result.current.selectedCustomerChains).toEqual({
@@ -249,12 +241,7 @@ describe("useCustomerChainAmmendments", () => {
     });
 
     it("does not include empty selections in customerChainReviewDom", async () => {
-        const { result } = renderHook(() =>
-            useCustomerChainAmmendments({
-                customerChains: mockCustomerChains,
-                selectedGeo: ["Rajasthan"],
-            })
-        );
+        const { result } = renderUseCustomerChainAmmendments();
 
         await waitFor(() => {
             expect(result.current.customerChainReviewDom).toEqual([]);
@@ -267,12 +254,7 @@ describe("useCustomerChainAmmendments", () => {
     });
 
     it("creates createCustomerChainPayload based on selected customer chains", async () => {
-        const { result } = renderHook(() =>
-            useCustomerChainAmmendments({
-                customerChains: mockCustomerChains,
-                selectedGeo: ["Rajasthan"],
-            })
-        );
+        const { result } = renderUseCustomerChainAmmendments();
 
         await waitFor(() => {
             expect(result.current.selectedCustomerChains).toEqual({
@@ -308,12 +290,7 @@ describe("useCustomerChainAmmendments", () => {
     });
 
     it("does not create payload for unselected customer chains", async () => {
-        const { result } = renderHook(() =>
-            useCustomerChainAmmendments({
-                customerChains: mockCustomerChains,
-                selectedGeo: ["Rajasthan"],
-            })
-        );
+        const { result } = renderUseCustomerChainAmmendments();
 
         await waitFor(() => {
             expect(result.current.createCustomerChainPayload).toEqual([]);
@@ -321,12 +298,7 @@ describe("useCustomerChainAmmendments", () => {
     });
 
     it("selects all customer chains for a cluster", async () => {
-        const { result } = renderHook(() =>
-            useCustomerChainAmmendments({
-                customerChains: mockCustomerChains,
-                selectedGeo: ["Rajasthan"],
-            })
-        );
+        const { result } = renderUseCustomerChainAmmendments();
 
         await waitFor(() => {
             expect(result.current.selectedCustomerChains).toEqual({
@@ -346,12 +318,7 @@ describe("useCustomerChainAmmendments", () => {
     });
 
     it("clears all selected customer chains for a cluster", async () => {
-        const { result } = renderHook(() =>
-            useCustomerChainAmmendments({
-                customerChains: mockCustomerChains,
-                selectedGeo: ["Rajasthan"],
-            })
-        );
+        const { result } = renderUseCustomerChainAmmendments();
 
         await waitFor(() => {
             expect(result.current.selectedCustomerChains).toEqual({
@@ -380,12 +347,7 @@ describe("useCustomerChainAmmendments", () => {
     });
 
     it("does nothing when selecting all for an invalid cluster", async () => {
-        const { result } = renderHook(() =>
-            useCustomerChainAmmendments({
-                customerChains: mockCustomerChains,
-                selectedGeo: ["Rajasthan"],
-            })
-        );
+        const { result } = renderUseCustomerChainAmmendments();
 
         await waitFor(() => {
             expect(result.current.selectedCustomerChains).toEqual({
@@ -405,12 +367,7 @@ describe("useCustomerChainAmmendments", () => {
     });
 
     it("does nothing when clearing an invalid cluster", async () => {
-        const { result } = renderHook(() =>
-            useCustomerChainAmmendments({
-                customerChains: mockCustomerChains,
-                selectedGeo: ["Rajasthan"],
-            })
-        );
+        const { result } = renderUseCustomerChainAmmendments();
 
         await waitFor(() => {
             expect(result.current.selectedCustomerChains).toEqual({
@@ -430,12 +387,7 @@ describe("useCustomerChainAmmendments", () => {
     });
 
     it("updates businessJustification", () => {
-        const { result } = renderHook(() =>
-            useCustomerChainAmmendments({
-                customerChains: mockCustomerChains,
-                selectedGeo: ["Rajasthan"],
-            })
-        );
+        const { result } = renderUseCustomerChainAmmendments();
 
         act(() => {
             result.current.setBusinessJustification("Need customer chain change");
@@ -447,12 +399,9 @@ describe("useCustomerChainAmmendments", () => {
     });
 
     it("returns empty data when customerChains is null", async () => {
-        const { result } = renderHook(() =>
-            useCustomerChainAmmendments({
-                customerChains: null,
-                selectedGeo: ["Rajasthan"],
-            })
-        );
+        const { result } = renderUseCustomerChainAmmendments({
+            customerChains: null,
+        });
 
         await waitFor(() => {
             expect(result.current.customerChainDom).toEqual([]);
@@ -465,12 +414,9 @@ describe("useCustomerChainAmmendments", () => {
     });
 
     it("returns empty customerChainDom when selectedGeo is null", async () => {
-        const { result } = renderHook(() =>
-            useCustomerChainAmmendments({
-                customerChains: mockCustomerChains,
-                selectedGeo: null,
-            })
-        );
+        const { result } = renderUseCustomerChainAmmendments({
+            selectedGeo: null,
+        });
 
         await waitFor(() => {
             expect(result.current.customerChainDom).toEqual([]);
