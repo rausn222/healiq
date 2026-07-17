@@ -219,7 +219,7 @@ describe("ConfirmDialog", () => {
     );
 
     expect(
-      screen.getByText("No sourcing data selected.")
+      screen.getByText("No invoicing data selected.")
     ).toBeInTheDocument();
   });
 
