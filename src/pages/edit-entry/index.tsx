@@ -69,6 +69,7 @@ export default function EditEntry() {
         leafChannels: apiLeafChannels,
         depots: apiDepots,
         channels,
+        customerChains: apiCustomerChains
     } = useReferenceData();
 
     const { userDataFinal } = useUserManagementEntries();
@@ -90,6 +91,7 @@ export default function EditEntry() {
     const CLUSTERS = apiClusters;
     const totalDepots = apiDepots.length;
     const GEOGRAPHY_DEPOT_MAP = apiGeographyDepotMap;
+    const CUSTOMER_CHAINS = apiCustomerChains;
 
     // Use API channel data if available, fallback to static
     const TOP_CHANNELS: ChannelDef[] = chooseResponse(apiTopChannels.length > 0, apiTopChannels, STATIC_TOP_CHANNELS);
@@ -640,7 +642,7 @@ export default function EditEntry() {
         // Select predecessor channels (channelMapping[geo] is [] at this point, so toggle = add)
         Object.entries(channelMap).forEach(([geo, targetChannels]) => {
             targetChannels.forEach(ch => {
-                if(ch !== "MT") {
+                if (ch !== "MT") {
                     toggleGeoChannel(geo, ch);
                 }
             });
@@ -819,6 +821,7 @@ export default function EditEntry() {
     }
 
 
+
     const amendCluster = useMemo<IAmendCluster[]>(() => {
         return (CLUSTERS ?? []).map((cluster: any) => {
             const clusterObject: IAmendCluster = {
@@ -853,6 +856,7 @@ export default function EditEntry() {
             }
         }));
     };
+
 
     if (isLoading) {
         return (
@@ -1284,10 +1288,10 @@ export default function EditEntry() {
                         selectedGeo={selectedGeo}
                         selectedDepotKeys={selectedDepotKeys}
                         sourcingMatrix={(entry as any)?.sourcingMatrix ?? []}
-                        initialDepotSourceMap={depotSourceMap}
                         topChannels={TOP_CHANNELS}
                         mtSubChannels={MT_SUB_CHANNELS}
                         channelMapping={channelMapping}
+                        customerChains={CUSTOMER_CHAINS}
                     />
                 )}
             </main>

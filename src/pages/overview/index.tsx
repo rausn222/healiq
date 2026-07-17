@@ -126,6 +126,7 @@ const FiltersField = ({
                     onValueChange={(value) => onChangeHandler(filter.key, value)}
                     placeholder={filter.placeholder}
                     width={filter.width}
+                    isSearchable={true}
                 />
             );
         }
