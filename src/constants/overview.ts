@@ -14,6 +14,9 @@ export const channels = "channels"
 export const clusters = "clusters"
 export const mstn = "mstn"
 export const business_groups = "business_groups";
+export const sales_categories = "sales_categories";
+export const small_c = "small_c";
+export const format = "format";
 
 
 export const kpiCards: { title: string; backgroundClass: string; key: TCardKey }[] = [
@@ -105,6 +108,27 @@ export const overviewFilters: IFilterConfig[] = [
     key: "business_groups",
     width: "w-50",
     placeholder: "All BGs",
+  },
+    {
+    label: "Format",
+    type: "multiselect",
+    key: "format",
+    width: "w-50",
+    placeholder: "All Formats",
+  },
+    {
+    label: "Sales Category",
+    type: "multiselect",
+    key: "sales_categories",
+    width: "w-50",
+    placeholder: "All Sales Categories",
+  },
+    {
+    label: "Small C",
+    type: "multiselect",
+    key: "small_c",
+    width: "w-50",
+    placeholder: "All Small Cs",
   },
 ]
 
@@ -240,7 +264,9 @@ export const pageState: IPageState = {
     savedFilters: {
         statuses: [], channels: [],
         material: "", clusters: [], 
-        mstn: "", business_groups: []
+        mstn: "", business_groups: [],
+        format: [], small_c: [],
+        sales_categories: []
     },
     savedShowFilters: false,
     savedExpandedId: null,
