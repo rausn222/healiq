@@ -642,11 +642,15 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                                                         {allMatrixChannels.map((ch) => {
                                                             const values = getCustomerMappingValues(geo, ch);
                                                             const tooltipText = values.join(", ");
-                                                            const customerLabel = values.length === 0
-                                                                ? null
-                                                                : values.length === 1
-                                                                    ? values[0]
-                                                                    : `${values[0]} +${values.length - 1}`;
+                                                            let customerLabel: string | null;
+
+                                                            if (values.length === 0) {
+                                                                customerLabel = null;
+                                                            } else if (values.length === 1) {
+                                                                customerLabel = values[0];
+                                                            } else {
+                                                                customerLabel = `${values[0]} +${values.length - 1}`;
+                                                            }
                                                             return (
                                                                 <td key={ch} className="text-center py-2 px-2">
                                                                     {geoChannels.has(ch) ? (
@@ -656,7 +660,7 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                                                                                     <div className="inline-flex max-w-full min-w-[80px] items-center justify-center gap-2 overflow-x-auto whitespace-nowrap rounded-full bg-primary/10 px-2 py-1 text-[10px] text-primary">
                                                                                         <Check className="h-3 w-3" />
                                                                                         <span
-                                                                                            data-testid={`customer-mapping-inline-label-${geo.toLowerCase().replace(/\s+/g, "-")}-${ch.toLowerCase().replace(/\s+/g, "-")}`}
+                                                                                            data-testid={`customer-mapping-inline-label-${geo.toLowerCase().replaceAll(/\s+/g, "-")}-${ch.toLowerCase().replaceAll(/\s+/g, "-")}`}
                                                                                             className="truncate font-medium"
                                                                                         >
                                                                                             {customerLabel ?? null}

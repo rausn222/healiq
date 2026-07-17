@@ -76,14 +76,29 @@ export function getOptionsFromRemoteData(remoteData: any[], clusterName: string,
     const sub = clusterObj.subchannels.find((s: any) => normalizeChannel(s.subchannel || "") === normalizedChannel || normalizeChannel(s.subchannel || "") === normalizeChannel(channel));
     if (!sub || !Array.isArray(sub.customer_chains)) return [];
 
-    return sub.customer_chains.map((cc: any) => ({
-        label: cc.customer_chain_code || cc.customer_chain_description || String(cc.id),
-        value: cc.customer_chain_code != null && String(cc.customer_chain_code).trim() !== ""
-            ? String(cc.customer_chain_code)
-            : cc.id != null
-                ? String(cc.id)
-                : String(cc.customer_chain_description ?? ""),
-    }));
+    return sub.customer_chains.map((cc: any) => {
+        const hasCustomerChainCode =
+            cc.customer_chain_code != null &&
+            String(cc.customer_chain_code).trim() !== "";
+
+        let value: string;
+
+        if (hasCustomerChainCode) {
+            value = String(cc.customer_chain_code);
+        } else if (cc.id === null) {
+            value = String(cc.customer_chain_description ?? "");
+        } else {
+            value = String(cc.id);
+        }
+
+        return {
+            label:
+                cc.customer_chain_code ||
+                cc.customer_chain_description ||
+                String(cc.id),
+            value,
+        };
+    });
 }
 
 // Helper function to get all MT channels from a list of channels

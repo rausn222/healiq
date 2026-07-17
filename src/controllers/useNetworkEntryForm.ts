@@ -85,7 +85,7 @@ const buildCustomerChainPayload = (chain: string, remoteChainMap: Map<string, an
   const value = String(chain).trim();
   const remoteChain = remoteChainMap.get(normalizeLookupValue(value));
   const parsedValue = (/^\d+$/.test(value) ? Number(value) : null)
-  const numericId = remoteChain?.id != null ? Number(remoteChain.id) : parsedValue;
+  const numericId = remoteChain?.id === null ? parsedValue : Number(remoteChain.id);
 
   return {
     id: numericId,
