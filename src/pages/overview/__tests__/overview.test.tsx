@@ -250,6 +250,27 @@ vi.mock("@/constants/overview", () => ({
             placeholder: "Select MSTN",
             width: "w-48",
         },
+        {
+            label: "Format",
+            type: "multiselect",
+            key: "format",
+            width: "w-50",
+            placeholder: "All Formats",
+        },
+        {
+            label: "Sales Category",
+            type: "multiselect",
+            key: "sales_categories",
+            width: "w-50",
+            placeholder: "All Sales Categories",
+        },
+        {
+            label: "Small C",
+            type: "multiselect",
+            key: "small_c",
+            width: "w-50",
+            placeholder: "All Small Cs",
+        },
     ],
 }));
 

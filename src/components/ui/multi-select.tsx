@@ -72,7 +72,7 @@ export function MultiSelect({
   );
 
   React.useEffect(() => {
-    if (value.length > 0) {
+    if ((value ?? []).length > 0) {
       setAllDeselected(false);
     }
   }, [value]);
@@ -80,7 +80,7 @@ export function MultiSelect({
   const hasAllOption = options.some((option) => option.value === "all");
   const nonAllValues = options.filter((option) => option.value !== "all").map((option) => option.value);
   const explicitlyAllSelected = hasAllOption && value.length > 0 && value.length === nonAllValues.length && nonAllValues.every((item) => value.includes(item));
-  const hasAllSelected = value.includes("all") || (hasAllOption && value.length === 0 && !allDeselected) || explicitlyAllSelected;
+  const hasAllSelected = (value ?? []).includes("all") || (hasAllOption && value.length === 0 && !allDeselected) || explicitlyAllSelected;
 
   const filteredOptions = React.useMemo(() => {
     if (!isSearchable) return options;
@@ -94,7 +94,7 @@ export function MultiSelect({
 
   const toggleValue = (selectedValue: string) => {
     const isAll = selectedValue === "all";
-    const exists = value.includes(selectedValue);
+    const exists = (value??[]).includes(selectedValue);
     const hasAll = hasAllSelected;
 
     let nextValue: string[];
@@ -111,8 +111,8 @@ export function MultiSelect({
       nextValue = nonAllValues.filter((item) => item !== selectedValue);
     } else {
       const nextValueBase = exists
-        ? value.filter((item) => item !== selectedValue)
-        : [...value, selectedValue];
+        ? (value ?? []).filter((item) => item !== selectedValue)
+        : [...(value ?? []), selectedValue];
 
       if (!exists && hasAllOption && nextValueBase.length === nonAllValues.length && nonAllValues.every((item) => nextValueBase.includes(item))) {
         nextValue = [];
