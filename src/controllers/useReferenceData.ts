@@ -89,6 +89,23 @@ export interface ChannelDef {
   parent?: string;
 }
 
+export interface ICustomerChain {
+  id: number;
+  customer_chain_code: string;
+  customer_chain_description: string;
+  customer_chain_name: string | null;
+}
+
+export interface ISubChannelCustomerChain {
+  subchannel: string;
+  customer_chains: ICustomerChain[];
+}
+
+export interface IClusterCustomerChain {
+  cluster: string;
+  subchannels: ISubChannelCustomerChain[];
+}
+
 export function useReferenceData() {
 
   // CHANNELS
@@ -137,6 +154,12 @@ export function useReferenceData() {
     createMasterQuery(`${API_BASE}/api/v1/master-data/audit-logs?limit=100&offset=0`, (data: any) => data || [])
   );
 
+  // CUSTOMER CHAIN 
+
+  const { data: customerChainQuery, isLoading: customerChainQueryLoading } = useQuery<IClusterCustomerChain[]>(
+    createMasterQuery(`${API_BASE}//api/v1/master-data/customer_chain`, (data: any) => data || [])
+  );
+
   // DATA
 
   const channels = channelsQuery ?? [];
@@ -145,6 +168,7 @@ export function useReferenceData() {
   const depots = depotsQuery ?? [];
   const networkChangeTypes = networkChangeTypesQuery ?? [];
   const auditLogs = auditLogsQuery ?? [];
+  const customerChains = customerChainQuery ?? []
 
   // DERIVED: geographyDepotMap
 
@@ -186,7 +210,8 @@ export function useReferenceData() {
     clustersListAllQueryLoading ||
     depotsQueryLoading ||
     networkChangeTypesQueryLoading ||
-    auditLogsQueryLoading;
+    auditLogsQueryLoading ||
+    customerChainQueryLoading;
 
   return {
     channels,
@@ -195,6 +220,7 @@ export function useReferenceData() {
     depots,
     networkChangeTypes,
     auditLogs,
+    customerChains,
     geographyDepotMap,
     topChannels,
     mtSubChannels,

@@ -28,7 +28,7 @@ export const AMENDMENT_KEY_MAP: Record<TTypeOptionKey, RaisedAmendmentKey | null
     geoExtension: "geo_amendment",
     channelAmendment: "channel_amendment",
     sourcingAmendment: "sourcing_amendment",
-    customerChainAmendment: null,
+    customerChainAmendment: "customer_chain_amendment",
     networkChangeDateAmendment: "ncd_amendment",
 } as const
 
@@ -37,7 +37,7 @@ export const AMENDMENT_KEY_MESSAGE_MAP: Record<TTypeOptionKey, string> = {
     geoExtension: "Geo Amendment",
     channelAmendment: "Channel Amendment",
     sourcingAmendment: "Sourcing Amendment",
-    customerChainAmendment: "",
+    customerChainAmendment: "Customer Chain Amendment",
     networkChangeDateAmendment: "Network Change Date Amendment"
 } as const;
 
