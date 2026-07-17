@@ -78,6 +78,9 @@ const stubAllQueries = (
             channels: [],
             business_groups: [],
             statuses: [],
+            format: [],
+            sales_categories: [],
+            small_c: [],
         },
         basepackStatus: {
             activeCount: 5,
@@ -325,6 +328,9 @@ describe("useOverview", () => {
                     channels: ["GT"],
                     business_groups: ["Foods"],
                     statuses: ["Active"],
+                    format: ["Bottle"],
+                    sales_categories: ["Premium"],
+                    small_c: ["Small C 1"],
                 },
             }),
         };
@@ -338,6 +344,9 @@ describe("useOverview", () => {
             channels: ["GT"],
             business_groups: ["Foods"],
             statuses: ["Active"],
+            format: ["Bottle"],
+            sales_categories: ["Premium"],
+            small_c: ["Small C 1"],
         });
     });
 
@@ -384,10 +393,15 @@ describe("useOverview", () => {
 
         const result = await queryFn();
 
-        expect(result.clusters).toEqual([]);
-        expect(result.channels).toEqual([]);
-        expect(result.business_groups).toEqual([]);
-        expect(result.statuses).toEqual([]);
+        expect(result).toEqual({
+            clusters: [],
+            channels: [],
+            business_groups: [],
+            statuses: [],
+            format: [],
+            sales_categories: [],
+            small_c: [],
+        });
     });
 
     // ─── basepackStatus queryFn ───────────────────────────────────────────────
