@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ArrowLeft, Loader2, Save, Lock, LoaderCircle, Edit2, X, TriangleAlert, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState, useRef, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { getAvailableDepots, getStatusVariant, sortChannels } from "@/helpers/edit-entry/edit-entry-helper";
 import { ConfirmDialog } from "./confirmDialog";
@@ -36,6 +37,7 @@ import { SourcingMatrixTab } from "./SourcingMatrixTab";
 import { DistributionTab } from "./DistributionTab";
 import { AuditTrailTab } from "./AuditTrailTab";
 import { FinanceInputsTab } from "./FinanceInputsTab";
+import { buildCustomerMappingSelectionsFromApi } from "./customerMapping.utils";
 import { useLocation, useParams } from "wouter";
 import {
     BACK_TO_DASHBOARD,
@@ -72,6 +74,10 @@ export default function EditEntry() {
 
     const { userDataFinal } = useUserManagementEntries();
     const { userData, setCbuId, lifecycleData, cbuIdData } = useNetworkEntries();
+    const { data: customerChainResponse } = useQuery({
+        queryKey: ["api", "v1", "master-data", "customer_chain"],
+    });
+    const customerChainData = customerChainResponse?.data ?? [];
 
     // Set the cbuId in the lifecycle hook when component mounts or cbuId changes
     useEffect(() => {
@@ -113,6 +119,7 @@ export default function EditEntry() {
         clusters: CLUSTERS,
         channelsData: channels,
         userDataFinal,
+        customerChainData,
     });
 
     const { auditLogs, isLoading: auditLoading } = useAuditLogs(cbuId || undefined);
@@ -120,7 +127,7 @@ export default function EditEntry() {
     const [sourcingMode, setSourcingMode] = useState<"decentralized" | "centralized">("decentralized");
     const [centralizedGeo, setCentralizedGeo] = useState<string[]>([]);
     const [centralizedDepots, setCentralizedDepots] = useState<string[]>([]);
-    const [distributionTab, setDistributionTab] = useState<"geo-depot" | "geo-channel" | "summary">("geo-depot");
+    const [distributionTab, setDistributionTab] = useState<"geo-depot" | "geo-channel" | "summary" | "customer-mapping">("geo-depot");
     const [initialAssignedPerson, setInitialAssignedPerson] = useState<string | null>(null);
     const [isSourcingMatrixInitialized, setIsSourcingMatrixInitialized] = useState(false);
     const [isReadOnly, setIsReadOnly] = useState(true);
@@ -129,6 +136,18 @@ export default function EditEntry() {
     const [financeInputs, setFinanceInputs] = useState<IFinanceInput>({ ...FINANCE_INPUTS });
     const [showAmendmentPopup, setShowAmendmentPopup] = useState(false);
     const [depotSourceMap, setDepotSourceMap] = useState<Record<string, string>>({});
+    const [customerMappingSelections, setCustomerMappingSelections] = useState<Record<string, Record<string, string[]>>>({});
+
+    useEffect(() => {
+        if (!entry) return;
+
+        const apiMappings = (entry as any).cluster_customer_chain_mappings || (entry as any).clusterCustomerChainMappings || [];
+        const initialSelections = buildCustomerMappingSelectionsFromApi(apiMappings);
+
+        if (Object.keys(initialSelections).length > 0) {
+            setCustomerMappingSelections(initialSelections);
+        }
+    }, [entry]);
 
     // Track if user manually toggled the checkbox to prevent auto-check from overriding
     const manualToggleRef = useRef(false);
@@ -187,9 +206,8 @@ export default function EditEntry() {
     };
 
     const tabChangeHandler = (tabName: string) => {
-
         if (tabName === "finance") {
-            let errors = [];
+            const errors: string[] = [];
 
             // Validate depots for all selected geographies
             const invalidDepotGeo = selectedGeo.some((geo) => {
@@ -209,7 +227,7 @@ export default function EditEntry() {
             });
 
             // Validate channels for all selected geographies
-            const invalidChannelGeo = selectedGeo.some(geo => {
+            const invalidChannelGeo = selectedGeo.some((geo) => {
                 const geoChannels = channelMapping[geo] || [];
                 return geoChannels.length === 0;
             });
@@ -229,8 +247,8 @@ export default function EditEntry() {
             }
         }
 
-        setActiveTab(tabName)
-    }
+        setActiveTab(tabName);
+    };
 
     useEffect(() => {
         if (entry?.assignedPerson && initialAssignedPerson === null) {
@@ -423,8 +441,8 @@ export default function EditEntry() {
     };
 
     const handleConfirmActivate = () => {
-        // Pass sourcing configuration to handleConfirmSubmit
-        handleConfirmSubmit(apiClusters, sourcingMode, centralizedGeo, filteredCentralizedDepots, financeInputs, depotSourceMap);
+        // Pass sourcing configuration and customer mapping selections to handleConfirmSubmit
+        handleConfirmSubmit(apiClusters, sourcingMode, centralizedGeo, filteredCentralizedDepots, financeInputs, depotSourceMap, customerMappingSelections);
     };
 
     // Show only the depots selected in the Distribution tab
@@ -477,7 +495,7 @@ export default function EditEntry() {
     };
 
     const handleDistributionTabChange = (nextTab: string) => {
-        if (nextTab !== "geo-depot" && nextTab !== "geo-channel" && nextTab !== "summary") {
+        if (nextTab !== "geo-depot" && nextTab !== "geo-channel" && nextTab !== "summary" && nextTab !== "customer-mapping") {
             return;
         }
 
@@ -624,7 +642,7 @@ export default function EditEntry() {
         // Select predecessor channels (channelMapping[geo] is [] at this point, so toggle = add)
         Object.entries(channelMap).forEach(([geo, targetChannels]) => {
             targetChannels.forEach(ch => {
-                if(ch !== "MT") {
+                if (ch !== "MT") {
                     toggleGeoChannel(geo, ch);
                 }
             });
@@ -828,6 +846,16 @@ export default function EditEntry() {
         });
     }, [CLUSTERS]);
 
+
+    const handleCustomerMappingChange = (cluster: string, channel: string, selectedChains: string[]) => {
+        setCustomerMappingSelections(prev => ({
+            ...prev,
+            [cluster]: {
+                ...prev[cluster],
+                [channel]: selectedChains
+            }
+        }));
+    };
 
 
     if (isLoading) {
@@ -1121,7 +1149,7 @@ export default function EditEntry() {
                                 />
                             </TabsContent>
                         )}
-                        
+
                         <TabsContent value="sourcing" className="mt-0">
                             <SourcingMatrixTab
                                 sourcingMode={sourcingMode}
@@ -1177,6 +1205,8 @@ export default function EditEntry() {
                                 predecessorDistribution={cbuIdData?.data?.predecessor_distribution || []}
                                 isCopyPredecessorChecked={isCopyPredecessorChecked}
                                 onCopyPredecessorChange={handleCopyPredecessorChange}
+                                customerMappingSelections={customerMappingSelections}
+                                onCustomerMappingChange={handleCustomerMappingChange}
                             />
                         </TabsContent>
 
@@ -1240,6 +1270,7 @@ export default function EditEntry() {
                     status={entry.networkStatus!}
                     financeInputs={financeInputs}
                     depotSourceMap={depotSourceMap}
+                    customerMappingSelections={customerMappingSelections}
                 />
                 {showAmendmentPopup && (
                     <AmendmentRequestPopup
@@ -1256,7 +1287,7 @@ export default function EditEntry() {
                         channels={channels}
                         selectedGeo={selectedGeo}
                         selectedDepotKeys={selectedDepotKeys}
-                        sourcingMatrix= {(entry as any)?.sourcingMatrix ?? []}
+                        sourcingMatrix={(entry as any)?.sourcingMatrix ?? []}
                         topChannels={TOP_CHANNELS}
                         mtSubChannels={MT_SUB_CHANNELS}
                         channelMapping={channelMapping}

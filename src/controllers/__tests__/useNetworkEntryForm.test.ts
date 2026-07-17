@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook, act } from "@testing-library/react";
-import { useNetworkEntryForm } from "../useNetworkEntryForm";
+import { renderHook, act, waitFor } from "@testing-library/react";
+import { buildClusterCustomerChainMappings, useNetworkEntryForm } from "../useNetworkEntryForm";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 
 /* ===== Mocks ===== */
@@ -183,6 +183,140 @@ vi.mock("@/lib/date-utils", () => ({
 describe("useNetworkEntryForm", () => {
     beforeEach(() => {
         vi.clearAllMocks();
+    });
+
+    describe("buildClusterCustomerChainMappings", () => {
+        it("formats customer chain mappings into the expected flat payload structure", () => {
+            const result = buildClusterCustomerChainMappings(
+                {
+                    Gujarat: {
+                        CNC: ["CC-002"],
+                    },
+                    Maharashtra: {
+                        "MT Retail": ["CC-001", "CC-003"],
+                    },
+                },
+                [
+                    {
+                        cluster: "Gujarat",
+                        subchannels: [{
+                            subchannel: "CNC",
+                            customer_chains: [{ id: 15, customer_chain_code: "CC-002", customer_chain_description: "D-Mart Avenue" }],
+                        }],
+                    },
+                    {
+                        cluster: "Maharashtra",
+                        subchannels: [{
+                            subchannel: "MT Retail",
+                            customer_chains: [
+                                { id: 13, customer_chain_code: "CC-001", customer_chain_description: "Reliance Retail" },
+                                { id: 14, customer_chain_code: "CC-003", customer_chain_description: "Big Bazaar" },
+                            ],
+                        }],
+                    },
+                ]
+            );
+
+            expect(result).toEqual([
+                {
+                    cluster: "Gujarat",
+                    subchannel: "CNC",
+                    customer_chains: [{ id: 15, customer_chain_code: "CC-002", customer_chain_description: "D-Mart Avenue" }],
+                },
+                {
+                    cluster: "Maharashtra",
+                    subchannel: "MT Retail",
+                    customer_chains: [
+                        { id: 13, customer_chain_code: "CC-001", customer_chain_description: "Reliance Retail" },
+                        { id: 14, customer_chain_code: "CC-003", customer_chain_description: "Big Bazaar" },
+                    ],
+                },
+            ]);
+        });
+
+        it("includes the matching API id for each selected customer chain code", () => {
+            const result = buildClusterCustomerChainMappings(
+                {
+                    Gujarat: {
+                        CNC: ["CC-002"],
+                    },
+                },
+                [
+                    {
+                        cluster: "Gujarat",
+                        subchannels: [{
+                            subchannel: "CNC",
+                            customer_chains: [{ id: 15, customer_chain_code: "CC-002", customer_chain_description: "D-Mart Avenue" }],
+                        }],
+                    },
+                ]
+            );
+
+            expect(result[0].customer_chains[0]).toEqual({
+                id: 15,
+                customer_chain_code: "CC-002",
+                customer_chain_description: "D-Mart Avenue",
+            });
+        });
+    });
+
+    it("uses API customer chain values in the submit payload when customer chain data is provided", async () => {
+        vi.mocked(apiRequest).mockResolvedValue({ success: true } as any);
+
+        const { result } = renderHook(() =>
+            useNetworkEntryForm({
+                clusters: mockClusters,
+                channelsData: mockChannelsData,
+                customerChainData: [
+                    {
+                        cluster: "APAC",
+                        subchannels: [
+                            {
+                                subchannel: "RETAIL",
+                                customer_chains: [
+                                    { id: 125, customer_chain_code: "METRO", customer_chain_description: "CnC" },
+                                    { id: 119, customer_chain_code: "NYKB", customer_chain_description: "Nykaa eB2B" },
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            })
+        );
+
+        await waitFor(() => expect(result.current.form).not.toBeNull());
+
+        act(() => {
+            result.current.handleConfirmSubmit(
+                mockClusters,
+                undefined,
+                undefined,
+                undefined,
+                undefined,
+                undefined,
+                { APAC: { RETAIL: ["125"] } }
+            );
+        });
+
+        expect(apiRequest).toHaveBeenCalledWith(
+            "PATCH",
+            "/api/v1/cbu-listings/1",
+            expect.objectContaining({
+                cluster_customer_chain_mappings: [
+                    {
+                        cluster: "APAC",
+                        subchannel: "MT Retail",
+                        customer_chains: [
+                            {
+                                id: 125,
+                                customer_chain_code: "METRO",
+                                customer_chain_description: "CnC",
+                            },
+                        ],
+                    },
+                ],
+            })
+        );
     });
 
     describe("Initialization", () => {
