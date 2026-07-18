@@ -208,6 +208,7 @@ describe("UploadFtrExcelDialog", () => {
     it("renders Cancel button", () => {
         render(<UploadFtrExcelDialog {...defaultProps} />);
         expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Sample Excel Download" })).toBeInTheDocument();
     });
 
     it("renders upload button with default label 'Upload Links' when no file selected", () => {
@@ -218,6 +219,19 @@ describe("UploadFtrExcelDialog", () => {
     it("upload button is disabled when no file is selected", () => {
         render(<UploadFtrExcelDialog {...defaultProps} />);
         expect(screen.getByRole("button", { name: "Upload Links" })).toBeDisabled();
+    });
+
+    it("downloads a sample workbook when Sample Excel Download is clicked", async () => {
+        render(<UploadFtrExcelDialog {...defaultProps} />);
+
+        fireEvent.click(screen.getByRole("button", { name: "Sample Excel Download" }));
+
+        const xlsxModule = await import("xlsx");
+        expect(xlsxModule.writeFile).toHaveBeenCalledWith(expect.any(Object), "ftr-sample.xlsx");
+
+        const workbook = xlsxModule.writeFile.mock.calls[0][0];
+        expect(workbook.SheetNames).toEqual(["Sample"]);
+        expect(workbook.Sheets.Sample.rows).toEqual([["CBU Code", "FTR Link", "Description"]]);
     });
 
     /* ── Cancel button ──────────────────────────────────────────── */
@@ -309,6 +323,18 @@ describe("UploadFtrExcelDialog", () => {
         expect(screen.getByText(/Expected column B header to be "FTR Link"/)).toBeInTheDocument();
         expect(screen.getByText(/Expected column C header to be "Description"/)).toBeInTheDocument();
         expect(screen.getByRole("button", { name: /Upload/ })).toBeDisabled();
+    });
+
+    it("rejects files that contain only the header row", async () => {
+        mockSheetRows = [
+            ["CBU Code", "FTR Link", "Description"],
+        ];
+
+        render(<UploadFtrExcelDialog {...defaultProps} />);
+        await selectFile(makeXlsxFile());
+
+        expect(screen.getByText(/The Excel file must contain at least one data row below the header/)).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: /Upload 1 links/ })).toBeDisabled();
     });
 
     it("upload button is disabled when parse error occurs", async () => {
@@ -408,18 +434,6 @@ describe("UploadFtrExcelDialog", () => {
         fireEvent.click(screen.getByRole("button", { name: "View failed row(s)" }));
 
         expect(screen.getByText("Parsed Excel Rows")).toBeInTheDocument();
-    });
-
-    it("renders error row in details dialog table", async () => {
-        mockSheetRows = [
-            ["CBU Code", "FTR Link", "Description"],
-            ["", "https://example.com/ftr1", "No code row"],
-        ];
-        render(<UploadFtrExcelDialog {...defaultProps} />);
-        await selectFile(makeXlsxFile());
-
-        fireEvent.click(screen.getByRole("button", { name: "View failed row(s)" }));
-
         expect(screen.getByText("CBU Code is required")).toBeInTheDocument();
     });
 
@@ -736,7 +750,7 @@ describe("UploadFtrExcelDialog", () => {
         render(<UploadFtrExcelDialog {...defaultProps} />);
         await selectFile(makeXlsxFile());
 
-        const btn = screen.getByRole("button", { name: "Upload Links" });
+        const btn = screen.getByRole("button", { name: "Upload 1 links" });
         expect(btn).toBeDisabled();
         fireEvent.click(btn);
         expect(mockApiUploadRequest).not.toHaveBeenCalled();
@@ -790,7 +804,7 @@ describe("UploadFtrExcelDialog", () => {
 
         // parsedRows = [] → no success message, no error, button disabled
         expect(screen.queryByText("Excel parsed successfully.")).not.toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Upload Links" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: "Upload 1 links" })).toBeDisabled();
     });
 
     it("handles completely empty sheet (no rows at all)", async () => {
@@ -798,7 +812,7 @@ describe("UploadFtrExcelDialog", () => {
         render(<UploadFtrExcelDialog {...defaultProps} />);
         await selectFile(makeXlsxFile());
 
-        expect(screen.getByRole("button", { name: "Upload Links" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: "Upload 1 links" })).toBeDisabled();
     });
 
     /* ── No file (null) edge case ───────────────────────────────── */

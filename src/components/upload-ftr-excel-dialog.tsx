@@ -63,6 +63,7 @@ export function UploadFtrExcelDialog({ open, onOpenChange }: Readonly<UploadFtrE
             }
 
             const headerValidationRow: ParsedRow[] = [];
+            const hasHeaderOnly = rows.length <= 1;
             if (headerErrors.length > 0 || rows.length === 0) {
                 headerValidationRow.push({
                     rowNumber: 1,
@@ -72,6 +73,16 @@ export function UploadFtrExcelDialog({ open, onOpenChange }: Readonly<UploadFtrE
                     errors: headerErrors.length > 0
                         ? headerErrors
                         : ["Expected header row: A — CBU Code, B — FTR Link, C — Description."],
+                });
+            }
+
+            if (hasHeaderOnly) {
+                headerValidationRow.push({
+                    rowNumber: 2,
+                    code: "",
+                    link: "",
+                    description: "",
+                    errors: ["The Excel file must contain at least one data row below the header."],
                 });
             }
 
@@ -144,6 +155,15 @@ export function UploadFtrExcelDialog({ open, onOpenChange }: Readonly<UploadFtrE
         }
 
         writeFile(workbook, "ftr-upload-results.xlsx");
+    };
+
+    const downloadSampleExcel = () => {
+        const workbook = utils.book_new();
+        const sampleSheet = utils.aoa_to_sheet([
+            ["CBU Code", "FTR Link", "Description"],
+        ]);
+        utils.book_append_sheet(workbook, sampleSheet, "Sample");
+        writeFile(workbook, "ftr-sample.xlsx");
     };
 
     const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -294,6 +314,10 @@ export function UploadFtrExcelDialog({ open, onOpenChange }: Readonly<UploadFtrE
                         </div>
                     )}
                     <DialogFooter className="gap-2">
+                        <Button variant="outline" onClick={downloadSampleExcel} className="mr-auto">
+                            <FileSpreadsheet className="h-4 w-4 mr-2" />
+                            Sample Excel Download
+                        </Button>
                         <Button variant="outline" onClick={() => onOpenChange(false)}>
                             Cancel
                         </Button>
