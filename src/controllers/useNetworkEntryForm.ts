@@ -704,6 +704,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       return res;
     },
     onSuccess: () => {
+      console.log(id)
       queryClient.invalidateQueries({
         queryKey: ["cbu-listings"],
       });
@@ -724,6 +725,9 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       });
       queryClient.invalidateQueries({
         queryKey: [`${API_BASE}/api/v1/price-data/pricing-status/${id}`],
+      });
+      queryClient.invalidateQueries({
+        queryKey: [`${API_BASE}/api/v1/cbu-listings/${id}/audit-logs`]
       });
       toast({
         title: entry?.networkStatus === "Draft"
