@@ -51,6 +51,7 @@ const useOverview = ({params}: IUseOverViewProps) => {
                 sales_categories: json?.data?.sales_categories ?? [],
                 small_c:  json?.data?.small_c ?? [],
                 format: json?.data?.format ?? [],
+                customer_chain: json?.data?.customer_chain ?? []
             };
         }
     });

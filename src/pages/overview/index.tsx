@@ -61,9 +61,7 @@ const FiltersField = ({
     setFilterHandler, 
     filterOptions
 }: IFiltersFieldProps) => {
-    
     const onChangeHandler = (key: TInputFilterKey | TMultiSelectFilterKey | TSelectFilterKey, value: string | string[]) => {
-        console.log(key)
         setFilterHandler(key, value);
     };
 
@@ -152,7 +150,8 @@ const Overview = () => {
         material: "", clusters: [],
         mstn: "", business_groups: [],
         format:[], small_c: [],
-        sales_categories: []
+        sales_categories: [],
+        customer_chain: []
     });
 
     const basepackSearch = useDebounce(searchBP, 500);
@@ -167,6 +166,7 @@ const Overview = () => {
         format: filters.format?.length? filters.format : "",
         small_c: filters.small_c?.length? filters.small_c : "",
         sales_category: filters.sales_categories?.length? filters.sales_categories : "",
+        customer: filters.customer_chain?.length? filters.customer_chain : "",
         mstn: filters?.mstn ?? "",
         cbu_code: materialSearch,
         search: basepackSearch
@@ -188,6 +188,7 @@ const Overview = () => {
         sales_categories: multiSelectptionsMapper(combineFilters?.sales_categories ?? [], "sales_category", "sales_category"),
         format: multiSelectptionsMapper(combineFilters?.format ?? [], "format_name", "format_name"),
         small_c: multiSelectptionsMapper(combineFilters?.small_c ?? [], "small_c", "small_c"),
+        customer_chain: multiSelectptionsMapper(combineFilters?.customer_chain ?? [], "customer_chain_code", "customer_chain_code"),
         mstn: [
             {label: "Cleared (CBU)", value: "Yes"},
             {label: "Not Cleared (CBU)", value: "No"}
@@ -229,7 +230,8 @@ const Overview = () => {
             material: "", clusters: [],
             mstn: "", business_groups: [],
             format:[], small_c: [],
-            sales_categories: []
+            sales_categories: [],
+            customer_chain: []
         });
         setPage(1);
     };
