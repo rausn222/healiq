@@ -704,7 +704,6 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       return res;
     },
     onSuccess: () => {
-      console.log(id)
       queryClient.invalidateQueries({
         queryKey: ["cbu-listings"],
       });
