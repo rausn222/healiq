@@ -22,6 +22,7 @@ export interface IRaisedAmendment {
     geo_amendment?: string[];
     ncd_amendment?: string[];
     sourcing_amendment?: string[];
+    customer_chain_amendment?: string[];
 }
 
 export type RaisedAmendmentKey = Exclude<keyof IRaisedAmendment, "cbu_code">;
@@ -40,6 +41,24 @@ export interface IAmendCluster {
     geoKey: string;
     depotCount: number;
     depots: IAmendDepot[];
+}
+
+
+export interface ICustomerChain {
+  id: number;
+  customer_chain_code: string;
+  customer_chain_description: string;
+  customer_chain_name: string | null;
+}
+
+export interface ISubChannelCustomerChain {
+  subchannel: string;
+  customer_chains: ICustomerChain[];
+}
+
+export interface IClusterCustomerChain {
+  cluster: string;
+  subchannels: ISubChannelCustomerChain[];
 }
 
 
@@ -128,10 +147,8 @@ export interface IAmendmentRequestPopupProps {
     topChannels: any[];
     mtSubChannels: any[];
     channelMapping: Record<string, string[]>;
-
     sourcingMatrix: ISourcingMatrixItem[] | null;
-
-    initialDepotSourceMap: Record<string, string>;
+    customerChains: IClusterCustomerChain[] | null;
 }
 
 export interface IAmendmentStep {
@@ -250,7 +267,52 @@ export interface ISourcingAmendmentProps {
     setBusinessJustification: Dispatch<SetStateAction<string>>;
 }
 
-export interface ICustomerChainAmendmentProps {}
+
+export interface ISubChannelCustomerChainDom {
+    subchannel: string;
+    customerChains: string[] | null;
+}
+
+export interface IClusterCustomerChainDom {
+    cluster: string;
+    subchannels: ISubChannelCustomerChainDom[] | null;
+}
+
+export interface ISubChannelCustomerChainReviewDom {
+    subchannel: string;
+    customerChains: string[];
+}
+
+export interface IClusterCustomerChainReviewDom {
+    cluster: string;
+    subchannels: ISubChannelCustomerChainReviewDom[];
+}
+
+export interface IPayloadSubchannel{
+    channel: string;
+    subchannel: string;
+    customer_chain_id: number;
+};
+
+export interface IPayloadItem{
+    cluster: string;
+    subchannels: IPayloadSubchannel[];
+};
+
+
+
+export interface ICustomerChainAmendmentProps {
+    customerChainDom: IClusterCustomerChainDom[] | null;
+    customerChainReviewDom: IClusterCustomerChainReviewDom[] | null;
+    selectedCustomerChains: Record<string, string[]>;
+    businessJustification: string;
+    hasCustomerChainChanges: boolean;
+    createCustomerChainPayload: IPayloadItem[];
+    handleCustomerChainChange: (key: string, value: string[]) => void;
+    setBusinessJustification: Dispatch<SetStateAction<string>>;
+    handleSelectAllClusterCustomerChains: (cluster: string) => void;
+    handleClearClusterCustomerChains:  (cluster: string) => void;
+}
 
 
 

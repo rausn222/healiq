@@ -284,38 +284,38 @@ export const NO_LABEL = 'No';
 
 
 export const FINANCE_INPUTS: IFinanceInput = {
-    mrp: "",
+  mrp: "",
 
-    retailer_margin: "",
-    retailer_margin_type: "percentage",
+  retailer_margin: "",
+  retailer_margin_type: "percentage",
 
-    rs_margin: "",
-    rs_margin_type: "percentage",
+  rs_margin: "",
+  rs_margin_type: "percentage",
 
-    price_off: "",
-    price_off_type: "percentage",
+  price_off: "",
+  price_off_type: "percentage",
 
-    wrapper_price: "",
+  wrapper_price: "",
 
-    production_activation: null,
-    invoicing_activation: null,
+  production_activation: null,
+  invoicing_activation: null,
 
-    production_end_date: null,
-    invoicing_end_date: null,
+  production_end_date: null,
+  invoicing_end_date: null,
 
-    rs_type: "",
-    child_item_packed_with_parent: "",
-    free_units_per_case: "",
-    offer_mrp: "",
-    offer_qty: "",
-    f_price_circular_type: "",
-    child_lot_code_mrp: "",
-    child_cbu_code: "",
-    child_description: "",
-    child_region: "",
-    child_channel: "",
-    ratio: "",
-    transfer_price: "" 
+  rs_type: "",
+  child_item_packed_with_parent: "",
+  free_units_per_case: "",
+  offer_mrp: "",
+  offer_qty: "",
+  f_price_circular_type: "",
+  child_lot_code_mrp: "",
+  child_cbu_code: "",
+  child_description: "",
+  child_region: "",
+  child_channel: "",
+  ratio: "",
+  transfer_price: ""
 };
 
 export const FINANCE_FIELD_CONFIGS: IFinanceFieldConfig[] = [
@@ -488,3 +488,38 @@ export const RE_LAUNCH_TYPES = new Set([
 ]);
 export const CHILD_PARENT_TYPES = new Set(["CPPCC-FCP"]);
 export const TRANSIT_TRIAL_TYPES = new Set(["TT-QPRCRP"]);
+
+export const SELECT_ALL = "Select All";
+export const DESELECT_ALL = "Deselect All";
+export const CLEAR = "Clear";
+export const CLUSTER = "Cluster";
+
+export const CUSTOMER_CHAINS = "Customer Chains";
+export const QCOM = "QCOM";
+export const ECOM = "ECOM";
+export const RETAIL = "RETAIL";
+export const MT_RETAIL = "MT RETAIL";
+export const CNC = "CNC";
+export const CUSTOMER_MAPPING = "Customer Mapping";
+export const CUSTOMER_CHAIN_SELECTIONS_MESSAGE = "Please select MT channels (QCOM, ECOM, CNC, MT RETAIL) in the Geo → Channel tab to configure customer mapping.";
+export const CUSTOMER_CHAIN_MAPPING = "Customer Chain Mapping";
+export const MT_CLUSTERS = "MT clusters";
+export const CUSTOMER_CHAINS_SUBMESSAGE = "Select the customer chains that apply to each MT cluster.";
+export const NO_CHANNEL_MESSAGE = "No channels selected for this cluster";
+
+export const NETWORK_CHANGE_DATE = "Network Change Date";
+export const PRICING_START_DATE = "Pricing Start Date";
+export const PRICING_END_DATE = "Pricing End Date";
+export const PRODUCTION_START_DATE = "Production Start Date";
+export const PREDECESSOR_CBU = "Predecessor CBU";
+export const SUCCESSOR_CBU = "Successor CBU";
+export const DISTRIBUTION_PREVIEW = "Distribution Matrix Preview";
+export const NO_DISTRIBUTION_DATA = "No distribution data selected.";
+export const INVOICING_PREVIEW = "Invoicing Matrix Preview";
+export const NO_SOURCING_DATA = "No invoicing data selected.";
+export const FINANCE_INPUT = "Finance Inputs";
+
+export const REVIEW_SUMMARY_DRAFT = "Review the summary below before moving this entry from Draft to Active.";
+export const REVIEW_SUMMARY_POST_DRAFT = "Review the summary before submitting this entry.";
+export const CONFIRM_ACTIVATION = "Confirm Activation";
+export const CONFIRM_AND_SAVE = "Confirm and Save";
