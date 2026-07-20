@@ -136,7 +136,7 @@ export const overviewFilters: IFilterConfig[] = [
     type: "multiselect",
     key: "customer_chain",
     width: "w-45",
-    placeholder: "All Small Customer",
+    placeholder: "All",
   },
 ]
 
