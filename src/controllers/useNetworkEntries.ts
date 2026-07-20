@@ -123,6 +123,11 @@ export function useNetworkEntries() {
 
   const entries = data?.data ?? [];
 
+  const { data: userData, isLoading: isAuthLoading } =
+    useQuery<any>({
+      queryKey: ["api", "v1", "auth", "me"],
+    });
+
   const { data: statsData, isLoading: statsLoading } =
     useQuery<StatsResponse>({
       queryKey: ["api", "v1", "dashboard", "stats"],
@@ -131,11 +136,6 @@ export function useNetworkEntries() {
   const { data: summaryData, isLoading: summaryLoading } =
     useQuery<any>({
       queryKey: ["api", "v1", "dashboard", "summary"],
-    });
-
-  const { data: userData } =
-    useQuery<any>({
-      queryKey: ["api", "v1", "auth", "me"],
     });
 
   const { data: bgData } =
@@ -201,7 +201,13 @@ export function useNetworkEntries() {
     productionStarted: statsData?.data.by_status.find(e => e.status === "Production Started")?.count ?? 0,
   };
 
-  const loadingData = searchQuery === "" ? statsLoading || summaryLoading || isLoading : false;
+  const hasAuthData = Boolean(
+    userData?.data && (typeof userData.data !== "object" || Object.keys(userData.data).length > 0)
+  );
+
+  const loadingData = searchQuery === ""
+    ? statsLoading || summaryLoading || isLoading || isAuthLoading || !hasAuthData
+    : false;
 
   const summary = {
     summaryData: summaryData?.data
