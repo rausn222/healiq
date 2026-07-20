@@ -1,6 +1,6 @@
 import { useEffect } from "react";
-import { useLocation} from "wouter";
-import { Layers } from "lucide-react";
+import { useLocation } from "wouter";
+import { Layers, LoaderCircle } from "lucide-react";
 import { useNetworkEntries } from "@/controllers/useNetworkEntries";
 import { UnileverHeader } from "@/components/unilever-header";
 import { home, MODULES } from "@/lib/constants";
@@ -10,7 +10,9 @@ export default function HomePage() {
   const [, navigate] = useLocation();
   const { userData } = useNetworkEntries();
 
-  const isAdmin = userData?.data.roles?.some(
+  const hasUserData = Boolean(userData?.data);
+
+  const isAdmin = userData?.data?.roles?.some(
     (r: any) => r.role_name === "Admin"
   );
 
@@ -26,9 +28,27 @@ export default function HomePage() {
     navigate(path);
   };
 
-  useEffect(()=>{
+  useEffect(() => {
     sessionStorage.removeItem("moduleName");
-  },[])
+  }, [])
+
+  if (!hasUserData) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-[#1f36c7] via-[#0d8ecf] to-[#00b0d7] flex flex-col">
+        <UnileverHeader />
+        <div className="flex-1 flex items-center justify-center px-4 py-10">
+          <div
+            data-testid="home-loader"
+            className="flex min-h-[220px] w-full max-w-md flex-col items-center justify-center gap-3 rounded-2xl border border-white/20 bg-white/10 px-6 py-8 text-center shadow-xl backdrop-blur-md"
+          >
+            <LoaderCircle className="h-10 w-10 animate-spin text-white" />
+            <p className="text-sm font-medium text-white/90">Loading your workspace...</p>
+            <p className="text-xs text-white/70">We’re fetching your access details before showing the modules.</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#1f36c7] via-[#0d8ecf] to-[#00b0d7] flex flex-col">
