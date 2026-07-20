@@ -4,7 +4,7 @@ import { PaidBibleNavItems } from "@/constants/header";
 import Overview from "@/pages/overview";
 import NetworkUpdates from "@/pages/network-updates";
 import ServiceRequests from "@/pages/service-requests";
-import ServiceRequestDetailPage from "@/pages/service-requests/service-request-detail";
+import ServiceRequestDetailPage from "@/pages/service-requests/service-request-details";
 import NotificationsPage from "@/pages/notifications";
 import BasepackDetails from "@/pages/basepack-details";
 import PaidBibleSummaryTab from "../paid-bible-summary";

@@ -5,14 +5,39 @@ export interface IServiceRequestType {
 
 export type TServiceRequestStatus = "Pending" | "Approved" | "Completed" | "Rejected";
 
-export type ServiceRequestTypeName =
+export type TServiceRequestTypeName =
     | "Status Change"
     | "Geo Amendment"
     | "Channel Amendment"
-    | "Sourcing Amendment";
+    | "Sourcing Amendment"
+    | "Customer Chain Amendment"
+    | "NCD Amendment";
 
-export interface IApproval {
-  // define fields here when approval object structure is available
+
+export type TApprovalStepRoal =
+    | "Network Planner"
+    | "Supply Planner"
+    | "Distribution Planner"
+    | "NCSM"
+
+export type TApprovalStepName =
+    | "Network Review"
+    | "Production Activities"
+    | "Distribution Review"
+    | "Final Approval"
+
+export type TApprovalStatus = "Pending" | "Approved" | "Rejected" | "Waiting"
+
+export interface IServiceRequestApproval {
+    id: number;
+    sr_id: number;
+    role: TApprovalStepRoal;
+    step_name: TApprovalStepName;
+    sequence_order: number;
+    assigned_person: string | null;
+    approval_status: TApprovalStatus;
+    approved_by: string | null;
+    business_justification: string;
 }
 
 // ── Detail API types (/api/v1/service-requests/detail/{sr_number}) ──────────
@@ -92,7 +117,7 @@ export interface IServiceRequestData {
     approvals_received: number;
     created_at: string;
     updated_at: string;
-    approvals: IApproval[];
+    approvals: IServiceRequestApproval[] | null;
 }
 
 export interface IServiceRequestMeta{
@@ -120,4 +145,10 @@ export interface IServiceRequestTableProps {
     serviceRequestsResponse: IServiceRequestsResponse | undefined;
     page: number;
     setPage: (page: number) => void;
+}
+
+
+export interface IServiceRequestApprovalPayload {
+    action: "approve" | "reject";
+    business_justification: string;
 }

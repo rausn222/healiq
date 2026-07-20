@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Card, CardContent } from "@/components/ui/card";
-import { IServiceRequestTableProps, IServiceRequestData, ServiceRequestTypeName } from "@/../shared/types/service-requests";
+import { IServiceRequestTableProps, IServiceRequestData, TServiceRequestTypeName } from "@/../shared/types/service-requests";
 import { Eye, ListChecks } from "lucide-react";
 import { TitleCell } from "@/components/Tooltips";
 import {StatusIcon} from "@/components/Badges";
@@ -26,9 +26,9 @@ const ServiceRequestsTableBody = ({
         return(
             <TableBody>
                 {Array.from({length: 5}).map((_, rowId) => (
-                    <TableRow key={`lRow${rowId}`} className="border-b">
+                    <TableRow key={`lRow${rowId+1}`} className="border-b">
                         {Array.from({length: 8}).map((_, colId) => (
-                            <TableCell key={`ltCell${colId}`} className="py-4">
+                            <TableCell key={`ltCell${colId+1}`} className="py-4">
                                 <Skeleton className="h-4 w-full" />
                             </TableCell>
                         ))}
@@ -81,7 +81,7 @@ const ServiceRequestsTableBody = ({
                             ):(
                                 <span className={clsx(
                                     "inline-block text-[10px] font-medium px-1.5 py-0.5 rounded border leading-tight mt-0.5",
-                                    typeBadgeClasses[serviceRequest.sr_type_name as ServiceRequestTypeName]
+                                    typeBadgeClasses[serviceRequest.sr_type_name as TServiceRequestTypeName]
                                 )}>{serviceRequest.sr_type_name}</span>
                             )}
                         </TableCell>

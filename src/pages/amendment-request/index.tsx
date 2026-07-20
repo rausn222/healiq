@@ -86,7 +86,7 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
                                 {srIds.map((srId) => (
                                     <a
                                         key={srId}
-                                        href="/service-requests"
+                                        href={`/service-requests/${srId}`}
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         className="inline-flex items-center rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-sm font-medium text-amber-80"

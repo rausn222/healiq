@@ -139,3 +139,27 @@ export const MSTNIconBadge = ({ label, tone }: Readonly<{ label: string; tone?: 
         </span>
     );
 }
+
+
+export function SrStatusBadge({ status }: { readonly status: "Pending" | "Approved" | "Rejected" | "Completed" }) {
+    const map = {
+        Pending:  "bg-amber-50 text-amber-700 border-amber-300",
+        Approved: "bg-emerald-50 text-emerald-700 border-emerald-300",
+        Completed: "bg-emerald-50 text-emerald-700 border-emerald-300",
+        Rejected: "bg-red-50 text-red-700 border-red-300",
+    };
+    const icons = {
+        Pending:  <Clock className="h-3 w-3" />,
+        Approved: <CheckCircle2 className="h-3 w-3" />,
+        Completed: <CheckCircle2 className="h-3 w-3" />,
+        Rejected: <XCircle className="h-3 w-3" />,
+    };
+    return (
+        <span className={clsx(
+            "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border capitalize",
+            map[status]
+        )}>
+            {icons[status]} {status}
+        </span>
+    );
+}
