@@ -271,6 +271,13 @@ vi.mock("@/constants/overview", () => ({
             width: "w-50",
             placeholder: "All Small Cs",
         },
+        {
+            label: "Customer",
+            type: "multiselect",
+            key: "customer_chain",
+            width: "w-45",
+            placeholder: "All Small Customer",
+        },
     ],
 }));
 

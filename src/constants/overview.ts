@@ -17,6 +17,7 @@ export const business_groups = "business_groups";
 export const sales_categories = "sales_categories";
 export const small_c = "small_c";
 export const format = "format";
+export const customer_chain = "customer_chain";
 
 
 export const kpiCards: { title: string; backgroundClass: string; key: TCardKey }[] = [
@@ -123,12 +124,19 @@ export const overviewFilters: IFilterConfig[] = [
     width: "w-50",
     placeholder: "All Sales Categories",
   },
-    {
+  {
     label: "Small C",
     type: "multiselect",
     key: "small_c",
     width: "w-50",
     placeholder: "All Small Cs",
+  },
+  {
+    label: "Customer",
+    type: "multiselect",
+    key: "customer_chain",
+    width: "w-45",
+    placeholder: "All Small Customer",
   },
 ]
 
@@ -266,7 +274,8 @@ export const pageState: IPageState = {
         material: "", clusters: [], 
         mstn: "", business_groups: [],
         format: [], small_c: [],
-        sales_categories: []
+        sales_categories: [],
+        customer_chain: [],
     },
     savedShowFilters: false,
     savedExpandedId: null,

@@ -81,6 +81,7 @@ const stubAllQueries = (
             format: [],
             sales_categories: [],
             small_c: [],
+            customer_chain: []
         },
         basepackStatus: {
             activeCount: 5,
@@ -271,44 +272,19 @@ describe("useOverview", () => {
         );
     });
 
-    it("basepackStatus query uses 'basepackStatus' key", () => {
+    it.each([
+        ["basepackStatus"],
+        ["combineFilters"],
+        ["allBasepacks"],
+        ["triggerImprovements"],
+    ])("%s query uses '%s' key", (queryName) => {
         stubAllQueries();
 
         renderUseOverview();
 
-        const config = getQueryConfig("basepackStatus");
+        const config = getQueryConfig(queryName);
 
-        expect(config.queryKey).toContain("basepackStatus");
-    });
-
-    it("combineFilters query uses 'combineFilters' key", () => {
-        stubAllQueries();
-
-        renderUseOverview();
-
-        const config = getQueryConfig("combineFilters");
-
-        expect(config.queryKey).toContain("combineFilters");
-    });
-
-    it("allBasepacks query uses 'allBasepacks' key", () => {
-        stubAllQueries();
-
-        renderUseOverview();
-
-        const config = getQueryConfig("allBasepacks");
-
-        expect(config.queryKey).toContain("allBasepacks");
-    });
-
-    it("triggerImprovements query uses 'triggerImprovements' key", () => {
-        stubAllQueries();
-
-        renderUseOverview();
-
-        const config = getQueryConfig("triggerImprovements");
-
-        expect(config.queryKey).toContain("triggerImprovements");
+        expect(config.queryKey).toContain(queryName);
     });
 
     // ─── combineFilters queryFn ───────────────────────────────────────────────
@@ -331,6 +307,7 @@ describe("useOverview", () => {
                     format: ["Bottle"],
                     sales_categories: ["Premium"],
                     small_c: ["Small C 1"],
+                    customer_chain: ["Customer Chain 1"],
                 },
             }),
         };
@@ -347,6 +324,7 @@ describe("useOverview", () => {
             format: ["Bottle"],
             sales_categories: ["Premium"],
             small_c: ["Small C 1"],
+            customer_chain: ["Customer Chain 1"],
         });
     });
 
@@ -401,6 +379,7 @@ describe("useOverview", () => {
             format: [],
             sales_categories: [],
             small_c: [],
+            customer_chain: []
         });
     });
 
