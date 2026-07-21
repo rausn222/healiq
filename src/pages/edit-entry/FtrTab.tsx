@@ -20,9 +20,11 @@ interface FtrTabProps {
     entry: any;
     isReadOnly: boolean;
     updateField: (key: string, value: any) => void;
+    ftrTabs: "links" | "images";
+    setFtrTabs: (tab: "links" | "images") => void;
 }
 
-export const FtrTab: React.FC<FtrTabProps> = ({ form, entry, isReadOnly, updateField }) => {
+export const FtrTab: React.FC<FtrTabProps> = ({ form, entry, isReadOnly, updateField, ftrTabs, setFtrTabs }) => {
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const [, navigate] = useLocation();
     const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -238,7 +240,7 @@ export const FtrTab: React.FC<FtrTabProps> = ({ form, entry, isReadOnly, updateF
                     </div>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    <Tabs defaultValue="links" className="w-full">
+                    <Tabs value={ftrTabs} onValueChange={(value: string) => setFtrTabs(value as "links" | "images")} className="w-full">
                         <TabsList className="grid w-full grid-cols-2 mb-4">
                             <TabsTrigger value="links" className="text-xs">
                                 FTR Links
