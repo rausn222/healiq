@@ -6,6 +6,7 @@ import { IServiceRequestApproval, TApprovalStatus, IServiceRequestApprovalPayloa
 import { Clock, ThumbsUp, ThumbsDown, User, MessageSquare, CheckCircle2, XCircle, LoaderCircle } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { DateInput } from "@/components/ui/date-input"
 import clsx from "clsx";
 
 interface IApprovalChainTabProps {
@@ -46,10 +47,7 @@ const ApprovalChainTab = ({ srApproval, isPending, onApprovalAction }: IApproval
         return [...(srApproval ?? [])].sort((firstStep, secondStep) => firstStep.sequence_order - secondStep.sequence_order);
     }, [srApproval]);
 
-    const isApproveBtnDisabled = rejectingId !== null ;
-    const isRejectBtnDisabled = approvingId !== null;
 
-    const isConfirmApprovalBtnDisabled = !approvalComment;
     const isConfirmRejectionBtnDisabled = isOther ? !otherComment : !selectedReason;
 
     const approvalBtnClickHandler = (id: number) => {
@@ -148,11 +146,10 @@ const ApprovalChainTab = ({ srApproval, isPending, onApprovalAction }: IApproval
                                             <p className="text-xs text-red-600 mt-0.5 italic">Reason: {step.business_justification}</p>
                                         )}
                                     </div>
-                                    {step.approval_status === "Pending" && isActionableStep && (
+                                    {isActionableStep && approvingId === null && rejectingId === null  && (
                                         <div className="flex items-center gap-2 flex-shrink-0">
                                             <Button
                                                 className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
-                                                disabled={isApproveBtnDisabled}
                                                 onClick={()=> approvalBtnClickHandler(step.id)}
                                             >
                                                 <ThumbsUp className="h-4 w-4" /> Approve
@@ -160,7 +157,6 @@ const ApprovalChainTab = ({ srApproval, isPending, onApprovalAction }: IApproval
                                             <Button
                                                 variant="outline"
                                                 className="gap-1.5 border-red-300 text-red-600 hover:bg-red-50"
-                                                disabled={isRejectBtnDisabled}
                                                 onClick={()=>rejectBntClickHandler(step.id)}
                                             >
                                                 <ThumbsDown className="h-4 w-4" /> Reject
@@ -171,9 +167,17 @@ const ApprovalChainTab = ({ srApproval, isPending, onApprovalAction }: IApproval
                                 {step.approval_status === "Pending" && approvingId === step.id && (
                                     <div className="mt-3 p-4 rounded-lg border border-emerald-200 bg-emerald-50 space-y-3">
                                         <p className="text-sm font-medium text-emerald-800">Confirm approval</p>
+                                        {step.sequence_order === 1 && (
+                                            <div>
+                                                <Label className="text-xs font-medium text-emerald-800 mb-1.5 block">Effective Date</Label>
+                                                <DateInput 
+                                                    className="h-9 w-full max-w-[220px] rounded-md border border-emerald-200 bg-white px-3 text-sm"
+                                                />
+                                            </div>
+                                        )}
                                         <div>
                                             <Label className="text-xs font-medium text-emerald-800 mb-1.5 block">
-                                                <span className="font-normal text-emerald-600">Comment</span>
+                                                Comment <span className="font-normal text-emerald-600">(optional)</span>
                                             </Label>
                                             <Textarea
                                                 placeholder="Add a note for this approval…"
@@ -185,7 +189,7 @@ const ApprovalChainTab = ({ srApproval, isPending, onApprovalAction }: IApproval
                                         </div>
                                         <div className="flex items-center gap-2 pt-1">
                                             <Button
-                                                disabled={isConfirmApprovalBtnDisabled || isPending}
+                                                disabled={isPending}
                                                 className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
                                                 onClick={confirmApprovalHandler}
                                             >
