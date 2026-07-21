@@ -1246,6 +1246,9 @@ export default function EditEntry() {
                             if (activeTab === "price") return s.sub === priceTabs;
                             return true;
                         });
+                        const currentMainIdx = visibleTabConfig.findIndex(t => t.value === activeTab);
+                        const currentMainStep = currentMainIdx >= 0 ? currentMainIdx + 1 : 1;
+                        const mainStepCount = visibleTabConfig.length;
 
                         const isFirst = currentFlatIdx <= 0;
                         const isLast = currentFlatIdx >= flatSteps.length - 1;
@@ -1301,7 +1304,7 @@ export default function EditEntry() {
                                 </Button>
 
                                 <div className="text-sm text-muted-foreground">
-                                    {currentFlatIdx + 1} of {flatSteps.length}
+                                    {currentMainStep} of {mainStepCount}
                                 </div>
 
                                 <Button
