@@ -725,6 +725,9 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       queryClient.invalidateQueries({
         queryKey: [`${API_BASE}/api/v1/price-data/pricing-status/${id}`],
       });
+      queryClient.invalidateQueries({
+        queryKey: ["auditLogs", id]
+      });
       toast({
         title: entry?.networkStatus === "Draft"
           ? `${entry?.cbuCode} Entry activated successfully`
@@ -1000,6 +1003,8 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       });
       queryClient.invalidateQueries({ queryKey: ["/api/v1/notifications"] });
       queryClient.invalidateQueries({ queryKey: ["/api/v1/notifications/unread-count"] });
+      queryClient.invalidateQueries({ queryKey: ["api", "v1", "dashboard", "stats", "user"] });
+      queryClient.invalidateQueries({ queryKey: ["auditLogs", id] });
       toast({ title: "Person assigned successfully.", className: "bg-emerald-400 text-white border-emerald-500" });
     },
     onError: (err) => {
