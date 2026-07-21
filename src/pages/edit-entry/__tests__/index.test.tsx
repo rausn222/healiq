@@ -540,9 +540,9 @@ describe("EditEntry", () => {
     });
 
     it.each([
-        ["basic", "1 of 7"],
-        ["dimensions", "3 of 7"],
-        ["audit", "7 of 7"],
+        ["basic", "1 of 11"],
+        ["dimensions", "3 of 11"],
+        ["audit", "11 of 11"],
     ])("tab counter: %s tab shows %s", (activeTab, expectedCounter) => {
         (useNetworkEntryForm as any).mockReturnValue({
             ...mockFormReturn,
