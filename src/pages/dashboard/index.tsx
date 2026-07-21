@@ -18,7 +18,7 @@ import Network from "./Network";
 export default function Dashboard() {
   const { entries, loadingData, searchQuery, setSearchQuery, statusFilter, setStatusFilter, bgFilter, setBgFilter,
     assigneeFilter, setAssigneeFilter, monthFilter, setMonthFilter, yearFilter,
-    setYearFilter, showFilters, setShowFilters, userData, bgData, stats, page, setPage, dashboardMeta,
+    setYearFilter, networkTypeFilter, setNetworkTypeFilter, showFilters, setShowFilters, userData, bgData, networkTypeData, stats, page, setPage, dashboardMeta,
   } = useNetworkEntries();
   const { userDataFinal: userManagementUsers = [] } = useUserManagementEntries();
   const networkPlannerUsers = userManagementUsers.filter(
@@ -59,9 +59,7 @@ export default function Dashboard() {
       const filterMap = {
         statusFilter: { value: filters.statusFilter, setter: setStatusFilter, current: statusFilter },
         bgFilter: { value: filters.bgFilter, setter: setBgFilter, current: bgFilter },
-        assigneeFilter: { value: filters.assigneeFilter, setter: setAssigneeFilter, current: assigneeFilter },
-        monthFilter: { value: filters.monthFilter, setter: setMonthFilter, current: monthFilter },
-        yearFilter: { value: filters.yearFilter, setter: setYearFilter, current: yearFilter },
+        networkTypeFilter: { value: filters.networkTypeFilter, setter: setNetworkTypeFilter, current: networkTypeFilter },
         searchQuery: { value: filters.searchQuery, setter: setSearchQuery, current: searchQuery },
         showFilters: { value: filters.showFilters, setter: setShowFilters, current: showFilters },
         activeTab: { value: filters.activeTab, setter: setActiveTab, current: activeTab },
@@ -87,6 +85,7 @@ export default function Dashboard() {
     const filtersToSave = {
       statusFilter,
       bgFilter,
+      networkTypeFilter,
       assigneeFilter,
       monthFilter,
       yearFilter,
@@ -95,7 +94,7 @@ export default function Dashboard() {
       activeTab,
     };
     sessionStorage.setItem("dashboardFilters", JSON.stringify(filtersToSave));
-  }, [statusFilter, bgFilter, assigneeFilter, monthFilter, yearFilter, searchQuery, showFilters, activeTab]);
+  }, [statusFilter, bgFilter, networkTypeFilter, assigneeFilter, monthFilter, yearFilter, searchQuery, showFilters, activeTab]);
 
   const selectedEntriesBGs = useMemo(() => {
     const bgs = new Set<string>();
@@ -320,6 +319,9 @@ export default function Dashboard() {
                 setShowFilters={setShowFilters}
                 statusFilter={statusFilter}
                 setStatusFilter={setStatusFilter}
+                networkTypeFilter={networkTypeFilter}
+                setNetworkTypeFilter={setNetworkTypeFilter}
+                networkTypeData={networkTypeData}
                 bgData={bgData}
                 assigneeFilter={assigneeFilter}
                 setAssigneeFilter={setAssigneeFilter}
