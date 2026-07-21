@@ -1226,8 +1226,8 @@ export default function EditEntry() {
                         type DistSubTab = typeof DIST_SUB_TABS[number];
                         type PriceSubTab = typeof PRICE_SUB_TABS[number];
 
-                        const distSubIdx = DIST_SUB_TABS.indexOf(distributionTab as DistSubTab);
-                        const priceSubIdx = PRICE_SUB_TABS.indexOf(priceTabs as PriceSubTab);
+                        const distSubIdx = DIST_SUB_TABS.indexOf(distributionTab);
+                        const priceSubIdx = PRICE_SUB_TABS.indexOf(priceTabs);
 
                         // Flat ordered list: distribution and price expand into their sub-tabs
                         const flatSteps = visibleTabConfig.flatMap(tab => {
