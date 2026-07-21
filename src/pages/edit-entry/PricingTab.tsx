@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { Card, CardContent, CardHeader, } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, IndianRupee, IndianRupeeIcon, InfoIcon } from "lucide-react";
@@ -14,10 +14,11 @@ interface PricingTabProps {
     prevTabBasic: boolean;
     setPrevTabBasic: (prevTabBasic: boolean) => void
     setActiveTab: (tab: string) => void;
+    priceTabs: PriceTabs;
+    setPriceTabs: (tab: PriceTabs) => void;
 }
 
-export const PricingTab: React.FC<PricingTabProps> = ({ pricingData, prevTabBasic, setPrevTabBasic, setActiveTab }) => {
-    const [priceTabs, setPriceTabs] = useState<PriceTabs>("price-lots");
+export const PricingTab: React.FC<PricingTabProps> = ({ pricingData, prevTabBasic, setPrevTabBasic, setActiveTab, priceTabs, setPriceTabs }) => {
     const { pricingSummary } = useNetworkEntryForm();
 
     useEffect(() => {
