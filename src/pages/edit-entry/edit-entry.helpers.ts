@@ -59,6 +59,21 @@ export function areAllDepotsSelected(
     return Array.from(selected).every(d => available.has(d));
 }
 
+function applySourceDepot(
+    depot: any,
+    clusterObj: any,
+    depotIdToCode: Map<number, string>,
+    result: Record<string, string>
+): void {
+    const depotObj = clusterObj.depots?.find((d: any) => d.depot_id === depot.depot_id);
+    if (!depotObj) return;
+
+    const sourcingDepotCode = depotIdToCode.get(depot.sourcing_depot_id) || depotObj.depot_code;
+    if (!sourcingDepotCode || sourcingDepotCode === depotObj.depot_code) return;
+
+    result[`${clusterObj.cluster_name}::${depotObj.depot_code}`] = sourcingDepotCode;
+}
+
 export function getDepotSourceMapFromApi(
     sourcingMatrix: any[],
     clusters: any[]
@@ -79,14 +94,7 @@ export function getDepotSourceMapFromApi(
         if (!clusterObj || !Array.isArray(cluster.depots)) continue;
 
         for (const depot of cluster.depots) {
-            const depotObj = clusterObj.depots?.find((d: any) => d.depot_id === depot.depot_id);
-            if (!depotObj) continue;
-
-            const sourcingDepotCode = depotIdToCode.get(depot.sourcing_depot_id) || depotObj.depot_code;
-            if (!sourcingDepotCode || sourcingDepotCode === depotObj.depot_code) continue;
-
-            const depotKey = `${clusterObj.cluster_name}::${depotObj.depot_code}`;
-            result[depotKey] = sourcingDepotCode;
+            applySourceDepot(depot, clusterObj, depotIdToCode, result);
         }
     }
 

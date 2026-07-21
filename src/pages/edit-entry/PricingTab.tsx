@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { Card, CardContent, CardHeader, } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, IndianRupee, IndianRupeeIcon, InfoIcon } from "lucide-react";
@@ -8,16 +8,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableHeader } from "@/components/ui/table";
 import { TableBody } from "@mui/material";
 import { useNetworkEntryForm } from "@/controllers/useNetworkEntryForm";
-import { clusterColTitle, PriceTabs, pricingNotAvailable, pricingSummaryDescription, pricingSummaryHeader, regionColTitle, tabList } from "@/constants/pricing";
+import { clusterColTitle, PriceTabs, pricingSummaryDescription, pricingSummaryHeader, regionColTitle, tabList } from "@/constants/pricing";
 interface PricingTabProps {
     pricingData: any;
     prevTabBasic: boolean;
     setPrevTabBasic: (prevTabBasic: boolean) => void
     setActiveTab: (tab: string) => void;
+    priceTabs: PriceTabs;
+    setPriceTabs: (tab: PriceTabs) => void;
 }
 
-export const PricingTab: React.FC<PricingTabProps> = ({ pricingData, prevTabBasic, setPrevTabBasic, setActiveTab }) => {
-    const [priceTabs, setPriceTabs] = useState<PriceTabs>("price-lots");
+export const PricingTab: React.FC<PricingTabProps> = ({ pricingData, prevTabBasic, setPrevTabBasic, setActiveTab, priceTabs, setPriceTabs }) => {
     const { pricingSummary } = useNetworkEntryForm();
 
     useEffect(() => {
@@ -77,13 +78,23 @@ export const PricingTab: React.FC<PricingTabProps> = ({ pricingData, prevTabBasi
             <TabsContent value="price-summary">
                 <Card>
                     <CardHeader className="pb-3">
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-start justify-between gap-3">
                             <div className="flex flex-col items-start gap-1">
                                 <div className="flex flex-row gap-2">
                                     <IndianRupee className="h-4 w-4 text-[#00b0d7]" />
                                     <p className="text-sm font-semibold">{pricingSummaryHeader}</p>
                                 </div>
                                 <p className="text-[10px] text-muted-foreground">{pricingSummaryDescription}</p>
+                            </div>
+                            <div className="flex flex-wrap items-center justify-end gap-4 text-[11px] text-muted-foreground">
+                                <div className="flex items-center gap-2">
+                                    <span className="text-gray-400 text-xl italic">-</span>
+                                    <span>: Channel Not Selected</span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <span className="text-gray-400 italic">NA</span>
+                                    <span>: Price Not Available</span>
+                                </div>
                             </div>
                         </div>
                     </CardHeader>
@@ -112,15 +123,17 @@ export const PricingTab: React.FC<PricingTabProps> = ({ pricingData, prevTabBasi
                                             </td>
                                             {pricingSummary?.data?.channels?.map((channel: string) => {
                                                 const value = region.pricing?.[channel];
+                                                const isDisplayValue = value !== null && value !== undefined;
+
                                                 return (
                                                     <td key={channel} className="py-3 ml-0.5 text-center">
-                                                        {value ? (
+                                                        {isDisplayValue ? (
                                                             <span data-testid="price-value" className="text-blue-600 font-semibold cursor-pointer hover:underline m-1">
                                                                 {value}
                                                             </span>
                                                         ) : (
-                                                            <span className="text-gray-400 italic text-xs">
-                                                                {pricingNotAvailable}
+                                                            <span className="text-gray-400 italic text-xl">
+                                                                -
                                                             </span>
                                                         )}
                                                     </td>

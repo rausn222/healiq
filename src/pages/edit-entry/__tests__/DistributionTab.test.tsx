@@ -1,7 +1,8 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render as rtlRender, screen, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { DistributionTab } from "../DistributionTab";
 
 vi.mock("@/components/ui/tabs", () => ({
@@ -39,6 +40,13 @@ vi.mock("@/components/ui/checkbox", () => ({
 
 vi.mock("@/components/GeographyDepot", () => ({
     GeographyDepot: () => <div data-testid="geography-depot" />,
+}));
+
+vi.mock("@/components/ui/tooltip", () => ({
+    TooltipProvider: ({ children }: any) => <div>{children}</div>,
+    Tooltip: ({ children }: any) => <div>{children}</div>,
+    TooltipTrigger: ({ children }: any) => <div>{children}</div>,
+    TooltipContent: ({ children }: any) => <div>{children}</div>,
 }));
 
 /* ================= PROPS ================= */
@@ -101,6 +109,15 @@ const baseProps = {
     onCopyPredecessorChange: vi.fn(),
 };
 
+function render(ui: React.ReactElement, options?: any) {
+    const queryClient = new QueryClient();
+
+    return rtlRender(
+        <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>,
+        options
+    );
+}
+
 describe("DistributionTab", () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -123,12 +140,12 @@ describe("DistributionTab", () => {
             expect(screen.getByTestId("distribution-matrix")).toBeInTheDocument();
         });
 
-        it("renders table headers with Geography and Depot", () => {
+        it("renders table headers with Geography and DC", () => {
             render(<DistributionTab {...baseProps} />);
 
             const matrix = screen.getByTestId("distribution-matrix");
             expect(within(matrix).getByText("Geography")).toBeInTheDocument();
-            expect(within(matrix).getByText("Depot")).toBeInTheDocument();
+            expect(within(matrix).getByText("DC")).toBeInTheDocument();
         });
 
         it("renders MT badge for MT channels", () => {
@@ -148,6 +165,30 @@ describe("DistributionTab", () => {
             expect(within(matrix).getByText("PATH")).toBeInTheDocument();
         });
 
+        it("renders customer mapping summary with selection counts", () => {
+            render(
+                <DistributionTab
+                    {...baseProps}
+                    channelMapping={{
+                        "Andhra Pradesh": ["QCOM"],
+                        "Bihar": ["ECOM"],
+                    }}
+                    customerMappingSelections={{
+                        "Andhra Pradesh": {
+                            QCOM: ["Customer A", "Customer B"],
+                        },
+                        "Bihar": {
+                            ECOM: ["Customer C"],
+                        },
+                    }}
+                />
+            );
+
+            expect(screen.getByText("Customer Mapping")).toBeInTheDocument();
+            expect(screen.getByTestId("customer-mapping-inline-label-andhra-pradesh-qcom")).toHaveTextContent("Customer A +1");
+            expect(screen.getByTestId("customer-mapping-inline-label-bihar-ecom")).toHaveTextContent("Customer C");
+        });
+
         it("shows message when no geos selected", () => {
             render(
                 <DistributionTab
@@ -158,11 +199,11 @@ describe("DistributionTab", () => {
 
             const matrix = screen.getByTestId("distribution-matrix");
             expect(
-                within(matrix).getByText(/Select geography, depots, and channels/i)
+                within(matrix).getByText(/Select geography, DC, and channels/i)
             ).toBeInTheDocument();
         });
 
-        it("shows message when no depots selected", () => {
+        it("shows message when no DC selected", () => {
             render(
                 <DistributionTab
                     {...baseProps}
@@ -172,7 +213,7 @@ describe("DistributionTab", () => {
 
             const matrix = screen.getByTestId("distribution-matrix");
             expect(
-                within(matrix).getByText(/Select geography, depots, and channels/i)
+                within(matrix).getByText(/Select geography, DC, and channels/i)
             ).toBeInTheDocument();
         });
 
@@ -186,7 +227,7 @@ describe("DistributionTab", () => {
 
             const matrix = screen.getByTestId("distribution-matrix");
             expect(
-                within(matrix).getByText(/Select geography, depots, and channels/i)
+                within(matrix).getByText(/Select geography, DC, and channels/i)
             ).toBeInTheDocument();
         });
     });
@@ -243,6 +284,20 @@ describe("DistributionTab", () => {
             );
 
             expect(screen.getByTestId("distribution-matrix")).toBeInTheDocument();
+        });
+
+        it("disables the Channel by Geography column pills in read-only mode", () => {
+            render(
+                <DistributionTab
+                    {...baseProps}
+                    distributionTab="geo-channel"
+                    isReadOnly={true}
+                />
+            );
+
+            const firstPill = screen.getByTestId("toggle-col-t3").querySelector("[data-disabled='true']");
+            expect(firstPill).toBeInTheDocument();
+            expect(firstPill).toHaveClass("cursor-not-allowed");
         });
     });
 

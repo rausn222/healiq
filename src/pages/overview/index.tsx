@@ -61,7 +61,6 @@ const FiltersField = ({
     setFilterHandler, 
     filterOptions
 }: IFiltersFieldProps) => {
-    
     const onChangeHandler = (key: TInputFilterKey | TMultiSelectFilterKey | TSelectFilterKey, value: string | string[]) => {
         setFilterHandler(key, value);
     };
@@ -125,6 +124,7 @@ const FiltersField = ({
                     onValueChange={(value) => onChangeHandler(filter.key, value)}
                     placeholder={filter.placeholder}
                     width={filter.width}
+                    isSearchable={true}
                 />
             );
         }
@@ -148,7 +148,10 @@ const Overview = () => {
     const [filters, setFilters] = useState<IFiltersState>(overviewState?.savedFilters ?? {
         statuses: [], channels: [],
         material: "", clusters: [],
-        mstn: "", business_groups: []
+        mstn: "", business_groups: [],
+        format:[], small_c: [],
+        sales_categories: [],
+        customer_chain: []
     });
 
     const basepackSearch = useDebounce(searchBP, 500);
@@ -160,6 +163,10 @@ const Overview = () => {
         cluster_name: filters.clusters?.length? filters.clusters : "",
         channel_codes: filters.channels?.length? filters.channels : "",
         business_group: filters.business_groups?.length? filters.business_groups : "",
+        format: filters.format?.length? filters.format : "",
+        small_c: filters.small_c?.length? filters.small_c : "",
+        sales_category: filters.sales_categories?.length? filters.sales_categories : "",
+        customer: filters.customer_chain?.length? filters.customer_chain : "",
         mstn: filters?.mstn ?? "",
         cbu_code: materialSearch,
         search: basepackSearch
@@ -169,14 +176,19 @@ const Overview = () => {
     const {
         combineFilters,
         basepackStatus, basepacks, meta, isLoading,
-        triggerImprovements,
-    } = useOverview(params);
+        triggerImprovements, allBasepack,
+    } = useOverview({params});
+
 
     const filterOptions = useMemo<Partial<Record<keyof IFiltersState, MultiSelectOption[]>>>(()=>({
         statuses: multiSelectptionsMapper(combineFilters?.statuses ?? [], "status_name", "status_name"),
         channels: multiSelectptionsMapper(combineFilters?.channels ?? [], "channel_code", "channel_code"),
         clusters: multiSelectptionsMapper(combineFilters?.clusters ?? [], "cluster_name", "cluster_name"),
         business_groups: multiSelectptionsMapper(combineFilters?.business_groups ?? [], "name", "short_description"),
+        sales_categories: multiSelectptionsMapper(combineFilters?.sales_categories ?? [], "sales_category", "sales_category"),
+        format: multiSelectptionsMapper(combineFilters?.format ?? [], "format_name", "format_name"),
+        small_c: multiSelectptionsMapper(combineFilters?.small_c ?? [], "small_c", "small_c"),
+        customer_chain: multiSelectptionsMapper(combineFilters?.customer_chain ?? [], "customer_chain_code", "customer_chain_code"),
         mstn: [
             {label: "Cleared (CBU)", value: "Yes"},
             {label: "Not Cleared (CBU)", value: "No"}
@@ -196,12 +208,20 @@ const Overview = () => {
 
 
     const basepackGridData = useMemo<IBasepackGridRow[]>(() => {
-        return basepacks?.map((basepack: any) => ({
+        return (basepacks ?? [])?.map((basepack: any) => ({
             ...basepack, id: basepack.basepack_code,
             small_c: basepack.cbus ? basepack.cbu_data[0]?.small_c ?? null : null,
             brand: basepack.cbus ? basepack.cbu_data[0]?.brand ?? null : null,
         }))
     }, [basepacks])
+
+    const allBasepackData  = useMemo<IBasepackGridRow[]>(() => {
+        return (allBasepack ?? [])?.map((basepack: any) => ({
+            ...basepack, id: basepack.basepack_code,
+            small_c: basepack.cbus ? basepack.cbu_data[0]?.small_c ?? null : null,
+            brand: basepack.cbus ? basepack.cbu_data[0]?.brand ?? null : null,
+        }))
+    }, [allBasepack])
 
     
     const resetFilters = () => {
@@ -209,6 +229,9 @@ const Overview = () => {
             statuses: [], channels: [],
             material: "", clusters: [],
             mstn: "", business_groups: [],
+            format:[], small_c: [],
+            sales_categories: [],
+            customer_chain: []
         });
         setPage(1);
     };
@@ -408,6 +431,7 @@ const Overview = () => {
                     open={isOpenExporter}
                     onOpenChange={(isOpen)=>setIsOpenExporter(isOpen)}
                     basepacks={basepackGridData}
+                    allBasepack={allBasepackData}
                 />
             )}
             {activationTarget && (

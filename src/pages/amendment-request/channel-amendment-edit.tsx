@@ -13,7 +13,7 @@ const ChannelAmendmentEdit: FC<IChannelAmendmentProps> = ({
 }) => {
 
     return (
-        <div className="max-h-[60vh] overflow-y-auto pr-1 -mr-1">
+        <div className="max-h-[70vh] overflow-y-auto pr-1 -mr-1">
             <div className="space-y-3">
 
                 <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground py-2 border-b">

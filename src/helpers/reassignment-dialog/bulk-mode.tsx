@@ -73,7 +73,7 @@ export function BulkBgSection({ bg, bgEntries, bulkAssignees, applyToBg, availab
 }
 export function BulkEntryRow({ entry, index, assigned }: any) {
   return (
-    <div className={index % 2 === 0 ? "bg-background" : "bg-muted/20"}>
+    <div className={`flex items-center justify-between px-4 py-2 text-sm ${index % 2 === 0 ? "bg-background" : "bg-muted/20"}`}>
       <span>{entry.cbu_code}</span>
       {assigned ? (
         <AssignedChip name={assigned} />

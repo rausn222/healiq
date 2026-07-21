@@ -212,7 +212,6 @@ export default function SourcingMatrix({
             setSelectVersionMap(prev => ({ ...prev, [depotKey]: (prev[depotKey] ?? 0) + 1 }));
         }
     };
-
     return (
         <div className="space-y-4" data-testid="sourcing-matrix" data-mode={sourcingMode}>
             <div className="flex items-center justify-between">
@@ -252,7 +251,7 @@ export default function SourcingMatrix({
                             <h3 className="text-sm font-semibold">{SOURCING_BY_DEPOT}</h3>
                         </div>
                         <p className="text-xs text-muted-foreground mt-1">
-                            {SOURCING_DEPOT_SELECTION_MESSAGE} {modeLabel === DECENTRALIZED ? "Changing any row switches to Centralized." : null}
+                            {SOURCING_DEPOT_SELECTION_MESSAGE} {modeLabel === DECENTRALIZED ? "Changing any row switches to Centralized invoicing scenario." : null}
                         </p>
                     </CardHeader>
                     <CardContent>

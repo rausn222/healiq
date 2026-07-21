@@ -1,7 +1,8 @@
 import * as React from "react";
 import {
     activeBasepacks, mstnCleared, draft, priceInactive, slobRisk, mstnClearancePending, 
-    material, statuses, channels, clusters, mstn, business_groups,
+    material, statuses, channels, clusters, mstn, business_groups, sales_categories,
+    small_c, format, customer_chain
 } from "@/constants/overview";
 import {type MultiSelectOption} from "@/components/ui/multi-select";
 
@@ -17,11 +18,24 @@ export interface IOverviewParams{
     page_size: number;
 }
 
+export interface IUseOverViewProps {
+    params: IOverviewParams;
+}
+
 
 export type TMatStatus = "OK" | "Issue" | "In Progress";
 export type TCardKey = typeof activeBasepacks | typeof mstnCleared | typeof draft;
 export type TShadcnCardKey = typeof priceInactive | typeof slobRisk | typeof mstnClearancePending;
-export type TMultiSelectFilterKey = typeof statuses | typeof channels | typeof clusters | typeof business_groups;
+export type TMultiSelectFilterKey = 
+    |typeof statuses 
+    | typeof channels 
+    | typeof clusters 
+    | typeof business_groups 
+    | typeof sales_categories 
+    | typeof small_c 
+    | typeof format
+    | typeof customer_chain;
+    
 export type TInputFilterKey = typeof material;
 export type TSelectFilterKey = typeof mstn;
 
@@ -74,6 +88,10 @@ export interface IFiltersState {
     clusters: string[];
     mstn: string;
     business_groups: string[];
+    format: string[];
+    small_c: string[];
+    sales_categories: [];
+    customer_chain: []
 };
 
 
@@ -120,13 +138,14 @@ export interface ICBUData {
 export interface IBasepackData {
     basepack_code: string;
     basepack_description: string;
-    cluster: string;
-    channel: string[];
+    cluster: string | string[];
+    channel: string | string[];
     mstn: string;
     basepack_status: string;
     bg: string;
     cbus: number;
     cbu_data: ICBUData[];
+    activation_date: string | null;
 }
 
 export interface IMetaData {

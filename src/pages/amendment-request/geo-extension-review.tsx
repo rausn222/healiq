@@ -10,19 +10,20 @@ const GeoExtensionReview: FC<IGeoExtensionProps> = ({clusterReviewDom, businessJ
 
     const reviewDomGenerator = useCallback((key: string)=>{
         if (key === "existing"){
-            return (clusterReviewDom ?? []).filter((cluster)=> cluster.isExtende).map((cluster)=>({
+            return (clusterReviewDom ?? []).filter((cluster) => cluster.isExist).map((cluster) => ({
                 ...cluster,
-                depots: (cluster?.depots ?? []).filter((depot) => depot.isExtende && !depot.isRemoved)
-            }))
+                depots: (cluster?.depots ?? []).filter((depot) => depot.isExist && !depot.isRemoved),
+            })).filter(({ depots }) => depots.length > 0);
+
         }
         if (key === "added"){
-            return (clusterReviewDom ?? []).filter((cluster)=> (cluster.isExtende && cluster.addedDepotCount > 0) || cluster.isAdded).map((cluster)=>({
+            return (clusterReviewDom ?? []).filter((cluster)=> (cluster.isExist && cluster.addedDepotCount > 0) || cluster.isAdded).map((cluster)=>({
                 ...cluster,
                 depots: (cluster?.depots ?? []).filter((depot) => depot.isAdded)
             }))
         }
         if (key === "removed"){
-            return (clusterReviewDom ?? []).filter((cluster)=> (cluster.isExtende && cluster.removedDepotCount > 0) || cluster.isRemoved).map((cluster)=>({
+            return (clusterReviewDom ?? []).filter((cluster)=> (cluster.isExist && cluster.removedDepotCount > 0) || cluster.isRemoved).map((cluster)=>({
                 ...cluster,
                 depots: (cluster?.depots ?? []).filter((depot) => depot.isRemoved)
             }))
@@ -32,7 +33,7 @@ const GeoExtensionReview: FC<IGeoExtensionProps> = ({clusterReviewDom, businessJ
     },[clusterReviewDom])
 
     return (
-        <div className="max-h-[60vh] overflow-y-auto pr-1 -mr-1">
+        <div className="max-h-[70vh] overflow-y-auto pr-1 -mr-1">
             <div className="space-y-4">
                 <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground py-2 border-b">
                     {(GEO_EXTENSION_REVIEW_INDICATOR ?? []).map((item)=>(
@@ -63,7 +64,7 @@ const GeoExtensionReview: FC<IGeoExtensionProps> = ({clusterReviewDom, businessJ
                                                 <td className="py-1 align-top">
                                                     <div className={clsx(
                                                         "w-fit whitespace-nowrap inline-flex items-center rounded-md px-2.5 py-0.5 transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 hover-elevate shadow-xs text-xs font-normal",
-                                                        dom.isExtende && "bg-blue-100 text-blue-700 border border-blue-300",
+                                                        dom.isExist && "bg-blue-100 text-blue-700 border border-blue-300",
                                                         dom.isAdded && "bg-emerald-100 text-emerald-700 border border-emerald-300",
                                                         dom.isRemoved && "bg-red-100 text-red-700 border border-red-300",
                                                     )}>{dom?.geoName ?? null}</div>
@@ -75,7 +76,7 @@ const GeoExtensionReview: FC<IGeoExtensionProps> = ({clusterReviewDom, businessJ
                                                                 key={depot.depotId}
                                                                 className={clsx(
                                                                     "whitespace-nowrap inline-flex items-center rounded-md px-2.5 py-0.5 transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 hover-elevate shadow-xs text-xs font-normal",
-                                                                    depot.isExtende &&  "bg-blue-100 text-blue-700 border border-blue-300",
+                                                                    depot.isExist &&  "bg-blue-100 text-blue-700 border border-blue-300",
                                                                     depot.isAdded && "bg-emerald-100 text-emerald-700 border border-emerald-300",
                                                                     depot.isRemoved && "bg-red-100 text-red-700 border border-red-300",
                                                                 )}

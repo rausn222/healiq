@@ -71,7 +71,7 @@ const clusterReviewDom = [
     {
         id: 1,
         geoName: "East",
-        isExtende: true,
+        isExist: true,
         isAdded: false,
         isRemoved: false,
         addedDepotCount: 1,
@@ -80,21 +80,21 @@ const clusterReviewDom = [
             {
                 depotId: 101,
                 depotName: "Kolkata Depot",
-                isExtende: true,
+                isExist: true,
                 isAdded: false,
                 isRemoved: false,
             },
             {
                 depotId: 102,
                 depotName: "Durgapur Depot",
-                isExtende: false,
+                isExist: false,
                 isAdded: true,
                 isRemoved: false,
             },
             {
                 depotId: 103,
                 depotName: "Siliguri Depot",
-                isExtende: true,
+                isExist: true,
                 isAdded: false,
                 isRemoved: true,
             },
@@ -103,7 +103,7 @@ const clusterReviewDom = [
     {
         id: 2,
         geoName: "North",
-        isExtende: false,
+        isExist: false,
         isAdded: true,
         isRemoved: false,
         addedDepotCount: 1,
@@ -112,7 +112,7 @@ const clusterReviewDom = [
             {
                 depotId: 201,
                 depotName: "Delhi Depot",
-                isExtende: false,
+                isExist: false,
                 isAdded: true,
                 isRemoved: false,
             },
@@ -121,7 +121,7 @@ const clusterReviewDom = [
     {
         id: 3,
         geoName: "South",
-        isExtende: false,
+        isExist: false,
         isAdded: false,
         isRemoved: true,
         addedDepotCount: 0,
@@ -130,7 +130,7 @@ const clusterReviewDom = [
             {
                 depotId: 301,
                 depotName: "Chennai Depot",
-                isExtende: false,
+                isExist: false,
                 isAdded: false,
                 isRemoved: true,
             },

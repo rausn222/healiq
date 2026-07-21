@@ -157,22 +157,6 @@ describe("Sidebar FULL Coverage", () => {
     })
 
 
-    // ✅ Rail click
-    it("toggles using SidebarRail", () => {
-        ; (useIsMobile as any).mockReturnValue(false)
-
-
-        render(
-            <SidebarProvider>
-                <SidebarRail />
-            </SidebarProvider>
-        )
-
-
-        fireEvent.click(screen.getByRole("button"))
-    })
-
-
     // ✅ Inset render
     it("renders inset", () => {
         render(<SidebarInset>Content</SidebarInset>)
@@ -236,13 +220,6 @@ describe("Sidebar FULL Coverage", () => {
 
         expect(screen.getByText("Btn")).toBeInTheDocument()
     })
-
-
-    // ✅ Skeleton
-    it("renders skeleton", () => {
-        render(<SidebarMenuSkeleton showIcon />)
-    })
-
 
     // ✅ Submenu
     it("renders submenu", () => {

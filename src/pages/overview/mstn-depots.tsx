@@ -70,7 +70,7 @@ const MSTNDepots = ({cbuCode}: {cbuCode: TCbuCode}) => {
                             key={`${cbuCode}-${depot.depot_code}`}
                             className={clsx(
                                 "flex flex-col gap-1 rounded-md px-2.5 py-2",
-                                percentage >= 83 ? "bg-emerald-50 border-emerald-200" : "bg-red-50 border-red-200"
+                                percentage >= 80 ? "bg-emerald-50 border-emerald-200" : "bg-red-50 border-red-200"
                             )}
                         >
                             <div className="flex items-center justify-between gap-1">
@@ -78,7 +78,7 @@ const MSTNDepots = ({cbuCode}: {cbuCode: TCbuCode}) => {
                                 <span
                                     className={clsx(
                                         "text-xs font-bold flex-shrink-0",
-                                        percentage >= 83 ? "text-emerald-700" : "text-red-600"
+                                        percentage >= 80 ? "text-emerald-700" : "text-red-600"
                                     )}
                                 >
                                     {`${percentage}%`}
@@ -88,7 +88,7 @@ const MSTNDepots = ({cbuCode}: {cbuCode: TCbuCode}) => {
                                 <div 
                                     className={clsx(
                                         "h-full rounded-full",
-                                        percentage >= 83 ? `bg-emerald-500` : `bg-red-400`
+                                        percentage >= 80 ? `bg-emerald-500` : `bg-red-400`
                                     )}
                                     style={{ width: `${percentage}%` }}
                                 />

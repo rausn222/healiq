@@ -9,10 +9,10 @@ import { addDays, formatDateDisplay } from "@/lib/date-utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { ArrowLeft, Loader2, Save, Lock, AlertTriangle, LoaderCircle, Edit2, X, TriangleAlert, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, Loader2, Save, Lock, LoaderCircle, Edit2, X, TriangleAlert, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState, useRef, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { getAvailableDepots, getStatusVariant, sortChannels } from "@/helpers/edit-entry/edit-entry-helper";
 import { ConfirmDialog } from "./confirmDialog";
@@ -32,23 +32,22 @@ import { BasicInfoTab } from "./BasicInfoTab";
 import { ProductDetailsTab } from "./ProductDetailsTab";
 import { DimensionsTab } from "./DimensionsTab";
 import { PricingTab } from "./PricingTab";
+import { FtrTab } from "./FtrTab";
 import { SourcingMatrixTab } from "./SourcingMatrixTab";
 import { DistributionTab } from "./DistributionTab";
 import { AuditTrailTab } from "./AuditTrailTab";
 import { FinanceInputsTab } from "./FinanceInputsTab";
+import { buildCustomerMappingSelectionsFromApi } from "./customerMapping.utils";
 import { useLocation, useParams } from "wouter";
 import {
     BACK_TO_DASHBOARD,
     BACK_TO_OVERVIEW,
     cancelButtonLabel,
-    CENTRALIZED_TO_DECENTRALIZED_SWITCH_MESSAGE,
     EDIT,
     ENTRY_NOT_FOUND,
     FIELD_SOURCED_FROM_DATA_NOT_EDITABLE,
-    KEEP_SELECTING,
     RAISE_AMENDMENT_REQUEST,
     STOCK_IN_MOTION,
-    SWITCH_TO_DECENTRALIZED,
     TAB_CONFIG,
     VIEWING_THIS_FROM_PAID_BIBLE,
     FINANCE_INPUTS
@@ -70,10 +69,15 @@ export default function EditEntry() {
         leafChannels: apiLeafChannels,
         depots: apiDepots,
         channels,
+        customerChains: apiCustomerChains
     } = useReferenceData();
 
     const { userDataFinal } = useUserManagementEntries();
     const { userData, setCbuId, lifecycleData, cbuIdData } = useNetworkEntries();
+    const { data: customerChainResponse } = useQuery({
+        queryKey: ["api", "v1", "master-data", "customer_chain"],
+    });
+    const customerChainData = customerChainResponse?.data ?? [];
 
     // Set the cbuId in the lifecycle hook when component mounts or cbuId changes
     useEffect(() => {
@@ -87,6 +91,7 @@ export default function EditEntry() {
     const CLUSTERS = apiClusters;
     const totalDepots = apiDepots.length;
     const GEOGRAPHY_DEPOT_MAP = apiGeographyDepotMap;
+    const CUSTOMER_CHAINS = apiCustomerChains;
 
     // Use API channel data if available, fallback to static
     const TOP_CHANNELS: ChannelDef[] = chooseResponse(apiTopChannels.length > 0, apiTopChannels, STATIC_TOP_CHANNELS);
@@ -114,6 +119,7 @@ export default function EditEntry() {
         clusters: CLUSTERS,
         channelsData: channels,
         userDataFinal,
+        customerChainData,
     });
 
     const { auditLogs, isLoading: auditLoading } = useAuditLogs(cbuId || undefined);
@@ -121,9 +127,9 @@ export default function EditEntry() {
     const [sourcingMode, setSourcingMode] = useState<"decentralized" | "centralized">("decentralized");
     const [centralizedGeo, setCentralizedGeo] = useState<string[]>([]);
     const [centralizedDepots, setCentralizedDepots] = useState<string[]>([]);
-    const [showSourcingAllDialog, setShowSourcingAllDialog] = useState(false);
-    const [lastSelectedGroup, setLastSelectedGroup] = useState<string[]>([]);
-    const [distributionTab, setDistributionTab] = useState<"geo-depot" | "geo-channel" | "summary">("geo-depot");
+    const [distributionTab, setDistributionTab] = useState<"geo-depot" | "geo-channel" | "summary" | "customer-mapping">("geo-depot");
+    const [priceTabs, setPriceTabs] = useState<"price-lots" | "price-summary">("price-lots");
+    const [ftrTabs, setFtrTabs] = useState<"links" | "images">("links");
     const [initialAssignedPerson, setInitialAssignedPerson] = useState<string | null>(null);
     const [isSourcingMatrixInitialized, setIsSourcingMatrixInitialized] = useState(false);
     const [isReadOnly, setIsReadOnly] = useState(true);
@@ -132,6 +138,18 @@ export default function EditEntry() {
     const [financeInputs, setFinanceInputs] = useState<IFinanceInput>({ ...FINANCE_INPUTS });
     const [showAmendmentPopup, setShowAmendmentPopup] = useState(false);
     const [depotSourceMap, setDepotSourceMap] = useState<Record<string, string>>({});
+    const [customerMappingSelections, setCustomerMappingSelections] = useState<Record<string, Record<string, string[]>>>({});
+
+    useEffect(() => {
+        if (!entry) return;
+
+        const apiMappings = (entry as any).cluster_customer_chain_mappings || (entry as any).clusterCustomerChainMappings || [];
+        const initialSelections = buildCustomerMappingSelectionsFromApi(apiMappings);
+
+        if (Object.keys(initialSelections).length > 0) {
+            setCustomerMappingSelections(initialSelections);
+        }
+    }, [entry]);
 
     // Track if user manually toggled the checkbox to prevent auto-check from overriding
     const manualToggleRef = useRef(false);
@@ -142,6 +160,18 @@ export default function EditEntry() {
     const badgeVariant = isEntryInactive ? "secondary" : getStatusVariant(entry?.networkStatus ?? null);
     const badgeLabel = isEntryInactive ? "Inactive" : entry?.networkStatus || "Draft";
     const badgeClassName = isEntryInactive ? "bg-slate-500 text-white border-slate-500" : undefined;
+
+    const ftrTabVisible = !["Draft", "Active", "Pricing Updated"].includes(entry?.networkStatus ?? "");
+    const visibleTabConfig = useMemo(
+        () => TAB_CONFIG.filter((tab) => tab.value !== "ftr" || ftrTabVisible),
+        [ftrTabVisible]
+    );
+
+    useEffect(() => {
+        if (activeTab === "ftr" && !ftrTabVisible) {
+            setActiveTab(visibleTabConfig[0]?.value ?? "basic");
+        }
+    }, [activeTab, ftrTabVisible, setActiveTab, visibleTabConfig]);
 
     const isAssignedPersonChanged = initialAssignedPerson !== form?.assignedPerson && form?.assignedPerson;
 
@@ -178,23 +208,28 @@ export default function EditEntry() {
     };
 
     const tabChangeHandler = (tabName: string) => {
-
         if (tabName === "finance") {
-            let errors = [];
+            const errors: string[] = [];
 
             // Validate depots for all selected geographies
-            const invalidDepotGeo = selectedGeo.find(geo => {
-                const cluster = CLUSTERS.find((c: any) => (c.cluster_name ?? c.name) === geo);
+            const invalidDepotGeo = selectedGeo.some((geo) => {
+                const cluster = CLUSTERS.find(
+                    (c: any) => (c.cluster_name ?? c.name) === geo
+                );
                 const clusterDepots = cluster?.depots?.map((d: any) => d.depot_code) || [];
+
                 const hasDepotSelected = clusterDepots.some((dep: any) => {
                     const geoDepotKey = `${geo}::${dep}`;
-                    return selectedDepotKeys.includes(geoDepotKey) || selectedDepots.includes(dep);
+                    return (
+                        selectedDepotKeys.includes(geoDepotKey) ||
+                        selectedDepots.includes(dep)
+                    );
                 });
                 return !hasDepotSelected;
             });
 
             // Validate channels for all selected geographies
-            const invalidChannelGeo = selectedGeo.find(geo => {
+            const invalidChannelGeo = selectedGeo.some((geo) => {
                 const geoChannels = channelMapping[geo] || [];
                 return geoChannels.length === 0;
             });
@@ -214,8 +249,8 @@ export default function EditEntry() {
             }
         }
 
-        setActiveTab(tabName)
-    }
+        setActiveTab(tabName);
+    };
 
     useEffect(() => {
         if (entry?.assignedPerson && initialAssignedPerson === null) {
@@ -408,30 +443,12 @@ export default function EditEntry() {
     };
 
     const handleConfirmActivate = () => {
-        // Pass sourcing configuration to handleConfirmSubmit
-        handleConfirmSubmit(apiClusters, sourcingMode, centralizedGeo, filteredCentralizedDepots, financeInputs, depotSourceMap);
+        // Pass sourcing configuration and customer mapping selections to handleConfirmSubmit
+        handleConfirmSubmit(apiClusters, sourcingMode, centralizedGeo, filteredCentralizedDepots, financeInputs, depotSourceMap, customerMappingSelections);
     };
 
     // Show only the depots selected in the Distribution tab
     const depotsForSourcingMatrix = filteredSelectedDepots;
-
-    // Check if all clusters and depots are selected in centralized mode, and show dialog if so
-    useEffect(() => {
-        if (sourcingMode !== "centralized") {
-            return; // Only check in centralized mode
-        }
-
-        // Check if all geos are selected
-        const allGeosSelected = selectedGeo.length > 0 && selectedGeo.every(geo => centralizedGeo.includes(geo));
-
-        // Check if all depots are selected
-        const allDepotsSelected = filteredSelectedDepots.length > 0 && filteredSelectedDepots.every(depot => centralizedDepots.includes(depot));
-
-        // If all clusters and all depots are selected, show the dialog
-        if (allGeosSelected && allDepotsSelected && selectedGeo.length > 0 && filteredSelectedDepots.length > 0) {
-            setShowSourcingAllDialog(true);
-        }
-    }, [sourcingMode, selectedGeo, centralizedGeo, filteredSelectedDepots, centralizedDepots]);
 
     // Filter centralized depots to only those from selected geographies
     const DEPOT_KEY_SEPARATOR = "::";
@@ -480,7 +497,7 @@ export default function EditEntry() {
     };
 
     const handleDistributionTabChange = (nextTab: string) => {
-        if (nextTab !== "geo-depot" && nextTab !== "geo-channel" && nextTab !== "summary") {
+        if (nextTab !== "geo-depot" && nextTab !== "geo-channel" && nextTab !== "summary" && nextTab !== "customer-mapping") {
             return;
         }
 
@@ -492,19 +509,24 @@ export default function EditEntry() {
         }
 
         if (nextTab === "geo-channel") {
-            const invalidGeo = selectedGeo.find(geo => {
-                const cluster = CLUSTERS.find((c: any) => (c.cluster_name ?? c.name) === geo);
+            const invalidGeo = selectedGeo.some(geo => {
+                const cluster = CLUSTERS.find(
+                    (c: any) => (c.cluster_name ?? c.name) === geo
+                );
                 const clusterDepots = cluster?.depots?.map((d: any) => d.depot_code) || [];
                 const hasDepotSelected = clusterDepots.some((dep: any) => {
                     const geoDepotKey = `${geo}::${dep}`;
-                    return selectedDepotKeys.includes(geoDepotKey) || selectedDepots.includes(dep);
+                    return (
+                        selectedDepotKeys.includes(geoDepotKey) ||
+                        selectedDepots.includes(dep)
+                    );
                 });
                 return !hasDepotSelected;
             });
             if (invalidGeo) {
                 toast({
                     title: "Missing depots for selected geography",
-                    description: "One or more selected geographies have no selected depots. Please choose depots first on the Geo → Depot tab.",
+                    description: "One or more selected geographies have no selected DC. Please choose DC first on the Geo → DC tab.",
                     variant: "destructive",
                 });
                 return;
@@ -512,7 +534,7 @@ export default function EditEntry() {
         }
 
         if (nextTab === "summary") {
-            const invalidGeo = selectedGeo.find(geo => {
+            const invalidGeo = selectedGeo.some(geo => {
                 const geoChannels = channelMapping[geo] || [];
                 return geoChannels.length === 0;
             });
@@ -553,10 +575,6 @@ export default function EditEntry() {
 
         setCentralizedDepots(prev => {
             const isAdding = !prev.includes(depotKey);
-            if (isAdding) {
-                // Track this single depot as a group of 1
-                setLastSelectedGroup([depotKey]);
-            }
             return isAdding ? [...prev, depotKey] : prev.filter(d => d !== depotKey);
         });
     };
@@ -573,8 +591,6 @@ export default function EditEntry() {
 
         setCentralizedDepots(prev => {
             const allSelected = validDepotsToToggle.every(d => prev.includes(d));
-            // Track the entire group that was toggled
-            setLastSelectedGroup(validDepotsToToggle);
             if (allSelected) {
                 // Deselecting all - remove them
                 return prev.filter(d => !validDepotsToToggle.includes(d));
@@ -591,7 +607,6 @@ export default function EditEntry() {
 
     const handleSourcingModeChange = (mode: "decentralized" | "centralized") => {
         setSourcingMode(mode);
-        setLastSelectedGroup([]);
         if (mode === "centralized") {
             setCentralizedGeo([]);
             setCentralizedDepots([]);
@@ -629,30 +644,34 @@ export default function EditEntry() {
         // Select predecessor channels (channelMapping[geo] is [] at this point, so toggle = add)
         Object.entries(channelMap).forEach(([geo, targetChannels]) => {
             targetChannels.forEach(ch => {
-                toggleGeoChannel(geo, ch);
+                if (ch !== "MT") {
+                    toggleGeoChannel(geo, ch);
+                }
             });
         });
     };
 
     // Helper: Remove predecessor selections when Copy Predecessor is unchecked
     const removePredecessorSelections = (geoSet: Set<string>, depotKeySet: Set<string>, channelMap: Record<string, Set<string>>) => {
-        // Deselect geos only if ALL their depots are from predecessor
+        // Deselect geos only if ALL their depots are from predecessor.
+        // Track which geos are actually being deselected so we can skip their
+        // channels below — toggleArrayItem("geography", geo) already queues
+        // handleGeographyChange which does `delete channelMapping[geo]`.  If we
+        // also call toggleGeoChannel for those same geos afterwards, the channel
+        // updater runs after the geo-removal updater, sees an empty mapping, and
+        // *adds* the channel back (toggle semantics), corrupting state and causing
+        // every odd re-check to apply channels in the wrong direction.
+        const geosBeingDeselected = new Set<string>();
         geoSet.forEach(geo => {
-            const cluster = CLUSTERS.find((c: any) => c.cluster_name === geo);
-            if (!cluster) return;
-
-            // Check if all selected depots for this geo are in predecessor
-            const geoDepotKeys = selectedDepotKeys.filter(dk => dk.startsWith(geo + "::"));
-            const allDepotsAreFromPredecessor = geoDepotKeys.every(dk => depotKeySet.has(dk));
-
-            if (allDepotsAreFromPredecessor && geoDepotKeys.length > 0) {
-                // Deselect this cluster
-                if (selectedGeo.includes(geo)) {
-                    toggleArrayItem("geography", geo);
-                }
+            const hasCluster = CLUSTERS.some((c: any) => c.cluster_name === geo);
+            if (!hasCluster) return;
+            const geoDepotKeys = selectedDepotKeys.filter(dk => dk.startsWith(`${geo}::`));
+            const shouldDeselectGeo = geoDepotKeys.length > 0 && geoDepotKeys.every(dk => depotKeySet.has(dk)) && selectedGeo.includes(geo);
+            if (shouldDeselectGeo) {
+                geosBeingDeselected.add(geo);
+                toggleArrayItem("geography", geo);
             }
         });
-
         // Deselect depots
         depotKeySet.forEach(depotKey => {
             if (selectedDepotKeys.includes(depotKey)) {
@@ -660,8 +679,11 @@ export default function EditEntry() {
             }
         });
 
-        // Deselect channels
+        // Deselect channels — skip geos that are being deselected above.
+        // Their channelMapping entry is already deleted by handleGeographyChange;
+        // calling toggleGeoChannel on them would re-create it with the channel added.
         Object.entries(channelMap).forEach(([geo, targetChannels]) => {
+            if (geosBeingDeselected.has(geo)) return;
             const currentGeoChannels = new Set(channelMapping[geo] || []);
             targetChannels.forEach(ch => {
                 if (currentGeoChannels.has(ch)) {
@@ -728,21 +750,24 @@ export default function EditEntry() {
             fallbackErrors.push("At least one geography must be selected");
         }
 
-        const invalidDepotGeo = selectedGeo.find(geo => {
+        const invalidDepotGeo = selectedGeo.some(geo => {
             const cluster = CLUSTERS.find((c: any) => (c.cluster_name ?? c.name) === geo);
             const clusterDepots = cluster?.depots?.map((d: any) => d.depot_code) || [];
             const hasDepotSelected = clusterDepots.some((dep: any) => {
                 const geoDepotKey = `${geo}::${dep}`;
-                return selectedDepotKeys.includes(geoDepotKey) || selectedDepots.includes(dep);
+                return (
+                    selectedDepotKeys.includes(geoDepotKey) ||
+                    selectedDepots.includes(dep)
+                );
             });
             return !hasDepotSelected;
         });
 
         if (invalidDepotGeo) {
-            fallbackErrors.push("One or more selected geographies have no selected depot");
+            fallbackErrors.push("One or more selected geographies have no selected DC");
         }
 
-        const invalidChannelGeo = selectedGeo.find(geo => {
+        const invalidChannelGeo = selectedGeo.some(geo => {
             const geoChannels = channelMapping[geo] || [];
             return geoChannels.length === 0;
         });
@@ -773,10 +798,6 @@ export default function EditEntry() {
         const financeInputErrors: string[] = [];
         const financeTeamInputs = (form as any)?.finance_team_inputs ?? null;
         if (!financeInputs.mrp && !financeTeamInputs?.mrp) financeInputErrors.push("MRP is required");
-        if (!financeInputs.retailerMargin && !financeTeamInputs?.retailer_margin) financeInputErrors.push("Retailer Margin is required");
-        if (!financeInputs.rsMargin && !financeTeamInputs?.rs_margin) financeInputErrors.push("RS Margin is required");
-        if (!financeInputs.priceOff && !financeTeamInputs?.price_off) financeInputErrors.push("Price Off is required");
-        if (!financeInputs.wrapperPrice && !financeTeamInputs?.wrapper_price) financeInputErrors.push("Price to be printed on wrapper by Factory is required");
 
         if (financeInputErrors.length > 0) {
             toast({
@@ -791,16 +812,6 @@ export default function EditEntry() {
         handleSubmit(e);
     };
 
-    const closeCentralizeSelectionDialogue = () => {
-        setShowSourcingAllDialog(false);
-        // Deselect the last selected group of depots
-        if (lastSelectedGroup.length > 0) {
-            setCentralizedDepots(prev => prev.filter(d => !lastSelectedGroup.includes(d)));
-            setLastSelectedGroup([]);
-        }
-        setActiveTab("sourcing");
-    }
-
     // Extract depot codes for green highlighting from CBU data
     const depotCodesForGreenHighlight = cbuIdData?.data?.list_of_depots_stock_movement_inititated || [];
 
@@ -810,6 +821,7 @@ export default function EditEntry() {
             [name]: value
         }))
     }
+
 
 
     const amendCluster = useMemo<IAmendCluster[]>(() => {
@@ -835,6 +847,17 @@ export default function EditEntry() {
             return clusterObject;
         });
     }, [CLUSTERS]);
+
+
+    const handleCustomerMappingChange = (cluster: string, channel: string, selectedChains: string[]) => {
+        setCustomerMappingSelections(prev => ({
+            ...prev,
+            [cluster]: {
+                ...prev[cluster],
+                [channel]: selectedChains
+            }
+        }));
+    };
 
 
     if (isLoading) {
@@ -986,6 +1009,7 @@ export default function EditEntry() {
                                                 sourcingMode={sourcingMode}
                                                 centralizedGeo={centralizedGeo}
                                                 centralizedDepots={centralizedDepots}
+                                                financeInputs={financeInputs}
                                             />
                                         )}
                                         <Button onClick={handleSubmitWithValidation} disabled={isPending} data-testid="button-save" className="gap-2">
@@ -1046,7 +1070,7 @@ export default function EditEntry() {
                             className="w-full flex flex-nowrap items-center gap-1 overflow-x-auto overflow-y-hidden no-scrollbar mb-4 sm:mb-6 bg-muted/50 p-1 rounded-md"
                             data-testid="tabs-edit"
                         >
-                            {TAB_CONFIG.map(({ value, label, icon: Icon }) => (
+                            {visibleTabConfig.map(({ value, label, icon: Icon }) => (
                                 <TabsTrigger
                                     key={value}
                                     value={value}
@@ -1114,8 +1138,25 @@ export default function EditEntry() {
                                 prevTabBasic={prevTabBasic}
                                 setPrevTabBasic={setPrevTabBasic}
                                 setActiveTab={setActiveTab}
+                                priceTabs={priceTabs}
+                                setPriceTabs={setPriceTabs}
+                                topChannels={TOP_CHANNELS}
+                                mtSubChannels={MT_SUB_CHANNELS}
                             />
                         </TabsContent>
+
+                        {ftrTabVisible && (
+                            <TabsContent value="ftr" className="mt-0">
+                                <FtrTab
+                                    form={form}
+                                    entry={entry}
+                                    isReadOnly={isReadOnly}
+                                    updateField={updateField as (key: string, value: any) => void}
+                                    ftrTabs={ftrTabs}
+                                    setFtrTabs={setFtrTabs}
+                                />
+                            </TabsContent>
+                        )}
 
                         <TabsContent value="sourcing" className="mt-0">
                             <SourcingMatrixTab
@@ -1172,6 +1213,8 @@ export default function EditEntry() {
                                 predecessorDistribution={cbuIdData?.data?.predecessor_distribution || []}
                                 isCopyPredecessorChecked={isCopyPredecessorChecked}
                                 onCopyPredecessorChange={handleCopyPredecessorChange}
+                                customerMappingSelections={customerMappingSelections}
+                                onCustomerMappingChange={handleCustomerMappingChange}
                             />
                         </TabsContent>
 
@@ -1181,77 +1224,121 @@ export default function EditEntry() {
                     </Tabs>
 
                     {/* Navigation buttons for tab navigation */}
-                    <div className="mt-8 flex justify-between items-center gap-4 pt-6 border-t">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => {
-                                const currentIndex = TAB_CONFIG.findIndex(tab => tab.value === activeTab);
-                                if (currentIndex > 0) {
-                                    setActiveTab(TAB_CONFIG[currentIndex - 1].value);
-                                }
-                            }}
-                            disabled={activeTab === TAB_CONFIG[0].value}
-                            className="gap-2"
-                        >
-                            <ChevronLeft className="h-4 w-4" />
-                            Previous
-                        </Button>
+                    {(() => {
+                        // Sub-tab orders must match the TabsTrigger render order in each component
+                        const DIST_SUB_TABS = ["geo-depot", "geo-channel", "customer-mapping", "summary"] as const;
+                        const PRICE_SUB_TABS = ["price-lots", "price-summary"] as const;
+                        const FTR_SUB_TABS = ["links", "images"] as const;
+                        type DistSubTab = typeof DIST_SUB_TABS[number];
+                        type PriceSubTab = typeof PRICE_SUB_TABS[number];
+                        type FtrSubTab = typeof FTR_SUB_TABS[number];
 
-                        <div className="text-sm text-muted-foreground">
-                            {TAB_CONFIG.findIndex(tab => tab.value === activeTab) + 1} of {TAB_CONFIG.length}
-                        </div>
+                        const distSubIdx = DIST_SUB_TABS.indexOf(distributionTab);
+                        const priceSubIdx = PRICE_SUB_TABS.indexOf(priceTabs);
+                        const ftrSubIdx = FTR_SUB_TABS.indexOf(ftrTabs);
 
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => {
-                                const currentIndex = TAB_CONFIG.findIndex(tab => tab.value === activeTab);
-                                if (currentIndex < TAB_CONFIG.length - 1) {
-                                    setActiveTab(TAB_CONFIG[currentIndex + 1].value);
-                                }
-                            }}
-                            disabled={activeTab === TAB_CONFIG.at(-1)?.value}
-                            className="gap-2"
-                        >
-                            Next
-                            <ChevronRight className="h-4 w-4" />
-                        </Button>
-                    </div>
+                        // Flat ordered list: distribution, price, and ftr expand into their sub-tabs
+                        const flatSteps = visibleTabConfig.flatMap(tab => {
+                            if (tab.value === "distribution") {
+                                return DIST_SUB_TABS.map(sub => ({ main: "distribution", sub }));
+                            }
+                            if (tab.value === "price") {
+                                return PRICE_SUB_TABS.map(sub => ({ main: "price", sub }));
+                            }
+                            if (tab.value === "ftr") {
+                                return FTR_SUB_TABS.map(sub => ({ main: "ftr", sub }));
+                            }
+                            return [{ main: tab.value, sub: null as string | null }];
+                        });
+
+                        const currentFlatIdx = flatSteps.findIndex(s => {
+                            if (s.main !== activeTab) return false;
+                            if (activeTab === "distribution") return s.sub === distributionTab;
+                            if (activeTab === "price") return s.sub === priceTabs;
+                            if (activeTab === "ftr") return s.sub === ftrTabs;
+                            return true;
+                        });
+
+                        const isFirst = currentFlatIdx <= 0;
+                        const isLast = currentFlatIdx >= flatSteps.length - 1;
+
+                        const goNext = () => {
+                            if (activeTab === "distribution" && distSubIdx < DIST_SUB_TABS.length - 1) {
+                                handleDistributionTabChange(DIST_SUB_TABS[distSubIdx + 1]);
+                                return;
+                            }
+                            if (activeTab === "price" && priceSubIdx < PRICE_SUB_TABS.length - 1) {
+                                setPriceTabs(PRICE_SUB_TABS[priceSubIdx + 1]);
+                                return;
+                            }
+                            if (activeTab === "ftr" && ftrSubIdx < FTR_SUB_TABS.length - 1) {
+                                setFtrTabs(FTR_SUB_TABS[ftrSubIdx + 1]);
+                                return;
+                            }
+                            const mainIdx = visibleTabConfig.findIndex(t => t.value === activeTab);
+                            if (mainIdx < visibleTabConfig.length - 1) {
+                                const next = visibleTabConfig[mainIdx + 1];
+                                setActiveTab(next.value);
+                                if (next.value === "distribution") setDistributionTab("geo-depot");
+                                if (next.value === "price") setPriceTabs("price-lots");
+                            }
+                        };
+
+                        const goPrev = () => {
+                            if (activeTab === "distribution" && distSubIdx > 0) {
+                                setDistributionTab(DIST_SUB_TABS[distSubIdx - 1]);
+                                return;
+                            }
+                            if (activeTab === "price" && priceSubIdx > 0) {
+                                setPriceTabs(PRICE_SUB_TABS[priceSubIdx - 1]);
+                                return;
+                            }
+                            if (activeTab === "ftr" && ftrSubIdx > 0) {
+                                setFtrTabs(FTR_SUB_TABS[ftrSubIdx - 1]);
+                                return;
+                            }
+                            const mainIdx = visibleTabConfig.findIndex(t => t.value === activeTab);
+                            if (mainIdx > 0) {
+                                const prev = visibleTabConfig[mainIdx - 1];
+                                setActiveTab(prev.value);
+                                // Enter from the right → land on last sub-tab
+                                if (prev.value === "distribution") setDistributionTab("summary");
+                                if (prev.value === "price") setPriceTabs("price-summary");
+                            }
+                        };
+
+                        return (
+                            <div className="mt-8 flex justify-between items-center gap-4 pt-6 border-t">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={goPrev}
+                                    disabled={isFirst}
+                                    className="gap-2"
+                                >
+                                    <ChevronLeft className="h-4 w-4" />
+                                    Previous
+                                </Button>
+
+                                <div className="text-sm text-muted-foreground">
+                                    {currentFlatIdx + 1} of {flatSteps.length}
+                                </div>
+
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={goNext}
+                                    disabled={isLast}
+                                    className="gap-2"
+                                >
+                                    Next
+                                    <ChevronRight className="h-4 w-4" />
+                                </Button>
+                            </div>
+                        );
+                    })()}
                 </form>
 
-                {/* Sourcing Matrix — "all selected" dialog */}
-                <Dialog open={showSourcingAllDialog} onOpenChange={() => closeCentralizeSelectionDialogue()}>
-                    <DialogContent className="max-w-md" data-testid="dialog-sourcing-all">
-                        <DialogHeader>
-                            <DialogTitle className="flex items-center gap-2">
-                                <AlertTriangle className="h-5 w-5 text-amber-500" />
-                                Switch to Decentralized?
-                            </DialogTitle>
-                            <DialogDescription>
-                                {CENTRALIZED_TO_DECENTRALIZED_SWITCH_MESSAGE}
-                            </DialogDescription>
-                        </DialogHeader>
-                        <DialogFooter className="gap-2 sm:gap-0">
-                            <Button
-                                variant="outline"
-                                data-testid="sourcing-all-keep-centralized"
-                                onClick={() => closeCentralizeSelectionDialogue()}
-                            >
-                                {KEEP_SELECTING}
-                            </Button>
-                            <Button
-                                data-testid="sourcing-all-switch-decentralized"
-                                onClick={() => {
-                                    handleSourcingModeChange("decentralized");
-                                    setShowSourcingAllDialog(false);
-                                }}
-                            >
-                                {SWITCH_TO_DECENTRALIZED}
-                            </Button>
-                        </DialogFooter>
-                    </DialogContent>
-                </Dialog>
                 <ConfirmDialog
                     showConfirmDialog={showConfirmDialog}
                     setShowConfirmDialog={setShowConfirmDialog}
@@ -1267,6 +1354,7 @@ export default function EditEntry() {
                     status={entry.networkStatus!}
                     financeInputs={financeInputs}
                     depotSourceMap={depotSourceMap}
+                    customerMappingSelections={customerMappingSelections}
                 />
                 {showAmendmentPopup && (
                     <AmendmentRequestPopup
@@ -1276,13 +1364,18 @@ export default function EditEntry() {
                             cbuCode: entry?.cbuCode ?? "",
                             materialDescription: entry?.materialDescription ?? "",
                             brand: entry?.brand ?? "",
+                            basepackId: entry?.basepack ?? "",
+                            networkChangeDate: entry?.networkChangeDate ?? ""
                         }}
                         clusters={amendCluster}
+                        channels={channels}
                         selectedGeo={selectedGeo}
                         selectedDepotKeys={selectedDepotKeys}
+                        sourcingMatrix={(entry as any)?.sourcingMatrix ?? []}
                         topChannels={TOP_CHANNELS}
                         mtSubChannels={MT_SUB_CHANNELS}
                         channelMapping={channelMapping}
+                        customerChains={CUSTOMER_CHAINS}
                     />
                 )}
             </main>

@@ -15,13 +15,11 @@ import CcrLayout from "@/pages/layout/CcrLayout";
 import NotificationRoute from "@/pages/layout/NotificationRoute";
 import ProtectedRoute from "./components/ProtectedRoute";
 import PublicRoute from "./components/PublicRoute";
-import PaidBiblePage from "./pages/paid-bible";
 
 const LoginRoute = () => <PublicRoute component={LoginPage} />;
 const HomeRoute = () => <ProtectedRoute component={HomePage} />;
 const ReportsRoute = () => <ProtectedRoute component={ReportsPage} />;
 const AdminRoute = () => <ProtectedRoute component={AdminCenterPage} />;
-const PaidBibleComingSoonRoute = () => <ProtectedRoute component={PaidBiblePage} />;
 const NetworkPlanningLayoutRoute = () => <ProtectedRoute component={NetworkPlanningLayout} />;
 const PaidBibleLayoutRoute = () => <ProtectedRoute component={PaidBibleLayout} />;
 const CcrLayoutRoute = () => <ProtectedRoute component={CcrLayout} />;
@@ -44,8 +42,9 @@ function Router() {
       <Route path="/overview" component={PaidBibleLayoutRoute} />
       <Route path="/network-updates" component={PaidBibleLayoutRoute} />
       <Route path="/service-requests" component={PaidBibleLayoutRoute} />
+      <Route path="/service-requests/:srNumber" component={PaidBibleLayoutRoute} />
       <Route path="/basepack-details/:bpCode" component={PaidBibleLayoutRoute} />
-      <Route path="/paid-bible" component={PaidBibleComingSoonRoute} />
+      <Route path="/paid-bible-summary" component={PaidBibleLayoutRoute} />
       {/* CCR Route */}
       <Route path="/ccr" component={CcrLayoutRoute} />
       <Route path="/ccr/master-maintenance" component={CcrLayoutRoute} />

@@ -26,6 +26,7 @@ interface UseNetworkEntryFormOptions {
   clusters?: any[];
   channelsData?: any;
   userDataFinal?: any[];
+  customerChainData?: any[];
 }
 
 type TransitionResponse = {
@@ -33,6 +34,102 @@ type TransitionResponse = {
   message?: string;
 };
 
+const normalizeCustomerChainSubchannel = (subchannel: string) => {
+  const normalized = String(subchannel || "").trim().toUpperCase();
+  if (normalized === "MT RETAIL" || normalized === "RETAIL") {
+    return "MT Retail";
+  }
+  return subchannel;
+};
+
+const normalizeClusterName = (clusterName?: string) => String(clusterName || "").trim().toUpperCase();
+
+const getClusterEntry = (cluster: string, remoteData: any[]) => {
+  return remoteData.find((entry: any) => normalizeClusterName(entry.cluster) === normalizeClusterName(cluster));
+};
+
+const normalizeLookupValue = (value?: unknown): string => {
+  if (typeof value === "string") {
+    return value.trim().toLowerCase();
+  }
+
+  if (typeof value === "number" || typeof value === "boolean") {
+    return String(value).trim().toLowerCase();
+  }
+
+  return "";
+};
+
+const buildRemoteChainMap = (clusterEntry: any) => {
+  const remoteChainMap = new Map<string, any>();
+  const subchannels = Array.isArray(clusterEntry?.subchannels) ? clusterEntry.subchannels : [];
+
+  subchannels.forEach((subchannelEntry: any) => {
+    const remoteChains = Array.isArray(subchannelEntry?.customer_chains) ? subchannelEntry.customer_chains : [];
+
+    remoteChains.forEach((chain: any) => {
+      const keys = [chain.id, chain.customer_chain_code, chain.customer_chain_description].filter((value: any) => value != null && String(value).trim() !== "");
+      keys.forEach((key: any) => {
+        const normalizedKey = normalizeLookupValue(key);
+        if (normalizedKey) {
+          remoteChainMap.set(normalizedKey, chain);
+        }
+      });
+    });
+  });
+
+  return remoteChainMap;
+};
+
+const buildCustomerChainPayload = (chain: string, remoteChainMap: Map<string, any>) => {
+  const value = String(chain).trim();
+  const remoteChain = remoteChainMap.get(normalizeLookupValue(value));
+  const parsedValue = (/^\d+$/.test(value) ? Number(value) : null)
+  const numericId = remoteChain?.id === null ? parsedValue : Number(remoteChain.id);
+
+  return {
+    id: numericId,
+    customer_chain_code: remoteChain?.customer_chain_code ?? value,
+    customer_chain_description: remoteChain?.customer_chain_description ?? value,
+  };
+};
+
+const buildSubchannelMappings = (
+  cluster: string,
+  subchannel: string,
+  selectedChains: unknown,
+  remoteData: any[]
+) => {
+  const chains = Array.isArray(selectedChains) ? selectedChains.filter(Boolean) : [];
+  if (chains.length === 0) return [];
+
+  const normalizedSubchannel = normalizeCustomerChainSubchannel(subchannel);
+  const clusterEntry = getClusterEntry(cluster, remoteData);
+  const remoteChainMap = buildRemoteChainMap(clusterEntry);
+
+  return [{
+    cluster,
+    subchannel: normalizedSubchannel,
+    customer_chains: chains.map((chain) => buildCustomerChainPayload(String(chain), remoteChainMap)),
+  }];
+};
+
+export const buildClusterCustomerChainMappings = (
+  customerMappingSelections?: Record<string, Record<string, string[]>>,
+  customerChainData?: any[]
+) => {
+  if (!customerMappingSelections) return [];
+
+  const remoteData = Array.isArray(customerChainData) ? customerChainData : [];
+
+  return Object.entries(customerMappingSelections)
+    .flatMap(([cluster, channelMap]) =>
+      Object.entries(channelMap || {}).flatMap(([subchannel, selectedChains]) =>
+        buildSubchannelMappings(cluster, subchannel, selectedChains, remoteData)
+      )
+    )
+    .filter(mapping => Array.isArray(mapping.customer_chains) && mapping.customer_chains.length > 0);
+};
 
 export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const {
@@ -42,6 +139,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     clusters = [],
     channelsData = [],
     userDataFinal = [],
+    customerChainData = [],
   } = options;
 
   // Derive leafChannels from the provided channel arrays
@@ -154,6 +252,15 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     queryFn: async () => {
       const res = await apiFetch(`${API_BASE}/api/v1/cbu-listings/${id}`);
       const cbuIdData = await res?.json();
+      const ftrApproval = cbuIdData.data.ftr_approval || {};
+      const apiFtrLinks = Array.isArray(ftrApproval.ftr_links)
+        ? ftrApproval.ftr_links.map((link: any) => ({
+          ftrLink: link.ftr_link,
+          description: link.description,
+        }))
+        : [];
+      const apiFtrImages = Array.isArray(ftrApproval.ftr_images) ? ftrApproval.ftr_images : [];
+
       return {
         ...cbuIdData.data,
         ...toCamelCaseObject(cbuIdData.data),
@@ -165,12 +272,15 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         successorCode: cbuIdData.data.cbu_code,
         pcAtChannelState: cbuIdData.data.pc_At_Channel,
         ftrImagesLink: cbuIdData.data.ftr_Image,
+        ftrLinks: apiFtrLinks,
+        ftrImages: apiFtrImages,
+        ftrImageCount: apiFtrImages.length,
         netWeight: cbuIdData.data.net_weight_g,
         grossWeight: cbuIdData.data.gross_weight_g,
         length: cbuIdData.data.length_mm,
         width: cbuIdData.data.width_mm,
         height: cbuIdData.data.height_mm,
-        networkStatus: normalizeStatus(cbuIdData.data.status)
+        networkStatus: normalizeStatus(cbuIdData.data.status),
       };
     },
   });
@@ -609,6 +719,15 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       queryClient.invalidateQueries({
         queryKey: [`${API_BASE}/api/v1/cbu-listings/${id}`, "edit"],
       });
+      queryClient.invalidateQueries({
+        queryKey: [`${API_BASE}/api/v1/cbu-listings/lifecycle/${id}`],
+      });
+      queryClient.invalidateQueries({
+        queryKey: [`${API_BASE}/api/v1/price-data/pricing-status/${id}`],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["auditLogs", id]
+      });
       toast({
         title: entry?.networkStatus === "Draft"
           ? `${entry?.cbuCode} Entry activated successfully`
@@ -790,6 +909,8 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       centralizedDepots?: string[];
       financeInputs?: IFinanceInput;
       depotSourceMap?: Record<string, string>;
+      customerMappingSelections?: Record<string, Record<string, string[]>>;
+      customerChainData?: any[];
     }
   ) => {
     // Look up the latest email based on current assigned person
@@ -824,6 +945,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       network_change_date: form.networkChangeDate,
       start_date: form.startDate,
       end_date: form.endDate,
+      production_start: form.productionStart,
       status: entry.networkStatus,
       shelf_life: form.shelfLife,
       action: "save_changes",
@@ -842,16 +964,8 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         options?.centralizedDepots,
         options?.depotSourceMap
       ),
-      finance_team_inputs: {
-        mrp: options?.financeInputs?.mrp ?? 0,
-        retailer_margin: String(options?.financeInputs?.retailerMargin ?? 0),
-        retailer_margin_type: options?.financeInputs?.retailerMarginType ?? "",
-        rs_margin: String(options?.financeInputs?.rsMargin ?? 0),
-        rs_margin_type: options?.financeInputs?.rsMarginType ?? "",
-        price_off: String(options?.financeInputs?.priceOff ?? 0),
-        price_off_type: options?.financeInputs?.priceOffType ?? "",
-        wrapper_price: options?.financeInputs?.wrapperPrice ?? 0
-      }
+      finance_team_inputs: { ...options?.financeInputs },
+      cluster_customer_chain_mappings: buildClusterCustomerChainMappings(options?.customerMappingSelections, options?.customerChainData)
     };
   };
 
@@ -889,6 +1003,8 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
       });
       queryClient.invalidateQueries({ queryKey: ["/api/v1/notifications"] });
       queryClient.invalidateQueries({ queryKey: ["/api/v1/notifications/unread-count"] });
+      queryClient.invalidateQueries({ queryKey: ["api", "v1", "dashboard", "stats", "user"] });
+      queryClient.invalidateQueries({ queryKey: ["auditLogs", id] });
       toast({ title: "Person assigned successfully.", className: "bg-emerald-400 text-white border-emerald-500" });
     },
     onError: (err) => {
@@ -905,7 +1021,15 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
     assigneeMutation.mutate({ assignee: buildAssignee(assignedPerson, assignedPersonEmail, id) });
   };
 
-  const handleConfirmSubmit = (apiClusters: any, sourcingMode?: string, centralizedGeo?: string[], centralizedDepots?: string[], financeInputs?: IFinanceInput, depotSourceMap?: Record<string, string>) => {
+  const handleConfirmSubmit = (
+    apiClusters: any,
+    sourcingMode?: string,
+    centralizedGeo?: string[],
+    centralizedDepots?: string[],
+    financeInputs?: IFinanceInput,
+    depotSourceMap?: Record<string, string>,
+    customerMappingSelections?: Record<string, Record<string, string[]>>
+  ) => {
     if (!form || !id) return;
     setShowConfirmDialog(false);
     transitionMutation.mutate({
@@ -914,7 +1038,9 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
         centralizedGeo,
         centralizedDepots,
         financeInputs,
-        depotSourceMap
+        depotSourceMap,
+        customerMappingSelections,
+        customerChainData,
       }),
       entryId: id
     });
@@ -952,15 +1078,22 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
 
   const getDepotSelectionValidationErrors = (): string[] => {
     const errors: string[] = [];
-    const invalidDepotGeo = selectedGeo.find(geo => {
-      const cluster = clusters.find((c: any) => (c.cluster_name ?? c.name) === geo);
+    const invalidDepotGeo = selectedGeo.some((geo) => {
+      const cluster = clusters.find(
+        (c: any) => (c.cluster_name ?? c.name) === geo
+      );
+
       const clusterDepots = cluster?.depots?.map((d: any) => d.depot_code) || [];
-      const hasDepotSelected = clusterDepots.some((dep: any) => {
+
+      return !clusterDepots.some((dep: any) => {
         const geoDepotKey = `${geo}::${dep}`;
-        return selectedDepotKeys.includes(geoDepotKey) || selectedDepots.includes(dep);
+        return (
+          selectedDepotKeys.includes(geoDepotKey) ||
+          selectedDepots.includes(dep)
+        );
       });
-      return !hasDepotSelected;
     });
+
 
     if (invalidDepotGeo) {
       errors.push("One or more selected geographies have no selected depot");
@@ -971,7 +1104,7 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
 
   const getChannelSelectionValidationErrors = (): string[] => {
     const errors: string[] = [];
-    const invalidChannelGeo = selectedGeo.find(geo => {
+    const invalidChannelGeo = selectedGeo.some(geo => {
       const geoChannels = channelMapping[geo] || [];
       return geoChannels.length === 0;
     });

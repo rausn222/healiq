@@ -18,6 +18,7 @@ import { apiFetch } from "@/services/api";
 import Pagination from "@/components/ui/pagination";
 import CbusTable from "./cbus-table";
 import {pageState} from "@/constants/overview";
+import { formatDateTime } from "@/utils/paidbible_utils";
 
 
 /*=========================================================*
@@ -239,7 +240,14 @@ const BasepackTableRow = memo(({
                                 <div className="flex items-center gap-1.5">
                                     <CalendarCheck className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
                                     <span className="text-muted-foreground">Activation Date:</span>
-                                    <span data-testid={`dates-activation-${bp.id}`} className="font-semibold text-emerald-700"></span>
+                                    {bp.activation_date === null ?(
+                                        <span className="text-sm text-muted-foreground">—</span>
+                                    ):(
+                                        <span data-testid={`dates-activation-${bp.id}`} className="font-semibold text-emerald-700">
+                                            {formatDateTime(bp.activation_date)}
+                                        </span>
+                                    )}
+                                    
                                 </div>
                             </div>
                             <div className="flex items-center gap-1 mb-4">

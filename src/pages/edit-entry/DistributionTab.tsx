@@ -10,12 +10,15 @@ import { Checkbox } from "@/components/ui/checkbox";
 import {
     Building2,
     Globe,
+    Users,
     Info,
     MapPin,
     Radio,
     Check,
 } from "lucide-react";
 import { GeographyDepot } from "../../components/GeographyDepot";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { CustomerMappingTab } from "./CustomerMappingTab";
 import {
     CHANNEL_BY_GEOGRAPHY,
     COVERAGE_BY_GEO_DEPOT_AND_CHANNEL,
@@ -28,7 +31,7 @@ import {
 } from "@/lib/constants";
 
 interface DistributionTabProps {
-    distributionTab: "geo-depot" | "geo-channel" | "summary";
+    distributionTab: "geo-depot" | "geo-channel" | "summary" | "customer-mapping";
     onDistributionTabChange: (tab: string) => void;
     selectedGeo: string[];
     selectedDepotKeys: string[];
@@ -55,6 +58,8 @@ interface DistributionTabProps {
     predecessorDistribution?: any[];
     isCopyPredecessorChecked?: boolean;
     onCopyPredecessorChange?: (checked: boolean) => void;
+    customerMappingSelections?: Record<string, Record<string, string[]>>;
+    onCustomerMappingChange?: (cluster: string, channel: string, selectedChains: string[]) => void;
 }
 
 export const DistributionTab: React.FC<DistributionTabProps> = ({
@@ -85,6 +90,8 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
     predecessorDistribution = [],
     isCopyPredecessorChecked = false,
     onCopyPredecessorChange,
+    customerMappingSelections = {},
+    onCustomerMappingChange,
 }) => {
     const isDistributionSourcingDisabled =
         entryNetworkStatus === "Stock Movement Initiated" || entryNetworkStatus === "Network Transition Complete";
@@ -124,14 +131,34 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
         return all ? true : checkSelectedGeo;
     }, [selectedGeo, channelMapping, leafChannels]);
 
+    const normalizeCustomerMappingChannel = (channel: string) => {
+        let normalized = channel.toUpperCase().trim();
+        if (normalized === "MT RETAIL") {
+            return "MT RETAIL";
+        }
+        normalized = normalized.replace(/^MT\s+/, "").trim();
+        if (normalized === "RETAIL") {
+            return "MT RETAIL";
+        }
+        return normalized;
+    };
+
+    const getCustomerMappingValues = (geo: string, channel: string) => {
+        const normalizedChannel = normalizeCustomerMappingChannel(channel);
+        const clusterSelections = customerMappingSelections[geo] || {};
+        const values = clusterSelections[normalizedChannel] || clusterSelections[channel] || [];
+        return Array.isArray(values) ? values.filter(Boolean) : [];
+    };
+
     // Pill component for column header toggles
     // Pill component for column header toggles
     interface ColPillProps {
         label: string;
         state: boolean | "indeterminate";
+        disabled?: boolean;
     }
     const ColPill = useCallback((props: ColPillProps) => {
-        const { label, state } = props;
+        const { label, state, disabled = false } = props;
         let stateClasses: string;
         if (state === true) {
             stateClasses = "bg-[#00b0d7] border-[#00b0d7] text-white";
@@ -141,9 +168,16 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
             stateClasses =
                 "bg-white border-border text-muted-foreground hover:border-[#00b0d7]/40";
         }
+
+        const disabledClasses = disabled
+            ? "opacity-50 cursor-not-allowed select-none"
+            : "cursor-pointer";
+
         return (
             <div
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium whitespace-nowrap transition-all ${stateClasses}`}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium whitespace-nowrap transition-all ${stateClasses} ${disabledClasses}`}
+                aria-disabled={disabled}
+                data-disabled={disabled ? "true" : "false"}
             >
                 {label}
             </div>
@@ -159,14 +193,18 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
             onValueChange={onDistributionTabChange}
             className="w-full"
         >
-            <TabsList className="grid w-full grid-cols-3 mb-4">
+            <TabsList className="grid w-full grid-cols-4 mb-4">
                 <TabsTrigger value="geo-depot" className="text-xs">
                     <Building2 className="h-3.5 w-3.5 mr-1.5" />
-                    Geo → Depot
+                    Geo → DC
                 </TabsTrigger>
                 <TabsTrigger value="geo-channel" className="text-xs">
                     <Radio className="h-3.5 w-3.5 mr-1.5" />
                     Geo → Channel
+                </TabsTrigger>
+                <TabsTrigger value="customer-mapping" className="text-xs">
+                    <Users className="h-3.5 w-3.5 mr-1.5" />
+                    Customer Mapping
                 </TabsTrigger>
                 <TabsTrigger value="summary" className="text-xs">
                     <Info className="h-3.5 w-3.5 mr-1.5" />
@@ -254,7 +292,7 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                                             !allClustersSelected
                                         }
                                     />
-                                    <span className="text-xs font-medium">All Depots</span>
+                                    <span className="text-xs font-medium">All DC</span>
                                 </label>
                             </div>
                         </div>
@@ -303,16 +341,19 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                                                         <th className="text-left py-3 pl-6 pr-4 text-muted-foreground font-medium w-40 bg-white border-b border-border/60">
                                                             Cluster
                                                         </th>
-                                                        {topChannels.map((ch) => (
-                                                            <th
-                                                                key={ch.code}
-                                                                onClick={() => toggleColumnChannel(ch.code)}
-                                                                data-testid={`toggle-col-${ch.code.toLowerCase()}`}
-                                                                className="text-center py-3 px-3 bg-white border-b border-border/60 cursor-pointer select-none"
-                                                            >
-                                                                <ColPill label={ch.code} state={colState(ch.code)} />
-                                                            </th>
-                                                        ))}
+                                                        {topChannels.map((ch) => {
+                                                            const isDisabled = isReadOnly || isDistributionSourcingDisabled;
+                                                            return (
+                                                                <th
+                                                                    key={ch.code}
+                                                                    onClick={isDisabled ? undefined : () => toggleColumnChannel(ch.code)}
+                                                                    data-testid={`toggle-col-${ch.code.toLowerCase()}`}
+                                                                    className={`text-center py-3 px-3 bg-white border-b border-border/60 select-none ${isDisabled ? "cursor-not-allowed" : "cursor-pointer"}`}
+                                                                >
+                                                                    <ColPill label={ch.code} state={colState(ch.code)} disabled={isDisabled} />
+                                                                </th>
+                                                            );
+                                                        })}
                                                         {/* MT group header — label only, not a toggle */}
                                                         <th
                                                             colSpan={mtSubChannels.length + 1}
@@ -322,11 +363,11 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                                                         </th>
                                                         {/* All — toggles every channel for every geo */}
                                                         <th
-                                                            onClick={() => toggleAllColumnsAllGeos()}
+                                                            onClick={isReadOnly || isDistributionSourcingDisabled ? undefined : () => toggleAllColumnsAllGeos()}
                                                             data-testid="toggle-col-all"
-                                                            className="text-center py-3 px-3 bg-white border-b border-border/60 cursor-pointer select-none"
+                                                            className={`text-center py-3 px-3 bg-white border-b border-border/60 select-none ${isReadOnly || isDistributionSourcingDisabled ? "cursor-not-allowed" : "cursor-pointer"}`}
                                                         >
-                                                            <ColPill label="All" state={allColState} />
+                                                            <ColPill label="All" state={allColState} disabled={isReadOnly || isDistributionSourcingDisabled} />
                                                         </th>
                                                     </tr>
                                                     {/* Row 2: MT sub-channel pills */}
@@ -340,25 +381,28 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                                                         ))}
                                                         {/* MT All pill */}
                                                         <th
-                                                            onClick={() => toggleColumnChannel("MT")}
+                                                            onClick={isReadOnly || isDistributionSourcingDisabled ? undefined : () => toggleColumnChannel("MT")}
                                                             data-testid="toggle-col-mt"
-                                                            className="text-center py-2 px-3 bg-[#e6f7fb] border-b border-border/50 cursor-pointer select-none"
+                                                            className={`text-center py-2 px-3 bg-[#e6f7fb] border-b border-border/50 select-none ${isReadOnly || isDistributionSourcingDisabled ? "cursor-not-allowed" : "cursor-pointer"}`}
                                                         >
-                                                            <ColPill label="All" state={colState("MT")} />
+                                                            <ColPill label="All" state={colState("MT")} disabled={isReadOnly || isDistributionSourcingDisabled} />
                                                         </th>
                                                         {/* MT sub-channel pills */}
-                                                        {mtSubChannels.map((ch) => (
-                                                            <th
-                                                                key={ch.code}
-                                                                onClick={() => toggleColumnChannel(ch.code)}
-                                                                data-testid={`toggle-col-${ch.code
-                                                                    .toLowerCase()
-                                                                    .replaceAll(/\s/g, "-")}`}
-                                                                className="text-center py-2 px-3 bg-[#e6f7fb] border-b border-border/50 cursor-pointer select-none"
-                                                            >
-                                                                <ColPill label={ch.code} state={colState(ch.code)} />
-                                                            </th>
-                                                        ))}
+                                                        {mtSubChannels.map((ch) => {
+                                                            const isDisabled = isReadOnly || isDistributionSourcingDisabled;
+                                                            return (
+                                                                <th
+                                                                    key={ch.code}
+                                                                    onClick={isDisabled ? undefined : () => toggleColumnChannel(ch.code)}
+                                                                    data-testid={`toggle-col-${ch.code
+                                                                        .toLowerCase()
+                                                                        .replaceAll(/\s/g, "-")}`}
+                                                                    className={`text-center py-2 px-3 bg-[#e6f7fb] border-b border-border/50 select-none ${isDisabled ? "cursor-not-allowed" : "cursor-pointer"}`}
+                                                                >
+                                                                    <ColPill label={ch.code} state={colState(ch.code)} disabled={isDisabled} />
+                                                                </th>
+                                                            );
+                                                        })}
                                                         <th className="py-2 px-3 bg-white border-b border-border/50" />
                                                     </tr>
                                                 </>
@@ -493,6 +537,17 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                 </Card>
             </TabsContent>
 
+            <TabsContent value="customer-mapping" className="mt-0">
+                <CustomerMappingTab
+                    selectedGeo={selectedGeo}
+                    channelMapping={channelMapping}
+                    clusters={clusters}
+                    isReadOnly={isReadOnly}
+                    customerMappingSelections={customerMappingSelections}
+                    onCustomerMappingChange={onCustomerMappingChange}
+                />
+            </TabsContent>
+
             <TabsContent value="summary" className="mt-0">
                 <Card data-testid="distribution-matrix">
                     <CardHeader className="pb-3">
@@ -507,41 +562,46 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                         {(() => {
                             const mtSubCodes = new Set(mtSubChannels.map((c) => c.code));
 
-                            // Collect all channels from selected geographies
                             const allChannels = Array.from(
                                 new Set(
-                                    selectedGeo.flatMap((g) =>
-                                        (channelMapping[g] || [])
-                                    )
+                                    selectedGeo.flatMap((g) => (channelMapping[g] || []))
                                 )
                             );
 
-                            // Separate channels into MT (parent) and non-MT groups
                             const nonMtChannels = allChannels.filter((c) => !mtSubCodes.has(c) && c !== "MT");
                             const mtChannels = allChannels.filter((c) => mtSubCodes.has(c));
-
-                            // Sort each group separately, then concatenate with MT at the end
                             const allMatrixChannels = [
                                 ...sortChannels(nonMtChannels),
-                                ...sortChannels(mtChannels)
+                                ...sortChannels(mtChannels),
                             ];
-                            return selectedGeo.length > 0 &&
+                            const hasDistributionData =
+                                selectedGeo.length > 0 &&
                                 selectedDepots.length > 0 &&
-                                allMatrixChannels.length > 0 ? (
+                                allMatrixChannels.length > 0;
+
+                            if (!hasDistributionData) {
+                                return (
+                                    <p className="text-xs text-muted-foreground text-center py-6">
+                                        {SELECT_GEO_DEPOT_CHANNEL_TO_SEE_DISTRIBUTION}
+                                    </p>
+                                );
+                            }
+
+                            return (
                                 <div className="overflow-x-auto">
-                                    <table className="w-full text-xs">
+                                    <table className="min-w-full text-xs">
                                         <thead>
                                             <tr className="border-b">
-                                                <th className="text-left py-2 pr-3 text-muted-foreground font-medium">
+                                                <th className="sticky left-0 z-20 w-[20%] min-w-[220px] bg-white border-r border-border/80 text-left py-2 pr-3 text-muted-foreground font-medium">
                                                     Geography
                                                 </th>
-                                                <th className="text-left py-2 pr-3 text-muted-foreground font-medium">
-                                                    Depot
+                                                <th className="sticky left-[20%] z-20 w-[20%] min-w-[220px] bg-white border-r border-border/80 text-left py-2 pr-3 text-muted-foreground font-medium">
+                                                    DC
                                                 </th>
                                                 {allMatrixChannels.map((ch) => (
                                                     <th
                                                         key={ch}
-                                                        className="text-center py-2 px-2 text-muted-foreground font-medium"
+                                                        className="text-center py-2 px-2 text-muted-foreground font-medium min-w-[120px]"
                                                     >
                                                         {mtSubCodes.has(ch) ? (
                                                             <div className="flex flex-col items-center">
@@ -558,7 +618,7 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {selectedGeo.map((geo, geoIdx) => {
+                                            {selectedGeo.map((geo) => {
                                                 const cluster = clusters.find(
                                                     (c: any) => c.cluster_name === geo
                                                 );
@@ -567,49 +627,69 @@ export const DistributionTab: React.FC<DistributionTabProps> = ({
                                                 const matchedDepots = allowedDepots.filter(
                                                     (depot: any) => selectedDepots.includes(depot)
                                                 );
-                                                const geoChannels = new Set(
-                                                    (channelMapping[geo] || [])
-                                                );
+                                                const geoChannels = new Set(channelMapping[geo] || []);
 
                                                 return (
                                                     <tr key={geo} className="border-b border-border/50">
-                                                        <td className="py-2 pr-3 font-medium">
-                                                            {geo.length > 22
-                                                                ? geo.substring(0, 20) + "..."
-                                                                : geo}
+                                                        <td className="sticky left-0 z-10 w-[20%] min-w-[220px] bg-white py-2 pr-3 font-medium">
+                                                            {geo.length > 22 ? geo.substring(0, 20) + "..." : geo}
                                                         </td>
 
-                                                        <td className="py-2 pr-3 font-mono text-muted-foreground">
-                                                            {matchedDepots.length > 0
-                                                                ? matchedDepots.join(", ")
-                                                                : "-"}
+                                                        <td className="sticky left-[20%] z-10 w-[20%] min-w-[220px] bg-white py-2 pr-3 font-mono text-muted-foreground">
+                                                            {matchedDepots.length > 0 ? matchedDepots.join(", ") : "-"}
                                                         </td>
 
-                                                        {allMatrixChannels.map((ch) => (
-                                                            <td key={ch} className="text-center py-2 px-2">
-                                                                {geoChannels.has(ch) ? (
-                                                                    <div className="w-5 h-5 mx-auto rounded-full bg-primary/10 flex items-center justify-center">
-                                                                        <Check className="h-3 w-3 text-primary" />
-                                                                    </div>
-                                                                ) : (
-                                                                    <div className="w-5 h-5 mx-auto rounded-full bg-muted/30 flex items-center justify-center">
-                                                                        <span className="text-[10px] text-muted-foreground">
-                                                                            -
-                                                                        </span>
-                                                                    </div>
-                                                                )}
-                                                            </td>
-                                                        ))}
+                                                        {allMatrixChannels.map((ch) => {
+                                                            const values = getCustomerMappingValues(geo, ch);
+                                                            const tooltipText = values.join(", ");
+                                                            let customerLabel: string | null;
+
+                                                            if (values.length === 0) {
+                                                                customerLabel = null;
+                                                            } else if (values.length === 1) {
+                                                                customerLabel = values[0];
+                                                            } else {
+                                                                customerLabel = `${values[0]} +${values.length - 1}`;
+                                                            }
+                                                            return (
+                                                                <td key={ch} className="text-center py-2 px-2">
+                                                                    {geoChannels.has(ch) ? (
+                                                                        <TooltipProvider delayDuration={0}>
+                                                                            <Tooltip>
+                                                                                <TooltipTrigger asChild>
+                                                                                    <div className="inline-flex max-w-full min-w-[80px] items-center justify-center gap-2 overflow-x-auto whitespace-nowrap rounded-full bg-primary/10 px-2 py-1 text-[10px] text-primary">
+                                                                                        <Check className="h-3 w-3" />
+                                                                                        <span
+                                                                                            data-testid={`customer-mapping-inline-label-${geo.toLowerCase().replaceAll(/\s+/g, "-")}-${ch.toLowerCase().replaceAll(/\s+/g, "-")}`}
+                                                                                            className="truncate font-medium"
+                                                                                        >
+                                                                                            {customerLabel ?? null}
+                                                                                        </span>
+                                                                                    </div>
+                                                                                </TooltipTrigger>
+                                                                                {tooltipText && (
+                                                                                    <TooltipContent side="top" className="max-w-[320px] whitespace-normal">
+                                                                                        <p className="text-xs">{tooltipText}</p>
+                                                                                    </TooltipContent>
+                                                                                )}
+                                                                            </Tooltip>
+                                                                        </TooltipProvider>
+                                                                    ) : (
+                                                                        <div className="w-5 h-5 mx-auto rounded-full bg-muted/30 flex items-center justify-center">
+                                                                            <span className="text-[10px] text-muted-foreground">
+                                                                                -
+                                                                            </span>
+                                                                        </div>
+                                                                    )}
+                                                                </td>
+                                                            );
+                                                        })}
                                                     </tr>
                                                 );
                                             })}
                                         </tbody>
                                     </table>
                                 </div>
-                            ) : (
-                                <p className="text-xs text-muted-foreground text-center py-6">
-                                    {SELECT_GEO_DEPOT_CHANNEL_TO_SEE_DISTRIBUTION}
-                                </p>
                             );
                         })()}
                     </CardContent>

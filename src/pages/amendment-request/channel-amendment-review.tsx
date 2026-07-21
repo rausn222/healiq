@@ -6,7 +6,7 @@ import {Label} from "@/components/ui/label";
 const ChannelAmendmentReview: FC<IChannelAmendmentProps> = ({channelReviewDom, businessJustification, setBusinessJustification}) => {
 
     return (
-        <div  className="max-h-[60vh] overflow-y-auto pr-1 -mr-1">
+        <div  className="max-h-[70vh] overflow-y-auto pr-1 -mr-1">
             <div className="space-y-4">
 
                 <div className="rounded-xl border bg-muted/10 p-4 space-y-3 max-h-[275px] overflow-y-auto">

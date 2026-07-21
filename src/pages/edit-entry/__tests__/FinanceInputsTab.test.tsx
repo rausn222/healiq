@@ -6,233 +6,300 @@ import { IFinanceInput } from "@/../shared/types/finance-inputs";
 
 // Mock Select so we can trigger onValueChange in tests
 vi.mock("@/components/ui/select", () => ({
-    Select: ({ children, onValueChange, value }: any) => (
-        <div data-testid="select-wrapper" data-value={value}>
-            <button data-testid="select-toggle-number" onClick={() => onValueChange?.("Number")}>
-                Number
-            </button>
-            <button data-testid="select-toggle-percentage" onClick={() => onValueChange?.("Percentage")}>
+    Select: ({ children, onValueChange, value, disabled }: any) => (
+        <div data-testid="mock-select" data-value={value}>
+            <button
+                type="button"
+                data-testid="select-toggle-percentage"
+                disabled={disabled}
+                onClick={() => onValueChange?.("percentage")}
+            >
                 Percentage
             </button>
+
+            <button
+                type="button"
+                data-testid="select-toggle-number"
+                disabled={disabled}
+                onClick={() => onValueChange?.("number")}
+            >
+                Number
+            </button>
+
             {children}
         </div>
     ),
+
     SelectTrigger: ({ children }: any) => <div>{children}</div>,
+
     SelectContent: ({ children }: any) => <div>{children}</div>,
-    SelectItem: ({ children, value }: any) => <div data-value={value}>{children}</div>,
-    SelectValue: () => <div />,
+
+    SelectItem: ({ children, value }: any) => (
+        <div data-value={value}>{children}</div>
+    ),
+
+    SelectValue: () => <span />,
 }));
 
 describe("FinanceInputsTab", () => {
-  const mockHandler = vi.fn();
+    const mockHandler = vi.fn();
 
-  const form = {
-    finance_team_inputs: {
-      mrp: null,
-      retailer_margin: null,
-      retailer_margin_type: "Percentage",
-      rs_margin: null,
-      rs_margin_type: "Percentage",
-      price_off: null,
-      price_off_type: "Percentage",
-      wrapper_price: null,
-    },
-  };
+    const form = {
+        network_type: "LAU-NL",
+        finance_team_inputs: {
+            mrp: "",
 
-  const financeInputs: IFinanceInput = {
-    mrp: null,
-    retailerMargin: null,
-    retailerMarginType: "Percentage",
-    rsMargin: null,
-    rsMarginType: "Percentage",
-    priceOff: null,
-    priceOffType: "Percentage",
-    wrapperPrice: null,
-  };
+            retailer_margin: "",
+            retailer_margin_type: "percentage",
 
-  const defaultProps = {
-    form,
-    financeInputs,
-    financeInputsHandler: mockHandler,
-  };
+            rs_margin: "",
+            rs_margin_type: "percentage",
 
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
+            price_off: "",
+            price_off_type: "percentage",
 
-  it("renders title and table fields", () => {
-    render(<FinanceInputsTab {...defaultProps} />);
+            wrapper_price: "",
 
-    expect(screen.getByText("Finance Inputs")).toBeInTheDocument();
-    expect(screen.getByText(/MRP/i)).toBeInTheDocument();
-    expect(screen.getByText(/Retailer Margin/i)).toBeInTheDocument();
-    expect(screen.getByText(/RS Margin/i)).toBeInTheDocument();
-  });
+            production_activation: null,
+            invoicing_activation: null,
 
-  it("calls handler when MRP input changes", () => {
-    render(<FinanceInputsTab {...defaultProps} />);
+            production_end_date: null,
+            invoicing_end_date: null,
 
-    const inputs = screen.getAllByRole("spinbutton");
-    const mrpInput = inputs[0];
+            rs_type: "",
+            child_item_packed_with_parent: "",
+            free_units_per_case: "",
+            offer_mrp: "",
+            offer_qty: "",
+            child_lot_code_mrp: "",
+            child_cbu_code: "",
+            child_description: "",
+            child_region: "",
+            child_channel: "",
+            ratio: "",
+            transfer_price: "",
+        },
+    };
 
-    fireEvent.change(mrpInput, {
-      target: {
-        value: "100",
-      },
+    const financeInputs: IFinanceInput = {
+        mrp: "",
+
+        retailer_margin: "",
+        retailer_margin_type: "percentage",
+
+        rs_margin: "",
+        rs_margin_type: "percentage",
+
+        price_off: "",
+        price_off_type: "percentage",
+        f_price_circular_type: "percentage",
+
+        wrapper_price: "",
+
+        production_activation: null,
+        invoicing_activation: null,
+
+        production_end_date: null,
+        invoicing_end_date: null,
+
+        rs_type: "",
+        child_item_packed_with_parent: "",
+        free_units_per_case: "",
+        offer_mrp: "",
+        offer_qty: "",
+        child_lot_code_mrp: "",
+        child_cbu_code: "",
+        child_description: "",
+        child_region: "",
+        child_channel: "",
+        ratio: "",
+        transfer_price: "",
+    };
+
+    const defaultProps = {
+        form,
+        isReadOnly: false,
+        financeInputs,
+        financeInputsHandler: mockHandler,
+    };
+
+    const renderComponent = (props = {}) => {
+        return render(<FinanceInputsTab {...defaultProps} {...props} />);
+    };
+
+    beforeEach(() => {
+        vi.clearAllMocks();
     });
 
-    expect(mockHandler).toHaveBeenCalledTimes(1);
-    expect(mockHandler).toHaveBeenCalledWith("mrp", 100);
-  });
+    it("renders title and table fields", () => {
+        renderComponent();
 
-  it("passes null when input is cleared", () => {
-    render(
-      <FinanceInputsTab
-        {...defaultProps}
-        financeInputs={{
-          ...financeInputs,
-          mrp: 100,
-        }}
-      />
-    );
-
-    const inputs = screen.getAllByRole("spinbutton");
-    const mrpInput = inputs[0];
-
-    fireEvent.change(mrpInput, {
-      target: {
-        value: "",
-      },
+        expect(screen.getByText("Finance Inputs")).toBeInTheDocument();
+        expect(screen.getByText(/MRP/i)).toBeInTheDocument();
+        expect(screen.getByText(/Retailer Margin/i)).toBeInTheDocument();
+        expect(screen.getByText(/RS Margin/i)).toBeInTheDocument();
     });
 
-    expect(mockHandler).toHaveBeenCalledTimes(1);
-    expect(mockHandler).toHaveBeenCalledWith("mrp", null);
-  });
+    it("calls handler when MRP input changes", () => {
+        renderComponent();
 
-  it("calls handler for retailer margin change", () => {
-    render(<FinanceInputsTab {...defaultProps} />);
+        const inputs = screen.getAllByRole("spinbutton");
+        const mrpInput = inputs[0];
 
-    const inputs = screen.getAllByRole("spinbutton");
-    const retailerMarginInput = inputs[1];
+        fireEvent.change(mrpInput, {
+            target: {
+                value: "100",
+            },
+        });
 
-    fireEvent.change(retailerMarginInput, {
-      target: {
-        value: "15",
-      },
+        expect(mockHandler).toHaveBeenCalledTimes(1);
+        expect(mockHandler).toHaveBeenCalledWith("mrp", 100);
     });
 
-    expect(mockHandler).toHaveBeenCalledTimes(1);
-    expect(mockHandler).toHaveBeenCalledWith("retailerMargin", 15);
-  });
+    it("passes empty string when input is cleared", () => {
+        renderComponent({
+            financeInputs: {
+                ...financeInputs,
+                mrp: "100",
+            },
+            form: {
+                ...form,
+                finance_team_inputs: {
+                    ...form.finance_team_inputs,
+                    mrp: "100",
+                },
+            },
+        });
 
-  it("calls handler for rs margin change", () => {
-    render(<FinanceInputsTab {...defaultProps} />);
+        const inputs = screen.getAllByRole("spinbutton");
+        const mrpInput = inputs[0];
 
-    const inputs = screen.getAllByRole("spinbutton");
-    const rsMarginInput = inputs[2];
+        fireEvent.change(mrpInput, {
+            target: {
+                value: "",
+            },
+        });
 
-    fireEvent.change(rsMarginInput, {
-      target: {
-        value: "10",
-      },
+        expect(mockHandler).toHaveBeenCalledTimes(1);
+        expect(mockHandler).toHaveBeenCalledWith("mrp", "");
     });
 
-    expect(mockHandler).toHaveBeenCalledTimes(1);
-    expect(mockHandler).toHaveBeenCalledWith("rsMargin", 10);
-  });
 
-  it("calls handler for price off change", () => {
-    render(<FinanceInputsTab {...defaultProps} />);
+    it("calls handler for retailer margin change", () => {
+        renderComponent();
+
+        const inputs = screen.getAllByRole("spinbutton");
+        const retailerMarginInput = inputs[1];
+
+        fireEvent.change(retailerMarginInput, {
+            target: {
+            value: "15",
+            },
+        });
+
+        expect(mockHandler).toHaveBeenCalledTimes(1);
+        expect(mockHandler).toHaveBeenCalledWith("retailer_margin", "15");
+    });
+
+    it("calls handler for rs margin change", () => {
+        renderComponent();
+
+        const inputs = screen.getAllByRole("spinbutton");
+        const rsMarginInput = inputs[2];
+
+        fireEvent.change(rsMarginInput, {
+            target: {
+            value: "10",
+            },
+        });
+
+        expect(mockHandler).toHaveBeenCalledTimes(1);
+        expect(mockHandler).toHaveBeenCalledWith("rs_margin", "10");
+    });
+
+    it("calls handler for price off change", () => {
+    renderComponent();
 
     const inputs = screen.getAllByRole("spinbutton");
     const priceOffInput = inputs[3];
 
     fireEvent.change(priceOffInput, {
-      target: {
+        target: {
         value: "5",
-      },
+        },
     });
 
     expect(mockHandler).toHaveBeenCalledTimes(1);
-    expect(mockHandler).toHaveBeenCalledWith("priceOff", 5);
-  });
-
-  it("calls handler for printed price change", () => {
-    render(<FinanceInputsTab {...defaultProps} />);
-
-    const inputs = screen.getAllByRole("spinbutton");
-    const wrapperPriceInput = inputs[4];
-
-    fireEvent.change(wrapperPriceInput, {
-      target: {
-        value: "120",
-      },
+    expect(mockHandler).toHaveBeenCalledWith("price_off", "5");
     });
 
-    expect(mockHandler).toHaveBeenCalledTimes(1);
-    expect(mockHandler).toHaveBeenCalledWith("wrapperPrice", 120);
-  });
+    it("calls handler for printed price change", () => {
+        renderComponent();
 
-  it("prevents scroll wheel on MRP input", () => {
-    render(<FinanceInputsTab {...defaultProps} />);
-    const input = screen.getAllByRole("spinbutton")[0];
-    fireEvent.wheel(input);
-    expect(input).toBeInTheDocument();
-  });
+        const inputs = screen.getAllByRole("spinbutton");
+        const wrapperPriceInput = inputs[4];
 
-  it("prevents scroll wheel on Retailer Margin input", () => {
-    render(<FinanceInputsTab {...defaultProps} />);
-    const input = screen.getAllByRole("spinbutton")[1];
-    fireEvent.wheel(input);
-    expect(input).toBeInTheDocument();
-  });
+        fireEvent.change(wrapperPriceInput, {
+            target: {
+                value: "120",
+            },
+        });
 
-  it("prevents scroll wheel on RS Margin input", () => {
-    render(<FinanceInputsTab {...defaultProps} />);
-    const input = screen.getAllByRole("spinbutton")[2];
-    fireEvent.wheel(input);
-    expect(input).toBeInTheDocument();
-  });
+        expect(mockHandler).toHaveBeenCalledTimes(1);
+        expect(mockHandler).toHaveBeenCalledWith("wrapper_price", 120);
+    });
 
-  it("prevents scroll wheel on Price Off input", () => {
-    render(<FinanceInputsTab {...defaultProps} />);
-    const input = screen.getAllByRole("spinbutton")[3];
-    fireEvent.wheel(input);
-    expect(input).toBeInTheDocument();
-  });
+    it.each([
+        { label: "MRP", index: 0 },
+        { label: "Retailer Margin", index: 1 },
+        { label: "RS Margin", index: 2 },
+        { label: "Price Off", index: 3 },
+        { label: "Printed Price", index: 4 },
+    ])("prevents scroll wheel on $label input", ({ index }) => {
+        renderComponent();
 
-  it("prevents scroll wheel on Printed Price input", () => {
-    render(<FinanceInputsTab {...defaultProps} />);
-    const input = screen.getAllByRole("spinbutton")[4];
-    fireEvent.wheel(input);
-    expect(input).toBeInTheDocument();
-  });
+        const input = screen.getAllByRole("spinbutton")[index];
 
-  it("calls handler when retailerMarginType changes to Number", () => {
-    render(<FinanceInputsTab {...defaultProps} />);
-    const toggleButtons = screen.getAllByTestId("select-toggle-number");
-    fireEvent.click(toggleButtons[0]); // first Select = retailerMarginType
-    expect(mockHandler).toHaveBeenCalledWith("retailerMarginType", "Number");
-  });
+        fireEvent.wheel(input);
 
-  it("calls handler when rsMarginType changes to Number", () => {
-    render(<FinanceInputsTab {...defaultProps} />);
-    const toggleButtons = screen.getAllByTestId("select-toggle-number");
-    fireEvent.click(toggleButtons[1]); // second Select = rsMarginType
-    expect(mockHandler).toHaveBeenCalledWith("rsMarginType", "Number");
-  });
+        expect(input).toBeInTheDocument();
+    });
 
-  it("calls handler when priceOffType changes to Number", () => {
-    render(<FinanceInputsTab {...defaultProps} />);
-    const toggleButtons = screen.getAllByTestId("select-toggle-number");
-    fireEvent.click(toggleButtons[2]); // third Select = priceOffType
-    expect(mockHandler).toHaveBeenCalledWith("priceOffType", "Number");
-  });
+    it.each([
+        {
+            field: "retailer_margin_type",
+            value: "number",
+            toggleTestId: "select-toggle-number",
+            index: 0,
+        },
+        {
+            field: "rs_margin_type",
+            value: "number",
+            toggleTestId: "select-toggle-number",
+            index: 1,
+        },
+        {
+            field: "price_off_type",
+            value: "number",
+            toggleTestId: "select-toggle-number",
+            index: 2,
+        },
+        {
+            field: "retailer_margin_type",
+            value: "percentage",
+            toggleTestId: "select-toggle-percentage",
+            index: 0,
+        },
+    ])(
+        "calls handler when $field changes to $value",
+        ({ field, value, toggleTestId, index }) => {
+            renderComponent();
 
-  it("calls handler when retailerMarginType changes to Percentage", () => {
-    render(<FinanceInputsTab {...defaultProps} />);
-    const toggleButtons = screen.getAllByTestId("select-toggle-percentage");
-    fireEvent.click(toggleButtons[0]);
-    expect(mockHandler).toHaveBeenCalledWith("retailerMarginType", "Percentage");
-  });
+            const toggleButtons = screen.getAllByTestId(toggleTestId);
+
+            fireEvent.click(toggleButtons[index]);
+
+            expect(mockHandler).toHaveBeenCalledWith(field, value);
+        }
+    );
 });

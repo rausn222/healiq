@@ -1,6 +1,6 @@
 import {
     GitCommit, ArrowRightLeft, Globe, Waypoints, Shuffle,
-    CheckCircle2, XCircle, Clock
+    CheckCircle2, XCircle, Clock, CircleCheck, CircleX
 } from "lucide-react";
 import {type TMatStatus} from "@/../shared/types/overview";
 import clsx from "clsx";
@@ -113,6 +113,53 @@ export const SrTypeBadge = ({ srType }: Readonly<{ srType: string }>) => {
     return (
         <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border ${s.cls}`}>
             {s.icon} {s.label}
+        </span>
+    );
+}
+
+
+
+export const StatusIcon = ({ status }: Readonly<{ status: string }>) => {
+    if (status.toLowerCase() === "pending") return <Clock className="h-3 w-3" />;
+    if (status.toLowerCase() === "approved") return <CircleCheck className="h-3 w-3" />;
+    if (status.toLowerCase() === "completed") return <CircleCheck className="h-3 w-3" />;
+    return <CircleX className="h-3 w-3" />;
+}
+
+
+export const MSTNIconBadge = ({ label, tone }: Readonly<{ label: string; tone?: "good" | "bad" }>) => {
+    const cls = tone === "bad" ? "bg-red-50 text-red-600 border-red-200" : "bg-emerald-50 text-emerald-700 border-emerald-200";
+    const Icon = tone === "bad" ? CircleX : CircleCheck;
+    return (
+        <span
+            className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border font-medium ${cls}`}
+        >
+            <Icon className="h-2.5 w-2.5" />
+            {label}
+        </span>
+    );
+}
+
+
+export function SrStatusBadge({ status }: { readonly status: "Pending" | "Approved" | "Rejected" | "Completed" }) {
+    const map = {
+        Pending:  "bg-amber-50 text-amber-700 border-amber-300",
+        Approved: "bg-emerald-50 text-emerald-700 border-emerald-300",
+        Completed: "bg-emerald-50 text-emerald-700 border-emerald-300",
+        Rejected: "bg-red-50 text-red-700 border-red-300",
+    };
+    const icons = {
+        Pending:  <Clock className="h-3 w-3" />,
+        Approved: <CheckCircle2 className="h-3 w-3" />,
+        Completed: <CheckCircle2 className="h-3 w-3" />,
+        Rejected: <XCircle className="h-3 w-3" />,
+    };
+    return (
+        <span className={clsx(
+            "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border capitalize",
+            map[status]
+        )}>
+            {icons[status]} {status}
         </span>
     );
 }

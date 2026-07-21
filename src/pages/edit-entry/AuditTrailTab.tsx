@@ -75,7 +75,6 @@ export const AuditTrailTab: React.FC<AuditTrailTabProps> = ({
                     <div className="space-y-6">
                         {auditLogs.map((log) => (
                             <div key={log.timestamp} className="border-b pb-6 last:border-b-0">
-                                {/* Header with user info and timestamp */}
                                 <div className="flex gap-4 mb-4">
                                     <div className="h-10 w-10 flex-shrink-0 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-semibold">
                                         {getInitials(log.owner_name)}
@@ -89,7 +88,6 @@ export const AuditTrailTab: React.FC<AuditTrailTabProps> = ({
                                         </p>
                                     </div>
                                 </div>
-                                {/* Changes list */}
                                 <div className="ml-14 space-y-3">
                                     {log.changes?.map((change: any) => (
                                         <div

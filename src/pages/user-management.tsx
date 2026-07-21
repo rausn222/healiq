@@ -19,6 +19,10 @@ import { applicationRole } from "@/lib/constants";
 import { REASSIGN_TRIGGER, ReassignTrigger } from "@shared/types/reassignment-dialog";
 
 
+function resolveReassignTrigger(roleChanged: boolean, suRoleChanged: boolean): ReassignTrigger {
+  return roleChanged || suRoleChanged ? REASSIGN_TRIGGER.roleChange : REASSIGN_TRIGGER.bgChange;
+}
+
 export function UserManagementContent() {
   const { toast } = useToast();
   const [subTab, setSubTab] = useState<SubTab>("users");
@@ -489,7 +493,6 @@ export function UserManagementContent() {
         : affectedEntries;
       const bgs = getUniqueBgs(requiredEntries.length > 0 ? requiredEntries : affectedEntries);
       const planners = getAvailablePlanners(bgs, editTarget.name);
-      console.log(keepBgs);
 
       setReassignState({
         open: true,
@@ -530,7 +533,7 @@ export function UserManagementContent() {
     const wasSU = primaryRole === applicationRole.superUser;
     const roleChanged = wasNP && form.role !== applicationRole.networkPlanner;
     const suRoleChanged = wasSU && form.role !== applicationRole.superUser;
-    const oldDepts = editTarget.department ? [editTarget.department] : [];
+    const oldDepts: string[] = [editTarget.department].filter((d): d is string => Boolean(d));
     const bgRemoved = wasNP && oldDepts.some(dept => !form.departments.includes(dept));
     // NP → SU: no reassignment — Super User can manage all CBUs
     const needsReassignment =
@@ -552,8 +555,6 @@ export function UserManagementContent() {
       );
     const bgList: any[] = bgData?.data || [];
 
-    console.log(affectedEntries);
-
     // For each CBU entry, check if it stays with the NP:
     // — direct match: entry's BG is one of the NP's selected BGs
     // — child match: find the entry's BG in bgList, then look up its parent by ID,
@@ -563,9 +564,7 @@ export function UserManagementContent() {
       const bgItem = bgList.find((b: any) => b.short_description === entryBg || b.name === entryBg);
       
       if (!bgItem?.parent_group) return false;
-      console.log(bgItem);
       const parentBg = bgList.find((p: any) => String(p.bg_id) === String(bgItem.parent_group));
-      console.log(parentBg);
       return !!(parentBg && (form.departments.includes(parentBg.short_description) || form.departments.includes(parentBg.name)));
     };
 
@@ -581,10 +580,7 @@ export function UserManagementContent() {
       return;
     }
 
-    const trigger =
-      roleChanged || suRoleChanged
-        ? REASSIGN_TRIGGER.roleChange
-        : REASSIGN_TRIGGER.bgChange;
+    const trigger = resolveReassignTrigger(roleChanged, suRoleChanged);
 
     triggerReassignment({
       type: "edit",

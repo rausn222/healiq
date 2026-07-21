@@ -128,6 +128,13 @@ describe("ConfirmDialog", () => {
     );
   });
 
+  it("renders production start date", () => {
+    render(<ConfirmDialog {...baseProps} />);
+    expect(screen.getByTestId("summary-production-start-date")).toHaveTextContent(
+      "-"
+    );
+  });
+
   it("renders predecessor and successor codes", () => {
     render(<ConfirmDialog {...baseProps} />);
     expect(screen.getByTestId("summary-predecessor")).toHaveTextContent(
@@ -143,6 +150,31 @@ describe("ConfirmDialog", () => {
     expect(
       screen.getByText("Distribution Matrix Preview")
     ).toBeInTheDocument();
+  });
+
+  it("collapses the distribution preview when toggled", () => {
+    render(<ConfirmDialog {...baseProps} />);
+
+    expect(screen.getByTestId("distribution-preview-content")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("toggle-distribution-preview"));
+
+    expect(screen.queryByTestId("distribution-preview-content")).not.toBeInTheDocument();
+  });
+
+  it("shows inline customer mapping labels for selected channels", () => {
+    render(
+      <ConfirmDialog
+        {...baseProps}
+        customerMappingSelections={{
+          APAC: {
+            RETAIL: ["Alpha Customer"],
+          },
+        }}
+      />
+    );
+
+    expect(screen.getByText("Alpha Customer")).toBeInTheDocument();
   });
 
   it("shows empty distribution message when no data", () => {
@@ -187,7 +219,7 @@ describe("ConfirmDialog", () => {
     );
 
     expect(
-      screen.getByText("No sourcing data selected.")
+      screen.getByText("No invoicing data selected.")
     ).toBeInTheDocument();
   });
 

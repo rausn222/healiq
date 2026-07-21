@@ -1,15 +1,15 @@
-export const status ={
+export const status = {
     active: "Active",
     inactive: "Inactive"
 }
 export const noData = "No depots found.";
 export const tableHeader = ["Code", "Name", "Status"];
-export const addDepotTitle = "Add Depot";
+export const addDepotTitle = "Add DC";
 export const addLabel = "Add";
-export const addDepotDescription = "Enter the details for the new depot record. An approved-email attachment is required.";
+export const addDepotDescription = "Enter the details for the new DC record. An approved-email attachment is required.";
 export const addDepotButton = {
     pendingLabel: "Adding...",
-    activeLabel : "Add Depot",
+    activeLabel: "Add DC",
 };
 export const validationError = "* Fields are required — Add button disabled without it.";
 export const fileAttachMessage = "Click to attach approved email (PDF/EML/MSG)";

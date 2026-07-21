@@ -46,8 +46,18 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({
         ? `Must be on or after (${formatDateDisplay(form.startDate)})`
         : undefined;
 
-    const toNullableString = (value?: number | null) =>
-        value == null ? null : String(value);
+    const productionStartDateHint = form.endDate
+        ? `Must be after (${formatDateDisplay(form.startDate)})`
+        : undefined;
+
+    const getNextDate = (dateStr?: string) => {
+        if (!dateStr) return undefined;
+
+        const date = new Date(dateStr);
+        date.setDate(date.getDate() + 1);
+
+        return date.toISOString().split("T")[0];
+    };
 
     return (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -83,6 +93,12 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({
                         value={form.copyCbu}
                         testId="input-copy-cbu"
                     />
+
+                    <ReadOnlyField
+                        label="Network Status (calculated)"
+                        value={form.networkStatus}
+                        testId="input-network-status"
+                    />
                     <button
                         type="button"
                         className="flex items-center gap-2 mb-5 px-1 cursor-pointer text-xs text-blue-700 underline bg-transparent p-0"
@@ -103,16 +119,6 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({
                         label="CBU Created Date"
                         value={formatDateDisplay(form.cbuCreatedDate)}
                         testId="input-cbu-created-date"
-                    />
-                    <ReadOnlyField
-                        label="Year (auto-calculated)"
-                        value={toNullableString(computedYear)}
-                        testId="input-year"
-                    />
-                    <ReadOnlyField
-                        label="Network Status (calculated)"
-                        value={form.networkStatus}
-                        testId="input-network-status"
                     />
                     <FormField label="Assigned Person">
                         <PeoplePicker
@@ -171,6 +177,18 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({
                             min={form.startDate || undefined}
                             onChange={(e) => updateField("endDate", e.target.value)}
                             data-testid="input-end-date"
+                            disabled={
+                                isReadOnly || entry.networkStatus === "Stock Movement Initiated"
+                            }
+                        />
+                    </FormField>
+                    <FormField label="Production Start Date" hint={productionStartDateHint}>
+                        <Input
+                            type="date"
+                            value={form.productionStart || ""}
+                            min={getNextDate(form.startDate) || undefined}
+                            onChange={(e) => updateField("productionStart", e.target.value)}
+                            data-testid="input-production-start-date"
                             disabled={
                                 isReadOnly || entry.networkStatus === "Stock Movement Initiated"
                             }

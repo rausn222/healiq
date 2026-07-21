@@ -201,6 +201,7 @@ describe("buildCbuPayload", () => {
             predecessorCode: "P001", headerCode: "H001", csdIndexNo: "99",
             assignedPerson: "Alice", assignedPersonEmail: "alice@test.com",
             networkChangeDate: "2024-01-01", startDate: "2024-01-01", endDate: "2025-01-01",
+            productionStart: "2025-02-01",
         },
         entry: { networkStatus: "Draft" },
         selectedGeo: [],
@@ -216,6 +217,27 @@ describe("buildCbuPayload", () => {
         expect(payload.case_config).toBe(12);
         expect(payload.net_weight_g).toBe(100);
         expect(payload.business_group).toBe("BG1");
+        expect(payload.production_start).toBe("2025-02-01");
+    });
+
+    it("falls back to entry productionStart when form value is missing", () => {
+        const payload = buildCbuPayload({
+            ...baseParams,
+            form: { ...baseParams.form, productionStart: undefined },
+            entry: { ...baseParams.entry, productionStart: "2025-02-01" },
+        });
+
+        expect(payload.production_start).toBe("2025-02-01");
+    });
+
+    it("uses snake_case production_start when present on the form or entry object", () => {
+        const payload = buildCbuPayload({
+            ...baseParams,
+            form: { ...baseParams.form, productionStart: undefined, production_start: "2025-03-01" },
+            entry: { ...baseParams.entry, productionStart: undefined, production_start: undefined },
+        });
+
+        expect(payload.production_start).toBe("2025-03-01");
     });
 
     it("includes distribution and sourcing_matrix arrays", () => {

@@ -1,8 +1,9 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, act } from "@testing-library/react";
+import { render as rtlRender, screen, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import EditEntry from "../index";
 
 // ─── Dynamic route state (read by wouter mock factory at render time) ─────────
@@ -27,10 +28,15 @@ const capturedSourcingMatrixTab = {
 };
 const capturedConfirmDialog = { handleConfirmActivate: undefined as any };
 
-const capturedAmendmentPopup = { props: undefined as any,};
+const capturedAmendmentPopup = { props: undefined as any, };
 
 // Shared toast mock (re-assigned fresh in beforeEach)
 const testMocks = { toast: vi.fn() };
+let queryClient: QueryClient;
+
+const render = (ui: React.ReactElement) => rtlRender(
+    <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>
+);
 
 // ─── Mock: routing ────────────────────────────────────────────────────────────
 
@@ -144,6 +150,8 @@ vi.mock("../DistributionTab", () => ({
 
 vi.mock("../AuditTrailTab", () => ({ AuditTrailTab: () => <div data-testid="audit-trail-tab" /> }));
 
+vi.mock("../FtrTab", () => ({ FtrTab: () => <div data-testid="ftr-tab" /> }));
+
 vi.mock("../FinanceInputsTab", () => ({
     FinanceInputsTab: (props: any) => {
         capturedFinanceInputsTab.handler = props.financeInputsHandler;
@@ -192,14 +200,11 @@ vi.mock("@/lib/constants", () => ({
     BACK_TO_DASHBOARD: "Back to Dashboard",
     BACK_TO_OVERVIEW: "Back to Overview",
     cancelButtonLabel: "Cancel",
-    CENTRALIZED_TO_DECENTRALIZED_SWITCH_MESSAGE: "Switch message",
     EDIT: "Edit",
     ENTRY_NOT_FOUND: "Entry not found",
     FIELD_SOURCED_FROM_DATA_NOT_EDITABLE: "Not editable",
-    KEEP_SELECTING: "Keep selecting",
     RAISE_AMENDMENT_REQUEST: "Raise Amendment Request",
     STOCK_IN_MOTION: "Stock in motion",
-    SWITCH_TO_DECENTRALIZED: "Switch to Decentralized",
     FINANCE_INPUTS: {
         mrp: null,
         retailerMargin: null,
@@ -215,8 +220,9 @@ vi.mock("@/lib/constants", () => ({
         { value: "product", label: ["Product", "Details"], icon: () => null },
         { value: "dimensions", label: ["Dimensions"], icon: () => null },
         { value: "distribution", label: ["Distribution"], icon: () => null },
-        { value: "sourcing", label: ["Sourcing", "Matrix"], icon: () => null },
+        { value: "sourcing", label: ["Invoicing", "Matrix"], icon: () => null },
         { value: "price", label: ["Pricing"], icon: () => null },
+        { value: "ftr", label: ["FTR"], icon: () => null },
         { value: "audit", label: ["Audit", "Trail"], icon: () => null },
     ],
     VIEWING_THIS_FROM_PAID_BIBLE: "Viewing from paid bible",
@@ -228,9 +234,22 @@ vi.mock("@/hooks/use-toast", () => ({
     useToast: () => ({ toast: testMocks.toast }),
 }));
 
-vi.mock("lucide-react", async (importOriginal) => {
-    const actual = await importOriginal<typeof import("lucide-react")>();
-    return { ...actual };
+vi.mock("lucide-react", () => {
+    const MockIcon = (props: any) => <svg data-testid="mock-icon" {...props} />;
+
+    return {
+        ArrowLeft: MockIcon,
+        Loader2: MockIcon,
+        Save: MockIcon,
+        Lock: MockIcon,
+        LoaderCircle: MockIcon,
+        Edit2: MockIcon,
+        X: MockIcon,
+        TriangleAlert: MockIcon,
+        ChevronLeft: MockIcon,
+        ChevronRight: MockIcon,
+        Info: MockIcon,
+    };
 });
 
 vi.mock("clsx", () => {
@@ -327,6 +346,13 @@ const superUserNetworkEntries = {
 beforeEach(() => {
     vi.clearAllMocks();
     testMocks.toast = vi.fn();
+    queryClient = new QueryClient({
+        defaultOptions: {
+            queries: {
+                retry: false,
+            },
+        },
+    });
     routeState.location = "/edit/cbu-1";
     // Reset captured props so stale values don't bleed between tests
     capturedTabs.onValueChange = undefined;
@@ -382,10 +408,6 @@ describe("EditEntry", () => {
         expect(screen.getByText("Back to Dashboard")).toBeInTheDocument();
     });
 
-    it("renders back button", () => {
-        render(<EditEntry />);
-        expect(screen.getByTestId("button-back")).toBeInTheDocument();
-    });
 
     it("clicking back button navigates to /dashboard on edit route", async () => {
         const navigateMock = vi.fn();
@@ -428,12 +450,9 @@ describe("EditEntry", () => {
         expect(badge).toHaveClass("bg-slate-500", "text-white", "border-slate-500");
     });
 
-    it("renders the tabs list", () => {
-        render(<EditEntry />);
-        expect(screen.getByTestId("tabs-edit")).toBeInTheDocument();
-    });
 
-    it("renders all tab sub-components", () => {
+
+    it("renders all visible tab sub-components for Active status", () => {
         render(<EditEntry />);
         expect(screen.getByTestId("basic-info-tab")).toBeInTheDocument();
         expect(screen.getByTestId("product-details-tab")).toBeInTheDocument();
@@ -442,16 +461,19 @@ describe("EditEntry", () => {
         expect(screen.getByTestId("sourcing-matrix-tab")).toBeInTheDocument();
         expect(screen.getByTestId("finance-inputs-tab")).toBeInTheDocument();
         expect(screen.getByTestId("audit-trail-tab")).toBeInTheDocument();
+        expect(screen.queryByTestId("ftr-tab")).not.toBeInTheDocument();
     });
 
-    it("renders ConfirmDialog component", () => {
-        render(<EditEntry />);
-        expect(screen.getByTestId("confirm-dialog")).toBeInTheDocument();
-    });
 
-    it("renders status flow on edit route", () => {
+    it.each([
+        ["back button", "button-back"],
+        ["tabs list", "tabs-edit"],
+        ["ConfirmDialog component", "confirm-dialog"],
+        ["status flow on edit route", "status-flow"],
+    ])("renders %s", (_label, testId) => {
         render(<EditEntry />);
-        expect(screen.getByTestId("status-flow")).toBeInTheDocument();
+
+        expect(screen.getByTestId(testId)).toBeInTheDocument();
     });
 
     it("does not show flag indicator on edit route", () => {
@@ -517,22 +539,17 @@ describe("EditEntry", () => {
         expect(setActiveTabMock).toHaveBeenCalledWith("product");
     });
 
-    it("tab counter: 1 of 7 on first tab", () => {
-        (useNetworkEntryForm as any).mockReturnValue({ ...mockFormReturn, activeTab: "basic" });
+    it.each([
+        ["basic", "1 of 11"],
+        ["dimensions", "3 of 11"],
+        ["audit", "11 of 11"],
+    ])("tab counter: %s tab shows %s", (activeTab, expectedCounter) => {
+        (useNetworkEntryForm as any).mockReturnValue({
+            ...mockFormReturn,
+            activeTab,
+        });
         render(<EditEntry />);
-        expect(screen.getByText("1 of 7")).toBeInTheDocument();
-    });
-
-    it("tab counter: 3 of 7 on dimensions tab", () => {
-        (useNetworkEntryForm as any).mockReturnValue({ ...mockFormReturn, activeTab: "dimensions" });
-        render(<EditEntry />);
-        expect(screen.getByText("3 of 7")).toBeInTheDocument();
-    });
-
-    it("tab counter: 7 of 7 on last tab", () => {
-        (useNetworkEntryForm as any).mockReturnValue({ ...mockFormReturn, activeTab: "audit" });
-        render(<EditEntry />);
-        expect(screen.getByText("7 of 7")).toBeInTheDocument();
+        expect(screen.getByText(expectedCounter)).toBeInTheDocument();
     });
 });
 
@@ -1244,7 +1261,6 @@ describe("View route (/view/)", () => {
 
     it("passes expected props to AmendmentRequestPopup", async () => {
         const user = userEvent.setup();
-
         const topChannels = [{ code: "GT", name: "General Trade" }];
         const mtSubChannels = [{ code: "MT1", name: "Modern Trade 1" }];
 
@@ -1277,6 +1293,7 @@ describe("View route (/view/)", () => {
                 cbuCode: "CBU-001",
                 materialDescription: "Test Material",
                 brand: "Test Brand",
+                networkChangeDate: "2024-01-01",
             },
             selectedGeo: ["North"],
             selectedDepotKeys: ["North::D1"],
@@ -1292,11 +1309,13 @@ describe("View route (/view/)", () => {
         expect(capturedAmendmentPopup.props).toEqual(
             expect.objectContaining({
                 open: true,
-                cbuInfo: {
+                cbuInfo: expect.objectContaining({
                     cbuCode: "CBU-001",
                     materialDescription: "Test Material",
                     brand: "Test Brand",
-                },
+                    basepackId: "",
+                    networkChangeDate: "2024-01-01",
+                }),
                 selectedGeo: ["North"],
                 selectedDepotKeys: ["North::D1"],
                 topChannels,
@@ -1421,11 +1440,8 @@ vi.mock("@/pages/amendment-request", () => ({
 
         return (
             <div data-testid="amendment-request-popup">
-                Amendment Request Popup
-                <button
-                    data-testid="close-amendment-popup"
-                    onClick={() => props.onOpenChange(false)}
-                >
+                <div>Amendment Request Popup</div>
+                <button data-testid="close-amendment-popup" onClick={() => props.onOpenChange(false)}>
                     Close Amendment Popup
                 </button>
             </div>
