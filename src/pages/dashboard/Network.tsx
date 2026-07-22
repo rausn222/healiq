@@ -230,6 +230,7 @@ export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPl
                     placeholder={allNetworkTypesLabel}
                     width="w-[160px]"
                     maxDisplayCount={1}
+                    isSearchable={true}
                   />
                 </div>
                 <div className="space-y-1">
