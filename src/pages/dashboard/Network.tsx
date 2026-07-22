@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { allAssigneesLabel, allBgsLabel, allMonthsLabel, allYearsLabel, assigneeLabel, assignToAssigneesLabel, bgLabel, BulkActionAssigneeLabel, currentYear, monthLabel, SeachPlaceholderNetwork, startYear, statusLabel, tooltipForBulkAction, yearLabel } from "@/constants/dashboard";
+import { allAssigneesLabel, allBgsLabel, allMonthsLabel, allYearsLabel, assigneeLabel, assignToAssigneesLabel, bgLabel, BulkActionAssigneeLabel, currentYear, monthLabel, networkTypeLabel, allNetworkTypesLabel, SeachPlaceholderNetwork, startYear, statusLabel, tooltipForBulkAction, yearLabel } from "@/constants/dashboard";
 import { allStatusLabel, clearFilterButtonLabel, filtersLabel, STATUS_FLOW } from "@/lib/constants";
 import type { NetworkEntry } from "@shared/schema";
 import { NeworkProps } from "@shared/types/network";
@@ -16,7 +16,7 @@ export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPl
   selectedEntries, setSelectedEntries, setShowBulkAssignDialog, setShowExportDialog, bgFilterDisabledByBulk,
   assigneeFilterDisabledByBulk, setAssigneeFilterDisabledByBulk, assigneeOptions, setBgFilterDisabledByBulk, isBGLead, bgFilterValue, currentUserName,
   entries, stats, searchQuery, setSearchQuery, page, setPage, bgFilter, setBgFilter, showFilters, setShowFilters,
-  statusFilter, setStatusFilter, bgData, assigneeFilter, setAssigneeFilter, monthFilter, setMonthFilter, yearFilter,
+  statusFilter, setStatusFilter, networkTypeFilter, setNetworkTypeFilter, networkTypeData, bgData, assigneeFilter, setAssigneeFilter, monthFilter, setMonthFilter, yearFilter,
   setYearFilter, dashboardMeta, userData,
 }: Readonly<NeworkProps>) {
 
@@ -213,6 +213,27 @@ export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPl
                 </div>
                 <div className="space-y-1">
                   <MultiSelect
+                    name="network-type"
+                    label={networkTypeLabel}
+                    options={[
+                      { label: allNetworkTypesLabel, value: "all" },
+                      ...(networkTypeData?.data?.map((s: any) => ({
+                        label: s.network_type_code,
+                        value: s.network_type_code,
+                      })) || [])
+                    ]}
+                    value={networkTypeFilter}
+                    onValueChange={(value) => {
+                      setNetworkTypeFilter(value.filter(v => v !== "all"));
+                      setPage(0);
+                    }}
+                    placeholder={allNetworkTypesLabel}
+                    width="w-[160px]"
+                    maxDisplayCount={1}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <MultiSelect
                     name="assignee"
                     label={assigneeLabel}
                     options={[
@@ -274,7 +295,7 @@ export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPl
                   />
                 </div>
               </div>
-              {statusFilter.length > 0 || bgFilter.length > 0 || assigneeFilter.length > 0 || monthFilter.length > 0 || yearFilter.length > 0 ? (
+              {statusFilter.length > 0 || bgFilter.length > 0 || networkTypeFilter.length > 0 || assigneeFilter.length > 0 || monthFilter.length > 0 || yearFilter.length > 0 ? (
                 <Button
                   variant="ghost"
                   size="sm"
@@ -283,6 +304,7 @@ export default function Network({ isCurrentUserSuperUser, isCurrentUserNetworkPl
                     setPage(0);
                     setStatusFilter([]);
                     setBgFilter([]);
+                    setNetworkTypeFilter([]);
                     setAssigneeFilter([]);
                     setMonthFilter([]);
                     setYearFilter([]);
