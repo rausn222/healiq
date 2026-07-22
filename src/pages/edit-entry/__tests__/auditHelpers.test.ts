@@ -41,16 +41,18 @@ describe("getAuditActionDescription", () => {
 describe("getRelativeTime", () => {
     afterEach(() => vi.useRealTimers());
 
-    it("returns 'just now' for < 1 minute ago", () => {
+    it.each([
+        ["2024-06-01T10:00:30Z", "just now", "< 1 minute ago"],
+        ["2024-06-01T10:01:00Z", "a minute ago", "exactly 1 minute"],
+        ["2024-06-01T10:45:00Z", "45 minutes ago", "< 1 hour"],
+        ["2024-06-01T11:00:00Z", "an hour ago", "exactly 1 hour"],
+        ["2024-06-01T16:00:00Z", "6 hours ago", "< 1 day"],
+        ["2024-06-02T10:00:00Z", "yesterday", "exactly 1 day ago"],
+        ["2024-06-05T10:00:00Z", "4 days ago", "2–7 days"],
+    ])("returns correct relative time for %s", (currentTime, expected) => {
         vi.useFakeTimers();
-        vi.setSystemTime(new Date("2024-06-01T10:00:30Z"));
-        expect(getRelativeTime("2024-06-01T10:00:00Z")).toBe("just now");
-        expect(getRelativeTime("2024-06-01T10:00:00Z")).toBe("a minute ago");
-        expect(getRelativeTime("2024-06-01T10:00:00Z")).toBe("45 minutes ago");
-        expect(getRelativeTime("2024-06-01T10:00:00Z")).toBe("an hour ago");
-        expect(getRelativeTime("2024-06-01T10:00:00Z")).toBe("6 hours ago");
-        expect(getRelativeTime("2024-06-01T10:00:00Z")).toBe("yesterday");
-        expect(getRelativeTime("2024-06-01T10:00:00Z")).toBe("4 days ago");
+        vi.setSystemTime(new Date(currentTime));
+        expect(getRelativeTime("2024-06-01T10:00:00Z")).toBe(expected);
     });
 
     it("returns a formatted date for > 7 days (same year)", () => {
