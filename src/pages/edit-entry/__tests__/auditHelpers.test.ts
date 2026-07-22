@@ -45,41 +45,11 @@ describe("getRelativeTime", () => {
         vi.useFakeTimers();
         vi.setSystemTime(new Date("2024-06-01T10:00:30Z"));
         expect(getRelativeTime("2024-06-01T10:00:00Z")).toBe("just now");
-    });
-
-    it("returns 'a minute ago' for exactly 1 minute", () => {
-        vi.useFakeTimers();
-        vi.setSystemTime(new Date("2024-06-01T10:01:00Z"));
         expect(getRelativeTime("2024-06-01T10:00:00Z")).toBe("a minute ago");
-    });
-
-    it("returns 'N minutes ago' for < 1 hour", () => {
-        vi.useFakeTimers();
-        vi.setSystemTime(new Date("2024-06-01T10:45:00Z"));
         expect(getRelativeTime("2024-06-01T10:00:00Z")).toBe("45 minutes ago");
-    });
-
-    it("returns 'an hour ago' for exactly 1 hour", () => {
-        vi.useFakeTimers();
-        vi.setSystemTime(new Date("2024-06-01T11:00:00Z"));
         expect(getRelativeTime("2024-06-01T10:00:00Z")).toBe("an hour ago");
-    });
-
-    it("returns 'N hours ago' for < 1 day", () => {
-        vi.useFakeTimers();
-        vi.setSystemTime(new Date("2024-06-01T16:00:00Z"));
         expect(getRelativeTime("2024-06-01T10:00:00Z")).toBe("6 hours ago");
-    });
-
-    it("returns 'yesterday' for exactly 1 day ago", () => {
-        vi.useFakeTimers();
-        vi.setSystemTime(new Date("2024-06-02T10:00:00Z"));
         expect(getRelativeTime("2024-06-01T10:00:00Z")).toBe("yesterday");
-    });
-
-    it("returns 'N days ago' for 2–7 days", () => {
-        vi.useFakeTimers();
-        vi.setSystemTime(new Date("2024-06-05T10:00:00Z"));
         expect(getRelativeTime("2024-06-01T10:00:00Z")).toBe("4 days ago");
     });
 
