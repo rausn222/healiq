@@ -6,7 +6,31 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { TriggerBadge } from "./TriggerBadge";
 import { CustomerTypeBadge, ExecutionTypeBadge, MappingStatusBadge, PricingStatusBadge, SlaBadge } from "./CcrStatusBadge";
 import { TRIGGER_LABELS } from "@/constants/ccr";
-import { MOCK_MAPPING_RECORDS } from "@/controllers/useCcrEntries";
+
+// Placeholder mock — will be replaced when detail-view APIs are provided
+const MOCK_MAPPING_RECORDS: MappingRecord[] = [
+  {
+    cbu: "", basepack: "35131", customerChain: "",
+    customerCode: "CC1001", cic: "CIC-MOCK-01", salesOrg: "HL",
+    channel: "MT", depot: "DLGH",
+    status: "Mapped", sourcingDepot: "DLGH",
+    sourcingType: "Decentralized", pricingStatus: "Available",
+  },
+  {
+    cbu: "", basepack: "35131", customerChain: "",
+    customerCode: "CC1002", cic: "CIC-MOCK-01", salesOrg: "HL",
+    channel: "MT", depot: "CHKH",
+    status: "Non-Mapped", sourcingDepot: null,
+    sourcingType: "Decentralized", pricingStatus: "Partially Available",
+  },
+  {
+    cbu: "", basepack: "35131", customerChain: "",
+    customerCode: "CC1003", cic: "CIC-MOCK-01", salesOrg: "HL",
+    channel: "MT", depot: "BNDH",
+    status: "Mapped", sourcingDepot: "BNDH",
+    sourcingType: "Decentralized", pricingStatus: "Not Available",
+  },
+];
 
 interface CcrDetailViewProps {
   item: CcrLineItem;
@@ -42,19 +66,16 @@ function TriggerTimeline({ current }: { current: string }) {
         const done = i <= currentIdx;
         return (
           <div key={step.key} className="flex-1 flex flex-col items-center relative">
-            {/* Left half-connector */}
             {i > 0 && (
               <div className={`absolute top-[13px] right-1/2 left-0 h-0.5 ${
                 i <= currentIdx ? "bg-[#1f36c7]" : "bg-border"
               }`} />
             )}
-            {/* Right half-connector */}
             {i < steps.length - 1 && (
               <div className={`absolute top-[13px] left-1/2 right-0 h-0.5 ${
                 i < currentIdx ? "bg-[#1f36c7]" : "bg-border"
               }`} />
             )}
-            {/* Circle */}
             <div className={`relative z-10 h-7 w-7 rounded-full flex items-center justify-center text-xs font-bold border-2 ${
               done
                 ? "bg-[#1f36c7] border-[#1f36c7] text-white"
@@ -62,7 +83,6 @@ function TriggerTimeline({ current }: { current: string }) {
             }`}>
               {i + 1}
             </div>
-            {/* Label */}
             <p className={`text-[10px] text-center leading-tight mt-2 px-1 ${
               done ? "text-[#1f36c7] font-semibold" : "text-muted-foreground"
             }`}>
@@ -78,7 +98,6 @@ function TriggerTimeline({ current }: { current: string }) {
 export function CcrDetailView({ item, onBack }: Readonly<CcrDetailViewProps>) {
   const [, navigate] = useLocation();
 
-  // Use item-specific mappings if available; fall back to shared mock
   const mappings: MappingRecord[] = MOCK_MAPPING_RECORDS.map((r) => ({
     ...r,
     cbu: item.cbu,
@@ -122,7 +141,6 @@ export function CcrDetailView({ item, onBack }: Readonly<CcrDetailViewProps>) {
             <div className="flex flex-col items-end gap-2">
               <ExecutionTypeBadge type={item.executionType} />
               <SlaBadge breached={item.slaBreached} agingDays={item.slaAgingDays} />
-              {/* Cross-module quick links */}
               <div className="flex items-center gap-1.5 pt-1">
                 <button
                   onClick={() => navigate(`/view/${item.cbu}`)}
@@ -146,7 +164,6 @@ export function CcrDetailView({ item, onBack }: Readonly<CcrDetailViewProps>) {
           </div>
         </div>
 
-        {/* Meta row */}
         <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-y border-t bg-muted/20">
           {[
             { label: "Customer Chain", value: item.customerChain },
@@ -167,7 +184,6 @@ export function CcrDetailView({ item, onBack }: Readonly<CcrDetailViewProps>) {
         <div className="md:col-span-2 rounded-xl border p-5 space-y-4">
           <h3 className="text-sm font-bold">Trigger Timeline</h3>
           <TriggerTimeline current={item.triggerState} />
-
           {item.triggerState !== "none" && (
             <div className="flex items-center gap-2 pt-2">
               <TriggerBadge state={item.triggerState} color={item.triggerColor} />
@@ -182,8 +198,6 @@ export function CcrDetailView({ item, onBack }: Readonly<CcrDetailViewProps>) {
         <div className="rounded-xl border p-5 space-y-3">
           <h3 className="text-sm font-bold">Customer Classification</h3>
           <CustomerTypeBadge coverage={item.customerCoverage} behavior={item.customerBehavior} />
-
-          {/* DOH status */}
           <div className="space-y-1 pt-2 border-t">
             <p className="text-[10px] uppercase text-muted-foreground font-semibold">DOH Status</p>
             {item.successorDoh !== null && item.predecessorDoh !== null ? (

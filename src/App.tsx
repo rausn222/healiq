@@ -48,6 +48,7 @@ function Router() {
       {/* CCR Route */}
       <Route path="/ccr" component={CcrLayoutRoute} />
       <Route path="/ccr/master-maintenance" component={CcrLayoutRoute} />
+      <Route path="/ccr/configure/:cbuCode" component={CcrLayoutRoute} />
       <Route path="/notifications" component={NotificationRoute} />
       <Route component={NotFound} />
     </Switch>

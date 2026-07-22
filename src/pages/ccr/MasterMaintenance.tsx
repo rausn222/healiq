@@ -36,7 +36,6 @@ export function MasterMaintenance() {
 
   const handleGenerate = () => {
     if (!isValid) return;
-    // Generate mock mapping records
     const generated: MappingRecord[] = MOCK_DEPOTS.map((depot, i) => ({
       cbu: form.cbu,
       basepack: "35131",
@@ -134,7 +133,6 @@ export function MasterMaintenance() {
           </div>
         </div>
 
-        {/* Sourcing type hint */}
         {form.sourcingType && (
           <div className="rounded-lg border bg-blue-50 border-blue-200 px-4 py-2.5 text-xs text-blue-800">
             {form.sourcingType === "Decentralized"

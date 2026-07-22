@@ -2,6 +2,7 @@ import { QueryClient, QueryFunction } from "@tanstack/react-query";
 import { handleUnauthorized } from "./authHandler";
 
 export const API_BASE = import.meta.env.VITE_API_BASE_URL;
+export const API_BASE_CCR = import.meta.env.VITE_API_BASE_URL_CCR;
 
 /* ---------------------------------- */
 /* Errors */

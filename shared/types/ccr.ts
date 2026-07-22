@@ -1,3 +1,124 @@
+/* ── CCR API Response Types ────────────────────────────────────────── */
+
+/** GET /api/v1/ccr-listings — one row per CBU */
+export interface ICcrListingItem {
+  cbu_id: number;
+  cbu_code: string;
+  material_description: string;
+  brand: string;
+  business_group: string;
+  network_status: string;
+  network_type: string | null;
+  network_change_date: string | null;
+  trigger: string | null;
+  posting_status: string | null;
+}
+
+export interface ICcrListingMeta {
+  total: number;
+  page: number;
+  size: number;
+  pages: number;
+}
+
+export interface ICcrListingsResponse {
+  success: boolean;
+  data: ICcrListingItem[];
+  meta: ICcrListingMeta;
+}
+
+/** GET /api/v1/ccr-listings/{cbu_code} */
+export interface ICcrCustomerChain {
+  customer_chain_id: number;
+  customer_chain_code: string;
+  customer_chain_description: string;
+}
+
+export interface ICcrDetail {
+  cbu_code: string;
+  description: string;
+  brand: string;
+  business_group: string;
+  network_status: string;
+  basepack: string;
+  basepack_status: string;
+  mstn_cleared: boolean;
+  pricing_active: boolean;
+  customer_chains: ICcrCustomerChain[];
+  sourcing_type: string;
+}
+
+export interface ICcrDetailResponse {
+  success: boolean;
+  data: ICcrDetail;
+}
+
+/** GET /api/v1/ccr-listings/depot-mapping */
+export interface ICcrDepotMapping {
+  id: number;
+  customer_chain_code: string;
+  cic: string | null;
+  cic_description: string | null;
+  channel: string;
+  subchannel: string;
+  customer_code: string;
+  address_code: string;
+  depot_code: string;
+  depot_name: string;
+  region: string;
+  region_name: string;
+  cluster: string;
+  is_mapped: boolean;
+  sourcing_depot_code: string | null;
+  sourcing_depot_name: string | null;
+}
+
+export interface ICcrDepotMappingResponse {
+  success: boolean;
+  data: ICcrDepotMapping[];
+}
+
+/** POST /api/v1/ccr-listings/depot-mapping/export */
+export interface ICcrExportRequest {
+  filename?: string;
+  data: Omit<ICcrDepotMapping, "id" | "depot_name" | "region" | "sourcing_depot_name">[];
+}
+
+/** POST /api/v1/ccr-listings/mapping */
+export interface ICcrDepotMappingPayload {
+  channel: string;
+  mt_sub_channel: string;
+  customer_code: string;
+  customer_depot: string;
+  sales_org: string | null;
+  distribution_cluster: string;
+  distribution_depot: string;
+  invoicing_depot: string;
+  pricing: string | null;
+  mapping_status: string;
+}
+
+export interface ICcrSaveMappingRequest {
+  cbu_id: string;
+  customer_chain_id: string;
+  cic_code: string;
+  cic_description: string;
+  sourcing_type: string;
+  depot_mappings: ICcrDepotMappingPayload[];
+}
+
+export interface ICcrSaveMappingResponse {
+  success: boolean;
+  data: {
+    mapping_master_id: number;
+    cbu_id: string;
+    customer_chain_id: string;
+    depot_mappings_active: number;
+    depot_mappings_deactivated: number;
+    message: string;
+  };
+}
+
 /* ── CCR Module Types ──────────────────────────────────────────────── */
 
 export type TriggerState = "none" | "first" | "second" | "third" | "fourth";
@@ -31,6 +152,7 @@ export type NetworkChangeType =
 
 export interface CcrLineItem {
   id: string;
+  cbu_id: number;
   cbu: string;
   predecessorCbu: string;
   basepack: string;
