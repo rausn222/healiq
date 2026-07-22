@@ -87,8 +87,15 @@ export function renderPresentableValue(value: any): React.ReactNode {
         try {
             const parsed = JSON.parse(value);
             if (Array.isArray(parsed)) {
+                if (parsed.length > 0 && parsed.every((item) => item && typeof item === "object" && "image_name" in item)) {
+                    return parsed
+                        .map((item: any) => item.image_name)
+                        .filter(Boolean)
+                        .join(", ");
+                }
+
                 // Check if this is a distribution or sourcing matrix array
-                if (parsed.length > 0 && typeof parsed[0] === 'object' && 'cluster' in parsed[0]) {
+                if (parsed.length > 0 && typeof parsed[0] === "object" && "cluster" in parsed[0]) {
                     // Format distribution/sourcing matrix
                     return React.createElement(
                         "div",

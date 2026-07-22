@@ -139,6 +139,15 @@ describe("renderPresentableValue", () => {
         expect(result).not.toBeNull();
     });
 
+    it("renders only image names for FTR image payloads", () => {
+        const value = JSON.stringify([
+            { image_name: "Screenshot 1.png", image_link: "cbu-images/one" },
+            { image_name: "Screenshot 2.png", image_link: "cbu-images/two" },
+        ]);
+
+        expect(renderPresentableValue(value)).toBe("Screenshot 1.png, Screenshot 2.png");
+    });
+
     it("returns the raw string when JSON.parse throws", () => {
         expect(renderPresentableValue("[invalid json")).toBe("[invalid json");
     });
