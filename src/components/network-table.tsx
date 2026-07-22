@@ -89,6 +89,21 @@ function NetworkChangeTypeCell({ code }: Readonly<{ code?: string | null; }>) {
   );
 }
 
+function MaterialDescriptionCell({ value }: Readonly<{ value?: string | null; }>) {
+  const text = value || "-";
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span className="max-w-[220px] truncate text-sm cursor-help block">{text}</span>
+      </TooltipTrigger>
+      <TooltipContent side="top" className="text-xs max-w-[250px]">
+        <p>{text}</p>
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
 export function NetworkTable({
   page,
   setPage,
@@ -191,8 +206,8 @@ export function NetworkTable({
                       <TableCell className="font-mono text-sm font-medium" data-testid={`text-cbu-${entry.id}`}>
                         {entry.cbuCode || "-"}
                       </TableCell>
-                      <TableCell className="max-w-[220px] truncate text-sm" data-testid={`text-desc-${entry.id}`}>
-                        {entry.materialDescription || "-"}
+                      <TableCell className="max-w-[220px]" data-testid={`text-desc-${entry.id}`}>
+                        <MaterialDescriptionCell value={entry.materialDescription} />
                       </TableCell>
                       <TableCell className="text-sm font-medium">{entry.brand_name || "-"}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">{entry.business_group_description || "-"}</TableCell>

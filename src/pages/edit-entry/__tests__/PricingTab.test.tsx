@@ -142,6 +142,41 @@ describe("PricingTab", () => {
         expect(placeholderCells.some((element) => element.className.includes("text-gray-400"))).toBe(true);
     });
 
+    it("orders pricing summary channels by precedence and keeps MT channels grouped", () => {
+        mockPricingSummary = {
+            data: {
+                channels: ["MT2", "KA", "MT1"],
+                region_pricing: [
+                    {
+                        region_code: "1",
+                        region_name: "Tamil Nadu",
+                        cluster_name: "Cluster A",
+                        pricing: { KA: "₹100", MT1: "₹50", MT2: "₹75" },
+                    },
+                ],
+            },
+        };
+
+        render(
+            <PricingTab
+                {...baseProps}
+                topChannels={[{ code: "KA", name: "General Trade" }]}
+                mtSubChannels={[{ code: "MT1", name: "Modern Trade 1" }, { code: "MT2", name: "Modern Trade 2" }]}
+            />
+        );
+
+        fireEvent.click(screen.getByTestId("tab-price-summary"));
+
+        const headerCells = screen.getAllByRole("columnheader").map((header) => header.textContent?.replace(/\s+/g, " ").trim() || "");
+        const indexOf = (label: string) => headerCells.findIndex((text) => text.includes(label));
+
+        expect(indexOf("KA")).toBeGreaterThanOrEqual(0);
+        expect(indexOf("MT1")).toBeGreaterThanOrEqual(0);
+        expect(indexOf("MT2")).toBeGreaterThanOrEqual(0);
+        expect(indexOf("KA")).toBeLessThan(indexOf("MT1"));
+        expect(indexOf("MT1")).toBeLessThan(indexOf("MT2"));
+    });
+
     it("applies spacing class m-1 on price value", () => {
         render(<PricingTab {...baseProps} prevTabBasic={true} />);
 
