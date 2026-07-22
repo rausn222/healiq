@@ -73,6 +73,65 @@ const renderObject = (obj: Record<string, any>): React.ReactNode =>
         )
     );
 
+const isImageArray = (arr: any[]): boolean =>
+    arr.length > 0 && arr.every((item) => item && typeof item === "object" && "image_name" in item);
+
+const isClusterArray = (arr: any[]): boolean =>
+    arr.length > 0 && typeof arr[0] === "object" && "cluster" in arr[0];
+
+const renderImageArray = (arr: any[]): string =>
+    arr.map((item: any) => item.image_name).filter(Boolean).join(", ");
+
+const renderClusterArray = (arr: any[]): React.ReactNode =>
+    React.createElement(
+        "div",
+        { className: "space-y-2" },
+        arr.map((item: any, idx: number) =>
+            React.createElement(
+                "div",
+                { key: `${idx}-${item?.cluster}`, className: "text-sm" },
+                React.createElement("strong", null, item.cluster),
+                item.depots && item.depots.length > 0 &&
+                React.createElement(
+                    "div",
+                    { className: "ml-2 text-xs text-muted-foreground" },
+                    "Depots: " + item.depots.join(", ")
+                ),
+                item.channels && item.channels.length > 0 &&
+                React.createElement(
+                    "div",
+                    { className: "ml-2 text-xs text-muted-foreground" },
+                    "Channels: " + item.channels.join(", ")
+                )
+            )
+        )
+    );
+
+const handleParsedArray = (parsed: any[]): React.ReactNode => {
+    if (isImageArray(parsed)) {
+        return renderImageArray(parsed);
+    }
+    if (isClusterArray(parsed)) {
+        return renderClusterArray(parsed);
+    }
+    return parsed.map(String).join(", ");
+};
+
+const tryParseJson = (value: string): React.ReactNode => {
+    try {
+        const parsed = JSON.parse(value);
+        if (Array.isArray(parsed)) {
+            return handleParsedArray(parsed);
+        }
+        return renderObject(parsed);
+    } catch {
+        return String(value);
+    }
+};
+
+const shouldAttemptJsonParse = (value: string): boolean =>
+    value.startsWith("[") || value.startsWith("{");
+
 export function renderPresentableValue(value: any): React.ReactNode {
     if (value === null || value === undefined) {
         return "—";
@@ -82,47 +141,8 @@ export function renderPresentableValue(value: any): React.ReactNode {
         return renderObject(value);
     }
 
-    // Try to parse as JSON if it looks like JSON
-    if (typeof value === "string" && (value.startsWith("[") || value.startsWith("{"))) {
-        try {
-            const parsed = JSON.parse(value);
-            if (Array.isArray(parsed)) {
-                // Check if this is a distribution or sourcing matrix array
-                if (parsed.length > 0 && typeof parsed[0] === 'object' && 'cluster' in parsed[0]) {
-                    // Format distribution/sourcing matrix
-                    return React.createElement(
-                        "div",
-                        { className: "space-y-2" },
-                        parsed.map((item: any, idx: number) =>
-                            React.createElement(
-                                "div",
-                                { key: `${idx}-${item?.cluster}`, className: "text-sm" },
-                                React.createElement("strong", null, item.cluster),
-                                item.depots && item.depots.length > 0 &&
-                                React.createElement(
-                                    "div",
-                                    { className: "ml-2 text-xs text-muted-foreground" },
-                                    "Depots: " + item.depots.join(", ")
-                                ),
-                                item.channels && item.channels.length > 0 &&
-                                React.createElement(
-                                    "div",
-                                    { className: "ml-2 text-xs text-muted-foreground" },
-                                    "Channels: " + item.channels.join(", ")
-                                )
-                            )
-                        )
-                    );
-                } else {
-                    // For other arrays, join the string representation
-                    return parsed.map(String).join(", ");
-                }
-            } else {
-                return renderObject(parsed);
-            }
-        } catch {
-            return String(value);
-        }
+    if (typeof value === "string" && shouldAttemptJsonParse(value)) {
+        return tryParseJson(value);
     }
 
     return String(value);
