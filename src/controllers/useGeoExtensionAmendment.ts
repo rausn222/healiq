@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { IAmendCluster, IGeoAmemdClusterDom, IGeoAmemdClusterReviewDom, IGeoRequestedDistribution } from "@/../shared/types/amendment-request";
+import { type TDataField, IAmendCluster, IGeoAmemdClusterDom, IGeoAmemdClusterReviewDom, IGeoRequestedDistribution } from "@/../shared/types/amendment-request";
 
 interface IUseGeoExtensionAmendmentProps {
     clusters: IAmendCluster[] | null;
@@ -8,6 +8,7 @@ interface IUseGeoExtensionAmendmentProps {
 }
 
 export const useGeoExtensionAmendment = ({ clusters, selectedGeo, selectedDepotKeys }: IUseGeoExtensionAmendmentProps) => {
+    const [effectiveDate, setEffectiveDate] = useState<TDataField>(null);
     const [businessJustification, setBusinessJustification] = useState<string>("");
     // Current selected state
     const [geographies, setGeographies] = useState<string[] | null>(() => selectedGeo ?? []); // To store the selected geographies
@@ -239,10 +240,10 @@ export const useGeoExtensionAmendment = ({ clusters, selectedGeo, selectedDepotK
         initialGeoCount, initialDepotCount,
         addedGeos, addedGeoCount, removedGeos, removedGeoCount,
         addedDepots, addedDepotCount, removedDepots, removedDepotCount,
-        clusterDom, clusterReviewDom,
+        clusterDom, clusterReviewDom, effectiveDate,
         businessJustification, geoRequestedDistribution,
         geoCheckHandler, depoCheckHandler, allDepotCheckHandler,
-        setBusinessJustification
+        setBusinessJustification, setEffectiveDate
     }
 
 }

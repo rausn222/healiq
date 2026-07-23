@@ -3,6 +3,7 @@ import {IGeoExtensionProps, IGeoAmemdClusterDom, IGeoAmemdDepotDom} from "@/../s
 import {GEO_EXTENSION_INDICATOR} from "@/constants/amendment-request";
 import { Checkbox } from "@/components/ui/checkbox";
 import clsx from "clsx";
+import {BusinessJustificationEdit} from "./business-justification";
 
 interface IGeoExtensionRowProps extends IGeoAmemdClusterDom {
     className: string | null;
@@ -145,8 +146,9 @@ const GeoExtensionEdit: FC<IGeoExtensionProps> = ({
     initialGeoCount, initialDepotCount,
     addedGeoCount, addedDepotCount,
     removedGeoCount, removedDepotCount,
-    clusterDom,
-    geoCheckHandler, depoCheckHandler, allDepotCheckHandler
+    clusterDom, effectiveDate, businessJustification,
+    geoCheckHandler, depoCheckHandler, allDepotCheckHandler,
+    setEffectiveDate, setBusinessJustification
 }) => {
     return (
         <div className="max-h-[70vh] overflow-y-auto pr-1 -mr-1">
@@ -186,7 +188,7 @@ const GeoExtensionEdit: FC<IGeoExtensionProps> = ({
                     )}
                 </div>
                 <div className="border rounded-lg overflow-hidden">
-                    <div className="max-h-[340px] overflow-y-auto">
+                    <div className="max-h-[300px] overflow-y-auto">
                         <table className="w-full text-sm">
                             <thead className="sticky top-0 z-10">
                                 <tr className="bg-muted border-b">
@@ -209,7 +211,12 @@ const GeoExtensionEdit: FC<IGeoExtensionProps> = ({
                         </table>
                     </div>
                 </div>
-
+                <BusinessJustificationEdit 
+                    effectiveDate={effectiveDate}
+                    businessJustification={businessJustification}
+                    setEffectiveDate={setEffectiveDate}
+                    setBusinessJustification={setBusinessJustification}
+                />
             </div>
         </div>
     )
