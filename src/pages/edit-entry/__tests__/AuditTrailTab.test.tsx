@@ -103,7 +103,7 @@ describe("AuditTrailTab", () => {
             },
         ];
         render(<AuditTrailTab auditLogs={logs} auditLoading={false} />);
-        expect(screen.getByText("Added:")).toBeInTheDocument();
+        // New design shows the value in the To pill; no "Added:" label
         expect(screen.getByText("GT")).toBeInTheDocument();
     });
 
@@ -118,7 +118,8 @@ describe("AuditTrailTab", () => {
             },
         ];
         render(<AuditTrailTab auditLogs={logs} auditLoading={false} />);
-        expect(screen.getByText("Removed:")).toBeInTheDocument();
+        // New design shows the value in the From pill; no "Removed:" label
+        expect(screen.getByText("DEL")).toBeInTheDocument();
     });
 
     it("renders multiple log entries", () => {
