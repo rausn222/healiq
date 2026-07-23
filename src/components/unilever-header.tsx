@@ -8,8 +8,9 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLab
 import { AppBreadcrumb } from "./AppBreadcrumb";
 import { applicationRole, header, notification } from "@/lib/constants";
 import NotificationsList from "./subcomponents/NotificationList";
+
 export interface IUnileverHeaderProps {
-  module?: TModule;
+  module: TModule;
   navItems?: INavItem[]
 }
 
@@ -141,7 +142,9 @@ export function UnileverHeader({ module, navItems }: Readonly<IUnileverHeaderPro
                       {userData?.data?.email}
                     </span>
                   </div>}
-                  <User className="h-4 w-4 shrink-0" />
+                  <span className="inline-flex items-center justify-center rounded-full border border-white/40 p-1">
+                    <User className="h-4 w-4 shrink-0 text-white" />
+                  </span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent

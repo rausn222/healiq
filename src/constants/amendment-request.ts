@@ -28,7 +28,7 @@ export const AMENDMENT_KEY_MAP: Record<TTypeOptionKey, RaisedAmendmentKey | null
     geoExtension: "geo_amendment",
     channelAmendment: "channel_amendment",
     sourcingAmendment: "sourcing_amendment",
-    customerChainAmendment: null,
+    customerChainAmendment: "customer_chain_amendment",
     networkChangeDateAmendment: "ncd_amendment",
 } as const
 
@@ -37,7 +37,7 @@ export const AMENDMENT_KEY_MESSAGE_MAP: Record<TTypeOptionKey, string> = {
     geoExtension: "Geo Amendment",
     channelAmendment: "Channel Amendment",
     sourcingAmendment: "Sourcing Amendment",
-    customerChainAmendment: "",
+    customerChainAmendment: "Customer Chain Amendment",
     networkChangeDateAmendment: "Network Change Date Amendment"
 } as const;
 
@@ -134,3 +134,15 @@ export const REVIEW_VIEW_COMPONENT: TReviewView = {
 export const SOURCING_EDIT_VIEW_BTN = ["decentralized", "centralized"]
 
 export const APPROVAL_CHAIN = ["Supply Planner", "Demand Planner", "Network Planner", "NCSM"]
+
+
+export const REJECTION_REASONS: string[] = [
+    "Insufficient MSTN coverage (< 80%)",
+    "TDP estimates not built in DP tool",
+    "Production capacity not confirmed",
+    "Logistics routing not ready",
+    "Price activation pending",
+    "Other — refer to comments",
+];
+
+export const OTHER_REASON = "Other — refer to comments";

@@ -146,6 +146,35 @@ describe("useNetworkEntries", () => {
     expect(result.current.loadingData).toBe(true);
   });
 
+  it("keeps loadingData true until auth/me returns data", () => {
+    mockUseQuery.mockImplementation(({ queryKey }) => {
+      if (Array.isArray(queryKey) && queryKey[0] === "cbu-listings") {
+        return { data: { data: [] }, isLoading: false };
+      }
+
+      if (queryKey?.includes?.("auth")) {
+        return { data: undefined, isLoading: true, isError: false };
+      }
+
+      if (queryKey?.includes?.("stats")) {
+        return { data: { data: { total_entries: 1, by_status: [] } }, isLoading: false };
+      }
+
+      if (queryKey?.includes?.("summary")) {
+        return { data: { data: {} }, isLoading: false };
+      }
+
+      if (queryKey?.includes?.("business-groups")) {
+        return { data: { data: [] }, isLoading: false };
+      }
+
+      return { data: {}, isLoading: false };
+    });
+
+    const { result } = renderHook(() => useNetworkEntries());
+    expect(result.current.loadingData).toBe(true);
+  });
+
   it("disables loadingData when searchQuery is set", () => {
     const { result } = renderHook(() => useNetworkEntries());
 

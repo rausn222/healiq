@@ -66,6 +66,9 @@ const mockHook = {
     setPage: vi.fn(),
     bgFilter: [] as string[],
     setBgFilter: vi.fn(),
+    networkTypeFilter: [] as string[],
+    setNetworkTypeFilter: vi.fn(),
+    networkTypeData: { data: [{ network_type_code: "REL-PC" }] },
     showFilters: false,
     setShowFilters: vi.fn(),
     statusFilter: [] as string[],
@@ -107,6 +110,8 @@ const baseProps = {
     handleEdit: vi.fn(),
     toggleEntrySelection: vi.fn(),
     toggleSelectAll: vi.fn(),
+    networkTypeFilter: [] as string[],
+    setNetworkTypeFilter: vi.fn(),
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -126,6 +131,7 @@ describe("Network Component", () => {
         mockHook.showFilters = false;
         mockHook.bgFilter = [];
         mockHook.statusFilter = [];
+        mockHook.networkTypeFilter = [];
         mockHook.assigneeFilter = [];
         mockHook.monthFilter = [];
         mockHook.yearFilter = [];
@@ -216,6 +222,7 @@ describe("Network Component", () => {
 
         expect(mockHook.setStatusFilter).toHaveBeenCalledWith([]);
         expect(mockHook.setBgFilter).toHaveBeenCalledWith([]);
+        expect(mockHook.setNetworkTypeFilter).toHaveBeenCalledWith([]);
         expect(mockHook.setAssigneeFilter).toHaveBeenCalledWith([]);
         expect(mockHook.setMonthFilter).toHaveBeenCalledWith([]);
         expect(mockHook.setYearFilter).toHaveBeenCalledWith([]);

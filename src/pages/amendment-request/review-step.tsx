@@ -4,7 +4,8 @@ import {REVIEW_VIEW_COMPONENT} from "@/constants/amendment-request";
 
 const ReviewStep: FC<IReviewStepProps> = ({
     selectType, geoExtensionAmendment, channelAmendment,
-    networkChangeDateAmendment, sourcingAmendment
+    networkChangeDateAmendment, sourcingAmendment,
+    customerChainAmendment
 }) => {
     if(selectType === "geoExtension"){
         const Component = REVIEW_VIEW_COMPONENT[selectType] ?? null;
@@ -41,6 +42,15 @@ const ReviewStep: FC<IReviewStepProps> = ({
         return Component && (
             <Component 
                 {...networkChangeDateAmendment}
+            />
+        )
+    }
+
+    if(selectType === "customerChainAmendment"){
+        const Component = REVIEW_VIEW_COMPONENT[selectType] ?? null;
+        return Component && (
+            <Component 
+                {...customerChainAmendment}
             />
         )
     }

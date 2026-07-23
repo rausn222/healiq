@@ -47,7 +47,11 @@ const useOverview = ({params}: IUseOverViewProps) => {
                 clusters: json?.data?.clusters ?? [],
                 channels: json?.data?.channels ?? [],
                 business_groups: json?.data?.business_groups ?? [],
-                statuses: json?.data?.statuses ?? []
+                statuses: json?.data?.statuses ?? [],
+                sales_categories: json?.data?.sales_categories ?? [],
+                small_c:  json?.data?.small_c ?? [],
+                format: json?.data?.format ?? [],
+                customer_chain: json?.data?.customer_chain ?? []
             };
         }
     });

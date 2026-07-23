@@ -12,6 +12,7 @@ export const NetworkPlanningNavItems: INavItem[] = [
 
 
 export const PaidBibleNavItems: INavItem[] = [
+    { label: "Summary", path: "/paid-bible-summary" },
     { label: "Overview", path: "/overview" },
     { label: "Network Updates", path: "/network-updates" },
     { label: "Service Requests", path: "/service-requests" },

@@ -1,8 +1,9 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, act } from "@testing-library/react";
+import { render as rtlRender, screen, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import EditEntry from "../index";
 
 // ─── Dynamic route state (read by wouter mock factory at render time) ─────────
@@ -31,6 +32,11 @@ const capturedAmendmentPopup = { props: undefined as any, };
 
 // Shared toast mock (re-assigned fresh in beforeEach)
 const testMocks = { toast: vi.fn() };
+let queryClient: QueryClient;
+
+const render = (ui: React.ReactElement) => rtlRender(
+    <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>
+);
 
 // ─── Mock: routing ────────────────────────────────────────────────────────────
 
@@ -340,6 +346,13 @@ const superUserNetworkEntries = {
 beforeEach(() => {
     vi.clearAllMocks();
     testMocks.toast = vi.fn();
+    queryClient = new QueryClient({
+        defaultOptions: {
+            queries: {
+                retry: false,
+            },
+        },
+    });
     routeState.location = "/edit/cbu-1";
     // Reset captured props so stale values don't bleed between tests
     capturedTabs.onValueChange = undefined;
@@ -451,7 +464,7 @@ describe("EditEntry", () => {
         expect(screen.queryByTestId("ftr-tab")).not.toBeInTheDocument();
     });
 
-    
+
     it.each([
         ["back button", "button-back"],
         ["tabs list", "tabs-edit"],
@@ -527,9 +540,9 @@ describe("EditEntry", () => {
     });
 
     it.each([
-        ["basic", "1 of 7"],
-        ["dimensions", "3 of 7"],
-        ["audit", "7 of 7"],
+        ["basic", "1 of 11"],
+        ["dimensions", "3 of 11"],
+        ["audit", "11 of 11"],
     ])("tab counter: %s tab shows %s", (activeTab, expectedCounter) => {
         (useNetworkEntryForm as any).mockReturnValue({
             ...mockFormReturn,

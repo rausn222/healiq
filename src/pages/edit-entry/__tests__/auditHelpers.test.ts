@@ -41,46 +41,18 @@ describe("getAuditActionDescription", () => {
 describe("getRelativeTime", () => {
     afterEach(() => vi.useRealTimers());
 
-    it("returns 'just now' for < 1 minute ago", () => {
+    it.each([
+        ["2024-06-01T10:00:30Z", "just now", "< 1 minute ago"],
+        ["2024-06-01T10:01:00Z", "a minute ago", "exactly 1 minute"],
+        ["2024-06-01T10:45:00Z", "45 minutes ago", "< 1 hour"],
+        ["2024-06-01T11:00:00Z", "an hour ago", "exactly 1 hour"],
+        ["2024-06-01T16:00:00Z", "6 hours ago", "< 1 day"],
+        ["2024-06-02T10:00:00Z", "yesterday", "exactly 1 day ago"],
+        ["2024-06-05T10:00:00Z", "4 days ago", "2–7 days"],
+    ])("returns correct relative time for %s", (currentTime, expected) => {
         vi.useFakeTimers();
-        vi.setSystemTime(new Date("2024-06-01T10:00:30Z"));
-        expect(getRelativeTime("2024-06-01T10:00:00Z")).toBe("just now");
-    });
-
-    it("returns 'a minute ago' for exactly 1 minute", () => {
-        vi.useFakeTimers();
-        vi.setSystemTime(new Date("2024-06-01T10:01:00Z"));
-        expect(getRelativeTime("2024-06-01T10:00:00Z")).toBe("a minute ago");
-    });
-
-    it("returns 'N minutes ago' for < 1 hour", () => {
-        vi.useFakeTimers();
-        vi.setSystemTime(new Date("2024-06-01T10:45:00Z"));
-        expect(getRelativeTime("2024-06-01T10:00:00Z")).toBe("45 minutes ago");
-    });
-
-    it("returns 'an hour ago' for exactly 1 hour", () => {
-        vi.useFakeTimers();
-        vi.setSystemTime(new Date("2024-06-01T11:00:00Z"));
-        expect(getRelativeTime("2024-06-01T10:00:00Z")).toBe("an hour ago");
-    });
-
-    it("returns 'N hours ago' for < 1 day", () => {
-        vi.useFakeTimers();
-        vi.setSystemTime(new Date("2024-06-01T16:00:00Z"));
-        expect(getRelativeTime("2024-06-01T10:00:00Z")).toBe("6 hours ago");
-    });
-
-    it("returns 'yesterday' for exactly 1 day ago", () => {
-        vi.useFakeTimers();
-        vi.setSystemTime(new Date("2024-06-02T10:00:00Z"));
-        expect(getRelativeTime("2024-06-01T10:00:00Z")).toBe("yesterday");
-    });
-
-    it("returns 'N days ago' for 2–7 days", () => {
-        vi.useFakeTimers();
-        vi.setSystemTime(new Date("2024-06-05T10:00:00Z"));
-        expect(getRelativeTime("2024-06-01T10:00:00Z")).toBe("4 days ago");
+        vi.setSystemTime(new Date(currentTime));
+        expect(getRelativeTime("2024-06-01T10:00:00Z")).toBe(expected);
     });
 
     it("returns a formatted date for > 7 days (same year)", () => {
@@ -137,6 +109,15 @@ describe("renderPresentableValue", () => {
         const result = renderPresentableValue(JSON.stringify(obj));
         expect(typeof result).toBe("object");
         expect(result).not.toBeNull();
+    });
+
+    it("renders only image names for FTR image payloads", () => {
+        const value = JSON.stringify([
+            { image_name: "Screenshot 1.png", image_link: "cbu-images/one" },
+            { image_name: "Screenshot 2.png", image_link: "cbu-images/two" },
+        ]);
+
+        expect(renderPresentableValue(value)).toBe("Screenshot 1.png, Screenshot 2.png");
     });
 
     it("returns the raw string when JSON.parse throws", () => {

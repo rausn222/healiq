@@ -22,12 +22,15 @@ export type NeworkProps = {
     setSearchQuery: (q: string) => void,
     page: number,
     setPage: (p: number) => void,
-    bgFilter: string[],
+    bgFilter: string[];
     setBgFilter: (f: string[]) => void,
     showFilters: boolean,
     setShowFilters: (s: boolean) => void,
     statusFilter: string[],
     setStatusFilter: (f: string[]) => void,
+    networkTypeFilter: string[];
+    setNetworkTypeFilter: (f: string[]) => void,
+    networkTypeData: any,
     bgData: any,
     assigneeFilter: string[],
     setAssigneeFilter: (f: string[]) => void,

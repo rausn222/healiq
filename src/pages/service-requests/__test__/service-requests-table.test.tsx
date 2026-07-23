@@ -4,23 +4,27 @@ import { render, screen, fireEvent } from "@testing-library/react";
 
 import ServiceRequestsTable from "../service-requests-table";
 
-const { setPageMock } = vi.hoisted(() => ({
+const { setPageMock, navigateMock } = vi.hoisted(() => ({
   setPageMock: vi.fn(),
+  navigateMock: vi.fn(),
 }));
 
-vi.mock("@mui/material", () => ({
-  Skeleton: ({
-    variant,
-    animation,
-  }: {
-    variant?: string;
-    animation?: string;
-  }) => (
-    <div
-      data-testid="skeleton"
-      data-variant={variant}
-      data-animation={animation}
-    />
+vi.mock("wouter", () => ({
+  useLocation: () => ["/service-requests", navigateMock],
+}));
+
+vi.mock("lucide-react", () => ({
+  Eye: ({ className }: { className?: string }) => (
+    <span data-testid="eye-icon" className={className} />
+  ),
+  ListChecks: ({ className }: { className?: string }) => (
+    <span data-testid="list-checks-icon" className={className} />
+  ),
+}));
+
+vi.mock("@/components/ui/skeleton", () => ({
+  Skeleton: ({ className }: { className?: string }) => (
+    <div data-testid="skeleton" className={className} />
   ),
 }));
 
@@ -30,10 +34,8 @@ vi.mock("@/components/ui/button", () => ({
     onClick,
     className,
     variant,
-  }: {
-    children: React.ReactNode;
-    onClick?: () => void;
-    className?: string;
+    ...props
+  }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
     variant?: string;
   }) => (
     <button
@@ -41,6 +43,7 @@ vi.mock("@/components/ui/button", () => ({
       className={className}
       data-variant={variant}
       onClick={onClick}
+      {...props}
     >
       {children}
     </button>
@@ -222,14 +225,12 @@ describe("ServiceRequestsTable", () => {
     },
   };
 
-  const renderComponent = (
-    props?: {
-      serviceRequestsResponse?: any;
-      isLoading?: boolean;
-      page?: number;
-      setPage?: (page: number) => void;
-    }
-  ) => {
+  const renderComponent = (props?: {
+    serviceRequestsResponse?: any;
+    isLoading?: boolean;
+    page?: number;
+    setPage?: (page: number) => void;
+  }) => {
     const serviceRequestsResponse =
       props && "serviceRequestsResponse" in props
         ? props.serviceRequestsResponse
@@ -265,8 +266,9 @@ describe("ServiceRequestsTable", () => {
       },
     });
 
-    expect(screen.getAllByTestId("skeleton")).toHaveLength(8);
+    expect(screen.getAllByTestId("skeleton")).toHaveLength(40);
     expect(screen.queryByText("No data found")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("pagination")).not.toBeInTheDocument();
   });
 
   it("renders no data message when serviceRequests is empty", () => {
@@ -291,8 +293,6 @@ describe("ServiceRequestsTable", () => {
 
     expect(screen.getByText("Dove Soap 100g")).toBeInTheDocument();
     expect(screen.getByText("CBU123")).toBeInTheDocument();
-
-    // "Dove" appears in multiple places, so use getAllByText.
     expect(screen.getAllByText(/Dove/).length).toBeGreaterThan(0);
 
     expect(screen.getByText(/Personal Care/)).toBeInTheDocument();
@@ -554,5 +554,14 @@ describe("ServiceRequestsTable", () => {
     expect(screen.getByText("Dove Soap 100g")).toBeInTheDocument();
     expect(screen.queryByText("CBU123")).not.toBeInTheDocument();
     expect(screen.queryByText(/Personal Care/)).not.toBeInTheDocument();
+  });
+
+  it("navigates to service request details page when view button is clicked", () => {
+    renderComponent();
+
+    fireEvent.click(screen.getByRole("button", { name: /view/i }));
+
+    expect(navigateMock).toHaveBeenCalledTimes(1);
+    expect(navigateMock).toHaveBeenCalledWith("/service-requests/SR-001");
   });
 });

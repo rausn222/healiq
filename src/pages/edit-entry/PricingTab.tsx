@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo } from "react";
 import { Card, CardContent, CardHeader, } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, IndianRupee, IndianRupeeIcon, InfoIcon } from "lucide-react";
@@ -14,11 +14,27 @@ interface PricingTabProps {
     prevTabBasic: boolean;
     setPrevTabBasic: (prevTabBasic: boolean) => void
     setActiveTab: (tab: string) => void;
+    priceTabs: PriceTabs;
+    setPriceTabs: (tab: PriceTabs) => void;
+    topChannels?: Array<{ code: string; name?: string }>;
+    mtSubChannels?: Array<{ code: string; name?: string }>;
 }
 
-export const PricingTab: React.FC<PricingTabProps> = ({ pricingData, prevTabBasic, setPrevTabBasic, setActiveTab }) => {
-    const [priceTabs, setPriceTabs] = useState<PriceTabs>("price-lots");
+export const PricingTab: React.FC<PricingTabProps> = ({ pricingData, prevTabBasic, setPrevTabBasic, setActiveTab, priceTabs, setPriceTabs, topChannels = [], mtSubChannels = [] }) => {
     const { pricingSummary } = useNetworkEntryForm();
+
+    const orderedChannels = useMemo(() => {
+        const summaryChannels = pricingSummary?.data?.channels ?? [];
+        const topChannelCodes = topChannels.map((channel) => channel.code).filter(Boolean);
+        const mtChannelCodes = mtSubChannels.map((channel) => channel.code).filter(Boolean);
+        const presentChannels = new Set(summaryChannels.filter(Boolean));
+
+        return [
+            ...topChannelCodes.filter((code) => presentChannels.has(code)),
+            ...mtChannelCodes.filter((code) => presentChannels.has(code)),
+            ...summaryChannels.filter((code: string) => !topChannelCodes.includes(code) && !mtChannelCodes.includes(code)),
+        ];
+    }, [pricingSummary?.data?.channels, topChannels, mtSubChannels]);
 
     useEffect(() => {
         return () => setPrevTabBasic(false);
@@ -104,11 +120,21 @@ export const PricingTab: React.FC<PricingTabProps> = ({ pricingData, prevTabBasi
                                     <tr className="text-xs text-muted-foreground border-b border-gray-200">
                                         <th className="text-left py-3 font-medium">{regionColTitle}</th>
                                         <th className="text-left py-3 font-medium max-w-[180px]">{clusterColTitle}</th>
-                                        {pricingSummary?.data?.channels?.map((channel: string) => (
-                                            <th key={channel} className="py-3 font-medium ml-0.5 text-center">
-                                                {channel}
-                                            </th>
-                                        ))}
+                                        {orderedChannels.map((channel: string) => {
+                                            const isMtChannel = mtSubChannels.some((subChannel) => subChannel.code === channel);
+                                            return (
+                                                <th key={channel} className={`py-3 font-medium ml-0.5 text-center ${isMtChannel ? "bg-[#e6f7fb] text-[#00b0d7]" : ""}`}>
+                                                    {isMtChannel ? (
+                                                        <div className="flex flex-col items-center gap-1">
+                                                            <span className="text-[10px] uppercase font-semibold">MT</span>
+                                                            <span>{channel}</span>
+                                                        </div>
+                                                    ) : (
+                                                        channel
+                                                    )}
+                                                </th>
+                                            );
+                                        })}
                                     </tr>
                                 </TableHeader>
                                 <TableBody>
@@ -120,12 +146,12 @@ export const PricingTab: React.FC<PricingTabProps> = ({ pricingData, prevTabBasi
                                             <td className="py-3 text-xs text-muted-foreground max-w-[180px] break-words leading-5">
                                                 {region.cluster_name || "-"}
                                             </td>
-                                            {pricingSummary?.data?.channels?.map((channel: string) => {
+                                            {orderedChannels.map((channel: string) => {
                                                 const value = region.pricing?.[channel];
                                                 const isDisplayValue = value !== null && value !== undefined;
 
                                                 return (
-                                                    <td key={channel} className="py-3 ml-0.5 text-center">
+                                                    <td key={channel} className={`py-3 ml-0.5 text-center ${mtSubChannels.some((subChannel) => subChannel.code === channel) ? "bg-[#f7fdff]" : ""}`}>
                                                         {isDisplayValue ? (
                                                             <span data-testid="price-value" className="text-blue-600 font-semibold cursor-pointer hover:underline m-1">
                                                                 {value}

@@ -48,6 +48,7 @@ export function useNetworkEntries() {
   const [assigneeFilter, setAssigneeFilter] = useState<string[]>([]);
   const [monthFilter, setMonthFilter] = useState<string[]>([]);
   const [yearFilter, setYearFilter] = useState<string[]>([]);
+  const [networkTypeFilter, setNetworkTypeFilter] = useState<string[]>([]);
   const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(0);
   const pageSize = 10;
@@ -78,6 +79,10 @@ export function useNetworkEntries() {
       params.append("year", yearFilter.join(", "));
     }
 
+    if (networkTypeFilter.length > 0) {
+      params.append("network_type", networkTypeFilter.join(", "));
+    }
+
     if (searchQuery !== "") {
       params.append("search", searchQuery);
     }
@@ -95,6 +100,7 @@ export function useNetworkEntries() {
       JSON.stringify(assigneeFilter),
       JSON.stringify(monthFilter),
       JSON.stringify(yearFilter),
+      JSON.stringify(networkTypeFilter),
       searchQuery,
     ],
     queryFn: async () => {
@@ -123,6 +129,11 @@ export function useNetworkEntries() {
 
   const entries = data?.data ?? [];
 
+  const { data: userData, isLoading: isAuthLoading } =
+    useQuery<any>({
+      queryKey: ["api", "v1", "auth", "me"],
+    });
+
   const { data: statsData, isLoading: statsLoading } =
     useQuery<StatsResponse>({
       queryKey: ["api", "v1", "dashboard", "stats"],
@@ -133,15 +144,19 @@ export function useNetworkEntries() {
       queryKey: ["api", "v1", "dashboard", "summary"],
     });
 
-  const { data: userData } =
-    useQuery<any>({
-      queryKey: ["api", "v1", "auth", "me"],
-    });
-
   const { data: bgData } =
     useQuery<any>({
       queryKey: ["api", "v1", "master-data", "business-groups", "all"],
     });
+
+  const { data: networkTypeData } = useQuery<any>({
+    queryKey: ["api", "v1", "master-data", "network-types"],
+    queryFn: async () => {
+      const res = await apiFetch(`${API_BASE}/api/v1/master-data/network-types`);
+      const json = await res?.json();
+      return { ...json };
+    },
+  });
 
   const { data: userStatsData, isLoading: userStatsLoading } = useQuery<any>({
     queryKey: ["api", "v1", "dashboard", "stats", "user", userData?.data?.email],
@@ -201,7 +216,13 @@ export function useNetworkEntries() {
     productionStarted: statsData?.data.by_status.find(e => e.status === "Production Started")?.count ?? 0,
   };
 
-  const loadingData = searchQuery === "" ? statsLoading || summaryLoading || isLoading : false;
+  const hasAuthData = Boolean(
+    userData?.data && (typeof userData.data !== "object" || Object.keys(userData.data).length > 0)
+  );
+
+  const loadingData = searchQuery === ""
+    ? statsLoading || summaryLoading || isLoading || isAuthLoading || !hasAuthData
+    : false;
 
   const summary = {
     summaryData: summaryData?.data
@@ -226,6 +247,8 @@ export function useNetworkEntries() {
     setMonthFilter,
     yearFilter,
     setYearFilter,
+    networkTypeFilter,
+    setNetworkTypeFilter,
     showFilters,
     setShowFilters,
     updateEntry: (id: string, data: InsertNetworkEntry) => updateMutation.mutate({ id, data }),
@@ -240,6 +263,7 @@ export function useNetworkEntries() {
     dashboardMeta: data?.meta,
     userData,
     bgData,
+    networkTypeData,
     userStatsData,
     userStatsLoading,
   };
