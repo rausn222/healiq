@@ -29,11 +29,31 @@ function avatarGradient(name: string | null) {
 }
 
 // Whether a raw value is "complex" (renders as a table) vs a simple scalar
+function tryParsePythonStyle(value: string): boolean {
+    try {
+        const jsonString = value
+            .replace(/'/g, '"')
+            .replace(/\bTrue\b/g, "true")
+            .replace(/\bFalse\b/g, "false")
+            .replace(/\bNone\b/g, "null");
+        JSON.parse(jsonString);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 function isComplexValue(value: any): boolean {
     if (value === null || value === undefined) return false;
     if (typeof value === "object") return true;
     if (typeof value === "string" && (value.startsWith("[") || value.startsWith("{"))) {
-        try { JSON.parse(value); return true; } catch { return false; }
+        try {
+            JSON.parse(value);
+            return true;
+        } catch {
+            // Also detect Python-style dict/list strings (single quotes)
+            return tryParsePythonStyle(value);
+        }
     }
     return false;
 }

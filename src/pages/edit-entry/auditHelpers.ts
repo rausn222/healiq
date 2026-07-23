@@ -21,6 +21,7 @@ export function getAuditActionDescription(type: string): string {
         ftr_approved: "added the images to FTR",
         copy_from_resource_code: "changed the Copy From Resource Code",
         predecessor_code: "changed the Predecessor Code",
+        cluster_customer_chain_mappings: "updated the Customer Chain Mappings",
     };
     return descriptions[type] || type;
 }
@@ -192,20 +193,95 @@ const renderClusterArray = (arr: any[]): React.ReactNode => {
     return tableShell(headers, rows);
 };
 
+// ── Customer chain mapping table ──────────────────────────────────────────────
+
+const isCustomerChainMappingArray = (arr: any[]): boolean =>
+    arr.length > 0 &&
+    typeof arr[0] === "object" &&
+    "cluster" in arr[0] &&
+    "subchannel" in arr[0] &&
+    "customer_chains" in arr[0];
+
+const renderCustomerChainMappingArray = (arr: any[]): React.ReactNode => {
+    const rows = arr.map((item: any, idx: number) => {
+        const chainCodes = (item.customer_chains ?? [])
+            .map((cc: any) => cc.customer_chain_code)
+            .filter(Boolean)
+            .join(", ");
+
+        return React.createElement(
+            "tr",
+            {
+                key: `${idx}-${item?.cluster}-${item?.subchannel}`,
+                className:
+                    idx % 2 === 0
+                        ? "border-b border-slate-100"
+                        : "border-b border-slate-100 bg-slate-50/50",
+            },
+            React.createElement(
+                "td",
+                { className: "px-3 py-2 font-semibold text-slate-700 align-top whitespace-nowrap" },
+                item.cluster || "—"
+            ),
+            React.createElement(
+                "td",
+                { className: "px-3 py-2 align-top whitespace-nowrap" },
+                item.subchannel
+                    ? React.createElement(
+                          "span",
+                          { className: "font-mono text-slate-500 text-[11px]" },
+                          item.subchannel
+                      )
+                    : React.createElement("span", { className: "text-slate-400 italic" }, "—")
+            ),
+            React.createElement(
+                "td",
+                { className: "px-3 py-2 text-slate-500 align-top text-[11px]" },
+                chainCodes || React.createElement("span", { className: "text-slate-400 italic" }, "—")
+            )
+        );
+    });
+
+    return tableShell(["Cluster", "Subchannel", "Customer Chains"], rows);
+};
+
+// ── Python-style dict → JSON conversion ───────────────────────────────────────
+
+const tryParsePythonStyle = (value: string): any | null => {
+    try {
+        const jsonString = value
+            .replace(/'/g, '"')
+            .replace(/\bTrue\b/g, "true")
+            .replace(/\bFalse\b/g, "false")
+            .replace(/\bNone\b/g, "null");
+        return JSON.parse(jsonString);
+    } catch {
+        return null;
+    }
+};
+
 // ── Array dispatch ────────────────────────────────────────────────────────────
 
 const handleParsedArray = (parsed: any[]): React.ReactNode => {
     if (isImageArray(parsed)) return renderImageArray(parsed);
+    if (isCustomerChainMappingArray(parsed)) return renderCustomerChainMappingArray(parsed);
     if (isClusterArray(parsed)) return renderClusterArray(parsed);
     return parsed.map(String).join(", ");
 };
 
 const tryParseJson = (value: string): React.ReactNode => {
+    // Try standard JSON first
     try {
         const parsed = JSON.parse(value);
         if (Array.isArray(parsed)) return handleParsedArray(parsed);
         return renderObject(parsed);
     } catch {
+        // Fall back to Python-style dict parsing (single-quoted strings from API)
+        const pythonParsed = tryParsePythonStyle(value);
+        if (pythonParsed !== null) {
+            if (Array.isArray(pythonParsed)) return handleParsedArray(pythonParsed);
+            return renderObject(pythonParsed);
+        }
         return String(value);
     }
 };
