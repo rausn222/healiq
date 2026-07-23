@@ -55,26 +55,77 @@ const formatLabel = (label: string) =>
         .replaceAll("_", " ")
         .replaceAll(/\b\w/g, (match) => match.toUpperCase());
 
-const renderObject = (obj: Record<string, any>): React.ReactNode =>
-    React.createElement(
+// ── Shared table shell ────────────────────────────────────────────────────────
+
+function th(text: string, extraClass = "") {
+    return React.createElement(
+        "th",
+        {
+            className: `text-left px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500 whitespace-nowrap ${extraClass}`,
+        },
+        text
+    );
+}
+
+function tableShell(
+    headers: string[],
+    rows: React.ReactNode[]
+): React.ReactNode {
+    return React.createElement(
         "div",
-        { className: "space-y-2 text-sm" },
-        Object.entries(obj).map(([key, val]) =>
+        { className: "overflow-auto max-h-60 rounded-lg border border-slate-200 shadow-sm" },
+        React.createElement(
+            "table",
+            { className: "w-full text-xs border-collapse min-w-[280px]" },
             React.createElement(
-                "div",
-                { key, className: "flex gap-2" },
+                "thead",
+                null,
                 React.createElement(
-                    "span",
-                    { className: "font-medium text-muted-foreground" },
-                    `${formatLabel(key)}:`
-                ),
-                React.createElement("span", null, renderPresentableValue(val))
+                    "tr",
+                    { className: "bg-slate-50 border-b border-slate-200 sticky top-0" },
+                    ...headers.map((h) => th(h))
+                )
+            ),
+            React.createElement("tbody", null, ...rows)
+        )
+    );
+}
+
+// ── Object (key-value) table ──────────────────────────────────────────────────
+
+const renderObject = (obj: Record<string, any>): React.ReactNode => {
+    const rows = Object.entries(obj).map(([key, val], idx) =>
+        React.createElement(
+            "tr",
+            {
+                key,
+                className:
+                    idx % 2 === 0
+                        ? "border-b border-slate-100"
+                        : "border-b border-slate-100 bg-slate-50/50",
+            },
+            React.createElement(
+                "td",
+                { className: "px-3 py-2 font-medium text-slate-600 whitespace-nowrap align-top" },
+                formatLabel(key)
+            ),
+            React.createElement(
+                "td",
+                { className: "px-3 py-2 text-slate-800 align-top" },
+                renderPresentableValue(val)
             )
         )
     );
+    return tableShell(["Field", "Value"], rows);
+};
+
+// ── Cluster array table ───────────────────────────────────────────────────────
 
 const isImageArray = (arr: any[]): boolean =>
-    arr.length > 0 && arr.every((item) => item && typeof item === "object" && "image_name" in item);
+    arr.length > 0 &&
+    arr.every(
+        (item) => item && typeof item === "object" && "image_name" in item
+    );
 
 const isClusterArray = (arr: any[]): boolean =>
     arr.length > 0 && typeof arr[0] === "object" && "cluster" in arr[0];
@@ -82,47 +133,77 @@ const isClusterArray = (arr: any[]): boolean =>
 const renderImageArray = (arr: any[]): string =>
     arr.map((item: any) => item.image_name).filter(Boolean).join(", ");
 
-const renderClusterArray = (arr: any[]): React.ReactNode =>
-    React.createElement(
-        "div",
-        { className: "space-y-2" },
-        arr.map((item: any, idx: number) =>
+const renderClusterArray = (arr: any[]): React.ReactNode => {
+    const hasChannels = arr.some(
+        (item: any) => item.channels && item.channels.length > 0
+    );
+
+    const rows = arr.map((item: any, idx: number) =>
+        React.createElement(
+            "tr",
+            {
+                key: `${idx}-${item?.cluster}`,
+                className:
+                    idx % 2 === 0
+                        ? "border-b border-slate-100"
+                        : "border-b border-slate-100 bg-slate-50/50",
+            },
+            // Cluster name
             React.createElement(
-                "div",
-                { key: `${idx}-${item?.cluster}`, className: "text-sm" },
-                React.createElement("strong", null, item.cluster),
-                item.depots && item.depots.length > 0 &&
-                React.createElement(
-                    "div",
-                    { className: "ml-2 text-xs text-muted-foreground" },
-                    "Depots: " + item.depots.join(", ")
-                ),
-                item.channels && item.channels.length > 0 &&
-                React.createElement(
-                    "div",
-                    { className: "ml-2 text-xs text-muted-foreground" },
-                    "Channels: " + item.channels.join(", ")
-                )
-            )
+                "td",
+                {
+                    className:
+                        "px-3 py-2 font-semibold text-slate-700 align-top whitespace-nowrap",
+                },
+                item.cluster || "—"
+            ),
+            // Depots — monospace, slightly muted
+            React.createElement(
+                "td",
+                { className: "px-3 py-2 align-top" },
+                item.depots && item.depots.length > 0
+                    ? React.createElement(
+                          "span",
+                          { className: "font-mono text-slate-500 text-[11px]" },
+                          item.depots.join(", ")
+                      )
+                    : React.createElement(
+                          "span",
+                          { className: "text-slate-400 italic" },
+                          "—"
+                      )
+            ),
+            // Channels — only column when data has channels
+            hasChannels
+                ? React.createElement(
+                      "td",
+                      { className: "px-3 py-2 text-slate-500 align-top text-[11px]" },
+                      item.channels && item.channels.length > 0
+                          ? item.channels.join(", ")
+                          : "—"
+                  )
+                : null
         )
     );
 
+    const headers = hasChannels
+        ? ["Cluster", "Depots", "Channels"]
+        : ["Cluster", "Depots"];
+    return tableShell(headers, rows);
+};
+
+// ── Array dispatch ────────────────────────────────────────────────────────────
+
 const handleParsedArray = (parsed: any[]): React.ReactNode => {
-    if (isImageArray(parsed)) {
-        return renderImageArray(parsed);
-    }
-    if (isClusterArray(parsed)) {
-        return renderClusterArray(parsed);
-    }
+    if (isImageArray(parsed)) return renderImageArray(parsed);
+    if (isClusterArray(parsed)) return renderClusterArray(parsed);
     return parsed.map(String).join(", ");
 };
 
 const tryParseJson = (value: string): React.ReactNode => {
     try {
         const parsed = JSON.parse(value);
-        if (Array.isArray(parsed)) {
-            return handleParsedArray(parsed);
-        }
+        if (Array.isArray(parsed)) return handleParsedArray(parsed);
         return renderObject(parsed);
     } catch {
         return String(value);
@@ -132,18 +213,13 @@ const tryParseJson = (value: string): React.ReactNode => {
 const shouldAttemptJsonParse = (value: string): boolean =>
     value.startsWith("[") || value.startsWith("{");
 
+// ── Public API ────────────────────────────────────────────────────────────────
+
 export function renderPresentableValue(value: any): React.ReactNode {
-    if (value === null || value === undefined) {
-        return "—";
-    }
-
-    if (typeof value === "object") {
-        return renderObject(value);
-    }
-
+    if (value === null || value === undefined) return "—";
+    if (typeof value === "object") return renderObject(value);
     if (typeof value === "string" && shouldAttemptJsonParse(value)) {
         return tryParseJson(value);
     }
-
     return String(value);
 }
