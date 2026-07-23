@@ -48,6 +48,7 @@ export function useNetworkEntries() {
   const [assigneeFilter, setAssigneeFilter] = useState<string[]>([]);
   const [monthFilter, setMonthFilter] = useState<string[]>([]);
   const [yearFilter, setYearFilter] = useState<string[]>([]);
+  const [networkTypeFilter, setNetworkTypeFilter] = useState<string[]>([]);
   const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(0);
   const pageSize = 10;
@@ -78,6 +79,10 @@ export function useNetworkEntries() {
       params.append("year", yearFilter.join(", "));
     }
 
+    if (networkTypeFilter.length > 0) {
+      params.append("network_type", networkTypeFilter.join(", "));
+    }
+
     if (searchQuery !== "") {
       params.append("search", searchQuery);
     }
@@ -95,6 +100,7 @@ export function useNetworkEntries() {
       JSON.stringify(assigneeFilter),
       JSON.stringify(monthFilter),
       JSON.stringify(yearFilter),
+      JSON.stringify(networkTypeFilter),
       searchQuery,
     ],
     queryFn: async () => {
@@ -142,6 +148,15 @@ export function useNetworkEntries() {
     useQuery<any>({
       queryKey: ["api", "v1", "master-data", "business-groups", "all"],
     });
+
+  const { data: networkTypeData } = useQuery<any>({
+    queryKey: ["api", "v1", "master-data", "network-types"],
+    queryFn: async () => {
+      const res = await apiFetch(`${API_BASE}/api/v1/master-data/network-types`);
+      const json = await res?.json();
+      return { ...json };
+    },
+  });
 
   const { data: userStatsData, isLoading: userStatsLoading } = useQuery<any>({
     queryKey: ["api", "v1", "dashboard", "stats", "user", userData?.data?.email],
@@ -232,6 +247,8 @@ export function useNetworkEntries() {
     setMonthFilter,
     yearFilter,
     setYearFilter,
+    networkTypeFilter,
+    setNetworkTypeFilter,
     showFilters,
     setShowFilters,
     updateEntry: (id: string, data: InsertNetworkEntry) => updateMutation.mutate({ id, data }),
@@ -246,6 +263,7 @@ export function useNetworkEntries() {
     dashboardMeta: data?.meta,
     userData,
     bgData,
+    networkTypeData,
     userStatsData,
     userStatsLoading,
   };

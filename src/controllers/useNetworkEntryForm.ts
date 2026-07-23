@@ -675,6 +675,18 @@ export function useNetworkEntryForm(options: UseNetworkEntryFormOptions = {}) {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!form || !entry) return;
+
+    const isRelaunchCBU = String(form?.typeOfNetwork ?? "").startsWith("REL-");
+    if (entry.networkStatus === "Draft" && isRelaunchCBU && !form.predecessorCode) {
+      toast({
+        title: "Validation Failed",
+        description: "You can't activate this CBU with no predecessor code",
+        variant: "destructive",
+      });
+      setActiveTab("product");
+      return;
+    }
+
     const errors = validateForActivation();
     if (errors.length > 0) {
       toast({

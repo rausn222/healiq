@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { buildClusterCustomerChainMappings, useNetworkEntryForm } from "../useNetworkEntryForm";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { queryClient, apiRequest } from "../../lib/queryClient";
 
 /* ===== Mocks ===== */
 
@@ -145,8 +145,10 @@ vi.mock("@tanstack/react-query", () => ({
     }),
 }));
 
+const toastMock = vi.fn();
+
 vi.mock("@/hooks/use-toast", () => ({
-    useToast: () => ({ toast: vi.fn() }),
+    useToast: () => ({ toast: toastMock }),
 }));
 
 vi.mock("wouter", () => ({
@@ -436,6 +438,34 @@ describe("useNetworkEntryForm", () => {
             });
 
             expect(result.current.showConfirmDialog).toBe(false);
+        });
+
+        it("shows a toast and does not open confirm dialog when relaunch CBU is activated without a predecessor code", async () => {
+            const { result } = renderHook(() =>
+                useNetworkEntryForm({
+                    clusters: mockClusters,
+                    channelsData: mockChannelsData,
+                })
+            );
+
+            await waitFor(() => expect(result.current.form).not.toBeNull());
+
+            act(() => {
+                result.current.updateField("typeOfNetwork", "REL-001");
+                result.current.updateField("predecessorCode", "");
+            });
+
+            act(() => {
+                result.current.handleSubmit({ preventDefault: vi.fn() } as any);
+            });
+
+            expect(toastMock).toHaveBeenCalledWith(expect.objectContaining({
+                title: "Validation Failed",
+                description: "You can't activate this CBU with no predecessor code",
+                variant: "destructive",
+            }));
+            expect(result.current.showConfirmDialog).toBe(false);
+            expect(result.current.activeTab).toBe("product");
         });
     });
 

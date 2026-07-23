@@ -128,6 +128,8 @@ export default function EditEntry() {
     const [centralizedGeo, setCentralizedGeo] = useState<string[]>([]);
     const [centralizedDepots, setCentralizedDepots] = useState<string[]>([]);
     const [distributionTab, setDistributionTab] = useState<"geo-depot" | "geo-channel" | "summary" | "customer-mapping">("geo-depot");
+    const [priceTabs, setPriceTabs] = useState<"price-lots" | "price-summary">("price-lots");
+    const [ftrTabs, setFtrTabs] = useState<"links" | "images">("links");
     const [initialAssignedPerson, setInitialAssignedPerson] = useState<string | null>(null);
     const [isSourcingMatrixInitialized, setIsSourcingMatrixInitialized] = useState(false);
     const [isReadOnly, setIsReadOnly] = useState(true);
@@ -1136,6 +1138,10 @@ export default function EditEntry() {
                                 prevTabBasic={prevTabBasic}
                                 setPrevTabBasic={setPrevTabBasic}
                                 setActiveTab={setActiveTab}
+                                priceTabs={priceTabs}
+                                setPriceTabs={setPriceTabs}
+                                topChannels={TOP_CHANNELS}
+                                mtSubChannels={MT_SUB_CHANNELS}
                             />
                         </TabsContent>
 
@@ -1146,6 +1152,8 @@ export default function EditEntry() {
                                     entry={entry}
                                     isReadOnly={isReadOnly}
                                     updateField={updateField as (key: string, value: any) => void}
+                                    ftrTabs={ftrTabs}
+                                    setFtrTabs={setFtrTabs}
                                 />
                             </TabsContent>
                         )}
@@ -1216,43 +1224,119 @@ export default function EditEntry() {
                     </Tabs>
 
                     {/* Navigation buttons for tab navigation */}
-                    <div className="mt-8 flex justify-between items-center gap-4 pt-6 border-t">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => {
-                                const currentIndex = TAB_CONFIG.findIndex(tab => tab.value === activeTab);
-                                if (currentIndex > 0) {
-                                    setActiveTab(TAB_CONFIG[currentIndex - 1].value);
-                                }
-                            }}
-                            disabled={activeTab === TAB_CONFIG[0].value}
-                            className="gap-2"
-                        >
-                            <ChevronLeft className="h-4 w-4" />
-                            Previous
-                        </Button>
+                    {(() => {
+                        // Sub-tab orders must match the TabsTrigger render order in each component
+                        const DIST_SUB_TABS = ["geo-depot", "geo-channel", "customer-mapping", "summary"] as const;
+                        const PRICE_SUB_TABS = ["price-lots", "price-summary"] as const;
+                        const FTR_SUB_TABS = ["links", "images"] as const;
+                        type DistSubTab = typeof DIST_SUB_TABS[number];
+                        type PriceSubTab = typeof PRICE_SUB_TABS[number];
+                        type FtrSubTab = typeof FTR_SUB_TABS[number];
 
-                        <div className="text-sm text-muted-foreground">
-                            {visibleTabConfig.findIndex(tab => tab.value === activeTab) + 1} of {visibleTabConfig.length}
-                        </div>
+                        const distSubIdx = DIST_SUB_TABS.indexOf(distributionTab);
+                        const priceSubIdx = PRICE_SUB_TABS.indexOf(priceTabs);
+                        const ftrSubIdx = FTR_SUB_TABS.indexOf(ftrTabs);
 
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => {
-                                const currentIndex = visibleTabConfig.findIndex(tab => tab.value === activeTab);
-                                if (currentIndex < visibleTabConfig.length - 1) {
-                                    setActiveTab(visibleTabConfig[currentIndex + 1].value);
-                                }
-                            }}
-                            disabled={activeTab === visibleTabConfig.at(-1)?.value}
-                            className="gap-2"
-                        >
-                            Next
-                            <ChevronRight className="h-4 w-4" />
-                        </Button>
-                    </div>
+                        // Flat ordered list: distribution, price, and ftr expand into their sub-tabs
+                        const flatSteps = visibleTabConfig.flatMap(tab => {
+                            if (tab.value === "distribution") {
+                                return DIST_SUB_TABS.map(sub => ({ main: "distribution", sub }));
+                            }
+                            if (tab.value === "price") {
+                                return PRICE_SUB_TABS.map(sub => ({ main: "price", sub }));
+                            }
+                            if (tab.value === "ftr") {
+                                return FTR_SUB_TABS.map(sub => ({ main: "ftr", sub }));
+                            }
+                            return [{ main: tab.value, sub: null as string | null }];
+                        });
+
+                        const currentFlatIdx = flatSteps.findIndex(s => {
+                            if (s.main !== activeTab) return false;
+                            if (activeTab === "distribution") return s.sub === distributionTab;
+                            if (activeTab === "price") return s.sub === priceTabs;
+                            if (activeTab === "ftr") return s.sub === ftrTabs;
+                            return true;
+                        });
+
+                        const isFirst = currentFlatIdx <= 0;
+                        const isLast = currentFlatIdx >= flatSteps.length - 1;
+
+                        const goNext = () => {
+                            if (activeTab === "distribution" && distSubIdx < DIST_SUB_TABS.length - 1) {
+                                handleDistributionTabChange(DIST_SUB_TABS[distSubIdx + 1]);
+                                return;
+                            }
+                            if (activeTab === "price" && priceSubIdx < PRICE_SUB_TABS.length - 1) {
+                                setPriceTabs(PRICE_SUB_TABS[priceSubIdx + 1]);
+                                return;
+                            }
+                            if (activeTab === "ftr" && ftrSubIdx < FTR_SUB_TABS.length - 1) {
+                                setFtrTabs(FTR_SUB_TABS[ftrSubIdx + 1]);
+                                return;
+                            }
+                            const mainIdx = visibleTabConfig.findIndex(t => t.value === activeTab);
+                            if (mainIdx < visibleTabConfig.length - 1) {
+                                const next = visibleTabConfig[mainIdx + 1];
+                                setActiveTab(next.value);
+                                if (next.value === "distribution") setDistributionTab("geo-depot");
+                                if (next.value === "price") setPriceTabs("price-lots");
+                            }
+                        };
+
+                        const goPrev = () => {
+                            if (activeTab === "distribution" && distSubIdx > 0) {
+                                setDistributionTab(DIST_SUB_TABS[distSubIdx - 1]);
+                                return;
+                            }
+                            if (activeTab === "price" && priceSubIdx > 0) {
+                                setPriceTabs(PRICE_SUB_TABS[priceSubIdx - 1]);
+                                return;
+                            }
+                            if (activeTab === "ftr" && ftrSubIdx > 0) {
+                                setFtrTabs(FTR_SUB_TABS[ftrSubIdx - 1]);
+                                return;
+                            }
+                            const mainIdx = visibleTabConfig.findIndex(t => t.value === activeTab);
+                            if (mainIdx > 0) {
+                                const prev = visibleTabConfig[mainIdx - 1];
+                                setActiveTab(prev.value);
+                                // Enter from the right → land on last sub-tab
+                                if (prev.value === "distribution") setDistributionTab("summary");
+                                if (prev.value === "price") setPriceTabs("price-summary");
+                            }
+                        };
+
+                        return (
+                            <div className="mt-8 flex justify-between items-center gap-4 pt-6 border-t">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={goPrev}
+                                    disabled={isFirst}
+                                    className="gap-2"
+                                >
+                                    <ChevronLeft className="h-4 w-4" />
+                                    Previous
+                                </Button>
+
+                                <div className="text-sm text-muted-foreground">
+                                    {currentFlatIdx + 1} of {flatSteps.length}
+                                </div>
+
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={goNext}
+                                    disabled={isLast}
+                                    className="gap-2"
+                                >
+                                    Next
+                                    <ChevronRight className="h-4 w-4" />
+                                </Button>
+                            </div>
+                        );
+                    })()}
                 </form>
 
                 <ConfirmDialog
