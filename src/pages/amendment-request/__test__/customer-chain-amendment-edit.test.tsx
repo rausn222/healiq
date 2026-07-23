@@ -9,6 +9,21 @@ vi.mock("lucide-react", () => ({
             MapPin
         </span>
     ),
+    ChevronDown: ({ className }: { className?: string }) => (
+        <svg data-testid="chevron-down-icon" className={className} />
+    ),
+    ChevronUp: ({ className }: { className?: string }) => (
+        <svg data-testid="chevron-up-icon" className={className} />
+    ),
+    Layers: ({ className }: { className?: string }) => (
+        <svg data-testid="layers-icon" className={className} />
+    ),
+    CheckCircle2: ({ className }: { className?: string }) => (
+        <svg data-testid="check-circle-icon" className={className} />
+    ),
+    XCircle: ({ className }: { className?: string }) => (
+        <svg data-testid="x-circle-icon" className={className} />
+    ),
 }));
 
 vi.mock("@/components/ui/multi-select", () => ({
@@ -40,6 +55,12 @@ vi.mock("@/components/ui/multi-select", () => ({
             ))}
         </div>
     ),
+}));
+
+// Stub BusinessJustificationEdit to avoid DateInput/Textarea conflicts
+vi.mock("../business-justification", () => ({
+    BusinessJustificationEdit: () => <div data-testid="bj-edit-stub" />,
+    BusinessJustificationReview: () => <div data-testid="bj-review-stub" />,
 }));
 
 const mockCustomerChainDom = [
@@ -87,13 +108,14 @@ const createProps = (
     ...overrides,
 });
 
+const expandCluster = (clusterName: string) => {
+    // The cluster toggle button is the one containing the cluster name
+    const clusterText = screen.getByText(clusterName);
+    const toggleButton = clusterText.closest("button") as HTMLElement;
+    fireEvent.click(toggleButton);
+};
+
 describe("CustomerChainAmendmentEdit", () => {
-    it("renders the main header", () => {
-        render(<CustomerChainAmendmentEdit {...createProps()} />);
-
-        expect(screen.getByText("Changes Requested")).toBeInTheDocument();
-    });
-
     it("renders all selected clusters", () => {
         render(<CustomerChainAmendmentEdit {...createProps()} />);
 
@@ -101,14 +123,24 @@ describe("CustomerChainAmendmentEdit", () => {
         expect(screen.getByText("Uttar Pradesh")).toBeInTheDocument();
     });
 
-    it("renders subchannel names and available customer chain count", () => {
+    it("renders sub-channel count in cluster header", () => {
         render(<CustomerChainAmendmentEdit {...createProps()} />);
+
+        expect(screen.getByText("2 Sub-channels")).toBeInTheDocument();
+        expect(screen.getByText("1 Sub-channel")).toBeInTheDocument();
+    });
+
+    it("renders subchannel names and available customer chain count when expanded", () => {
+        render(<CustomerChainAmendmentEdit {...createProps()} />);
+
+        expandCluster("Rajasthan");
+        expandCluster("Uttar Pradesh");
 
         expect(screen.getAllByText("GT")).toHaveLength(2);
         expect(screen.getByText("MT")).toBeInTheDocument();
 
-        expect(screen.getByText("2 available")).toBeInTheDocument();
-        expect(screen.getAllByText("1 available")).toHaveLength(2);
+        expect(screen.getByText("2 customer chains available")).toBeInTheDocument();
+        expect(screen.getAllByText("1 customer chain available")).toHaveLength(2);
     });
 
     it("shows correct selected count for each cluster", () => {
@@ -124,8 +156,12 @@ describe("CustomerChainAmendmentEdit", () => {
             />
         );
 
-        expect(screen.getByText("2 of 3 selected")).toBeInTheDocument();
-        expect(screen.getByText("0 of 1 selected")).toBeInTheDocument();
+        // Selected count is inside a nested span — check via button textContent
+        const rajButton = screen.getByText("Rajasthan").closest("button") as HTMLElement;
+        expect(rajButton.textContent?.replace(/\s+/g, " ").trim()).toContain("2 of 3 selected");
+
+        const upButton = screen.getByText("Uttar Pradesh").closest("button") as HTMLElement;
+        expect(upButton.textContent?.replace(/\s+/g, " ").trim()).toContain("0 of 1 selected");
     });
 
     it("shows Select All button when cluster is not fully selected", () => {
@@ -151,7 +187,7 @@ describe("CustomerChainAmendmentEdit", () => {
 
         const rajasthanCard = screen
             .getByText("Rajasthan")
-            .closest(".rounded-xl");
+            .closest(".rounded-2xl");
 
         expect(rajasthanCard).not.toBeNull();
 
@@ -210,7 +246,7 @@ describe("CustomerChainAmendmentEdit", () => {
         );
     });
 
-    it("renders selected badge count for each subchannel", () => {
+    it("renders selected badge count for each subchannel when expanded", () => {
         render(
             <CustomerChainAmendmentEdit
                 {...createProps({
@@ -223,12 +259,17 @@ describe("CustomerChainAmendmentEdit", () => {
             />
         );
 
+        expandCluster("Rajasthan");
+        expandCluster("Uttar Pradesh");
+
         expect(screen.getAllByText("1 Selected")).toHaveLength(2);
         expect(screen.getByText("0 Selected")).toBeInTheDocument();
     });
 
-    it("renders MultiSelect with correct options", () => {
+    it("renders MultiSelect with correct options when expanded", () => {
         render(<CustomerChainAmendmentEdit {...createProps()} />);
+
+        expandCluster("Rajasthan");
 
         expect(
             screen.getByTestId("multi-select-Rajasthan::GT")
@@ -238,7 +279,7 @@ describe("CustomerChainAmendmentEdit", () => {
         expect(screen.getByText("CUST002")).toBeInTheDocument();
     });
 
-    it("passes selected value to MultiSelect", () => {
+    it("passes selected value to MultiSelect when expanded", () => {
         render(
             <CustomerChainAmendmentEdit
                 {...createProps({
@@ -250,6 +291,8 @@ describe("CustomerChainAmendmentEdit", () => {
                 })}
             />
         );
+
+        expandCluster("Rajasthan");
 
         expect(
             screen.getByTestId("multi-select-value-Rajasthan::GT")
@@ -266,6 +309,8 @@ describe("CustomerChainAmendmentEdit", () => {
                 })}
             />
         );
+
+        expandCluster("Rajasthan");
 
         fireEvent.click(screen.getByRole("button", { name: "CUST001" }));
 

@@ -85,33 +85,57 @@ describe("ChannelAmendmentReview", () => {
         expect(screen.getByText("Network Planner")).toBeInTheDocument();
     });
 
-    it("renders cluster names in uppercase", () => {
+    it("renders cluster names (CSS uppercase, text content is lowercase)", () => {
         renderComponent();
 
-        expect(screen.getByText("EAST")).toBeInTheDocument();
-        expect(screen.getByText("WEST")).toBeInTheDocument();
-        expect(screen.getByText("NORTH")).toBeInTheDocument();
+        // The component renders cluster names as-is; CSS handles visual uppercase
+        expect(screen.getByText("east")).toBeInTheDocument();
+        expect(screen.getByText("west")).toBeInTheDocument();
+        expect(screen.getByText("north")).toBeInTheDocument();
     });
 
-    it("renders existing channels", () => {
+    it("renders existing channels when cluster is expanded", () => {
         renderComponent();
+
+        // Clusters are collapsed by default; expand "east" first
+        const eastClusterButton = screen.getByText("east").closest("button") as HTMLElement;
+        fireEvent.click(eastClusterButton);
 
         expect(screen.getByText("MT")).toBeInTheDocument();
         expect(screen.getByText("GT")).toBeInTheDocument();
+
+        // Expand "west"
+        const westClusterButton = screen.getByText("west").closest("button") as HTMLElement;
+        fireEvent.click(westClusterButton);
+
         expect(screen.getByText("Modern Trade")).toBeInTheDocument();
     });
 
-    it("renders added channels", () => {
+    it("renders added channels when cluster is expanded", () => {
         renderComponent();
 
+        const eastButton = screen.getByText("east").closest("button") as HTMLElement;
+        fireEvent.click(eastButton);
+
         expect(screen.getByText("E-Commerce")).toBeInTheDocument();
+
+        const westButton = screen.getByText("west").closest("button") as HTMLElement;
+        fireEvent.click(westButton);
+
         expect(screen.getByText("Quick Commerce")).toBeInTheDocument();
     });
 
-    it("renders removed channels", () => {
+    it("renders removed channels when cluster is expanded", () => {
         renderComponent();
 
+        const eastButton = screen.getByText("east").closest("button") as HTMLElement;
+        fireEvent.click(eastButton);
+
         expect(screen.getByText("Wholesale")).toBeInTheDocument();
+
+        const northButton = screen.getByText("north").closest("button") as HTMLElement;
+        fireEvent.click(northButton);
+
         expect(screen.getByText("Institutional")).toBeInTheDocument();
     });
 
@@ -127,37 +151,23 @@ describe("ChannelAmendmentReview", () => {
             ],
         });
 
-        expect(screen.getByText("SOUTH")).toBeInTheDocument();
+        expect(screen.getByText("south")).toBeInTheDocument();
         expect(screen.getByText("Changes Requested")).toBeInTheDocument();
     });
 
-    it("renders business justification value in textarea", () => {
+    it("renders business justification value as read-only text", () => {
         renderComponent({
             businessJustification: "Channel amendment required for Q4 launch",
         });
 
         expect(
-            screen.getByLabelText("Business Justification")
-        ).toHaveValue("Channel amendment required for Q4 launch");
+            screen.getByText("Channel amendment required for Q4 launch")
+        ).toBeInTheDocument();
     });
 
-    it("calls setBusinessJustification when textarea value changes", () => {
-        const setBusinessJustification = vi.fn();
+    it("renders business justification label", () => {
+        renderComponent();
 
-        renderComponent({
-            businessJustification: "",
-            setBusinessJustification,
-        });
-
-        fireEvent.change(screen.getByLabelText("Business Justification"), {
-            target: {
-                value: "Need approval for channel changes",
-            },
-        });
-
-        expect(setBusinessJustification).toHaveBeenCalledTimes(1);
-        expect(setBusinessJustification).toHaveBeenCalledWith(
-            "Need approval for channel changes"
-        );
+        expect(screen.getByText("Business Justification")).toBeInTheDocument();
     });
 });

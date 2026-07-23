@@ -233,7 +233,11 @@ describe("useCustomerChainAmmendments", () => {
                 subchannels: [
                     {
                         subchannel: "GT",
-                        customerChains: ["CUST001"],
+                        customerChains: {
+                            added: ["CUST001"],
+                            removed: [],
+                            unchanged: [],
+                        },
                     },
                 ],
             },

@@ -6,6 +6,7 @@ import StepIndicator from "../step-indication";
 
 vi.mock("lucide-react", () => ({
     ChevronRight: () => <svg data-testid="chevron-right-icon" />,
+    Check: () => <svg data-testid="check-icon" />,
 }));
 
 const MockComponent = () => <div>Mock Step Component</div>;
@@ -48,7 +49,7 @@ describe("StepIndicator", () => {
         expect(screen.getByText("Submit Request")).toBeInTheDocument();
     });
 
-    it("renders step numbers for non-completed steps", () => {
+    it("renders dots for non-completed steps (no step numbers)", () => {
         render(
             <StepIndicator
                 steps={steps}
@@ -56,13 +57,14 @@ describe("StepIndicator", () => {
             />
         );
 
-        expect(screen.getByText("1")).toBeInTheDocument();
-        expect(screen.getByText("2")).toBeInTheDocument();
-        expect(screen.getByText("3")).toBeInTheDocument();
-        expect(screen.getByText("4")).toBeInTheDocument();
+        // Component uses dots, not step numbers
+        expect(screen.queryByText("1")).not.toBeInTheDocument();
+        expect(screen.queryByText("2")).not.toBeInTheDocument();
+        expect(screen.queryByText("3")).not.toBeInTheDocument();
+        expect(screen.queryByText("4")).not.toBeInTheDocument();
     });
 
-    it("renders check mark for completed steps", () => {
+    it("renders check icon for completed steps", () => {
         render(
             <StepIndicator
                 steps={steps}
@@ -70,16 +72,11 @@ describe("StepIndicator", () => {
             />
         );
 
-        const completedMarks = screen.getAllByText("✓");
-
-        expect(completedMarks).toHaveLength(2);
-        expect(screen.queryByText("1")).not.toBeInTheDocument();
-        expect(screen.queryByText("2")).not.toBeInTheDocument();
-        expect(screen.getByText("3")).toBeInTheDocument();
-        expect(screen.getByText("4")).toBeInTheDocument();
+        const checkIcons = screen.getAllByTestId("check-icon");
+        expect(checkIcons).toHaveLength(2);
     });
 
-    it("does not render check mark when current step is first step", () => {
+    it("does not render check icon when current step is first step", () => {
         render(
             <StepIndicator
                 steps={steps}
@@ -87,10 +84,10 @@ describe("StepIndicator", () => {
             />
         );
 
-        expect(screen.queryByText("✓")).not.toBeInTheDocument();
+        expect(screen.queryByTestId("check-icon")).not.toBeInTheDocument();
     });
 
-    it("renders chevron icons between steps", () => {
+    it("uses CSS connector lines between steps (no chevron icons)", () => {
         render(
             <StepIndicator
                 steps={steps}
@@ -98,10 +95,14 @@ describe("StepIndicator", () => {
             />
         );
 
-        expect(screen.getAllByTestId("chevron-right-icon")).toHaveLength(3);
+        // Component uses CSS div connector lines, not chevron icons
+        expect(screen.queryByTestId("chevron-right-icon")).not.toBeInTheDocument();
+        // All step labels are present
+        expect(screen.getByText("Select Type")).toBeInTheDocument();
+        expect(screen.getByText("Submit Request")).toBeInTheDocument();
     });
 
-    it("does not render chevron icon for single step", () => {
+    it("does not render chevron connector for single step", () => {
         render(
             <StepIndicator
                 steps={[

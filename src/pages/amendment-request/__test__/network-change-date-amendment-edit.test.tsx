@@ -70,6 +70,12 @@ vi.mock("@/components/ui/textarea", () => ({
   ),
 }));
 
+// Stub BusinessJustificationEdit to prevent extra DateInput/Textarea/asterisk elements
+vi.mock("../business-justification", () => ({
+  BusinessJustificationEdit: () => <div data-testid="bj-edit-stub" />,
+  BusinessJustificationReview: () => <div data-testid="bj-review-stub" />,
+}));
+
 vi.mock("@/utils/paidbible_utils", () => ({
   formatDateForInput: (date: Date | string | null | undefined): string => {
     if (!date) return "";
@@ -129,8 +135,9 @@ describe("NetworkChangeDateAmendmentEdit", () => {
   it("renders requested network change date label", () => {
     render(<NetworkChangeDateAmendmentEdit {...defaultProps} />);
 
+    // Label contains an asterisk sibling — use regex for partial match
     expect(
-      screen.getByText("Requested Network Change Date")
+      screen.getByText(/Requested Network Change Date/)
     ).toBeInTheDocument();
 
     expect(screen.getByText("*")).toBeInTheDocument();

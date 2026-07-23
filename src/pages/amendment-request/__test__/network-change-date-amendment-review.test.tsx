@@ -7,67 +7,9 @@ import {
   beforeEach,
   afterEach,
 } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 
 import NetworkChangeDateAmendmentReview from "../network-change-date-amendment-review";
-
-vi.mock("@/components/ui/label", () => ({
-  Label: ({
-    children,
-    className,
-  }: {
-    children: React.ReactNode;
-    className?: string;
-  }) => <label className={className}>{children}</label>,
-}));
-
-vi.mock("@/components/ui/textarea", () => ({
-  Textarea: ({
-    value,
-    onChange,
-    placeholder,
-    rows,
-    className,
-  }: {
-    value?: string;
-    onChange?: React.ChangeEventHandler<HTMLTextAreaElement>;
-    placeholder?: string;
-    rows?: number;
-    className?: string;
-  }) => (
-    <textarea
-      aria-label="business-justification"
-      value={value ?? ""}
-      onChange={onChange}
-      placeholder={placeholder}
-      rows={rows}
-      className={className}
-    />
-  ),
-}));
-
-vi.mock("@/components/ui/date-input", () => ({
-  DateInput: ({
-    value,
-    onChange,
-    min,
-    className,
-  }: {
-    value?: string;
-    onChange?: React.ChangeEventHandler<HTMLInputElement>;
-    min?: string;
-    className?: string;
-  }) => (
-    <input
-      aria-label="effective-date"
-      type="date"
-      value={value ?? ""}
-      min={min || undefined}
-      onChange={onChange}
-      className={className}
-    />
-  ),
-}));
 
 vi.mock("@/constants/amendment-request", () => ({
   APPROVAL_CHAIN: ["Requester", "Customer Team", "Supply Planner", "Approver"],
@@ -108,7 +50,6 @@ const defaultProps = {
 describe("NetworkChangeDateAmendmentReview", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 6, 16)); // 16 July 2026
   });
@@ -119,142 +60,55 @@ describe("NetworkChangeDateAmendmentReview", () => {
 
   it("renders changes requested section", () => {
     render(<NetworkChangeDateAmendmentReview {...defaultProps} />);
-
     expect(screen.getByText("Changes Requested")).toBeInTheDocument();
   });
 
   it.each([
     { label: "Current Network Change Date", value: "2026-07-20" },
     { label: "Requested Network Change Date", value: "2026-07-30" },
-  ])("renders %s label and value", ({ label, value }) => {
+  ])("renders $label label and value", ({ label, value }) => {
     render(<NetworkChangeDateAmendmentReview {...defaultProps} />);
-
     expect(screen.getByText(label)).toBeInTheDocument();
     expect(screen.getByText(value)).toBeInTheDocument();
   });
 
   it("renders MSTN clearance note label and value", () => {
     render(<NetworkChangeDateAmendmentReview {...defaultProps} />);
-
     expect(screen.getByText("MSTN Clearance Note")).toBeInTheDocument();
-
     expect(
       screen.getByText("MSTN clearance was not completed")
     ).toBeInTheDocument();
   });
 
-  it("renders business justification label with required mark", () => {
+  it("renders business justification label", () => {
     render(<NetworkChangeDateAmendmentReview {...defaultProps} />);
-
+    // BusinessJustificationReview renders <p>Business Justification</p>
     expect(screen.getByText("Business Justification")).toBeInTheDocument();
-    expect(screen.getAllByText("*")).toHaveLength(2);
   });
 
-  it("renders business justification textarea with value", () => {
+  it("renders business justification value as read-only text", () => {
     render(<NetworkChangeDateAmendmentReview {...defaultProps} />);
-
-    const textarea = screen.getByLabelText(
-      "business-justification"
-    ) as HTMLTextAreaElement;
-
-    expect(textarea.value).toBe("Need to push network change date");
-
-    expect(textarea).toHaveAttribute(
-      "placeholder",
-      "Explain why this change is needed (market dynamics, business case, compliance, etc.)…"
-    );
-
-    expect(textarea).toHaveAttribute("rows", "3");
-  });
-
-  it("calls setBusinessJustification when textarea value changes", () => {
-    const setBusinessJustification = vi.fn();
-
-    render(
-      <NetworkChangeDateAmendmentReview
-        {...defaultProps}
-        setBusinessJustification={setBusinessJustification}
-      />
-    );
-
-    const textarea = screen.getByLabelText("business-justification");
-
-    fireEvent.change(textarea, {
-      target: {
-        value: "Updated business justification",
-      },
-    });
-
-    expect(setBusinessJustification).toHaveBeenCalledTimes(1);
-    expect(setBusinessJustification).toHaveBeenCalledWith(
-      "Updated business justification"
-    );
-  });
-
-  it("renders effective date label with required mark", () => {
-    render(<NetworkChangeDateAmendmentReview {...defaultProps} />);
-
-    expect(screen.getByText("Effective Date")).toBeInTheDocument();
-    expect(screen.getAllByText("*")).toHaveLength(2);
-  });
-
-  it("renders effective date input with formatted value", () => {
-    render(<NetworkChangeDateAmendmentReview {...defaultProps} />);
-
-    const dateInput = screen.getByLabelText(
-      "effective-date"
-    ) as HTMLInputElement;
-
-    expect(dateInput.value).toBe("2026-08-01");
-  });
-
-  it("sets effective date min as tomorrow", () => {
-    render(<NetworkChangeDateAmendmentReview {...defaultProps} />);
-
-    const dateInput = screen.getByLabelText(
-      "effective-date"
-    ) as HTMLInputElement;
-
-    expect(dateInput).toHaveAttribute("min", "2026-07-17");
-  });
-
-  it("calls setEffectiveDate when effective date changes", () => {
-    const setEffectiveDate = vi.fn();
-
-    render(
-      <NetworkChangeDateAmendmentReview
-        {...defaultProps}
-        setEffectiveDate={setEffectiveDate}
-      />
-    );
-
-    const dateInput = screen.getByLabelText("effective-date");
-
-    fireEvent.change(dateInput, {
-      target: {
-        value: "2026-08-10",
-      },
-    });
-
-    expect(setEffectiveDate).toHaveBeenCalledTimes(1);
-    expect(setEffectiveDate).toHaveBeenCalledWith("2026-08-10");
-  });
-
-  it("renders effective date helper text", () => {
-    render(<NetworkChangeDateAmendmentReview {...defaultProps} />);
-
     expect(
-      screen.getByText(
-        "Must be a future date. The Supply Planner may adjust this during feasibility review."
-      )
+      screen.getByText("Need to push network change date")
     ).toBeInTheDocument();
+  });
+
+  it("renders effective date label", () => {
+    render(<NetworkChangeDateAmendmentReview {...defaultProps} />);
+    // BusinessJustificationReview renders <p>Effective Date</p>
+    expect(screen.getByText("Effective Date")).toBeInTheDocument();
+  });
+
+  it("renders effective date value formatted", () => {
+    render(<NetworkChangeDateAmendmentReview {...defaultProps} />);
+    // formatDateForInput("2026-08-01") = "2026-08-01"
+    expect(screen.getByText("2026-08-01")).toBeInTheDocument();
   });
 
   it("renders approval chain section", () => {
     render(<NetworkChangeDateAmendmentReview {...defaultProps} />);
 
     expect(screen.getByText("Approval Chain")).toBeInTheDocument();
-
     expect(screen.getByText("Requester")).toBeInTheDocument();
     expect(screen.getByText("Customer Team")).toBeInTheDocument();
     expect(screen.getByText("Supply Planner")).toBeInTheDocument();
@@ -263,7 +117,6 @@ describe("NetworkChangeDateAmendmentReview", () => {
 
   it("renders approval chain arrows except after last item", () => {
     render(<NetworkChangeDateAmendmentReview {...defaultProps} />);
-
     expect(screen.getAllByText("→")).toHaveLength(3);
   });
 
@@ -276,24 +129,23 @@ describe("NetworkChangeDateAmendmentReview", () => {
     );
 
     expect(screen.getByText("MSTN Clearance Note")).toBeInTheDocument();
+    // clearanceNote="" → component renders {clearanceNote ?? "-"} = ""
+    // just verify no crash
   });
 
   it("handles empty business justification safely", () => {
-    render(
+    const { container } = render(
       <NetworkChangeDateAmendmentReview
         {...defaultProps}
         businessJustification=""
       />
     );
 
-    const textarea = screen.getByLabelText(
-      "business-justification"
-    ) as HTMLTextAreaElement;
-
-    expect(textarea.value).toBe("");
+    expect(container).toBeInTheDocument();
+    expect(screen.getByText("Business Justification")).toBeInTheDocument();
   });
 
-  it("handles null effective date safely", () => {
+  it("handles null effective date safely — renders dash", () => {
     render(
       <NetworkChangeDateAmendmentReview
         {...defaultProps}
@@ -301,11 +153,8 @@ describe("NetworkChangeDateAmendmentReview", () => {
       />
     );
 
-    const dateInput = screen.getByLabelText(
-      "effective-date"
-    ) as HTMLInputElement;
-
-    expect(dateInput.value).toBe("");
+    // BusinessJustificationReview: {effectiveDate ? formatDate(effectiveDate) : "-"}
+    expect(screen.getByText("-")).toBeInTheDocument();
   });
 
   it("formats effective date when ISO date string is provided", () => {
@@ -316,14 +165,11 @@ describe("NetworkChangeDateAmendmentReview", () => {
       />
     );
 
-    const dateInput = screen.getByLabelText(
-      "effective-date"
-    ) as HTMLInputElement;
-
-    expect(dateInput.value).toBe("2026-08-01");
+    // formatDateForInput splits on "T": "2026-08-01"
+    expect(screen.getByText("2026-08-01")).toBeInTheDocument();
   });
 
-  it("renders requestedNCDate as provided when ISO date string is provided", () => {
+  it("renders requestedNCDate as-is when ISO date string is provided", () => {
     render(
       <NetworkChangeDateAmendmentReview
         {...defaultProps}

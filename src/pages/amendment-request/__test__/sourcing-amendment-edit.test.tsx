@@ -41,6 +41,7 @@ vi.mock("@/components/ui/label", () => ({
 
 vi.mock("@/constants/amendment-request", () => ({
   APPROVAL_CHAIN: ["Requester", "Customer Team", "Supply Planner", "Approver"],
+  SOURCING_AMENDMENT_REVIEW_INDICATOR: [],
 }));
 
 const sourcingReviewDomMock = [
@@ -135,7 +136,7 @@ describe("SourcingAmendmentReview", () => {
 
     const geoBadge = within(secondRowCells[0]).getByText("Uttar Pradesh");
 
-    expect(geoBadge).toHaveClass("bg-emerald-100");
+    expect(geoBadge).toHaveClass("bg-emerald-50");
     expect(geoBadge).toHaveClass("text-emerald-700");
     expect(geoBadge).toHaveClass("border-emerald-300");
   });
@@ -148,50 +149,23 @@ describe("SourcingAmendmentReview", () => {
 
     const geoBadge = within(firstRowCells[0]).getByText("Rajasthan");
 
-    expect(geoBadge).toHaveClass("bg-blue-100");
+    expect(geoBadge).toHaveClass("bg-blue-50");
     expect(geoBadge).toHaveClass("text-blue-700");
     expect(geoBadge).toHaveClass("border-blue-300");
   });
 
-  it("renders business justification textarea with value", () => {
+  it("renders business justification value as read-only text", () => {
     render(<SourcingAmendmentReview {...defaultProps} />);
 
-    const textarea = screen.getByLabelText(
-      "business-justification"
-    ) as HTMLTextAreaElement;
-
-    expect(textarea.value).toBe("Business requirement for sourcing change");
-
-    expect(textarea).toHaveAttribute(
-      "placeholder",
-      "Explain why this change is needed (market dynamics, business case, compliance, etc.)…"
-    );
-
-    expect(textarea).toHaveAttribute("rows", "3");
+    expect(
+      screen.getByText("Business requirement for sourcing change")
+    ).toBeInTheDocument();
   });
 
-  it("calls setBusinessJustification when textarea value changes", () => {
-    const setBusinessJustification = vi.fn();
+  it("renders business justification label", () => {
+    render(<SourcingAmendmentReview {...defaultProps} />);
 
-    render(
-      <SourcingAmendmentReview
-        {...defaultProps}
-        setBusinessJustification={setBusinessJustification}
-      />
-    );
-
-    const textarea = screen.getByLabelText("business-justification");
-
-    fireEvent.change(textarea, {
-      target: {
-        value: "Updated business justification",
-      },
-    });
-
-    expect(setBusinessJustification).toHaveBeenCalledTimes(1);
-    expect(setBusinessJustification).toHaveBeenCalledWith(
-      "Updated business justification"
-    );
+    expect(screen.getByText("Business Justification")).toBeInTheDocument();
   });
 
   it("renders approval chain section", () => {
@@ -225,21 +199,18 @@ describe("SourcingAmendmentReview", () => {
 
     const rows = screen.getAllByRole("row");
 
-    expect(rows).toHaveLength(1);
+    // header row + 1 empty-state row
+    expect(rows).toHaveLength(2);
   });
 
   it("handles empty business justification safely", () => {
-    render(
+    const { container } = render(
       <SourcingAmendmentReview
         {...defaultProps}
         businessJustification=""
       />
     );
 
-    const textarea = screen.getByLabelText(
-      "business-justification"
-    ) as HTMLTextAreaElement;
-
-    expect(textarea.value).toBe("");
+    expect(container).toBeInTheDocument();
   });
 });

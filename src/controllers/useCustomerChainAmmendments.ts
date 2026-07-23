@@ -17,7 +17,7 @@ import {
 interface ICustomerChainAmmendmentsProps {
     customerChains: IClusterCustomerChain[] | null;
     selectedGeo: string[] | null;
-    customerChainsMap: IClusterCustomerChainMap [] | null;
+    customerChainsMap?: IClusterCustomerChainMap[] | null;
 }
 
 export const getCustomerChainSelectionKey = (
@@ -222,16 +222,18 @@ export const useCustomerChainAmmendments = ({
     }, [customerChains, selectedGeoSet]);
 
     const initialSelectedCustomerChains = useMemo<Record<string, string[]>>(() => {
-        return (customerChainsMap ?? []).map((cc)=>{
+        // Start with empty arrays for every subchannel in the selected geo
+        const domKeys = getInitialSelectedCustomerChains(customerChainDom);
+
+        // Overlay with any pre-existing selections from the server (customerChainsMap)
+        const mapKeys = (customerChainsMap ?? []).reduce<Record<string, string[]>>((acc, cc) => {
             const key = `${cc.cluster}::${cc.subchannel === "MT Retail" ? "RETAIL" : cc.subchannel}`;
-            const value = (cc.customer_chains ?? []).map((customer)=> customer?.customer_chain_code ?? "")
-            return { [key]: value }
-        }).reduce((acc, curr) => {
-            const [[key, value]] = Object.entries(curr);
-            acc[key] = value;
+            acc[key] = (cc.customer_chains ?? []).map((customer) => customer?.customer_chain_code ?? "");
             return acc;
-        }, {})
-    }, [customerChainsMap]);
+        }, {});
+
+        return { ...domKeys, ...mapKeys };
+    }, [customerChainDom, customerChainsMap]);
 
     useEffect(() => {
         setSelectedCustomerChains(initialSelectedCustomerChains);
@@ -336,7 +338,10 @@ export const useCustomerChainAmmendments = ({
     const customerChainReviewDom = useMemo<IReviewItem[]>(()=>{
         const reviewMap = new Map<string, ISubchannelReview[]>();
 
-        Object.entries(getCustomerChainDiff).forEach(([key, customerChains]) => {
+        Object.entries(getCustomerChainDiff).forEach(([key, customerChainsDiff]) => {
+            // Only include subchannels that have actual additions or removals
+            if (customerChainsDiff.added.length === 0 && customerChainsDiff.removed.length === 0) return;
+
             const [cluster, subchannel] = key.split("::");
 
             if (!reviewMap.has(cluster)) {
@@ -345,7 +350,7 @@ export const useCustomerChainAmmendments = ({
 
             reviewMap.get(cluster)?.push({
                 subchannel,
-                customerChains,
+                customerChains: customerChainsDiff,
             });
         });
 

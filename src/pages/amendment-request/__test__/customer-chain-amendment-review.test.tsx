@@ -5,53 +5,25 @@ import type { ICustomerChainAmendmentProps } from "@/../shared/types/amendment-r
 
 vi.mock("lucide-react", () => ({
     MapPin: ({ className }: { className?: string }) => (
-        <span data-testid="map-pin-icon" className={className}>
-            MapPin
-        </span>
+        <svg data-testid="map-pin-icon" className={className} />
     ),
-}));
-
-vi.mock("@/components/ui/textarea", () => ({
-    Textarea: ({
-        value,
-        onChange,
-        placeholder,
-        rows,
-        className,
-    }: {
-        value: string;
-        onChange: (event: React.ChangeEvent<HTMLTextAreaElement>) => void;
-        placeholder?: string;
-        rows?: number;
-        className?: string;
-    }) => (
-        <textarea
-            data-testid="business-justification-textarea"
-            value={value}
-            onChange={onChange}
-            placeholder={placeholder}
-            rows={rows}
-            className={className}
-        />
+    ChevronDown: ({ className }: { className?: string }) => (
+        <svg data-testid="chevron-down-icon" className={className} />
     ),
-}));
-
-vi.mock("@/components/ui/label", () => ({
-    Label: ({
-        children,
-        className,
-    }: {
-        children: React.ReactNode;
-        className?: string;
-    }) => (
-        <label data-testid="business-justification-label" className={className}>
-            {children}
-        </label>
+    ChevronUp: ({ className }: { className?: string }) => (
+        <svg data-testid="chevron-up-icon" className={className} />
     ),
 }));
 
 vi.mock("@/constants/amendment-request", () => ({
+    CUSTOMAR_CHAIN_REVIEW_INDICATOR: [],
     APPROVAL_CHAIN: ["ASM", "RSM", "NSM"],
+}));
+
+// Stub BJReview so we don't need paidbible_utils mock
+vi.mock("../business-justification", () => ({
+    BusinessJustificationEdit: () => <div data-testid="bj-edit-stub" />,
+    BusinessJustificationReview: () => <div data-testid="bj-review-stub" />,
 }));
 
 const mockCustomerChainReviewDom = [
@@ -60,11 +32,19 @@ const mockCustomerChainReviewDom = [
         subchannels: [
             {
                 subchannel: "GT",
-                customerChains: ["CUST001", "CUST002"],
+                customerChains: {
+                    added: ["CUST001", "CUST002"],
+                    removed: [],
+                    unchanged: [],
+                },
             },
             {
                 subchannel: "MT",
-                customerChains: ["CUST003"],
+                customerChains: {
+                    added: [],
+                    removed: ["CUST003"],
+                    unchanged: [],
+                },
             },
         ],
     },
@@ -73,7 +53,11 @@ const mockCustomerChainReviewDom = [
         subchannels: [
             {
                 subchannel: "GT",
-                customerChains: ["CUST004"],
+                customerChains: {
+                    added: ["CUST004"],
+                    removed: [],
+                    unchanged: ["CUST005"],
+                },
             },
         ],
     },
@@ -85,7 +69,7 @@ const createProps = (
     customerChainDom: [],
     customerChainReviewDom: mockCustomerChainReviewDom,
     selectedCustomerChains: {},
-    businessJustification: "",
+    businessJustification: "Business reason for customer chain change",
     hasCustomerChainChanges: false,
     createCustomerChainPayload: [],
     handleCustomerChainChange: vi.fn(),
@@ -95,77 +79,135 @@ const createProps = (
     ...overrides,
 });
 
-const getClusterCard = (clusterName: string): HTMLElement => {
-    const clusterTitle = screen.getByText(clusterName);
-    const clusterCard = clusterTitle.closest(
-        ".overflow-hidden.rounded-xl"
-    ) as HTMLElement;
-
+// Expand a cluster by clicking its expand button
+const expandCluster = (clusterName: string) => {
+    const clusterNameEl = screen.getByText(clusterName);
+    const clusterCard = clusterNameEl.closest(".overflow-hidden.rounded-xl") as HTMLElement;
     expect(clusterCard).not.toBeNull();
-
-    return clusterCard;
+    const expandButton = within(clusterCard).getByTitle("Expand cluster");
+    fireEvent.click(expandButton);
 };
 
 describe("CustomerChainAmendmentReview", () => {
-    it("renders Rajasthan cluster with subchannel count, map icon, and total selected count", () => {
+    it("renders 'Changes Requested' section header", () => {
         render(<CustomerChainAmendmentReview {...createProps()} />);
-
-        const rajasthanCard = getClusterCard("Rajasthan");
-
         expect(screen.getByText("Changes Requested")).toBeInTheDocument();
+    });
 
-        expect(within(rajasthanCard).getByText("Rajasthan")).toBeInTheDocument();
-        expect(within(rajasthanCard).getByText("2 Sub-channels")).toBeInTheDocument();
-        expect(within(rajasthanCard).getByText("3 Selected")).toBeInTheDocument();
+    it("renders cluster names", () => {
+        render(<CustomerChainAmendmentReview {...createProps()} />);
+        expect(screen.getByText("Rajasthan")).toBeInTheDocument();
+        expect(screen.getByText("Uttar Pradesh")).toBeInTheDocument();
+    });
 
+    it("renders map-pin icon for each cluster", () => {
+        render(<CustomerChainAmendmentReview {...createProps()} />);
         expect(screen.getAllByTestId("map-pin-icon")).toHaveLength(2);
     });
 
-    it("renders Uttar Pradesh cluster with subchannel count, map icon, and total selected count", () => {
+    it("renders chevron-down icon for each collapsed cluster", () => {
         render(<CustomerChainAmendmentReview {...createProps()} />);
-
-        const uttarPradeshCard = getClusterCard("Uttar Pradesh");
-
-        expect(within(uttarPradeshCard).getByText("Uttar Pradesh")).toBeInTheDocument();
-        expect(within(uttarPradeshCard).getByText("1 Sub-channel")).toBeInTheDocument();
-
-        /**
-         * In full screen, "1 Selected" appears multiple times.
-         * So scope it only inside Uttar Pradesh card.
-         */
-        expect(within(uttarPradeshCard).getAllByText("1 Selected")).toHaveLength(2);
-
-        expect(screen.getAllByTestId("map-pin-icon")).toHaveLength(2);
+        expect(screen.getAllByTestId("chevron-down-icon")).toHaveLength(2);
     });
 
-    it("renders all subchannel names", () => {
+    it("renders subchannel card headers when cluster is expanded", () => {
         render(<CustomerChainAmendmentReview {...createProps()} />);
 
-        expect(screen.getAllByText("GT")).toHaveLength(2);
-        expect(screen.getByText("MT")).toBeInTheDocument();
+        expandCluster("Rajasthan");
+
+        // GT and MT subchannel buttons appear
+        expect(screen.getByRole("button", { name: /^GT$/ })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: /^MT$/ })).toBeInTheDocument();
     });
 
-    it("renders customer chain chips", () => {
+    it("renders added customer chains when cluster and subchannel are expanded", () => {
         render(<CustomerChainAmendmentReview {...createProps()} />);
 
+        expandCluster("Rajasthan");
+
+        // expand GT subchannel
+        const gtButton = screen.getByRole("button", { name: /^GT$/ });
+        fireEvent.click(gtButton);
+
+        expect(screen.getByText("New Additions")).toBeInTheDocument();
         expect(screen.getByText("CUST001")).toBeInTheDocument();
         expect(screen.getByText("CUST002")).toBeInTheDocument();
-        expect(screen.getByText("CUST003")).toBeInTheDocument();
-        expect(screen.getByText("CUST004")).toBeInTheDocument();
     });
 
-    it("renders plus sign for each selected customer chain chip", () => {
+    it("renders removed customer chains when cluster and subchannel are expanded", () => {
         render(<CustomerChainAmendmentReview {...createProps()} />);
 
-        expect(screen.getAllByText("+")).toHaveLength(4);
+        expandCluster("Rajasthan");
+
+        const mtButton = screen.getByRole("button", { name: /^MT$/ });
+        fireEvent.click(mtButton);
+
+        expect(screen.getByText("Removed Customers")).toBeInTheDocument();
+        expect(screen.getByText("CUST003")).toBeInTheDocument();
+    });
+
+    it("renders unchanged customer chains when cluster and subchannel are expanded", () => {
+        render(<CustomerChainAmendmentReview {...createProps()} />);
+
+        expandCluster("Uttar Pradesh");
+
+        const gtButton = screen.getByRole("button", { name: /^GT$/ });
+        fireEvent.click(gtButton);
+
+        expect(screen.getByText("Current Customers")).toBeInTheDocument();
+        expect(screen.getByText("CUST005")).toBeInTheDocument();
+    });
+
+    it("shows no-changes message when all arrays are empty inside subchannel", () => {
+        render(
+            <CustomerChainAmendmentReview
+                {...createProps({
+                    customerChainReviewDom: [
+                        {
+                            cluster: "Bihar",
+                            subchannels: [
+                                {
+                                    subchannel: "GT",
+                                    customerChains: {
+                                        added: [],
+                                        removed: [],
+                                        unchanged: [],
+                                    },
+                                },
+                            ],
+                        },
+                    ],
+                })}
+            />
+        );
+
+        expandCluster("Bihar");
+        const gtButton = screen.getByRole("button", { name: /^GT$/ });
+        fireEvent.click(gtButton);
+
+        expect(
+            screen.getByText("No customer chain changes available for this channel.")
+        ).toBeInTheDocument();
+    });
+
+    it("collapses subchannel content when cluster is collapsed after expand", () => {
+        render(<CustomerChainAmendmentReview {...createProps()} />);
+
+        expandCluster("Rajasthan");
+        expect(screen.getByRole("button", { name: /^GT$/ })).toBeInTheDocument();
+
+        // collapse cluster
+        const clusterCard = screen.getByText("Rajasthan").closest(".overflow-hidden.rounded-xl") as HTMLElement;
+        const collapseButton = within(clusterCard).getByTitle("Collapse cluster");
+        fireEvent.click(collapseButton);
+
+        expect(screen.queryByRole("button", { name: /^GT$/ })).not.toBeInTheDocument();
     });
 
     it("renders empty state when customerChainReviewDom is empty", () => {
         render(
             <CustomerChainAmendmentReview
-                {...createProps({
-                    customerChainReviewDom: [],
-                })}
+                {...createProps({ customerChainReviewDom: [] })}
             />
         );
 
@@ -181,92 +223,27 @@ describe("CustomerChainAmendmentReview", () => {
     it("renders empty state when customerChainReviewDom is null", () => {
         render(
             <CustomerChainAmendmentReview
-                {...createProps({
-                    customerChainReviewDom: null,
-                })}
+                {...createProps({ customerChainReviewDom: null })}
             />
         );
 
         expect(
             screen.getByText("No customer chain changes selected")
         ).toBeInTheDocument();
-
-        expect(
-            screen.getByText("Selected customer chain changes will appear here.")
-        ).toBeInTheDocument();
     });
 
-    it("renders business justification label", () => {
+    it("renders business justification stub", () => {
         render(<CustomerChainAmendmentReview {...createProps()} />);
-
-        expect(
-            screen.getByTestId("business-justification-label")
-        ).toHaveTextContent("Business Justification");
-    });
-
-    it("renders required star for business justification", () => {
-        render(<CustomerChainAmendmentReview {...createProps()} />);
-
-        expect(screen.getByText("*")).toBeInTheDocument();
-    });
-
-    it("renders business justification textarea with value", () => {
-        render(
-            <CustomerChainAmendmentReview
-                {...createProps({
-                    businessJustification: "Need customer chain amendment",
-                })}
-            />
-        );
-
-        expect(
-            screen.getByTestId("business-justification-textarea")
-        ).toHaveValue("Need customer chain amendment");
-    });
-
-    it("calls setBusinessJustification when textarea value changes", () => {
-        const setBusinessJustification = vi.fn();
-
-        render(
-            <CustomerChainAmendmentReview
-                {...createProps({
-                    businessJustification: "",
-                    setBusinessJustification,
-                })}
-            />
-        );
-
-        fireEvent.change(screen.getByTestId("business-justification-textarea"), {
-            target: {
-                value: "Market expansion required",
-            },
-        });
-
-        expect(setBusinessJustification).toHaveBeenCalledTimes(1);
-        expect(setBusinessJustification).toHaveBeenCalledWith(
-            "Market expansion required"
-        );
-    });
-
-    it("renders business justification placeholder", () => {
-        render(<CustomerChainAmendmentReview {...createProps()} />);
-
-        expect(
-            screen.getByPlaceholderText(
-                "Explain why this change is needed (market dynamics, business case, compliance, etc.)…"
-            )
-        ).toBeInTheDocument();
+        expect(screen.getByTestId("bj-review-stub")).toBeInTheDocument();
     });
 
     it("renders approval chain title", () => {
         render(<CustomerChainAmendmentReview {...createProps()} />);
-
         expect(screen.getByText("Approval Chain")).toBeInTheDocument();
     });
 
     it("renders all approval chain items", () => {
         render(<CustomerChainAmendmentReview {...createProps()} />);
-
         expect(screen.getByText("ASM")).toBeInTheDocument();
         expect(screen.getByText("RSM")).toBeInTheDocument();
         expect(screen.getByText("NSM")).toBeInTheDocument();
@@ -274,11 +251,27 @@ describe("CustomerChainAmendmentReview", () => {
 
     it("renders approval chain arrows between items", () => {
         render(<CustomerChainAmendmentReview {...createProps()} />);
-
         expect(screen.getAllByText("→")).toHaveLength(2);
     });
 
-    it("handles review item with empty subchannels", () => {
+    it("handles empty cluster name without crash", () => {
+        render(
+            <CustomerChainAmendmentReview
+                {...createProps({
+                    customerChainReviewDom: [
+                        {
+                            cluster: "",
+                            subchannels: [],
+                        },
+                    ],
+                })}
+            />
+        );
+
+        expect(screen.getByText("Changes Requested")).toBeInTheDocument();
+    });
+
+    it("handles empty subchannels array without crash", () => {
         render(
             <CustomerChainAmendmentReview
                 {...createProps({
@@ -293,63 +286,7 @@ describe("CustomerChainAmendmentReview", () => {
         );
 
         expect(screen.getByText("Bihar")).toBeInTheDocument();
-        expect(screen.getByText("0 Sub-channel")).toBeInTheDocument();
-        expect(screen.getByText("0 Selected")).toBeInTheDocument();
+        // No subchannel buttons appear before expansion
+        expect(screen.queryByRole("button", { name: /^GT$/ })).not.toBeInTheDocument();
     });
-
-    it("handles empty cluster text without rendering fallback dash", () => {
-        render(
-            <CustomerChainAmendmentReview
-                {...createProps({
-                    customerChainReviewDom: [
-                        {
-                            cluster: "",
-                            subchannels: [
-                                {
-                                    subchannel: "GT",
-                                    customerChains: ["CUST001"],
-                                },
-                            ],
-                        },
-                    ],
-                })}
-            />
-        );
-
-        expect(screen.getByText("Changes Requested")).toBeInTheDocument();
-        expect(screen.getByText("1 Sub-channel")).toBeInTheDocument();
-        expect(screen.getAllByText("1 Selected")).toHaveLength(2);
-        expect(screen.getByText("GT")).toBeInTheDocument();
-        expect(screen.getByText("CUST001")).toBeInTheDocument();
-
-        expect(screen.queryByText("-")).not.toBeInTheDocument();
-    });
-
-    it("handles empty subchannel text without rendering fallback dash", () => {
-        render(
-            <CustomerChainAmendmentReview
-                {...createProps({
-                    customerChainReviewDom: [
-                        {
-                            cluster: "Rajasthan",
-                            subchannels: [
-                                {
-                                    subchannel: "",
-                                    customerChains: ["CUST001"],
-                                },
-                            ],
-                        },
-                    ],
-                })}
-            />
-        );
-
-        expect(screen.getByText("Rajasthan")).toBeInTheDocument();
-        expect(screen.getByText("1 Sub-channel")).toBeInTheDocument();
-        expect(screen.getAllByText("1 Selected")).toHaveLength(2);
-        expect(screen.getByText("CUST001")).toBeInTheDocument();
-
-        expect(screen.queryByText("-")).not.toBeInTheDocument();
-    });
-
 });

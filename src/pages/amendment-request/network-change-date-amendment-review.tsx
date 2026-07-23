@@ -4,7 +4,8 @@ import ApprovalChain from "./approval-chain";
 import {BusinessJustificationReview} from "./business-justification";
 
 const NetworkChangeDateAmendmentReview: FC<INetworkChangeDateAmendmentProps> = ({
-    currentNetworkChangeDate, requestedNCDate, 
+    currentNetworkChangeDate, requestedNCDate,
+    clearanceNote,
     businessJustification,
     effectiveDate,
 }) => {
@@ -30,7 +31,13 @@ const NetworkChangeDateAmendmentReview: FC<INetworkChangeDateAmendmentProps> = (
                         </div>
                     </div>
                 </div>
-                <BusinessJustificationReview 
+                {/* MSTN Clearance Note */}
+                <div className="rounded-xl border bg-muted/10 p-3 space-y-1.5">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">MSTN Clearance Note</p>
+                    <p className="text-sm text-slate-700">{clearanceNote ?? "-"}</p>
+                </div>
+
+                <BusinessJustificationReview
                     effectiveDate={effectiveDate}
                     businessJustification={businessJustification}
                 />

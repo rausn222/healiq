@@ -15,7 +15,7 @@ const StepIndicator: FC<StepIndicatorProps> = ({
     return (
         <div className="w-full">
             <div className="flex w-full items-start">
-                {steps.map((step, index) => {
+                {(steps ?? []).map((step, index) => {
                     const isCompleted =
                         step.id < currentStep || step.id <= completedStep;
                     const isActive = !isCompleted && step.id === currentStep;

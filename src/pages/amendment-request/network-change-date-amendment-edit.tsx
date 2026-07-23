@@ -10,6 +10,7 @@ import { BusinessJustificationEdit } from "./business-justification";
 const NetworkChangeDateAmendmentEdit: FC<INetworkChangeDateAmendmentProps> = ({
     currentNetworkChangeDate, requestedNetworkChangeDate,
     requestedNCDate, setRequestedNCDate,
+    clearanceNote, setClearanceNote,
     businessJustification,
     effectiveDate,
     setBusinessJustification, setEffectiveDate
@@ -42,7 +43,19 @@ const NetworkChangeDateAmendmentEdit: FC<INetworkChangeDateAmendmentProps> = ({
                 </div>
 
 
-                <BusinessJustificationEdit 
+                {/* MSTN Clearance Note */}
+                <div className="space-y-1.5">
+                    <Label className="peer-disabled:cursor-not-allowed peer-disabled:opacity-70 text-sm font-medium">MSTN Clearance Note</Label>
+                    <Textarea
+                        className="min-h-[60px] resize-none text-sm"
+                        placeholder="Describe the MSTN clearance gap identified during the MOC cycle check…"
+                        rows={2}
+                        value={clearanceNote ?? ""}
+                        onChange={(e) => setClearanceNote(e.target.value)}
+                    />
+                </div>
+
+                <BusinessJustificationEdit
                     effectiveDate={effectiveDate}
                     businessJustification={businessJustification}
                     setEffectiveDate={setEffectiveDate}
