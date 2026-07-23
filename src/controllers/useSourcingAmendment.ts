@@ -2,7 +2,7 @@ import { useMemo, useState, useEffect } from "react";
 
 import { 
     ISourcingMatrixItem, IAmendCluster, IAmendDepot,
-    ISourcingDom, TSourcingType
+    ISourcingDom, type TSourcingType, type TDataField
 } from "@/../shared/types/amendment-request";
 
 
@@ -55,20 +55,21 @@ const getInitialSourcing = (
 export const useSourcingAmendment = ({
     sourcingMatrix, clusters
 }: IUseSourcingAmendmentProps) => {
-
+    const [effectiveDate, setEffectiveDate] = useState<TDataField>(null);
     const [sourcingType, setSourcingType] = useState<TSourcingType>("decentralized");
     const [depotSourceMap, setDepotSourceMap] = useState<Record<string, string>>(() =>({
         ...getInitialSourcing(sourcingMatrix ?? [], clusters ?? [])
     }));
     const [businessJustification, setBusinessJustification] = useState<string>("");
 
+    const initialSourcing = useMemo(()=>{
+        if (!sourcingMatrix?.length || !clusters?.length) return {};
+        return getInitialSourcing(sourcingMatrix, clusters);
+    },[sourcingMatrix, clusters])
     
     useEffect(() => {
-        if (!sourcingMatrix?.length || !clusters?.length) return;
-        setDepotSourceMap(
-            getInitialSourcing(sourcingMatrix, clusters)
-        );
-    }, [sourcingMatrix, clusters]);
+        setDepotSourceMap(initialSourcing);
+    }, [initialSourcing]);
 
     const isChangedDepotSourceMap = useMemo(()=>{
         const preDepotSourceMap = {...getInitialSourcing(sourcingMatrix ?? [], clusters ?? [])};
@@ -270,6 +271,8 @@ export const useSourcingAmendment = ({
         return Object.values(groupedMap);
     },[depotMap, sourcingClusterMap, depotSourceMap])
 
+    // console.log({depotSourceMap, initialSourcing})
+
     return {
         sourcingType,
         changeSourcingTypeHandler,
@@ -279,10 +282,12 @@ export const useSourcingAmendment = ({
         disabledDepotSet,
         sourcingReviewDom,
         businessJustification,
+        effectiveDate, 
         sourcingMap,
         isChangedDepotSourceMap,
         changeDepotSourceMapHandler,
         resetDepotSourceMapHandler,
-        setBusinessJustification
+        setBusinessJustification,
+        setEffectiveDate
     };
 }

@@ -25,14 +25,13 @@ export const useNetworkChangeDateAmendment = ({networkChangeDate}: IUseNetworkCh
     const requestedNetworkChangeDate = getNextCycleDate(networkChangeDate);
     const [requestedNCDate, setRequestedNCDate] = useState<TNCDDataField>(requestedNetworkChangeDate);
     const [effectiveDate, setEffectiveDate] = useState<TNCDDataField>(null);
-    const [clearanceNote, setClearanceNote] = useState<string>("");
     const [businessJustification, setBusinessJustification] = useState<string>("");
 
 
     return {
         currentNetworkChangeDate, requestedNetworkChangeDate,
-        requestedNCDate, effectiveDate, clearanceNote, businessJustification,
-        setRequestedNCDate, setEffectiveDate, setClearanceNote, 
+        requestedNCDate, effectiveDate, businessJustification,
+        setRequestedNCDate, setEffectiveDate, 
         setBusinessJustification
     }
 }

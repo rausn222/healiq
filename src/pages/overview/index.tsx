@@ -61,11 +61,15 @@ const FiltersField = ({
     setFilterHandler, 
     filterOptions
 }: IFiltersFieldProps) => {
+
     const onChangeHandler = (key: TInputFilterKey | TMultiSelectFilterKey | TSelectFilterKey, value: string | string[]) => {
         setFilterHandler(key, value);
     };
 
     return (config || []).map((filter: IFilterConfig) => {
+
+        const options = filterOptions[filter.key] ?? [];
+
         if (filter.type === "input") {
             return (
                 <div key={filter.key} className="space-y-1">
@@ -119,12 +123,13 @@ const FiltersField = ({
                     key={filter.key}
                     name={filter.key}
                     label={filter.label}
-                    options={filterOptions[filter.key] ?? []}
+                    options={options.length ? [{ label: `${filter.placeholder}`, value: "all" }, ...options] : []}
                     value={filters[filter.key]}
                     onValueChange={(value) => onChangeHandler(filter.key, value)}
                     placeholder={filter.placeholder}
                     width={filter.width}
                     isSearchable={true}
+                    maxDisplayCount={1}
                 />
             );
         }

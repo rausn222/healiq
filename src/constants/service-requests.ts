@@ -6,8 +6,8 @@ export const typeBadgeClasses: Record<TServiceRequestTypeName, string> = {
     "Status Change": "bg-blue-100 text-blue-700 border-blue-300",
     "Sourcing Amendment": "bg-amber-100 text-amber-700 border-amber-300",
     "Channel Amendment": "bg-violet-100 text-violet-700 border-violet-300",
-    "Customer Chain Amendment" : "bg-cyan-100 text-cyan-700 border-cyan-300",
-    "NCD Amendment": "bg-teal-100 text-teal-700 border-teal-300",
+    "Customer Chain Amendment" : "bg-fuchsia-100 text-fuchsia-700 border-fuchsia-300",
+    "NCD Amendment": "bg-orange-100 text-orange-700 border-orange-300",
 };
 
 

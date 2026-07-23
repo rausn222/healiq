@@ -5,11 +5,14 @@ import {Textarea} from "@/components/ui/textarea";
 import {TriangleAlert} from "lucide-react";
 import { INetworkChangeDateAmendmentProps } from "@/../shared/types/amendment-request";
 import { formatDateForInput } from "@/utils/paidbible_utils";
+import { BusinessJustificationEdit } from "./business-justification";
 
 const NetworkChangeDateAmendmentEdit: FC<INetworkChangeDateAmendmentProps> = ({
     currentNetworkChangeDate, requestedNetworkChangeDate,
     requestedNCDate, setRequestedNCDate,
-    clearanceNote, setClearanceNote
+    businessJustification,
+    effectiveDate,
+    setBusinessJustification, setEffectiveDate
 }) => {
     return (
         <div className="max-h-[70vh] overflow-y-auto pr-1">
@@ -37,16 +40,14 @@ const NetworkChangeDateAmendmentEdit: FC<INetworkChangeDateAmendmentProps> = ({
                         />
                     </div>
                 </div>
-                <div className="space-y-1.5">
-                    <Label className="peer-disabled:cursor-not-allowed peer-disabled:opacity-70 text-sm font-medium">MSTN Clearance Note</Label>
-                    <Textarea 
-                        className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm resize-none text-sm"
-                        placeholder="Describe the MSTN clearance gap identified during the MOC cycle check…"
-                        rows={2}
-                        value={clearanceNote ?? ""}
-                        onChange={(e)=>setClearanceNote(e.target.value)}
-                    />
-                </div>
+
+
+                <BusinessJustificationEdit 
+                    effectiveDate={effectiveDate}
+                    businessJustification={businessJustification}
+                    setEffectiveDate={setEffectiveDate}
+                    setBusinessJustification={setBusinessJustification}
+                />
             </div>
         </div>
     )

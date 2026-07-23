@@ -14,7 +14,6 @@ const OverviewTab = ({
     const maxApprovals = 4;
     const approvalProgress = useMemo(() => Math.min((approvedApprovals / maxApprovals) * 100, 100), [approvedApprovals]);
 
-    console.log(srDetail)
 
     return (
         <div className="space-y-6">
@@ -89,6 +88,9 @@ const OverviewTab = ({
                         <span className="flex-1 text-sm font-medium text-foreground">{srDetail?.business_justification ?? ""}</span>
                     </div>
                 </div>
+            </div>
+            <div>
+                <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-3">Change Details</h2>
             </div>
         </div>
     )

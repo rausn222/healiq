@@ -1,4 +1,4 @@
-import {FC, useCallback, useMemo, useState, Fragment, ReactNode} from "react";
+import {FC, useCallback, useMemo, useState, Fragment, ReactNode, useEffect} from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
     IAmendmentRequestPopupProps, type TTypeOptionKey, 
@@ -25,11 +25,13 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
     open, onOpenChange, cbuInfo, 
     clusters, selectedGeo, selectedDepotKeys,
     topChannels, mtSubChannels, channelMapping,
-    channels, sourcingMatrix, customerChains
+    channels, sourcingMatrix, customerChains,
+    customerChainsMap
 }) => {
     const amendmentStepsLen = AMENDMENT_STEPS.length;
     const { userData } = useNetworkEntries();
     const [currentStep, setCurrentStep] = useState<number>(1);
+    const [submittedStep, setSubmittedStep] = useState<number>(0);
     const [selectType, setSelectType] = useState<TTypeOptionKey | null>(null);
     
     const {raisedAmendments, isLoading, raiseServiceRequestHandler} = useAmendment({cubCode: cbuInfo?.cbuCode ?? ""});
@@ -43,9 +45,9 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
     // Custom hook that manages all network change date amendment state
     const networkChangeDateAmendment: INetworkChangeDateAmendmentProps = useNetworkChangeDateAmendment({networkChangeDate: cbuInfo?.networkChangeDate ?? ""});
     // Custom hook that manages all coustomer chain amendment state
-    const customerChainAmendment:ICustomerChainAmendmentProps = useCustomerChainAmmendments({selectedGeo, customerChains});
+    const customerChainAmendment:ICustomerChainAmendmentProps = useCustomerChainAmmendments({selectedGeo, customerChains, customerChainsMap});
 
-
+    
     /**
      * Displays a pending amendment warning message based on the selected amendment type.
      */
@@ -241,9 +243,9 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
      * Validates whether the Required Network Change Date and MSTN Clearance Note fields are filled before moving from the amendment form step.
      */
     const hasValidNetworkChangeDateChanges = ({
-        requestedNCDate, clearanceNote
+        requestedNCDate
     } : typeof networkChangeDateAmendment) => {
-        return requestedNCDate !== null && clearanceNote !== ""
+        return true
     };
 
     
@@ -552,7 +554,9 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
      * - Move to the next step
      */
     const onClickHandler = useCallback(() => {
+    
         if (currentStep === 3) {
+            setSubmittedStep(3);
             if(selectType === "geoExtension"){
                 raiseGeoExtensionAmendmentRequest();
             }
@@ -581,6 +585,14 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
     ])
 
 
+    useEffect(() => {
+        if (open) {
+        setCurrentStep(1);
+        setSubmittedStep(0);
+        setSelectType(null);
+        }
+    }, [open]);
+
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -601,7 +613,11 @@ const AmendmentRequestPopup: FC<IAmendmentRequestPopupProps> = ({
                     materialDescription={cbuInfo?.materialDescription ?? null}
                     brand={cbuInfo?.brand ?? null}
                 />
-                <StepIndicator steps={AMENDMENT_STEPS} currentStep={currentStep} />
+                <StepIndicator 
+                    steps={AMENDMENT_STEPS}
+                    currentStep={currentStep}
+                    completedStep={submittedStep}
+                 />
                 {CurrentComponent && (
                     <CurrentComponent 
                         {...(currentStep === 1) && {

@@ -1,6 +1,6 @@
 import { 
     IAmendmentStep, ITypeOption, type TEditView, type TReviewView, 
-    IGeoExtensionIndecator, IChannelAmendmentIndecator,
+    IAmendmentIndecator, IChannelAmendmentIndecator,
     TTypeOptionKey, RaisedAmendmentKey
 } from "@/../shared/types/amendment-request";
 import TypeStep from "@/pages/amendment-request/type-step";
@@ -49,13 +49,13 @@ export const AMENDMENT_STEPS: IAmendmentStep[] = [
 ]
 
 
-export const GEO_EXTENSION_INDICATOR: IGeoExtensionIndecator[] = [
+export const GEO_EXTENSION_INDICATOR: IAmendmentIndecator[] = [
     {label: "Current selection", bgColor: "bg-blue-500"},
-    {label: "New addition (click to toggle)", bgColor: "bg-emerald-500"},
-    {label: "Available", bgColor: "border border-border bg-white"},
+    {label: "New added (click to toggle)", bgColor: "bg-emerald-500"},
+    {label: "Not selected / removed", bgColor: "bg-red-500"},
 ]
 
-export const GEO_EXTENSION_REVIEW_INDICATOR: IGeoExtensionIndecator[] = [
+export const GEO_EXTENSION_REVIEW_INDICATOR: IAmendmentIndecator[] = [
     {label: "Existing", bgColor: "bg-blue-500"},
     {label: "Adding", bgColor: "bg-emerald-500"},
     {label: "Removing", bgColor: "bg-red-500"},
@@ -68,6 +68,23 @@ export const CHANNEL_AMENDMENT_INDICATOR: IChannelAmendmentIndecator[] = [
     {label: "Available", style: "border-border bg-white"},
 ]
 
+export const CHANNEL_AMENDMENT_REVIEW_INDICATOR: IAmendmentIndecator[] = [
+    {label: "Existing", bgColor: "bg-blue-500"},
+    {label: "Adding", bgColor: "bg-emerald-500"},
+    {label: "Removing", bgColor: "bg-red-500"},
+]
+
+export const SOURCING_AMENDMENT_REVIEW_INDICATOR: IAmendmentIndecator[] = [
+    {label: "Decentralized", bgColor: "bg-blue-500"},
+    {label: "Centralized", bgColor: "bg-emerald-500"},
+]
+
+
+export const CUSTOMAR_CHAIN_REVIEW_INDICATOR: IAmendmentIndecator[] = [
+    {label: "Existing", bgColor: "bg-blue-500"},
+    {label: "Adding", bgColor: "bg-emerald-500"},
+    {label: "Removing", bgColor: "bg-red-500"},
+]
 
 
 export const TYPE_OPTIONS: ITypeOption[] = [

@@ -1,5 +1,5 @@
 import {useCallback, useMemo, useState} from "react";
-import { IChannelRequestedDistribution } from "shared/types/amendment-request";
+import { IChannelRequestedDistribution, type TDataField } from "shared/types/amendment-request";
 
 interface IUseChannelAmendmentProps {
     topChannels: any[];
@@ -8,6 +8,7 @@ interface IUseChannelAmendmentProps {
 }
 
 export const useChannelAmendment = ({topChannels, mtSubChannels, channelMapping}: IUseChannelAmendmentProps) => {
+    const [effectiveDate, setEffectiveDate] = useState<TDataField>(null);
     const [businessJustification, setBusinessJustification] = useState<string>("");
     const [mappedChannels, setMappedChannels] = useState<string[]>(()=>Object.entries(channelMapping || {}).flatMap(([state, channels]) => {
         if (!Array.isArray(channels) || channels.length === 0) return [];
@@ -273,6 +274,7 @@ export const useChannelAmendment = ({topChannels, mtSubChannels, channelMapping}
         channelHeaderDom, channelBodyDom,
         onCheckedChangeHandler, onClickChangeHandler,
         businessJustification, setBusinessJustification,
-        channelReviewDom, requestedDistribution
+        channelReviewDom, requestedDistribution,
+        effectiveDate, setEffectiveDate
     };
 }

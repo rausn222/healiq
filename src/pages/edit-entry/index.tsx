@@ -74,10 +74,10 @@ export default function EditEntry() {
 
     const { userDataFinal } = useUserManagementEntries();
     const { userData, setCbuId, lifecycleData, cbuIdData } = useNetworkEntries();
-    const { data: customerChainResponse } = useQuery({
+    const { data: customerChainResponse } = useQuery<{ data: unknown }>({
         queryKey: ["api", "v1", "master-data", "customer_chain"],
     });
-    const customerChainData = customerChainResponse?.data ?? [];
+    const customerChainData = (customerChainResponse?.data as unknown[]) ?? [];
 
     // Set the cbuId in the lifecycle hook when component mounts or cbuId changes
     useEffect(() => {
@@ -1376,6 +1376,7 @@ export default function EditEntry() {
                         mtSubChannels={MT_SUB_CHANNELS}
                         channelMapping={channelMapping}
                         customerChains={CUSTOMER_CHAINS}
+                        customerChainsMap={(entry as any)?.cluster_customer_chain_mappings ?? []}
                     />
                 )}
             </main>

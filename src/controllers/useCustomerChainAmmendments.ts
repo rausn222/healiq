@@ -1,18 +1,23 @@
 import { useMemo, useState, useCallback, useEffect } from "react";
 import {
+    type TDataField,
     ICustomerChain,
     ISubChannelCustomerChain,
     IClusterCustomerChain,
     ISubChannelCustomerChainDom,
     IClusterCustomerChainDom,
-    IClusterCustomerChainReviewDom,
     IPayloadItem,
     IPayloadSubchannel,
+    IClusterCustomerChainMap,
+    ICustomerChainsReview,
+    ISubchannelReview,
+    IReviewItem
 } from "@/../shared/types/amendment-request";
 
 interface ICustomerChainAmmendmentsProps {
     customerChains: IClusterCustomerChain[] | null;
     selectedGeo: string[] | null;
+    customerChainsMap: IClusterCustomerChainMap [] | null;
 }
 
 export const getCustomerChainSelectionKey = (
@@ -40,7 +45,7 @@ const mapSubChannelCustomerChain = (
 const mapSubChannelCustomerChains = (
     subchannels: ISubChannelCustomerChain[] | null | undefined
 ): ISubChannelCustomerChainDom[] =>
-    (subchannels ?? []).map(mapSubChannelCustomerChain);
+    (subchannels ?? []).filter((item) => item.subchannel !== "Unknown").map(mapSubChannelCustomerChain);
 
 const isSelectedCluster = (
     clusterCustomerChain: IClusterCustomerChain,
@@ -188,14 +193,20 @@ const hasSelectedSubchannels = (payloadItem: IPayloadItem): boolean => {
     return payloadItem.subchannels.length > 0;
 };
 
+
+
+
+
+
+
 export const useCustomerChainAmmendments = ({
     customerChains,
     selectedGeo,
+    customerChainsMap
 }: ICustomerChainAmmendmentsProps) => {
+    const [effectiveDate, setEffectiveDate] = useState<TDataField>(null);
     const [businessJustification, setBusinessJustification] = useState<string>("");
-    const [selectedCustomerChains, setSelectedCustomerChains] = useState<
-        Record<string, string[]>
-    >({});
+    const [selectedCustomerChains, setSelectedCustomerChains] = useState<Record<string, string[]>>({});
 
     const selectedGeoSet = useMemo(
         () => new Set(selectedGeo ?? []),
@@ -211,18 +222,19 @@ export const useCustomerChainAmmendments = ({
     }, [customerChains, selectedGeoSet]);
 
     const initialSelectedCustomerChains = useMemo<Record<string, string[]>>(() => {
-        return getInitialSelectedCustomerChains(customerChainDom);
-    }, [customerChainDom]);
+        return (customerChainsMap ?? []).map((cc)=>{
+            const key = `${cc.cluster}::${cc.subchannel === "MT Retail" ? "RETAIL" : cc.subchannel}`;
+            const value = (cc.customer_chains ?? []).map((customer)=> customer?.customer_chain_code ?? "")
+            return { [key]: value }
+        }).reduce((acc, curr) => {
+            const [[key, value]] = Object.entries(curr);
+            acc[key] = value;
+            return acc;
+        }, {})
+    }, [customerChainsMap]);
 
     useEffect(() => {
-        setSelectedCustomerChains((prev) => {
-            return Object.keys(initialSelectedCustomerChains).reduce<
-                Record<string, string[]>
-            >((acc, key) => {
-                acc[key] = prev[key] ?? [];
-                return acc;
-            }, {});
-        });
+        setSelectedCustomerChains(initialSelectedCustomerChains);
     }, [initialSelectedCustomerChains]);
 
     const handleCustomerChainChange = useCallback(
@@ -289,35 +301,61 @@ export const useCustomerChainAmmendments = ({
         [customerChainDom]
     );
 
-    const customerChainReviewDom = useMemo<
-        IClusterCustomerChainReviewDom[]
-    >(() => {
-        return Object.values(
-            Object.entries(selectedCustomerChains).reduce<
-                Record<string, IClusterCustomerChainReviewDom>
-            >((acc, [key, selectedChains]) => {
-                if (!selectedChains.length) return acc;
 
-                const [cluster, subchannel] = key.split("::");
 
-                if (!cluster || !subchannel) return acc;
+    const getCustomerChainDiff = useMemo<Record<string, ICustomerChainsReview>>(() => {
+        const diff: Record<string, ICustomerChainsReview> = {};
 
-                if (!acc[cluster]) {
-                    acc[cluster] = {
-                        cluster,
-                        subchannels: [],
-                    };
-                }
+        const allKeys = new Set([
+            ...Object.keys(initialSelectedCustomerChains),
+            ...Object.keys(selectedCustomerChains),
+        ]);
 
-                acc[cluster].subchannels.push({
-                    subchannel,
-                    customerChains: selectedChains,
-                });
+        allKeys.forEach((key) => {
+            const initialItems = initialSelectedCustomerChains[key] ?? [];
+            const selectedItems = selectedCustomerChains[key] ?? [];
 
-                return acc;
-            }, {})
-        );
-    }, [selectedCustomerChains]);
+            const initialSet = new Set(initialItems);
+            const selectedSet = new Set(selectedItems);
+
+            const added = selectedItems.filter((item) => !initialSet.has(item));
+            const removed = initialItems.filter((item) => !selectedSet.has(item));
+            const unchanged = selectedItems.filter((item) => initialSet.has(item));
+
+            diff[key] = {
+                added,
+                removed,
+                unchanged,
+            };
+        });
+
+        return diff;
+    }, [initialSelectedCustomerChains, selectedCustomerChains]);
+
+
+    const customerChainReviewDom = useMemo<IReviewItem[]>(()=>{
+        const reviewMap = new Map<string, ISubchannelReview[]>();
+
+        Object.entries(getCustomerChainDiff).forEach(([key, customerChains]) => {
+            const [cluster, subchannel] = key.split("::");
+
+            if (!reviewMap.has(cluster)) {
+                reviewMap.set(cluster, []);
+            }
+
+            reviewMap.get(cluster)?.push({
+                subchannel,
+                customerChains,
+            });
+        });
+
+        return Array.from(reviewMap.entries()).map(([cluster, subchannels]) => ({
+            cluster,
+            subchannels,
+        }));
+
+    },[getCustomerChainDiff])
+
 
     const hasCustomerChainChanges = useMemo(() => {
         return hasSelectedCustomerChainChanges(
@@ -335,13 +373,17 @@ export const useCustomerChainAmmendments = ({
     }, [selectedCustomerChains, customerChains]);
 
 
+
+
     return {
+        effectiveDate, 
         customerChainDom,
         customerChainReviewDom,
         selectedCustomerChains,
         businessJustification,
         hasCustomerChainChanges,
         createCustomerChainPayload,
+        setEffectiveDate,
         handleCustomerChainChange,
         handleSelectAllClusterCustomerChains,
         handleClearClusterCustomerChains,

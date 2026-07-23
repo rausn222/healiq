@@ -10,6 +10,7 @@ import {
 import { ISourcingAmendmentProps } from "@/../shared/types/amendment-request";
 import { X, Boxes, Info } from "lucide-react";
 import clsx from "clsx";
+import {BusinessJustificationEdit} from "./business-justification";
 
 const SourcingAmendmentEdit: FC<ISourcingAmendmentProps> = ({
     sourcingType,
@@ -17,8 +18,12 @@ const SourcingAmendmentEdit: FC<ISourcingAmendmentProps> = ({
     depotSourceMap,
     sourcingDepots,
     disabledDepotSet,
+    effectiveDate,
+    businessJustification,
     changeDepotSourceMapHandler,
-    resetDepotSourceMapHandler
+    resetDepotSourceMapHandler,
+    setBusinessJustification,
+    setEffectiveDate
 }) => {
     return (
         <div className="max-h-[70vh] overflow-y-auto pr-1">
@@ -32,7 +37,7 @@ const SourcingAmendmentEdit: FC<ISourcingAmendmentProps> = ({
             </div>
 
             <div className="rounded-md border overflow-hidden">
-                <div className="max-h-[420px] overflow-auto">
+                <div className="max-h-[300px] overflow-auto">
                     <table className="min-w-full text-xs border-separate border-spacing-0">
                         <thead className="sticky top-0 z-30 bg-white shadow-sm">
                             <tr className="border-b bg-muted/50">
@@ -118,6 +123,12 @@ const SourcingAmendmentEdit: FC<ISourcingAmendmentProps> = ({
                     </table>
                 </div>
             </div>
+            <BusinessJustificationEdit 
+                effectiveDate={effectiveDate}
+                businessJustification={businessJustification}
+                setBusinessJustification={setBusinessJustification}
+                setEffectiveDate={setEffectiveDate}
+            />
         </div>
     );
 };

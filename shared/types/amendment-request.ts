@@ -2,6 +2,9 @@ import { ComponentType, ReactNode } from "react";
 import {ChannelMaster} from "@/../src/controllers/useReferenceData";
 import type { Dispatch, SetStateAction } from "react";
 
+
+export type TDataField = Date | string | null;
+
 export type TTypeOptionKey =
   | "geoExtension"
   | "channelAmendment"
@@ -61,6 +64,18 @@ export interface IClusterCustomerChain {
   subchannels: ISubChannelCustomerChain[];
 }
 
+export interface ICustomerChainMap {
+    id: number;
+    customer_chain_code: string;
+    customer_chain_description: string;
+}
+
+export interface IClusterCustomerChainMap{
+    cluster: string;
+    subchannel: string;
+    customer_chains: ICustomerChainMap[] | null;
+}
+
 
 export interface IGeoAmemdDepotDom extends IAmendDepot {
     isChecked: boolean;
@@ -102,7 +117,7 @@ export interface IClusters {
 }
 
 
-export interface IGeoExtensionIndecator {
+export interface IAmendmentIndecator {
     label: string; 
     bgColor: string
 }
@@ -149,6 +164,7 @@ export interface IAmendmentRequestPopupProps {
     channelMapping: Record<string, string[]>;
     sourcingMatrix: ISourcingMatrixItem[] | null;
     customerChains: IClusterCustomerChain[] | null;
+    customerChainsMap: IClusterCustomerChainMap[] | null
 }
 
 export interface IAmendmentStep {
@@ -203,12 +219,14 @@ export interface IGeoExtensionProps {
     addedDepotCount: number;
     removedDepots:  string[] | null; 
     removedDepotCount: number;
+    effectiveDate: TDataField; 
     businessJustification: string;
     geoRequestedDistribution: IGeoRequestedDistribution[];
     geoCheckHandler: (checked: boolean, geo: string) => void;
     depoCheckHandler: (checked: boolean, depot: string) => void;
     allDepotCheckHandler: (checked: boolean, geo: string) => void;
-    setBusinessJustification: React.Dispatch<React.SetStateAction<string>>
+    setBusinessJustification: React.Dispatch<React.SetStateAction<string>>;
+    setEffectiveDate: Dispatch<SetStateAction<TDataField>>;
 }
 
 
@@ -227,11 +245,13 @@ export interface IChannelAmendmentProps {
     channelHeaderDom: any;
     channelBodyDom: any[];
     channelReviewDom: any[];
+    effectiveDate: TDataField;
     businessJustification: string;
     requestedDistribution: IChannelRequestedDistribution[];
     onCheckedChangeHandler: (checked: boolean, value: string) => void;
     onClickChangeHandler: (checked: boolean, value: string) => void;
-    setBusinessJustification: React.Dispatch<React.SetStateAction<string>>
+    setBusinessJustification: React.Dispatch<React.SetStateAction<string>>;
+    setEffectiveDate: Dispatch<SetStateAction<TDataField>>;
 }
 
 export type TSourcingType = "decentralized" | "centralized";
@@ -258,6 +278,7 @@ export interface ISourcingAmendmentProps {
     sourcingDepots: string[] | null;
     disabledDepotSet: Set<string>;
     sourcingReviewDom: ISourcingReviewDom[] | null;
+    effectiveDate: TDataField;
     businessJustification: string;
     sourcingMap: ISourcingMatrixItem[] | null | undefined;
     isChangedDepotSourceMap: boolean;
@@ -265,6 +286,7 @@ export interface ISourcingAmendmentProps {
     changeDepotSourceMapHandler: (key: string, value: string) => void;
     resetDepotSourceMapHandler: (key: string) => void;
     setBusinessJustification: Dispatch<SetStateAction<string>>;
+    setEffectiveDate: Dispatch<SetStateAction<TDataField>>;
 }
 
 
@@ -278,15 +300,24 @@ export interface IClusterCustomerChainDom {
     subchannels: ISubChannelCustomerChainDom[] | null;
 }
 
-export interface ISubChannelCustomerChainReviewDom {
-    subchannel: string;
-    customerChains: string[];
+
+export interface ICustomerChainsReview {
+    added: string[];
+    removed: string[];
+    unchanged: string[];
 }
 
-export interface IClusterCustomerChainReviewDom {
-    cluster: string;
-    subchannels: ISubChannelCustomerChainReviewDom[];
+export interface ISubchannelReview {
+    subchannel: string;
+    customerChains: ICustomerChainsReview;
 }
+
+export interface IReviewItem {
+    cluster: string;
+    subchannels: ISubchannelReview[] | null;
+}
+
+
 
 export interface IPayloadSubchannel{
     channel: string;
@@ -302,14 +333,16 @@ export interface IPayloadItem{
 
 
 export interface ICustomerChainAmendmentProps {
+    effectiveDate: TDataField; 
     customerChainDom: IClusterCustomerChainDom[] | null;
-    customerChainReviewDom: IClusterCustomerChainReviewDom[] | null;
+    customerChainReviewDom: IReviewItem[] | null;
     selectedCustomerChains: Record<string, string[]>;
     businessJustification: string;
     hasCustomerChainChanges: boolean;
     createCustomerChainPayload: IPayloadItem[];
     handleCustomerChainChange: (key: string, value: string[]) => void;
     setBusinessJustification: Dispatch<SetStateAction<string>>;
+    setEffectiveDate: Dispatch<SetStateAction<TDataField>>;
     handleSelectAllClusterCustomerChains: (cluster: string) => void;
     handleClearClusterCustomerChains:  (cluster: string) => void;
 }
@@ -323,11 +356,9 @@ export interface INetworkChangeDateAmendmentProps {
     requestedNetworkChangeDate: string | null;
     requestedNCDate: TNCDDataField;
     effectiveDate: TNCDDataField;
-    clearanceNote: string;
     businessJustification: string;
     setRequestedNCDate: Dispatch<SetStateAction<TNCDDataField>>;
     setEffectiveDate: Dispatch<SetStateAction<TNCDDataField>>;
-    setClearanceNote: Dispatch<SetStateAction<string>>;
     setBusinessJustification: Dispatch<SetStateAction<string>>;
 }
 

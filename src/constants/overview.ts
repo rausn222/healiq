@@ -129,14 +129,14 @@ export const overviewFilters: IFilterConfig[] = [
     type: "multiselect",
     key: "small_c",
     width: "w-50",
-    placeholder: "All Small Cs",
+    placeholder: "All Small_C",
   },
   {
     label: "Customer",
     type: "multiselect",
     key: "customer_chain",
     width: "w-45",
-    placeholder: "All",
+    placeholder: "All Customer",
   },
 ]
 
