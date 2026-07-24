@@ -1,0 +1,115 @@
+trigger:   
+  branches:
+    include:
+      - develop  
+
+pr:
+  branches:
+    include:
+      - develop 
+
+pool:
+  name: 'Azure Pipelines' 
+
+
+variables:
+  - group: secops-secrets
+
+parameters:
+
+- name: isRollbackDeployment
+  displayName: Is this a Rollback deployment?
+  type: string
+  default: 'false'
+  values:
+  - 'true'
+  - 'false'
+
+- name: isHotfixDeployment
+  displayName: Is this a Hotfix deployment on Prod?
+  type: string
+  default: 'false'
+  values:
+  - 'true'
+  - 'false'
+
+- name: releaseTag
+  displayName: Release Tag (For Prodution or Rollback Deployment)
+  type: string
+  default: ''
+
+resources:
+  repositories:
+    - repository: Automation-Hub
+      type: git
+      name: Automation-Hub/Automation-Hub
+      ref: refs/heads/develop
+
+
+extends:
+  template: .azure-pipelines/templates/full-pipelines/react-azure-app-service-end-to-end-container.yml@Automation-Hub
+  parameters:
+
+    isHotfixDeployment: ${{ parameters.isHotfixDeployment }}
+    isRollbackDeployment: ${{ parameters.isRollbackDeployment }}
+    releaseTag: ${{ parameters.releaseTag }}
+    ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/develop') }}:
+       isProdDeployment: false
+    ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/main') }}:
+       isProdDeployment: true
+    releaseBranch: $(Build.SourceBranchName)
+    
+    # Tech Stacks
+    nodeVersion: "20.x"
+    projectPath: '.'
+
+    # Docker Build and Test parameters
+    dockerfilePath: './'
+    dockerfileName: 'Dockerfile.dev'
+    dockerBuildContext: '.'
+    acrServiceConnection: 'Dev ACR Service Connection' #to create
+    acrRepository: 'network-visibility-fe-dev' #ask
+    use_arm_for_acr: 'false'
+
+    # SonarQube Variables
+    runSonarQube: 'true'
+    sonarQubeServiceConnection: 'SonarQube Service Connection'
+    sonarQubeProjectKey: 'SelfHealingO2C-FE'
+    sonarQubeUrl: 'https://sonar-qa.unilever.com'
+    sonarQubeToken: $(SonarToken)
+    sonarReportArtifactName: 'SonarQube-Reports'
+
+    # Temp Flags
+    runWiz: true
+
+    # Wiz Creds
+    wizClientId: $(wizClientId)
+    wizClientSecret: $(wizClientSecret)
+    wizServiceConnection: $(wizServiceConnection)
+
+    # Release Tag and Artifact parameters
+    releaseType: 'patch' #patch, minor, major
+    universalFeedNameApp: 'SelfHealingO2C/Network-visibility-fe'
+    universalPackageName: 'network-visibility-fe'
+    logUniversalFeedName: 'SelfHealingO2C/Network-visibility-fe'
+    usingManagedIdentity: false
+# create new all 3 above 
+
+    # Deployment Vars
+    environments:
+      - name: dev
+        serviceConnectionAppService: 'SHO2C'
+        resourceGroupName: 'bnlwe-AF01-d-931989-PA01-rg' 
+        appName: '7492-d-selfhealing-appservice' 
+        containerRegistry: '7492slfhlo2cdacr.azurecr.io' 
+        imageName: 'network-visibility-fe-dev' 
+        deploymentMethod: 'single-container'
+        sidecarTargetPort: '80'
+        sidecarContainerName: ''
+        isSidecarMain: false
+    # - name: prod
+    #   azureSubscription: 'azuredevops'
+    #   resourceGroupName: ''
+    #   appName: 'prodAppName'
+
+

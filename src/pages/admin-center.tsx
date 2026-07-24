@@ -1,0 +1,135 @@
+import { useEffect, useState } from "react";
+import { UnileverHeader } from "@/components/unilever-header";
+import { ReferenceDataContent } from "@/pages/referenceData";
+import { UserManagementContent } from "@/pages/user-management";
+import { cn } from "@/lib/utils";
+import { Settings, ChevronRight, } from "lucide-react";
+import { useNetworkEntries } from "@/controllers/useNetworkEntries";
+import { useLocation } from "wouter";
+import { IntegrationMonitoringContent } from "./integrationMonitoring";
+import { activeTabs, adminTabs } from "@/constants/admin-center";
+
+type TabId = (typeof adminTabs)[number]["id"];
+
+/* ── Page ─────────────────────────────────────────────────────── */
+export default function AdminCenterPage() {
+  const [activeTab, setActiveTab] = useState<TabId>("reference-data");
+  const { userData } = useNetworkEntries();
+  const [, setLocation] = useLocation();
+
+  useEffect(() => {
+    if (userData?.data) {
+      const hasAdminRole = userData.data.roles?.some(
+        (role: any) => role.role_name === "Admin"
+      );
+      if (!hasAdminRole) {
+        setLocation("/home");
+      }
+    }
+  }, [userData]);
+
+  return (
+    <div className="min-h-screen bg-background">
+      <UnileverHeader />
+
+      <main className="max-w-[1400px] mx-auto px-4 sm:px-6 py-6 space-y-5">
+        {/* Page heading (responsive) */}
+        <div className="flex items-start sm:items-center gap-3">
+          <div className="bg-gradient-to-br from-[#1f36c7] to-[#00b0d7] p-2.5 rounded-md shrink-0">
+            <Settings className="h-5 w-5 text-white" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-bold truncate">Admin Center</h1>
+            <p className="text-xs sm:text-sm text-muted-foreground">
+              Manage reference data, users, and system configuration
+            </p>
+          </div>
+        </div>
+
+        {/* Layout container */}
+        <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 min-h-[600px]">
+          {/* MOBILE: horizontal scroll tabs */}
+          <div className="lg:hidden">
+            <div className="flex overflow-x-auto gap-2 pb-2">
+              {adminTabs.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={cn(
+                      "flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm border shrink-0",
+                      isActive
+                        ? "bg-primary/10 text-primary border-primary"
+                        : "text-muted-foreground border-border"
+                    )}
+                  >
+                    <Icon className="h-4 w-4" />
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* DESKTOP: Vertical tab sidebar */}
+          <nav className="hidden lg:block w-64 shrink-0 rounded-lg border bg-card">
+            <ul className="p-2 space-y-1">
+              {adminTabs.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <li key={tab.id}>
+                    <button
+                      onClick={() => setActiveTab(tab.id)}
+                      className={cn(
+                        "w-full flex items-center gap-3 rounded-md px-3 py-2.5 text-left transition-colors",
+                        isActive
+                          ? "bg-primary/10 text-primary font-semibold"
+                          : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                      )}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm truncate">{tab.label}</p>
+                        <p className="text-[11px] text-muted-foreground truncate">
+                          {tab.description}
+                        </p>
+                      </div>
+                      {isActive && (
+                        <ChevronRight className="h-4 w-4 shrink-0 text-primary" />
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+
+          {/* Content area */}
+          <div className="flex-1 min-w-0">
+            {activeTab === activeTabs?.referenceData && <ReferenceDataContent />}
+            {activeTab === activeTabs?.userManagementData && <UserManagementContent />}
+            {activeTab === activeTabs?.systemSettings && <PlaceholderPanel title="System Settings" description="Application configuration options coming soon." />}
+            {activeTab === activeTabs?.security && <PlaceholderPanel title="Security" description="Audit logs and access control coming soon." />}
+            {activeTab === activeTabs?.integration && <IntegrationMonitoringContent />}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+/* ── Placeholder for future tabs ──────────────────────────────── */
+function PlaceholderPanel({ title, description }: Readonly<{ title: string; description: string }>) {
+  return (
+    <div className="flex items-center justify-center h-80 rounded-lg border border-dashed bg-muted/30">
+      <div className="text-center">
+        <h3 className="text-lg font-semibold text-muted-foreground">{title}</h3>
+        <p className="text-sm text-muted-foreground mt-1">{description}</p>
+      </div>
+    </div>
+  );
+}
